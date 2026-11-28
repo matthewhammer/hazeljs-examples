@@ -18,22 +18,24 @@ let sortby : ([(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun xs ->
   let count : ([(k = Float, i = Int)], Int) -> Int = fun (ys, n) -> case ys | [] => n | _ :: rest => count(rest, n + 1) end in
   sort(xs, count(xs, 0));
 # The order of the things to find (botItemOrder, 0.0.130): the cheapest round of them all from where the gnome is (x, y), each order weighed by Held and Karp's way, a step across a tile counted 1, up or down 1.6, across 0.45 once the running shoes are had; the good digger before the super digger. Each set of things had is worked out from the sets one smaller, a set at a time, in the order of their numbers: for each thing last, the cheapest way, and the thing before it (the first of the cheapest, as the page's own way gives). The answer, the things' places in the list, in the order to get them #
-let order : ([(x = Float, y = Float, kind = String)], Float, Float) -> [Int] = fun (things, gx, gy) ->
-  type Sets = + SLeaf + SNode(Sets, Int, [(c = Float, from = Int)], Sets, Int) in
-  let count : ([(x = Float, y = Float, kind = String)], Int) -> Int = fun (ys, k) -> case ys | [] => k | _ :: rest => count(rest, k + 1) end in
-  let n = count(things, 0) in
-  let inf = 1. /. 0. in
-  let nth : ([(x = Float, y = Float, kind = String)], Int) -> (x = Float, y = Float, kind = String) = fun (xs, i) -> case xs | [] => (x = 0., y = 0., kind = "") | z :: zs => if i <= 0 then z else nth(zs, i - 1) end in
-  let find : ([(x = Float, y = Float, kind = String)], String, Int) -> Int = fun (xs, k, i) -> case xs | [] => 0 - 1 | z :: zs => if z.kind == k then i else find(zs, k, i + 1) end in
-  let shoes = find(things, "shoes", 0) in let good = find(things, "good", 0) in let sup = find(things, "super", 0) in
+# (^ticket(909), 0.0.161) Its numbers are Floats, under `use Float in`, as JavaScript's are doubles: the sets are whole numbers far under 2^53, so exact, and a bit of one the floor of a quotient. The things and each set's row are read by the built-in nth, which reads a list that is an array segment in compiled code (the things the page hands over) in one step: no walk down the list in Hazel for each read. About half the time it took, the same order as the page's #
+let order : ([(x = Float, y = Float, kind = String)], Float, Float) -> [Float] = fun (things, gx, gy) ->
+  type Sets = + SLeaf + SNode(Sets, Float, [(c = Float, from = Float)], Sets, Float) in
+  let find : ([(x = Float, y = Float, kind = String)], String, Float) -> Float = fun (xs, k, i) -> case xs | [] => 0. -. 1. | z :: zs => if z.kind == k then i else find(zs, k, i +. 1.) end in
+  let shoes = find(things, "shoes", 0.) in let good = find(things, "good", 0.) in let sup = find(things, "super", 0.) in
+  let n = float_of_int(length(things)) in
+  use Float in
+  let inf = 1 / 0 in
+  let ix : Float -> Int = fun i -> int_of_float(i) in
+  let bit : (Float, Float) -> Bool = fun (m, j) -> (let q = floor(m / 2 ** j) in q - floor(q / 2) * 2 == 1) in
   # where the a-th place is: 0 the gnome, then the things #
-  let px : Int -> Float = fun a -> if a == 0 then gx +. 0.5 else nth(things, a - 1).x in
-  let py : Int -> Float = fun a -> if a == 0 then gy +. 0.5 else nth(things, a - 1).y in
-  let cost : (Int, Int, Bool) -> Float = fun (a, b, fast) -> fabs(px(a) -. px(b)) *. (if fast then 0.45 else 1.) +. fabs(py(a) -. py(b)) *. 1.6 in
+  let px : Float -> Float = fun a -> if a == 0 then gx + 0.5 else nth(things, ix(a - 1)).x in
+  let py : Float -> Float = fun a -> if a == 0 then gy + 0.5 else nth(things, ix(a - 1)).y in
+  let cost : (Float, Float, Bool) -> Float = fun (a, b, fast) -> fabs(px(a) - px(b)) * (if fast then 0.45 else 1) + fabs(py(a) - py(b)) * 1.6 in
   # the sets worked out so far, by their numbers (a balanced tree) #
-  let height : Sets -> Int = fun t -> case t | SLeaf => 0 | SNode(_, _, _, _, hh) => hh end in
-  let node : (Sets, Int, [(c = Float, from = Int)], Sets) -> Sets = fun (l, k, v, r) -> (let hl = height(l) in let hr = height(r) in SNode(l, k, v, r, (if hl > hr then hl else hr) + 1)) in
-  let tilt : (Sets, Int, [(c = Float, from = Int)], Sets) -> Sets = fun (l, k, v, r) ->
+  let height : Sets -> Float = fun t -> case t | SLeaf => 0 | SNode(_, _, _, _, hh) => hh end in
+  let node : (Sets, Float, [(c = Float, from = Float)], Sets) -> Sets = fun (l, k, v, r) -> (let hl = height(l) in let hr = height(r) in SNode(l, k, v, r, (if hl > hr then hl else hr) + 1)) in
+  let tilt : (Sets, Float, [(c = Float, from = Float)], Sets) -> Sets = fun (l, k, v, r) ->
     if height(r) > height(l) + 1 then
       (case r
        | SNode(rl, rk, rv, rr, _) => if height(rr) >= height(rl) then node(node(l, k, v, rl), rk, rv, rr)
@@ -42,33 +44,32 @@ let order : ([(x = Float, y = Float, kind = String)], Float, Float) -> [Int] = f
        end)
     else node(l, k, v, r) in
   # (the sets come in the order of their numbers, so a new one always goes to the right) #
-  let put : (Sets, Int, [(c = Float, from = Int)]) -> Sets = fun (t, k, v) ->
+  let put : (Sets, Float, [(c = Float, from = Float)]) -> Sets = fun (t, k, v) ->
     case t | SLeaf => SNode(SLeaf, k, v, SLeaf, 1) | SNode(l, key, kv, r, _) => tilt(l, key, kv, put(r, k, v)) end in
-  let get : (Sets, Int) -> [(c = Float, from = Int)] = fun (t, k) ->
+  let get : (Sets, Float) -> [(c = Float, from = Float)] = fun (t, k) ->
     case t | SLeaf => [] | SNode(l, key, kv, r, _) => if k < key then get(l, k) else if k > key then get(r, k) else kv end in
-  let at : ([(c = Float, from = Int)], Int) -> (c = Float, from = Int) = fun (xs, i) -> case xs | [] => (c = inf, from = 0 - 1) | z :: zs => if i <= 0 then z else at(zs, i - 1) end in
   # the cheapest way to the set m with thing k last #
-  let entry : (Sets, Int, Int) -> (c = Float, from = Int) = fun (t, m, k) ->
+  let entry : (Sets, Float, Float) -> (c = Float, from = Float) = fun (t, m, k) ->
     if !bit(m, k) then (c = inf, from = 0 - 1)
     else if m == 2 ** k then (c = (if k != sup || good < 0 then cost(0, k + 1, false) else inf), from = 0 - 1)
     else (let prev = m - 2 ** k in
       if k == sup && good >= 0 && !bit(prev, good) then (c = inf, from = 0 - 1)
       else (let fast = shoes >= 0 && bit(prev, shoes) in let row = get(t, prev) in
-        let best : (Int, (c = Float, from = Int)) -> (c = Float, from = Int) = fun (j, acc) ->
+        let best : (Float, (c = Float, from = Float)) -> (c = Float, from = Float) = fun (j, acc) ->
           if j >= n then acc
           else if !bit(prev, j) then best(j + 1, acc)
-          else (let w = at(row, j).c +. cost(j + 1, k + 1, fast) in best(j + 1, (if w <. acc.c then (c = w, from = j) else acc))) in
+          else (let w = nth(row, ix(j)).c + cost(j + 1, k + 1, fast) in best(j + 1, (if w < acc.c then (c = w, from = j) else acc))) in
         best(0, (c = inf, from = 0 - 1)))) in
-  let rowof : (Sets, Int, Int, [(c = Float, from = Int)]) -> [(c = Float, from = Int)] = fun (t, m, k, acc) ->
+  let rowof : (Sets, Float, Float, [(c = Float, from = Float)]) -> [(c = Float, from = Float)] = fun (t, m, k, acc) ->
     if k < 0 then acc else rowof(t, m, k - 1, entry(t, m, k) :: acc) in
   let full = 2 ** n - 1 in
-  let fill : (Sets, Int) -> Sets = fun (t, m) -> if m > full then t else fill(put(t, m, rowof(t, m, n - 1, [])), m + 1) in
+  let fill : (Sets, Float) -> Sets = fun (t, m) -> if m > full then t else fill(put(t, m, rowof(t, m, n - 1, [])), m + 1) in
   if n <= 1 then (if n == 1 then [0] else [])
   else (let t = fill(SLeaf, 1) in let last = get(t, full) in
-    let pick : (Int, (c = Float, j = Int)) -> (c = Float, j = Int) = fun (j, acc) -> if j >= n then acc else (let v = at(last, j).c in pick(j + 1, (if v <. acc.c then (c = v, j = j) else acc))) in
+    let pick : (Float, (c = Float, j = Float)) -> (c = Float, j = Float) = fun (j, acc) -> if j >= n then acc else (let v = nth(last, ix(j)).c in pick(j + 1, (if v < acc.c then (c = v, j = j) else acc))) in
     let e = pick(0, (c = inf, j = 0 - 1)).j in
-    let up : (Int, Int, [Int]) -> [Int] = fun (m, j, acc) -> if j < 0 then acc else up(m - 2 ** j, at(get(t, m), j).from, j :: acc) in
-    if e < 0 then (let all : (Int, [Int]) -> [Int] = fun (i, acc) -> if i < 0 then acc else all(i - 1, i :: acc) in all(n - 1, []))
+    let up : (Float, Float, [Float]) -> [Float] = fun (m, j, acc) -> if j < 0 then acc else up(m - 2 ** j, nth(get(t, m), ix(j)).from, j :: acc) in
+    if e < 0 then (let all : (Float, [Float]) -> [Float] = fun (i, acc) -> if i < 0 then acc else all(i - 1, i :: acc) in all(n - 1, []))
     else up(full, e, []));
 # The parts of every great tree to climb to (botTargets, its trees), the nearest tree across first: its foot; for each limb, from the lowest, where it leaves the trunk, its end (a house, a bird house, or its end), and over the rope bridge from it, the tall tree's house and back; then up into its crown. Each part a tile (c, r) and its words #
 let trees : ([(x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)])], [(row = Int, x0 = Int, x1 = Int)], Float) -> [(c = Int, r = Int, what = String)] = fun (greats, bridges, gc) ->

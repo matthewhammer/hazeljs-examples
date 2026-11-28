@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.161 (2026-11-28)
+
+- **Gnome world: the speed run's order of things in Hazel in Floats, and read by `nth`** (^ticket(909)). `Plan.order` (Held and Karp's cheapest round of the things) writes its numbers as Floats under `use Float in`, and reads the things and each set's row of costs by the built-in `nth` where it walked down them in Hazel at every read. The things the page hands over are its own array, a segment in compiled code, read in one step. Ordering 12 things takes about 43 ms in the page where it took about 65 (Plan.hz compiled alone: 63 ms, 41 with `nth`, 30 with Floats as well); the page's JavaScript takes 2 to 5. The same order as the page's.
+
 ## 0.0.160 (2026-11-28)
 
 - **Gnome world: the way in Hazel reads its tiles in place** (^ticket(909)). Since Hazel's lists became array segments in compiled code (hazel-jit 36ba048732, hazeljs fa3c219b49), the window's tiles that the page hands `Path.hz` are the page's own array, and `nth` reads one in a step. Path.hz no longer builds a balanced tree of the tiles at each search to read them in log time: a search takes about 40% less time, the same ways as the page's. What is left of its time is its tree of best costs and its heap, made anew at each change, where JavaScript writes into arrays.
