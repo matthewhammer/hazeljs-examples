@@ -26,12 +26,12 @@ jobs:
           ref: 3a4a1cdb2dc1f01135d9f0bc304eb19c4693658c
           path: pkg
       # (^ticket(909), 2026-11-28) both libraries on the same machine: the hazeljs branch's (pkg, lists as cells) and the trial with
-      # lists as array segments as well as cells (pkg2, trial/909-segments-pkg)
+      # lists as array segments as well as cells (pkg2, trial/909-chunks-pkg: a segment's tail as 16 cells then a segment)
       - name: The two libraries
         run: |
           cp -r pkg pkg2
           curl -sfL -A "Mozilla/5.0" https://build.hazel.org/hazeljs/hazel-lib.js -o pkg/hazel-lib.js
-          curl -sfL -A "Mozilla/5.0" https://build.hazel.org/trial/909-segments-pkg/hazel-lib.js -o pkg2/hazel-lib.js
+          curl -sfL -A "Mozilla/5.0" https://build.hazel.org/trial/909-chunks-pkg/hazel-lib.js -o pkg2/hazel-lib.js
           grep -o 'build:"[0-9a-f]*"' pkg/hazel-lib.js | head -1; grep -o 'build:"[0-9a-f]*"' pkg2/hazel-lib.js | head -1
       - uses: actions/setup-node@v4
         with:
