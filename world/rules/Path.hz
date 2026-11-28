@@ -1,25 +1,10 @@
 # The speed run's way, by A* (^ticket(905); ^report(68), What next, step 5: "Find the run's way by A* rather than by searching the whole world from the gnome outward, so a long search does not make a long step"; Matthew, 2026-11-27: "in Hazel"). Its numbers are Floats, under `use Float in` (Matthew, 2026-11-28: "Float, use Float in"): every one a whole number far under 2^53, so exact, and a division the floor of the quotient, exact for whole numbers of that size; compiled, it is JavaScript's own arithmetic. The page hands over a window of the world round the gnome and its target, a number for each tile, row by row; the answer is the way, the tiles from the first step to the target, each as its place in the window (none, no way within the window: the page tries a wider one). Each tile's number: the cost of going into it in thousandths of a step (0, no way in: rock no digger digs, a boulder, outside the window; 1000 open; 1600 shallow water without the diving gear, 40000 deep; digging, 1000 more for each eleven steps of it), times 8; plus 4 where it is ground, 2 where the gnome can climb in it, 1 where it can stand on what is under it. The moves, as the page's search had them: across, from a tile it can hold on to (ground, a climb, a stand); down; up a climb, or into ground over a tile it holds on to, 300 more; up by a jump from a stand, 1500 more, or across and up onto a stand, 1800 more. A* goes nearest-first by the cost so far and a guess of what is left, 1000 for each tile across and down, which is never more than the way costs, so the way found is a cheapest one; among those, the next tile taken is the one with the least estimate and then the least place, so the page's JavaScript twin (wayJS) finds the very same way. Its own types are inside it, as the world's program has as many definitions as the browser lets it build #
 let way : ([Float], Float, Float, Float, Float, [Float], Float) -> [Float] = fun (codes, w, h, s, t, avoid, limit) -> use Float in
-  type Grid = + GLeaf + GNode(Grid, Float, Grid) in
   type Best = + BLeaf + BNode(Best, Float, Float, Float, Best, Float) in
   type Heap = + HE + HN(Float, Float, Float, [Heap]) in
   let md : (Float, Float) -> Float = fun (a, b) -> a - floor(a / b) * b in
-  let n = w * h in
-  # the window's tiles as a tree balanced by halves, made once: a tile by its place in log time #
-  let build : (Float, [Float]) -> (t = Grid, rest = [Float]) = fun (k, xs) ->
-    if k <= 0 then (t = GLeaf, rest = xs)
-    else (let kl = floor(k / 2) in let left = build(kl, xs) in
-      case left.rest
-      | [] => (t = left.t, rest = [])
-      | x :: more => (let right = build(k - kl - 1, more) in (t = GNode(left.t, x, right.t), rest = right.rest))
-      end) in
-  let grid = build(n, codes).t in
-  let get : (Grid, Float, Float) -> Float = fun (g, i, k) ->
-    case g
-    | GLeaf => 0
-    | GNode(l, x, r) => (let kl = floor(k / 2) in if i < kl then get(l, i, kl) else if i == kl then x else get(r, i - kl - 1, k - kl - 1))
-    end in
-  let code : (Float, Float) -> Float = fun (c, r) -> if c < 0 || c >= w || r < 0 || r >= h then 0 else get(grid, r * w + c, n) in
+  # (^ticket(909)) a tile read by nth from the page's array, a segment in compiled code: one step, no tree built #
+  let code : (Float, Float) -> Float = fun (c, r) -> if c < 0 || c >= w || r < 0 || r >= h then 0 else nth(codes, int_of_float(r * w + c)) in
   # the best cost found to each tile and the tile it was reached from: a balanced tree (AVL) by place #
   let height : Best -> Float = fun b -> case b | BLeaf => 0 | BNode(_, _, _, _, _, hh) => hh end in
   let node : (Best, Float, Float, Float, Best) -> Best = fun (l, k, g, p, r) -> (let hl = height(l) in let hr = height(r) in BNode(l, k, g, p, r, (if hl > hr then hl else hr) + 1)) in

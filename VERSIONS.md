@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.160 (2026-11-28)
+
+- **Gnome world: the way in Hazel reads its tiles in place** (^ticket(909)). Since Hazel's lists became array segments in compiled code (hazel-jit 36ba048732, hazeljs fa3c219b49), the window's tiles that the page hands `Path.hz` are the page's own array, and `nth` reads one in a step. Path.hz no longer builds a balanced tree of the tiles at each search to read them in log time: a search takes about 40% less time, the same ways as the page's. What is left of its time is its tree of best costs and its heap, made anew at each change, where JavaScript writes into arrays.
+
 ## 0.0.159 (2026-11-28)
 
 - **Gnome world: `?libat=` builds the rules with the library it names** (^ticket(909)). The rules compiled ahead of time (`rules-aot.json`) were used whenever they matched the rules text, whatever library `?libat=` loaded, so a trial library was measured on another library's program. They are skipped under `?libat=` now.
