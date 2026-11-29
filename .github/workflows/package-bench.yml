@@ -4,7 +4,8 @@
 # their arguments through the program's type aliases, so a whole number comes in a Float where a Float is declared), four ways: interpreted (Hazel.runProgram), the jit (Hazel.jitProgram), the
 # game's own compiled.js (--aot-as-is: from the Int rules, by hazel-jit of 11-19, the answers' oracle) and plain JS. Twice
 # each round, on this one machine: the rules in Ints as they were (ints/, --rules=ints) and in Floats (the game's own rules).
-# Every way's answers are compared with compiled.js's. Then, for every example, node/compare-compiled.mjs (compiled.js against
+# (bench/floats-jit: the jit, compiled.js and plain JS only, --no-interp, five rounds, so no interpreter run before them in the
+# process shapes their times; bench/floats has the interpreter and the checks.) Every way's answers are compared with compiled.js's. Then, for every example, node/compare-compiled.mjs (compiled.js against
 # the interpreter on the rules in Floats) and the game's own node check. Runs on a push to a bench/ branch.
 name: package bench
 on:
@@ -41,10 +42,10 @@ jobs:
         run: |
           ulimit -s unlimited || ulimit -s 65536
           set +e +o pipefail
-          for round in 1 2 3; do for nums in ints floats; do
+          for round in 1 2 3 4 5; do for nums in ints floats; do
             flag=""; if [ "$nums" = ints ]; then flag="--rules=ints"; fi
             echo "== ${{ matrix.game }}, $nums, round $round"
-            node --stack-size=30000 --max-old-space-size=6000 node/package-bench.mjs ${{ matrix.game }} pkg bench/${{ matrix.game }}-$nums-$round.json --runs --aot-as-is $flag > bench/${{ matrix.game }}-$nums-$round.txt 2>&1
+            node --stack-size=30000 --max-old-space-size=6000 node/package-bench.mjs ${{ matrix.game }} pkg bench/${{ matrix.game }}-$nums-$round.json --runs --aot-as-is --no-interp $flag > bench/${{ matrix.game }}-$nums-$round.txt 2>&1
             echo "exit $?"; grep -E '^(run, |NOT THE SAME|the interpreter did not)' bench/${{ matrix.game }}-$nums-$round.txt | cut -c1-400
           done; done
       - uses: actions/upload-artifact@v4
@@ -52,35 +53,3 @@ jobs:
         with:
           name: floats-${{ matrix.game }}
           path: bench/
-  checks:
-    runs-on: ubuntu-latest
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - name: The library
-        run: |
-          curl -sfL -A "Mozilla/5.0" https://build.hazel.org/trial/912-interp-aliases/hazel-lib.js -o node_modules/hazeljs/hazel-lib.js
-          grep -o 'build:"[0-9a-f]*"' node_modules/hazeljs/hazel-lib.js | head -1
-      - name: compiled.js (the Int rules) against the interpreter on the Float rules, every example
-        run: |
-          ulimit -s unlimited || ulimit -s 65536
-          set +e +o pipefail
-          for a in "i-ching" "tarot" "astrology" "checkers 1" "solitaire 2 60" "minesweeper 9 25" "go 1 50" "mahjong 2" "pinball 10 25" "downhill" "bricks" "snake" "trails" "starwave" "bugs" "dig"; do
-            echo "== compare-compiled $a"
-            node --stack-size=30000 --max-old-space-size=6000 node/compare-compiled.mjs $a > out.txt 2>&1; code=$?
-            grep -iE 'differ|fail|same|error|not built|built' out.txt | head -12 | cut -c1-300; echo "exit $code"
-          done
-      - name: Each example's own node check, on the Float rules
-        run: |
-          ulimit -s unlimited || ulimit -s 65536
-          set +e +o pipefail
-          for s in snake trails starwave bugs bricks downhill pinball dig go checkers minesweeper mahjong mahjong-solitaire solitaire i-ching tarot astrology; do
-            echo "== node/$s.mjs"
-            node --stack-size=30000 --max-old-space-size=6000 node/$s.mjs > out.txt 2>&1; code=$?
-            grep -iE 'fail|built|error|same|differ' out.txt | head -10 | cut -c1-300; echo "exit $code"
-          done
-          echo "== petri-net"; node petri-net/node/petri.mjs > out.txt 2>&1; code=$?; grep -iE 'fail|built|error' out.txt | head -10 | cut -c1-300; echo "exit $code"
