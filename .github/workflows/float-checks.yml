@@ -1,0 +1,55 @@
+# (^ticket(912), 2026-11-29) each example's own node check on the rules in Floats, interpreted (Hazel.runProgram), with the
+# library of trial/912-interp-aliases. package-bench's checks job ran these one after another with each check's own default
+# lengths and ran out its 150 minutes at Star wave (3 games of up to 20,000 interpreted steps, a robot's choice taking
+# seconds); Snake and Trails passed there. Here each runs on its own runner, in short games. Runs on a push to
+# bench/floats-checks.
+name: float checks
+on:
+  push:
+    branches: ["bench/floats-checks"]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { s: "node/starwave.mjs", a: "1 150" }
+          - { s: "node/bugs.mjs", a: "150" }
+          - { s: "node/bricks.mjs", a: "1 150" }
+          - { s: "node/downhill.mjs", a: "1 150" }
+          - { s: "node/pinball.mjs", a: "2 150" }
+          - { s: "node/dig.mjs", a: "150" }
+          - { s: "node/go.mjs", a: "1 30" }
+          - { s: "node/checkers.mjs", a: "1 1" }
+          - { s: "node/minesweeper.mjs", a: "" }
+          - { s: "node/mahjong.mjs", a: "1 2" }
+          - { s: "node/mahjong-solitaire.mjs", a: "1 4" }
+          - { s: "node/solitaire.mjs", a: "" }
+          - { s: "node/i-ching.mjs", a: "" }
+          - { s: "node/tarot.mjs", a: "" }
+          - { s: "node/astrology.mjs", a: "" }
+          - { s: "petri-net/node/petri.mjs", a: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: The library
+        run: |
+          curl -sfL -A "Mozilla/5.0" https://build.hazel.org/trial/912-interp-aliases/hazel-lib.js -o node_modules/hazeljs/hazel-lib.js
+          grep -o 'build:"[0-9a-f]*"' node_modules/hazeljs/hazel-lib.js | head -1
+      - name: ${{ matrix.s }} ${{ matrix.a }}
+        run: |
+          ulimit -s unlimited || ulimit -s 65536
+          set +e +o pipefail
+          echo "== ${{ matrix.s }} ${{ matrix.a }}"
+          node --stack-size=30000 --max-old-space-size=6000 ${{ matrix.s }} ${{ matrix.a }} > out.txt 2>&1; code=$?
+          cut -c1-400 out.txt | tail -40
+          echo "exit $code"
+          fails=$(grep -ciE '^FAIL|[1-9][0-9]* failures|built: false' out.txt)
+          echo "fail lines $fails"
+          [ "$code" = 0 ] && [ "$fails" = 0 ]

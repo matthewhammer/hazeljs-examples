@@ -9,7 +9,7 @@
 name: package bench
 on:
   push:
-    branches: ["bench/**"]
+    branches: ["bench/**", "!bench/floats-checks"]
   workflow_dispatch:
 jobs:
   bench:
