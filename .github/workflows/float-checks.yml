@@ -16,6 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { s: "node/dig-trace.mjs", a: "150" }
+          - { s: "node/dig-trace.mjs", a: "150", rules: "ints" }
           - { s: "node/starwave.mjs", a: "1 150" }
           - { s: "node/bugs.mjs", a: "150" }
           - { s: "node/bricks.mjs", a: "1 150" }
@@ -42,12 +44,12 @@ jobs:
         run: |
           curl -sfL -A "Mozilla/5.0" https://build.hazel.org/trial/912-interp-aliases/hazel-lib.js -o node_modules/hazeljs/hazel-lib.js
           grep -o 'build:"[0-9a-f]*"' node_modules/hazeljs/hazel-lib.js | head -1
-      - name: ${{ matrix.s }} ${{ matrix.a }}
+      - name: ${{ matrix.s }} ${{ matrix.a }} ${{ matrix.rules }}
         run: |
           ulimit -s unlimited || ulimit -s 65536
           set +e +o pipefail
           echo "== ${{ matrix.s }} ${{ matrix.a }}"
-          node --stack-size=30000 --max-old-space-size=6000 ${{ matrix.s }} ${{ matrix.a }} > out.txt 2>&1; code=$?
+          RULES="${{ matrix.rules }}" node --stack-size=30000 --max-old-space-size=6000 ${{ matrix.s }} ${{ matrix.a }} > out.txt 2>&1; code=$?
           cut -c1-400 out.txt | tail -40
           echo "exit $code"
           fails=$(grep -ciE '^FAIL|[1-9][0-9]* failures|built: false' out.txt)
