@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.162 (2026-11-29)
+
+- **Gnome world: the speed run's order of things in Hazel shaped as the page's own way** (^ticket(911)). `Plan.order` works out the cost from each place to each once, in two tables (on foot, and with the running shoes), and keeps each set's row by the set's number in lists that `map` makes, one for each size of set, read by `nth` in one step: compiled, each list is a JavaScript array. It kept the rows in a balanced tree by number, looked each up in it, and worked out each cost again at every turn. A set's bits are read by halving its number once a turn. Ordering 12 things takes about 15 ms in the page where it took about 43 (Plan.hz compiled alone: 33 ms, 14 now); the page's JavaScript takes about 2. The same order as the page's.
+
 ## 0.0.161 (2026-11-28)
 
 - **Gnome world: the speed run's order of things in Hazel in Floats, and read by `nth`** (^ticket(909)). `Plan.order` (Held and Karp's cheapest round of the things) writes its numbers as Floats under `use Float in`, and reads the things and each set's row of costs by the built-in `nth` where it walked down them in Hazel at every read. The things the page hands over are its own array, a segment in compiled code, read in one step. Ordering 12 things takes about 43 ms in the page where it took about 65 (Plan.hz compiled alone: 63 ms, 41 with `nth`, 30 with Floats as well); the page's JavaScript takes 2 to 5. The same order as the page's.
