@@ -14,6 +14,8 @@ import { chrome } from "./cdp.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "water-profile";
 const STEPS_MAX = +(process.env.STEPS_MAX || 60000), CHUNK = 300;
+// (^ticket(915)) LIBAT: a Hazel branch whose build.hazel.org library the page loads (?libat=), and WaterAct.hz compiled by it as rung 5
+const LIBAT = process.env.LIBAT || "";
 fs.mkdirSync(OUT, { recursive: true });
 const log = (...a) => console.log(a.join(" "));
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok)";
@@ -39,6 +41,8 @@ try {
   const A = await C.open(BASE + "world/?test=ios", "page");
   const scripts = new Map(), prev = A.ws.onmessage;
   A.ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.method === "Debugger.scriptParsed") scripts.set(m.params.scriptId, m.params); prev(ev); };
+  // (cdp.mjs's /json/new drops a second parameter after an &, so the trial's library is asked for by navigating)
+  if (LIBAT) { await A.send("Page.navigate", { url: BASE + "world/?test=ios&libat=" + encodeURIComponent(LIBAT).replace(/%2F/g, "/") }); await new Promise(r => setTimeout(r, 1500)); }
   await A.until(READY, "the rules built and the world made");
   result.page = await A.eval("({ compiled: !!WorldTest.S.built.compiled, aot: !!WorldTest.S.built.aot, seed: WorldTest.S.seed, href: location.href, ua: navigator.userAgent })");
   log("page:", JSON.stringify(result.page));
@@ -58,10 +62,14 @@ try {
   // ---- 2. the four ways, the census, the calls alone
   await A.eval(fs.readFileSync(new URL("./water-profile-page.js", import.meta.url), "utf8"));
   result.lib = await A.eval("__WP.lib");
+  result.libat = LIBAT || null;
+  result.libLoaded = await A.eval("[...document.scripts].map(s => s.src).filter(s => /hazel-lib/.test(s))");
+  log("library:", JSON.stringify(result.libLoaded));
+  if (LIBAT) { result.act = await A.eval("__WP.actBuild(" + JSON.stringify(fs.readFileSync(new URL("./WaterAct.hz", import.meta.url), "utf8")) + ")"); log("WaterAct built:", JSON.stringify(result.act)); }
   result.census = await A.eval("__WP.census(20)");
   log("census (a step):", JSON.stringify(result.census));
   result.ladder = await A.eval("__WP.ladder(9, 20)");
-  for (const k of ["ref", "js", "plain", "shaped", "hazel"]) log(`ladder ${k}: median ${result.ladder[k].median} ms a step (min ${result.ladder[k].min}, max ${result.ladder[k].max})`);
+  for (const k of ["ref", "js", "plain", "shaped", "hazel", "act"].filter(k => result.ladder[k])) log(`ladder ${k}: median ${result.ladder[k].median} ms a step (min ${result.ladder[k].min}, max ${result.ladder[k].max})`);
   log("ladder differences (tiles + wakings, all rounds):", JSON.stringify(result.ladder.differ));
   result.direct = await A.eval("__WP.direct(7)");
   log("the calls alone:", JSON.stringify(result.direct));
@@ -113,6 +121,27 @@ try {
   log("the Hazel path, self time by place (ms):"); for (const [k, v] of Object.entries(result.profile.hazelPath).slice(0, 40)) log(`  ${v.toFixed(2).padStart(8)}  ${k}`);
   log("the compiled water, self time by function (ms):", JSON.stringify(result.profile.compiled));
   if (Object.keys(unknown).length) log("water columns not named:", JSON.stringify(unknown));
+  if (LIBAT && result.act && result.act.ok) {
+    await A.send("Profiler.start");
+    const lastAct = await A.eval("__WP.profiledAct(8)");
+    const { profile: pa } = await A.send("Profiler.stop");
+    fs.writeFileSync(path.join(OUT, "act-path.cpuprofile"), JSON.stringify(pa));
+    log("profiled the action: 8 x 20 steps; the last:", JSON.stringify(lastAct));
+    const byIdA = new Map(pa.nodes.map(n => [n.id, n])), parentA = new Map();
+    for (const n of pa.nodes) for (const c of n.children || []) parentA.set(c, n.id);
+    const inAct = id => { for (let q = id; q !== undefined; q = parentA.get(q)) if (byIdA.get(q).callFrame.functionName === "waterAct") return true; return false; };
+    const selfA = {}; let totA = 0, gcA = 0;
+    for (let i = 0; i < pa.samples.length; i++) {
+      const dt = (pa.timeDeltas[i + 1] ?? 0) / 1000, n = byIdA.get(pa.samples[i]), cf = n.callFrame;
+      if (cf.functionName === "(garbage collector)") { gcA += dt; continue; }
+      if (!inAct(n.id)) continue;
+      totA += dt; const key = kind(cf) + " · " + (cf.functionName || "(anonymous)") + (kind(cf).startsWith("eval") || kind(cf) === "compiled" ? " @" + cf.lineNumber + ":" + cf.columnNumber : "");
+      selfA[key] = (selfA[key] || 0) + dt;
+    }
+    result.profileAct = { totalMs: +totA.toFixed(1), collectorMs: +gcA.toFixed(1), self: round(selfA) };
+    log("the action's path, self time by place (ms over 160 steps):", totA.toFixed(1), "collector", gcA.toFixed(1));
+    for (const [k, v] of Object.entries(result.profileAct.self).slice(0, 25)) log(`  ${v.toFixed(2).padStart(8)}  ${k}`);
+  }
   if (A.console.length) log("console:", A.console.slice(0, 10).join(" | "));
   fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));
   log("WATER-PROFILE " + JSON.stringify(result));

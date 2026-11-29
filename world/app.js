@@ -593,6 +593,17 @@
     if (hz) { out.hazelMs = +hz.ms.toFixed(3); out.hazelWaterDiffers = diff(ref.w, hz.w); out.hazelWakeDiffers = diff(ref.k, hz.k); }
     wat.set(w0); wakeTill.set(k0); S.frame = fr0; return out;
   }
+  // (^ticket(915), trial/915-cells) any passes, (fr, wt, sw) => ..., run and compared as waterSame runs its ways: 20 steps from
+  // the same state, every tile's water and every block's waking against the passes of 0.0.149; the state put back after
+  function waterSameWith(passes, n = 20) {
+    const w0 = wat.slice(), k0 = wakeTill.slice(), fr0 = S.frame, sw0 = sweep;
+    const run = f => { wat.set(w0); wakeTill.set(k0); S.frame = fr0; let sw = sw0; const t0 = performance.now();
+      for (let i = 0; i < n; i++) { S.frame++; sw = -sw; f(S.frame, S.frame + WAKE_FOR, sw); } return { ms: (performance.now() - t0) / n, w: wat.slice(), k: wakeTill.slice() }; };
+    const ref = run(waterPassesRef), js = run(waterPasses), it = run(passes);
+    const diff = (A, B) => { let d = 0; for (let i = 0; i < A.length; i++) if (!Object.is(A[i], B[i])) d++; return d; };
+    const out = { steps: n, refMs: +ref.ms.toFixed(3), jsMs: +js.ms.toFixed(3), ms: +it.ms.toFixed(3), waterDiffers: diff(ref.w, it.w), wakeDiffers: diff(ref.k, it.k), jsDiffers: diff(ref.w, js.w) + diff(ref.k, js.k) };
+    wat.set(w0); wakeTill.set(k0); S.frame = fr0; return out;
+  }
   function waterStep() {
     // (0.0.102: no water lies higher than a row over the land's highest tile, where the rain falls: the rows of sky above skipped)
     if (S.frame % 60 === 0 || !wetFrom) { let m = WH; for (let c = 0; c < WW; c++) if (top[c] < m) m = top[c]; wetFrom = Math.max(0, m - 3); }
@@ -6212,7 +6223,8 @@
   // (0.0.140: the levels: one built fresh, as the level check reads it; the vortex's journey)
   if (Q.has("test")) Object.assign(window.WorldTest, { LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,
     freshLevel: id => { S.level = String(id); S.seed = levelOf(id).seed; S.away = {}; S.points = 0; build(H(), S.seed); digButton(); return S.level; } });   // (0.0.127: the caverns)
-  if (Q.has("test")) Object.assign(window.WorldTest, { waterSame, waterPasses, waterPassesRef, WATER, PORES, FLOW, CLING, root });   // (^ticket(904))
+  if (Q.has("test")) Object.assign(window.WorldTest, { waterSame, waterPasses, waterPassesRef, WATER, PORES, FLOW, CLING, root });
+  if (Q.has("test")) Object.assign(window.WorldTest, { waterSameWith, wakeTill, wetFrom: () => wetFrom, WBC });   // (^ticket(915), trial)   // (^ticket(904))
   if (Q.has("test")) Object.assign(window.WorldTest, { WAY, wayJS, wayCode, wayWindow, rockSet, botPlanOld, waySame, PLAN, planSame, RIVERS, riversSame, FOLK, folkSame });   // (^ticket(905))
   if (Q.has("test")) Object.assign(window.WorldTest, { botItemOrder, timeSpeedRun, TP, wakeTill, wakeAll, waterStep, setRules, H, rideJS, rideStep, boulderJS, bouldersStep, pickupJS, pickups, windJS, windStep, bunnyJS, bunnyStep, bunniesStep, frogJS, frogStep, wildStep, songJS, swimJS, songStep, swimStep, keepWorld });   // (0.0.130: the speed run's order of the things; ⏱)
   // (^ticket(873): the speed run's steps alone, timed, no drawing: up to n, while the run is on and not yet at its dig)

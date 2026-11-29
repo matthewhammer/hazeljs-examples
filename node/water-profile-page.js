@@ -89,6 +89,21 @@
     return out;
   }
 
+  // ---- (^ticket(915), trial/915-cells) rung 5: the water's passes as one action (node/WaterAct.hz), compiled in the page by the
+  // library it loaded (?libat=trial/915-cells), called once a step with the page's own arrays
+  let ACT = null;
+  const W_TYPE = "type W = (wat = Floats32, mat = Bytes, root = Bytes, wake = Ints32, pores = Floats32, flow = Floats32, cling = Floats32, ww = Int, wh = Int, wbc = Int, from = Int, eps = Float) in";
+  function actBuild(src) {
+    const spec = { preamble: W_TYPE, modules: [{ name: "WaterAct", text: src }], tail: "(step = WaterAct.step)" };
+    const t0 = performance.now(); let J;
+    try { J = window.Hazel.jitProgram(spec); } catch (e) { return { ok: false, threw: String(e && e.message || e) }; }
+    ACT = J.ok && J.value && typeof J.value.step === "function" ? J.value.step : null;
+    return { ok: !!J.ok, compiled: J.compiled, ms: Math.round(performance.now() - t0), errors: (J.errors || []).map(e => e.message).slice(0, 5) };
+  }
+  const world = () => ({ wat: T.wat, mat: T.mat, root: T.root, wake: T.wakeTill, pores: T.PORES, flow: T.FLOW, cling: T.CLING,
+    ww: T.WW, wh: T.WH, wbc: T.WBC, from: T.wetFrom(), eps: T.WATER.eps });
+  function waterAct(fr, wt, sw) { ACT(world(), fr, wt, sw); }
+
   const VARIANTS = {
     plain: { water_down: downPlain, water_across: acrossPlain },
     shaped: { water_down: downShaped, water_across: acrossShaped },
@@ -99,13 +114,17 @@
 
   // the ladder: R rounds, the variants in turn in each, the median of each; every run's differences kept
   function ladder(R = 7, n = 20) {
-    const ms = { js: [], ref: [], plain: [], shaped: [], hazel: [] }, differ = {};
-    for (let r = 0; r < R; r++) for (const v of ["plain", "shaped", "hazel"]) {
-      use(v); const o = T.waterSame(n); put();
-      ms[v].push(o.hazelMs); ms.js.push(o.jsMs); ms.ref.push(o.refMs);
-      const d = (o.hazelWaterDiffers || 0) + (o.hazelWakeDiffers || 0) + (o.jsWaterDiffers || 0) + (o.jsWakeDiffers || 0);
-      differ[v] = (differ[v] || 0) + d;
+    const ms = { js: [], ref: [], plain: [], shaped: [], hazel: [], act: [] }, differ = {};
+    for (let r = 0; r < R; r++) {
+      for (const v of ["plain", "shaped", "hazel"]) {
+        use(v); const o = T.waterSame(n); put();
+        ms[v].push(o.hazelMs); ms.js.push(o.jsMs); ms.ref.push(o.refMs);
+        const d = (o.hazelWaterDiffers || 0) + (o.hazelWakeDiffers || 0) + (o.jsWaterDiffers || 0) + (o.jsWakeDiffers || 0);
+        differ[v] = (differ[v] || 0) + d;
+      }
+      if (ACT && T.waterSameWith) { const o = T.waterSameWith(waterAct, n); ms.act.push(o.ms); ms.js.push(o.jsMs); differ.act = (differ.act || 0) + o.waterDiffers + o.wakeDiffers + o.jsDiffers; }
     }
+    if (!ms.act.length) delete ms.act;
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
     const out = { rounds: R, steps: n, differ };
     for (const k of Object.keys(ms)) out[k] = { median: med(ms[k]), min: Math.min(...ms[k]), max: Math.max(...ms[k]), all: ms[k] };
@@ -154,8 +173,10 @@
 
   // (for the profile) the Hazel path alone, R times 20 steps, through waterSame (its JS and 0.0.149 passes run too, apart)
   function profiled(R = 8) { use("hazel"); let o = null; for (let r = 0; r < R; r++) o = T.waterSame(20); put(); return o; }
+  // (^ticket(915)) the action's path alone, for its profile
+  function profiledAct(R = 8) { let o = null; for (let r = 0; r < R; r++) o = T.waterSameWith(waterAct, 20); return o; }
 
-  window.__WP = { ladder, census, direct, profiled, aot: !!(S.built && S.built.aot), compiled: !!(S.built && S.built.compiled),
+  window.__WP = { ladder, census, direct, profiled, profiledAct, actBuild, aot: !!(S.built && S.built.aot), compiled: !!(S.built && S.built.compiled),
     lib: S.built && S.built.aot ? { lib: S.built.aot.lib, build: S.built.aot.build, at: S.built.aot.at } : null };
   return true;
 })()
