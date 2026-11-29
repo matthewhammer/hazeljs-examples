@@ -243,7 +243,7 @@
   function drawStatus() {
     const st = $("#live-status");
     st.replaceChildren();
-    if (!window.Hazel) { st.className = "live-status wait"; st.append(S.libFailed ? "Hazel did not load from jsDelivr; the page's own JS answers events." : "⏳ Loading Hazel (hazeljs 0.0.4 from jsDelivr, about 650 kB); until then the page's own JS answers events."); return; }
+    if (!window.Hazel) { st.className = "live-status wait"; st.append(S.libFailed ? "Hazel did not load from jsDelivr; the page's own JS answers events." : "⏳ Loading Hazel (hazeljs 0.0.15 from jsDelivr, about 510 kB); until then the page's own JS answers events."); return; }
     const b = S.built;
     if (!b) return;
     if (b.ok) { st.className = "live-status ok"; st.append(`✓ The rules are ready: Hazel answers each event. Built by hazeljs in ${b.ms.toFixed(0)} ms.`); return; }
@@ -449,7 +449,7 @@
     if (root.dataset.start === "max") maxOn(true);
     splitSoon();
     drawAll();
-    // Hazel's library only once the section is near the screen, about 650 kB (the editors start on their own: hazel-listings.js)
+    // Hazel's library only once the section is near the screen, about 510 kB (the editors start on their own: hazel-listings.js)
     // (looked for on load, on scroll and every second, not by an IntersectionObserver: in a page in the background those never
     // called back, and Messed Up Dress Up's panel found the same)
     let started = false;

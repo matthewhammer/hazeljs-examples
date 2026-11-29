@@ -645,7 +645,7 @@
     }
     const why = COMPILED && S.compiledError ? `Compiled mode was asked for, but compiled.js did not run (${S.compiledError}), so Hazel interprets the rules instead. `
       : COMPILED && S.edited ? "The rules were edited, so Hazel interprets them. " : "";
-    if (!window.Hazel) { st.className = S.libFailed ? "status no" : "status wait"; st.textContent = why + (S.libFailed ? "Hazel did not load from jsDelivr, and this page has no other way to cast." : "⏳ Loading Hazel (hazeljs from jsDelivr, about 650 kB)" + (S.asked ? "; the chart is cast when it arrives." : ".")); return; }
+    if (!window.Hazel) { st.className = S.libFailed ? "status no" : "status wait"; st.textContent = why + (S.libFailed ? "Hazel did not load from jsDelivr, and this page has no other way to cast." : "⏳ Loading Hazel (hazeljs from jsDelivr, about 510 kB)" + (S.asked ? "; the chart is cast when it arrives." : ".")); return; }
     if (S.busy) { st.className = "status wait"; st.textContent = "⏳ Hazel is building the program and casting the chart (a few seconds; longer on a phone)…"; return; }
     if (!r) { st.className = "status ok"; st.textContent = "✓ Hazel is ready. Cast the chart."; return; }
     if (r.ok) { st.className = "status ok"; st.textContent = why + `✓ Built and cast by Hazel in ${(r.ms / 1000).toFixed(1)} s.`; return; }

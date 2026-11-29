@@ -17,7 +17,7 @@
 //
 // (Matthew: "Or just use hazel jit as you prototype the game logic") The rules run compiled by hazel-jit: Hazel's library
 // from the hazeljs branch's build (hazelgrove/hazel#2857), whose Hazel.jitProgram compiles them as the page loads; where that
-// does not load, hazeljs 0.0.4 from npm runs them interpreted (?lib=npm asks for it), slower: a step 4 ms, not 0.02.
+// does not load, hazeljs 0.0.15 from npm runs them interpreted (?lib=npm asks for it), slower: a step 4 ms with 0.0.4, not 0.02.
 (async () => {
   "use strict";
   // (0.0.104; Matthew, 2026-11-24: on the iPad, while walking, "the screen zooms into some form that gets stuck", only the
@@ -5911,7 +5911,7 @@
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => SND.gesture(0), true);
   } else for (const id of ["music", "sfx"]) { const b = $(id); if (b) b.hidden = true; }
 
-  // ---- the rules: Hazel's library (with hazel-jit: the hazeljs branch's build; else npm's 0.0.4), the program built and,
+  // ---- the rules: Hazel's library (with hazel-jit: the hazeljs branch's build; else npm's 0.0.15), the program built and,
   // where the library can, compiled; then the world made from its plan
   function drawStatus() {
     const st = $("status"), b = S.built;
@@ -5922,7 +5922,7 @@
       if (S.rules === "plain" && window.WorldPlain) { st.className = "status ok"; st.textContent = `⚡ The game's rules in plain JavaScript (⚙️ Advanced), the world planned by Hazel's: the gnome's step about ${ms} ms.`; return; }
       if (b.aot) { st.className = "status ok"; st.textContent = `✓ Hazel's rules, compiled ahead of time by hazel-jit (${b.aot.at ? b.aot.at.slice(0, 10) : ""}, ${b.aot.lib || "a trial library"}), ready in ${b.ms.toFixed(0)} ms: the gnome's step about ${ms} ms${fly}.`; return; }
       st.className = "status ok"; st.textContent = b.compiled ? `✓ Hazel's rules, compiled by hazel-jit as the page loaded (${(b.ms / 1000).toFixed(1)} s, the hazeljs branch's build): the gnome's step about ${ms} ms${fly}.`
-        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.4" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return; }
+        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.15" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return; }
     st.className = "status no";
     st.textContent = "The rules have an error, so the world cannot be made: " + (b.threw || (b.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).join("; ") || "they did not build");
   }

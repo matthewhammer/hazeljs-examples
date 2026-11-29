@@ -204,7 +204,7 @@
     const st = $("status"), b = S.built;
     if (COMPILED && S.compiledError && !(b && b.compiled)) { st.className = "status no"; st.textContent = `Compiled mode was asked for, but compiled.js did not run (${S.compiledError}), so Hazel interprets the rules instead.` + (b && b.ok ? ` Built by hazeljs in ${b.ms.toFixed(0)} ms.` : ""); return; }
     if (b && b.compiled) { st.className = "status ok"; st.textContent = `✓ Compiled ahead of time: the rules run as JavaScript (hazel-jit, ${b.made || "a prototype"}), without loading Hazel's library or building the program. Hazel loads if you edit the rules.`; return; }
-    if (!window.Hazel) { st.className = "status wait"; st.textContent = S.libFailed ? "Hazel did not load from jsDelivr; the page's own JS deals." : "⏳ Loading Hazel (hazeljs from jsDelivr, about 650 kB); until then the page's own JS deals."; return; }
+    if (!window.Hazel) { st.className = "status wait"; st.textContent = S.libFailed ? "Hazel did not load from jsDelivr; the page's own JS deals." : "⏳ Loading Hazel (hazeljs from jsDelivr, about 510 kB); until then the page's own JS deals."; return; }
     if (!b) { st.className = "status wait"; st.textContent = "⏳ Building the program…"; return; }
     if (b.ok) { st.className = "status ok"; st.textContent = `✓ The program is ready: Hazel deals. Built by hazeljs in ${b.ms.toFixed(0)} ms.`; return; }
     st.className = "status no";

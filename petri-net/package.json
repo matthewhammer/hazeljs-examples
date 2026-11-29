@@ -9,7 +9,7 @@
     "serve": "python3 -m http.server 8000 --bind 127.0.0.1"
   },
   "dependencies": {
-    "hazeljs": "0.0.4"
+    "hazeljs": "0.0.15"
   },
   "license": "Apache-2.0",
   "repository": "github:matthewhammer/hazeljs-petri-example"
