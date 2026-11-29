@@ -27,7 +27,11 @@
     "trails": "node node/trails.mjs",
     "starwave": "node node/starwave.mjs",
     "bugs": "node node/bugs.mjs",
-    "dig": "node node/dig.mjs"
+    "dig": "node node/dig.mjs",
+    "world": "node node/world.mjs",
+    "world-save-check": "node node/world-save-check.mjs",
+    "fly-check": "node --stack-size=8000 node/fly-check.mjs",
+    "zine-check": "node node/zine-check.mjs"
   },
   "dependencies": {
     "hazeljs": "0.0.4"

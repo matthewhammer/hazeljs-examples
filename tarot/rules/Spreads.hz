@@ -1,3 +1,4 @@
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: months, paths and places, every one a whole number far under 2^53, so exact #
 let three : Trio -> [Position] = fun t ->
   case t
   | PastPresentFuture => [
@@ -35,21 +36,21 @@ let join : ([Position], [Position]) -> [Position] = fun (xs, ys) ->
   case xs | [] => ys | x :: rest => x :: join(rest, ys) end;
 # A choice: the crossroads, then three cards for each path, A, B, C and so on: what it opens, what it asks, where it leads #
 let letters = ["A", "B", "C", "D", "E", "F"];
-let path : Int -> [Position] = fun i ->
+let path : Float -> [Position] = fun i ->
   let p = "Path " ++ Deck.nth_name(letters, i) in [
     (name = p ++ ": opportunity", about = "what this path opens"),
     (name = p ++ ": difficulty", about = "what this path asks of you"),
     (name = p ++ ": direction", about = "where this path is likely to lead")];
-let paths : (Int, Int) -> [Position] = fun (i, n) ->
+let paths : (Float, Float) -> [Position] = fun (i, n) -> use Float in
   if i >= n then [] else join(path(i), paths(i + 1, n));
 # The year ahead: a card for each of twelve months, from the month the reading is made #
 let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-let year : (Int, Int) -> [Position] = fun (m, k) ->
+let year : (Float, Float) -> [Position] = fun (m, k) -> use Float in
   if k >= 12 then []
   else
     let i = if m + k >= 12 then m + k - 12 else m + k in
     (name = Deck.nth_name(months, i), about = "what this month brings") :: year(m, k + 1);
-let positions : Spread -> [Position] = fun s ->
+let positions : Spread -> [Position] = fun s -> use Float in
   case s
   | One => [(name = "The card", about = "the heart of the matter")]
   | Three(t) => three(t)

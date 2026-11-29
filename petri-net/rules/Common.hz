@@ -1,26 +1,27 @@
-# the i-th of a list of Ints, 0 past its end #
-let nth = fun (xs, i) : ([Int], Int) ->
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: places, weights, tokens and transitions' numbers, every one a whole number far under 2^53, so exact #
+# the i-th of a list of numbers, 0 past its end #
+let nth = fun (xs, i) : ([Float], Float) -> use Float in
   case xs
   | [] => 0
   | x :: rest => if i == 0 then x else nth(rest, i - 1)
   end;
-let len = fun xs : [Int] ->
+let len = fun xs : [Float] -> use Float in
   case xs | [] => 0 | _ :: rest => 1 + len(rest) end;
 # the i-th transition, if there is one #
-let pick = fun (ts, i) : ([Transition], Int) ->
+let pick = fun (ts, i) : ([Transition], Float) -> use Float in
   case ts
   | [] => None
   | t :: rest => if i == 0 then Some(t) else pick(rest, i - 1)
   end;
 # every input place holds at least its arc's weight #
-let has = fun (m, arcs) : ([Int], [Arc]) ->
+let has = fun (m, arcs) : ([Float], [Arc]) -> use Float in
   case arcs
   | [] => true
   | a :: rest => nth(m, a.place) >= a.weight && has(m, rest)
   end;
-let enabled = fun (m, t) : ([Int], Transition) -> has(m, t.inputs);
+let enabled = fun (m, t) : ([Float], Transition) -> has(m, t.inputs);
 # the indices of the transitions that can fire #
-let ready = fun (m, ts, i) : ([Int], [Transition], Int) ->
+let ready = fun (m, ts, i) : ([Float], [Transition], Float) -> use Float in
   case ts
   | [] => []
   | t :: rest =>

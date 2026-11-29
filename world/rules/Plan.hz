@@ -1,0 +1,148 @@
+# The speed run's planning (^ticket(907); Matthew, 2026-11-28: "let's focus on these next, opt-in for Hazel (default off): ... the speed run's planning (the order of things, its targets, the dig's chunks)"). Off unless chosen (⚙️ Advanced, or ?plan=hazel): the page's JavaScript (botItemOrder, botTargets, botNext's ordering, digChunk) is the default and the twin, and these give the very same answers (WorldTest.planSame). Calls nothing in World #
+let fabs : Float -> Float = fun x -> if x <. 0. then 0. -. x else x;
+let bit : (Int, Int) -> Bool = fun (m, j) -> (let q = m / (2 ** j) in q - (q / 2) * 2 == 1);
+# A list sorted by a key, ties kept in the order they came (a merge sort: as the page's Array sort, which keeps them so too) #
+let sortby : ([(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun xs ->
+  let merge : ([(k = Float, i = Int)], [(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (a, b, acc) ->
+    case (a, b)
+    | ([], _) => (let back : ([(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (r, t) -> case r | [] => t | y :: ys => back(ys, y :: t) end in back(acc, b))
+    | (_, []) => (let back : ([(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (r, t) -> case r | [] => t | y :: ys => back(ys, y :: t) end in back(acc, a))
+    | (x :: xs2, y :: ys2) => if y.k <. x.k then merge(a, ys2, y :: acc) else merge(xs2, b, x :: acc)
+    end in
+  let split : ([(k = Float, i = Int)], [(k = Float, i = Int)], [(k = Float, i = Int)], Int) -> (l = [(k = Float, i = Int)], r = [(k = Float, i = Int)]) = fun (xs2, l, r, n) ->
+    case xs2 | [] => (l = l, r = r) | x :: rest => if n > 0 then split(rest, x :: l, r, n - 1) else split(rest, l, x :: r, 0) end in
+  let rev : ([(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (r, t) -> case r | [] => t | y :: ys => rev(ys, y :: t) end in
+  let sort : ([(k = Float, i = Int)], Int) -> [(k = Float, i = Int)] = fun (ys, n) ->
+    if n <= 1 then ys
+    else (let h = n / 2 in let p = split(ys, [], [], h) in merge(sort(rev(p.l, []), h), sort(rev(p.r, []), n - h), [])) in
+  let count : ([(k = Float, i = Int)], Int) -> Int = fun (ys, n) -> case ys | [] => n | _ :: rest => count(rest, n + 1) end in
+  sort(xs, count(xs, 0));
+# The order of the things to find (botItemOrder, 0.0.130): the cheapest round of them all from where the gnome is (x, y), each order weighed by Held and Karp's way, a step across a tile counted 1, up or down 1.6, across 0.45 once the running shoes are had; the good digger before the super digger. Each set of things had is worked out from the sets one smaller, a set at a time, in the order of their numbers: for each thing last, the cheapest way, and the thing before it (the first of the cheapest, as the page's own way gives). The answer, the things' places in the list, in the order to get them #
+# (^ticket(909), 0.0.161) Its numbers are Floats, under `use Float in`, as JavaScript's are doubles: the sets are whole numbers far under 2^53, so exact, and a bit of one the floor of a quotient. The things and each set's row are read by the built-in nth, which reads a list that is an array segment in compiled code (the things the page hands over) in one step: no walk down the list in Hazel for each read. About half the time it took, the same order as the page's #
+# (^ticket(911), 0.0.162) Shaped as the page's own way is: the cost from each place to each worked out once, two tables (on foot, and with the running shoes), and the sets' rows kept by their numbers in lists that map makes, one for each size of set, each an array in compiled code read by nth in one step, where it kept them in a balanced tree by number and looked each one up in it, and worked out each cost again at each turn. A set's bits are read by halving its number once a turn. About 14 ms where it took 33 (Plan.hz compiled alone), the same order as the page's #
+let order : ([(x = Float, y = Float, kind = String)], Float, Float) -> [Float] = fun (things, gx, gy) ->
+  let find : ([(x = Float, y = Float, kind = String)], String, Float) -> Float = fun (xs, k, i) -> case xs | [] => 0. -. 1. | z :: zs => if z.kind == k then i else find(zs, k, i +. 1.) end in
+  let shoes = find(things, "shoes", 0.) in let good = find(things, "good", 0.) in let sup = find(things, "super", 0.) in
+  let ni = length(things) in
+  let n = float_of_int(ni) in
+  # the places (0 the gnome, then the things), the things (0 up), and every set of things by its number: lists made by map, array segments in compiled code, each read by nth in one step #
+  let fl : Int -> Float = fun i -> float_of_int(i) in
+  let places = map(range(0, ni), fl) in
+  let lasts = map(range(0, ni - 1), fl) in
+  let sets = map(range(0, 2 ** ni - 1), fl) in
+  use Float in
+  let inf = 1 / 0 in
+  let ix : Float -> Int = fun i -> int_of_float(i) in
+  let xs = map(places, fun a -> if a == 0 then gx + 0.5 else nth(things, ix(a - 1)).x) in
+  let ys = map(places, fun a -> if a == 0 then gy + 0.5 else nth(things, ix(a - 1)).y) in
+  # the cost from each place to each, on foot and with the running shoes, worked out once #
+  let costs : Float -> [[Float]] = fun f -> map(places, fun a -> map(places, fun b -> fabs(nth(xs, ix(a)) - nth(xs, ix(b))) * f + fabs(nth(ys, ix(a)) - nth(ys, ix(b))) * 1.6)) in
+  let foot = costs(1) in let shod = costs(0.45) in
+  # how many things each set holds #
+  let count : (Float, Float) -> Float = fun (m, c) -> if m == 0 then c else (let h = floor(m / 2) in count(h, c + (m - h * 2))) in
+  let sizes = map(sets, fun m -> count(m, 0)) in
+  let bit : (Float, Float) -> Bool = fun (m, j) -> (let q = floor(m / 2 ** j) in q - floor(q / 2) * 2 == 1) in
+  let none = (c = inf, from = 0 - 1) in
+  # the cheapest way to the set m with thing k last, from the rows of the sets one smaller (prior, their layer: a row for every set's number) #
+  let entry : ([[(c = Float, from = Float)]], Float, Float) -> (c = Float, from = Float) = fun (prior, m, k) ->
+    if !bit(m, k) then none
+    else if m == 2 ** k then (if k != sup || good < 0 then (c = nth(nth(foot, 0), ix(k + 1)), from = 0 - 1) else none)
+    else (let prev = m - 2 ** k in
+      if k == sup && good >= 0 && !bit(prev, good) then none
+      else (let row = nth(prior, ix(prev)) in
+        let table = (if shoes >= 0 && bit(prev, shoes) then shod else foot) in
+        let dest = nth(table, ix(k + 1)) in
+        # j counts up with q, the set's number halved j times: bit j of the set is q's lowest #
+        let best : (Float, Float, (c = Float, from = Float)) -> (c = Float, from = Float) = fun (j, q, acc) ->
+          if j >= n then acc
+          else (let h = floor(q / 2) in
+            if q - h * 2 == 0 then best(j + 1, h, acc)
+            else (let w = nth(row, ix(j)).c + nth(dest, ix(j + 1)) in best(j + 1, h, (if w < acc.c then (c = w, from = j) else acc)))) in
+        best(0, prev, none))) in
+  # a layer: the rows of the sets of one size, a row for every set's number (the sets of other sizes an empty row) #
+  let layer : ([[(c = Float, from = Float)]], Float) -> [[(c = Float, from = Float)]] = fun (prior, size) ->
+    map(sets, fun m -> if nth(sizes, ix(m)) == size then map(lasts, fun k -> entry(prior, m, k)) else []) in
+  let layers : ([[[(c = Float, from = Float)]]], [[(c = Float, from = Float)]], Float) -> [[[(c = Float, from = Float)]]] = fun (acc, prior, size) ->
+    if size > n then acc else (let l = layer(prior, size) in layers(l :: acc, l, size + 1)) in
+  if n <= 1 then (if n == 1 then [0] else [])
+  else (let all = reverse(layers([], [], 1)) in
+    let rowat : Float -> [(c = Float, from = Float)] = fun m -> nth(nth(all, ix(nth(sizes, ix(m)) - 1)), ix(m)) in
+    let full = 2 ** n - 1 in
+    let last = rowat(full) in
+    let pick : (Float, (c = Float, j = Float)) -> (c = Float, j = Float) = fun (j, acc) -> if j >= n then acc else (let v = nth(last, ix(j)).c in pick(j + 1, (if v < acc.c then (c = v, j = j) else acc))) in
+    let e = pick(0, (c = inf, j = 0 - 1)).j in
+    let up : (Float, Float, [Float]) -> [Float] = fun (m, j, acc) -> if j < 0 then acc else up(m - 2 ** j, nth(rowat(m), ix(j)).from, j :: acc) in
+    if e < 0 then (let every : (Float, [Float]) -> [Float] = fun (i, acc) -> if i < 0 then acc else every(i - 1, i :: acc) in every(n - 1, []))
+    else up(full, e, []));
+# The parts of every great tree to climb to (botTargets, its trees), the nearest tree across first: its foot; for each limb, from the lowest, where it leaves the trunk, its end (a house, a bird house, or its end), and over the rope bridge from it, the tall tree's house and back; then up into its crown. Each part a tile (c, r) and its words #
+let trees : ([(x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)])], [(row = Int, x0 = Int, x1 = Int)], Float) -> [(c = Int, r = Int, what = String)] = fun (greats, bridges, gc) ->
+  let nthg : ([(x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)])], Int) -> (x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)]) = fun (xs, i) ->
+    case xs | [] => (x = 0, foot = 0, h = 0, kind = 0, half = 0, limbs = []) | z :: zs => if i <= 0 then z else nthg(zs, i - 1) end in
+  let nthl : ([(y = Int, side = Int, len = Int, house = Int)], Int) -> (y = Int, side = Int, len = Int, house = Int) = fun (xs, i) ->
+    case xs | [] => (y = 0, side = 0, len = 0, house = 0) | z :: zs => if i <= 0 then z else nthl(zs, i - 1) end in
+  let keyed : ([(x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)])], Int, [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (xs, i, acc) ->
+    case xs | [] => acc | g :: gs => keyed(gs, i + 1, (k = fabs(float_of_int(g.x) -. gc), i = i) :: acc) end in
+  let rev : ([(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (r, t) -> case r | [] => t | y :: ys => rev(ys, y :: t) end in
+  let bridge : ([(row = Int, x0 = Int, x1 = Int)], Int, Int, Int) -> (found = Bool, row = Int, x0 = Int, x1 = Int) = fun (bs, row, side, gx) ->
+    case bs | [] => (found = false, row = 0, x0 = 0, x1 = 0) | b :: rest => if b.row == row && (if side > 0 then b.x0 >= gx else b.x1 <= gx) then (found = true, row = b.row, x0 = b.x0, x1 = b.x1) else bridge(rest, row, side, gx) end in
+  let limbs : ((x = Int, foot = Int, h = Int, kind = Int, half = Int, limbs = [(y = Int, side = Int, len = Int, house = Int)]), String, [(k = Float, i = Int)], [(c = Int, r = Int, what = String)]) -> [(c = Int, r = Int, what = String)] = fun (g, name, ls, acc) ->
+    case ls
+    | [] => acc
+    | o :: rest =>
+      (let l = nthl(g.limbs, o.i) in let row = g.foot - l.y - 1 in let fin = g.x + l.side * (g.half + l.len - 1) in
+       let up = string_of_int(l.y) ++ " m up" in
+       let a1 = (c = fin, r = row, what = name ++ ": the " ++ (if l.house >= 0 && l.house < 100 then "house" else if l.house >= 100 then "bird house" else "end") ++ " on limb " ++ up) ::
+                (c = g.x + l.side * (g.half + 1), r = row, what = name ++ ": limb " ++ up) :: acc in
+       let br = bridge(bridges, g.foot - l.y, l.side, g.x) in
+       let a2 = (if br.found then (c = fin, r = row, what = name ++ ": back over the bridge") :: (c = (if l.side > 0 then br.x1 + 2 else br.x0 - 3), r = row, what = name ++ ": across the rope bridge, the tall tree's house") :: a1 else a1) in
+       limbs(g, name, rest, a2))
+    end in
+  let each : ([(k = Float, i = Int)], [(c = Int, r = Int, what = String)]) -> [(c = Int, r = Int, what = String)] = fun (gs, acc) ->
+    case gs
+    | [] => acc
+    | o :: rest =>
+      (let g = nthg(greats, o.i) in let name = (if g.kind == 31 then "the stair tree" else "a great tree") in
+       let ky : ([(y = Int, side = Int, len = Int, house = Int)], Int, [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (xs, i, a) -> case xs | [] => a | l :: ls => ky(ls, i + 1, (k = float_of_int(l.y), i = i) :: a) end in
+       let a1 = (c = g.x, r = g.foot - 1, what = name ++ ": its foot") :: acc in
+       let a2 = limbs(g, name, sortby(rev(ky(g.limbs, 0, []), [])), a1) in
+       each(rest, (c = g.x, r = g.foot - g.h + 2, what = name ++ ": up into its crown") :: a2))
+    end in
+  let back : ([(c = Int, r = Int, what = String)], [(c = Int, r = Int, what = String)]) -> [(c = Int, r = Int, what = String)] = fun (r, t) -> case r | [] => t | y :: ys => back(ys, y :: t) end in
+  back(each(sortby(rev(keyed(greats, 0, []), [])), []), []);
+# The targets left, the nearest first (botNext's ordering of the gems and of a chunk's tiles): by the tiles across, and one and a half for each tile up or down, from the gnome's tile; ties as they came. The answer, their places in the list #
+let nearest : ([(c = Int, r = Int)], Int, Int) -> [Int] = fun (ts, gc, gr) ->
+  let ab : Int -> Int = fun v -> if v < 0 then 0 - v else v in
+  let keyed : ([(c = Int, r = Int)], Int, [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (xs, i, acc) ->
+    case xs | [] => acc | t :: rest => keyed(rest, i + 1, (k = float_of_int(ab(t.c - gc)) +. float_of_int(ab(t.r - gr)) *. 1.5, i = i) :: acc) end in
+  let rev : ([(k = Float, i = Int)], [(k = Float, i = Int)]) -> [(k = Float, i = Int)] = fun (r, t) -> case r | [] => t | y :: ys => rev(ys, y :: t) end in
+  map(sortby(rev(keyed(ts, 0, []), [])), fun o -> o.i);
+# The dig's next chunk (digChunk, 0.0.119): of the world's chunks of 8 by 8 tiles (w across), how many tiles each has left to dig (left), the gnome's chunk (cc, cr), and a chance (u, 0 to 1, the page's to draw): the gnome's own chunk if it has some left; else one of the eight round it that have some, by the chance; else, by the chance, one of the nearest that have some (by the chunks across, and one and a half for each up or down). The answer, the chunk's place (-1, none left) #
+let chunk : ([Int], Int, Int, Int, Float) -> Int = fun (left, w, cc, cr, u) ->
+  let count : ([Int], Int) -> Int = fun (ys, k) -> case ys | [] => k | _ :: rest => count(rest, k + 1) end in
+  let h = count(left, 0) / w in
+  let scan : ([Int], Int, (own = Bool, near = [Int], best = Float, far = [Int])) -> (own = Bool, near = [Int], best = Float, far = [Int]) = fun (xs, k, acc) ->
+    case xs
+    | [] => acc
+    | v :: rest =>
+      if v <= 0 then scan(rest, k + 1, acc)
+      else (let x = k - (k / w) * w in let y = k / w in let dx = x - cc in let dy = y - cr in
+        let own = acc.own || (dx == 0 && dy == 0) in
+        let near = (if (dx != 0 || dy != 0) && dx >= 0 - 1 && dx <= 1 && dy >= 0 - 1 && dy <= 1 then k :: acc.near else acc.near) in
+        let d = float_of_int(if dx < 0 then 0 - dx else dx) +. float_of_int(if dy < 0 then 0 - dy else dy) *. 1.5 in
+        scan(rest, k + 1, (own = own, near = near, best = (if d <. acc.best then d else acc.best), far = (if d <. acc.best then [k] else if d ==. acc.best then k :: acc.far else acc.far))))
+    end in
+  let s = scan(left, 0, (own = false, near = [], best = 1. /. 0., far = [])) in
+  let rev : ([Int], [Int]) -> [Int] = fun (r, t) -> case r | [] => t | y :: ys => rev(ys, y :: t) end in
+  let nthi : ([Int], Int) -> Int = fun (xs, i) -> case xs | [] => 0 - 1 | z :: zs => if i <= 0 then z else nthi(zs, i - 1) end in
+  # the eight round it, in the page's order: up a row first, then across #
+  let around = (let cands = rev(s.near, []) in
+    let order : (Int, Int, [Int]) -> [Int] = fun (dy, dx, acc) ->
+      if dy > 1 then rev(acc, [])
+      else if dx > 1 then order(dy + 1, 0 - 1, acc)
+      else (let x = cc + dx in let y = cr + dy in let k = y * w + x in
+        let has : [Int] -> Bool = fun ks -> case ks | [] => false | z :: zs => z == k || has(zs) end in
+        order(dy, dx + 1, (if (dx != 0 || dy != 0) && x >= 0 && x < w && y >= 0 && y < h && has(cands) then k :: acc else acc))) in
+    order(0 - 1, 0 - 1, [])) in
+  if s.own then cr * w + cc
+  else (let pick = (case around | [] => rev(s.far, []) | _ => around end) in
+    case pick | [] => 0 - 1 | _ => nthi(pick, int_of_float(floor(u *. float_of_int(count(pick, 0))))) end)

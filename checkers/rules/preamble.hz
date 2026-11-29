@@ -1,6 +1,7 @@
 # Checkers' vocabulary, which the module sees #
+# (0.0.163) Its numbers are Floats, as JavaScript's are doubles (Checkers.hz works them under use Float in): every one a whole number far under 2^53, a set under 2^32, so exact #
 # The 32 dark squares, numbered row by row from the top left, 0 to 31; a set of squares is a number whose bit k is square k. You play black, from the bottom; Hazel plays white, from the top #
 # A game: black's pieces, white's, which of them are kings; whose turn (1 black, 2 white); moves since a capture or a man moved; whether it is over, and who won (0 a draw); the last move's squares #
-type Game = (black = Int, white = Int, kings = Int, turn = Int, quiet = Int, over = Bool, winner = Int, last = [Int]) in
+type Game = (black = Float, white = Float, kings = Float, turn = Float, quiet = Float, over = Bool, winner = Float, last = [Float]) in
 # A move: the square it starts from, the squares it lands on in order (one for a step, one for each jump), and the squares of the pieces it takes #
-type Move = (from = Int, path = [Int], took = [Int]) in
+type Move = (from = Float, path = [Float], took = [Float]) in

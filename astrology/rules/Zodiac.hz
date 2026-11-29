@@ -1,24 +1,25 @@
+# (0.0.163) Its numbers are all Floats now, the signs' places too (were Ints), under use Float in where it works with them, as JavaScript's are doubles: a place's remainder by 4 or 3 worked out from the floor of its quotient, exact for whole numbers. (Its float_mod by 360 and by 30 was there before, and is as it was) #
 # The twelve signs in order, and each one's place among them, 0 for Aries #
 let signs : [Sign] = [Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces];
-let index : Sign -> Int = fun s ->
+let index : Sign -> Float = fun s -> use Float in
   case s
   | Aries => 0 | Taurus => 1 | Gemini => 2 | Cancer => 3 | Leo => 4 | Virgo => 5
   | Libra => 6 | Scorpio => 7 | Sagittarius => 8 | Capricorn => 9 | Aquarius => 10 | Pisces => 11
   end;
-let nth : ([Sign], Int) -> Sign = fun (ss, i) ->
+let nth : ([Sign], Float) -> Sign = fun (ss, i) -> use Float in
   case ss | [] => Pisces | s :: rest => if i == 0 then s else nth(rest, i - 1) end;
 # A longitude brought into 0 to 360 degrees #
 let normalize : Float -> Float = fun x ->
   let r = float_mod(x, 360.) in if r <. 0. then r +. 360. else r;
 # The sign a longitude falls in, and how many degrees into it #
-let sign_of : Float -> Sign = fun lon -> nth(signs, int_of_float(floor(normalize(lon) /. 30.)));
+let sign_of : Float -> Sign = fun lon -> nth(signs, floor(normalize(lon) /. 30.));
 let degree_in : Float -> Float = fun lon -> float_mod(normalize(lon), 30.);
 # The elements go round in fours (fire, earth, air, water) and the modalities in threes (cardinal, fixed, mutable) #
-let element : Sign -> Element = fun s ->
-  let i = index(s) - 4 * (index(s) / 4) in
+let element : Sign -> Element = fun s -> use Float in
+  let i = index(s) - 4 * floor(index(s) / 4) in
   if i == 0 then Fire else if i == 1 then Earth else if i == 2 then Air else Water;
-let modality : Sign -> Modality = fun s ->
-  let i = index(s) - 3 * (index(s) / 3) in
+let modality : Sign -> Modality = fun s -> use Float in
+  let i = index(s) - 3 * floor(index(s) / 3) in
   if i == 0 then Cardinal else if i == 1 then Fixed else Mutable;
 # Each sign's ruler as tradition has it, among the seven bodies seen by eye #
 let ruler : Sign -> Body = fun s ->
