@@ -56,7 +56,9 @@ const SETUP = {
 if (!SETUP) { console.log("no such game: " + GAME); process.exit(2); }
 
 const file = f => readFileSync(new URL(`../${GAME}/${f}`, import.meta.url), "utf8");
-const read = m => file(`rules/${m}.hz`).replace(/\s+$/, "");
+// (^ticket(912)) --rules=<dir>: the rules from <dir>/<game>/rules/ (the Int versions kept for the comparison, ints/), not the game's own
+const RULES = (process.argv.find(x => x.startsWith("--rules=")) || "").slice(8);
+const read = m => (RULES ? readFileSync(new URL(`../${RULES}/${GAME}/rules/${m}.hz`, import.meta.url), "utf8") : file(`rules/${m}.hz`)).replace(/\s+$/, "");
 const spec = { preamble: read("preamble"), modules: SETUP.modules.map(name => ({ name, text: read(name) })), tail: SETUP.tail };
 const script = text => { const b = { exports: {} }; new Function("module", "window", text)(b, undefined); return b.exports; };
 const now = () => performance.now();
