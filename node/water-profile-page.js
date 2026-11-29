@@ -1,0 +1,161 @@
+// node/water-profile-page.js (^ticket(914)): evaluated in Gnome world's page (world/?test) by node/water-profile.mjs, on a GitHub
+// runner, never the laptop. The water's two passes, a step, four ways, from one state, each timed by the page's own
+// WorldTest.waterSame (20 steps, the state put back after each, every tile's water and every block's waking compared to the bit
+// with the passes of 0.0.149):
+//   js       the page's passes (waterPasses): the world's typed arrays, read and written in place;
+//   plain    the page's Hazel path (waterPassesHazel: each awake block's row handed over as fresh objects, a call for each, the
+//            answers written back), with plain JavaScript behind the two calls: each tile's arithmetic as the page's, on the
+//            objects handed over, answers in fresh objects; what the per-block interface costs with nothing else behind it;
+//   shaped   the same path, behind it Water.hz written by hand in JavaScript, shape for shape: a record made for each tile
+//            (and its "still" answer made before the tests), across's row as a linked list walked with two lists, a new
+//            record and a new cell for each tile changed, reversed at the end; f32 by Veltkamp's split; no checks, no fuel;
+//   hazel    the same path, behind it Water.hz compiled by hazel-jit ahead of time (world/rules-aot.json), the page's own.
+// Each variant goes in as S.built.value's water_down and water_across, which the path reads through H().
+(() => {
+  const T = WorldTest, S = T.S, real = S.built.value;
+  const fr = Math.fround;
+  const f32v = x => { const t = x * 536870913; return t - (t - x); };
+  const lesser = (a, b) => a < b ? a : b;
+
+  // ---- plain: each tile's arithmetic as waterPasses's, on the objects the page hands over
+  function downPlain(ts) {
+    const out = new Array(ts.length);
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i]; let wa = t.wa, wb = t.wb, moved = false;
+      if (!(wa <= 0.0005 || t.pa <= 0 || t.pb <= 0)) {
+        const free = (wa - t.cl) * t.pa;
+        if (free > 0) { const room = (1 - wb) * t.pb;
+          if (room > 0.0001) { const kk = (t.fa < t.fb ? t.fa : t.fb) * (t.root > 0 ? 1 + t.root * 1.5 : 1), k = kk < 1 ? kk : 1, fk = free * k, qv = fk < room ? fk : room;
+            wa = fr(wa - qv / t.pa); wb = fr(wb + qv / t.pb); moved = qv > 0.001; } } }
+      out[i] = { wa, wb, moved };
+    }
+    return out;
+  }
+  function acrossPlain(cells) {
+    const n = cells.length, w = new Array(n), mv = new Array(n);
+    for (let i = 0; i < n; i++) { w[i] = cells[i].w; mv[i] = false; }
+    const giveTo = (i, j) => {
+      const x = cells[i], y = cells[j], wa = w[i], wn = w[j];
+      if (y.p <= 0 || wn >= wa - 0.01 || (y.air && !x.air && wa < 0.9)) return;
+      const kk = (x.f < y.f ? x.f : y.f) * 0.5 * (x.root > 0 ? 2 : 1), k = kk < 1 ? kk : 1, qv = (wa - wn) * (x.p < y.p ? x.p : y.p) * 0.5 * k;
+      w[i] = fr(wa - qv / x.p); w[j] = fr(wn + qv / y.p); if (qv > 0.001) mv[i] = true;
+    };
+    for (let i = 0; i < n; i++) {
+      const x = cells[i]; if (!x.gives || w[i] <= 0.002 || x.p <= 0 || x.held) continue;
+      if (i + 1 < n) giveTo(i, i + 1);
+      if (i > 0) giveTo(i, i - 1);
+    }
+    const out = new Array(n); for (let i = 0; i < n; i++) out[i] = { w: w[i], moved: mv[i] };
+    return out;
+  }
+
+  // ---- shaped: Water.hz, shape for shape, in JavaScript
+  function downShaped(ts) {
+    return ts.map(t => {
+      const still = { wa: t.wa, wb: t.wb, moved: false };
+      if (t.wa <= 0.0005 || t.pa <= 0 || t.pb <= 0) return still;
+      const free = (t.wa - t.cl) * t.pa; if (free <= 0) return still;
+      const room = (1 - t.wb) * t.pb; if (room <= 0.0001) return still;
+      const kk = lesser(t.fa, t.fb) * (t.root > 0 ? 1 + t.root * 1.5 : 1), k = kk < 1 ? kk : 1, fk = free * k, qv = fk < room ? fk : room;
+      return { wa: f32v(t.wa - qv / t.pa), wb: f32v(t.wb + qv / t.pb), moved: qv > 0.001 };
+    });
+  }
+  function give(a, wa, n, wn) {
+    if (n.p <= 0 || wn >= wa - 0.01 || (n.air && !a.air && wa < 0.9)) return { wa, wn, moved: false };
+    const kk = lesser(a.f, n.f) * 0.5 * (a.root > 0 ? 2 : 1), k = kk < 1 ? kk : 1, qv = (wa - wn) * lesser(a.p, n.p) * 0.5 * k;
+    return { wa: f32v(wa - qv / a.p), wn: f32v(wn + qv / n.p), moved: qv > 0.001 };
+  }
+  function acrossShaped(cells) {
+    const recs = cells.map(c => ({ w: c.w, air: c.air, p: c.p, f: c.f, root: c.root, gives: c.gives, held: c.held, moved: false }));
+    let rest = null; for (let i = recs.length - 1; i >= 0; i--) rest = { h: recs[i], n: rest };
+    let done = null;
+    while (rest !== null) {
+      const x = rest.h, more = rest.n;
+      if (!x.gives || x.w <= 0.002 || x.p <= 0 || x.held) { done = { h: x, n: done }; rest = more; continue; }
+      const a = { p: x.p, f: x.f, root: x.root, air: x.air };
+      let fwd;
+      if (more === null) fwd = { w: x.w, cells: more, moved: false };
+      else { const y = more.h, g = give(a, x.w, { p: y.p, air: y.air, f: y.f }, y.w);
+        fwd = { w: g.wa, cells: { h: { w: g.wn, air: y.air, p: y.p, f: y.f, root: y.root, gives: y.gives, held: y.held, moved: y.moved }, n: more.n }, moved: g.moved }; }
+      let back;
+      if (done === null) back = { w: fwd.w, cells: done, moved: false };
+      else { const z = done.h, g = give(a, fwd.w, { p: z.p, air: z.air, f: z.f }, z.w);
+        back = { w: g.wa, cells: { h: { w: g.wn, air: z.air, p: z.p, f: z.f, root: z.root, gives: z.gives, held: z.held, moved: z.moved }, n: done.n }, moved: g.moved }; }
+      done = { h: { w: back.w, air: x.air, p: x.p, f: x.f, root: x.root, gives: x.gives, held: x.held, moved: x.moved || fwd.moved || back.moved }, n: back.cells };
+      rest = fwd.cells;
+    }
+    let acc = null; for (let xs = done; xs !== null; xs = xs.n) acc = { h: { w: xs.h.w, moved: xs.h.moved }, n: acc };
+    const out = []; for (let p = acc; p !== null; p = p.n) out.push(p.h);
+    return out;
+  }
+
+  const VARIANTS = {
+    plain: { water_down: downPlain, water_across: acrossPlain },
+    shaped: { water_down: downShaped, water_across: acrossShaped },
+    hazel: { water_down: real.water_down, water_across: real.water_across },
+  };
+  const use = name => { S.built.value = name === "hazel" ? real : { ...real, ...VARIANTS[name] }; };
+  const put = () => { S.built.value = real; };
+
+  // the ladder: R rounds, the variants in turn in each, the median of each; every run's differences kept
+  function ladder(R = 7, n = 20) {
+    const ms = { js: [], ref: [], plain: [], shaped: [], hazel: [] }, differ = {};
+    for (let r = 0; r < R; r++) for (const v of ["plain", "shaped", "hazel"]) {
+      use(v); const o = T.waterSame(n); put();
+      ms[v].push(o.hazelMs); ms.js.push(o.jsMs); ms.ref.push(o.refMs);
+      const d = (o.hazelWaterDiffers || 0) + (o.hazelWakeDiffers || 0) + (o.jsWaterDiffers || 0) + (o.jsWakeDiffers || 0);
+      differ[v] = (differ[v] || 0) + d;
+    }
+    const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+    const out = { rounds: R, steps: n, differ };
+    for (const k of Object.keys(ms)) out[k] = { median: med(ms[k]), min: Math.min(...ms[k]), max: Math.max(...ms[k]), all: ms[k] };
+    return out;
+  }
+
+  // what the path hands over in 20 steps: calls, tiles, and the tiles where the page's own pass does more than look; and the
+  // inputs themselves, kept for the direct calls below
+  let kept = null;
+  function census(n = 20) {
+    const c = { downCalls: 0, downTiles: 0, downDry: 0, downWork: 0, downMoved: 0, acrossCalls: 0, acrossCells: 0, acrossGivers: 0, acrossSkip: 0, acrossMoves: 0, acrossMoved: 0 };
+    const ins = { down: [], across: [] };
+    const d = ts => { c.downCalls++; c.downTiles += ts.length; ins.down.push(ts);
+      for (const t of ts) { if (t.wa <= 0.0005) { c.downDry++; continue; } if (t.pa <= 0 || t.pb <= 0) continue;
+        const free = (t.wa - t.cl) * t.pa; if (free <= 0) continue; const room = (1 - t.wb) * t.pb; if (room <= 0.0001) continue; c.downWork++; }
+      const o = downPlain(ts); for (const x of o) if (x.moved) c.downMoved++; return o; };
+    const a = cells => { c.acrossCalls++; c.acrossCells += cells.length; ins.across.push(cells);
+      for (const x of cells) if (x.gives) { if (x.w <= 0.002 || x.p <= 0 || x.held) c.acrossSkip++; else c.acrossGivers++; }
+      const o = acrossPlain(cells); for (const x of o) if (x.moved) c.acrossMoved++; return o; };
+    S.built.value = { ...real, water_down: d, water_across: a };
+    const o = T.waterSame(n); put();
+    kept = ins; kept.n = n;
+    const per = {}; for (const k of Object.keys(c)) per[k] = +(c[k] / n).toFixed(1);
+    return { steps: n, perStep: per, differ: o.hazelWaterDiffers + o.hazelWakeDiffers, blocks: { WW: T.WW, WH: T.WH } };
+  }
+
+  // the calls alone, on the inputs the census kept (no handing over, no writing back): each way over all of them, K times
+  function direct(K = 5) {
+    if (!kept) census();
+    const ways = { plain: VARIANTS.plain, shaped: VARIANTS.shaped, hazel: VARIANTS.hazel };
+    const out = {};
+    for (const [name, v] of Object.entries(ways)) {
+      for (let w = 0; w < 2; w++) { for (const ts of kept.down) v.water_down(ts); for (const cs of kept.across) v.water_across(cs); }   // (warm)
+      const runs = [];
+      for (let k = 0; k < K; k++) { const t0 = performance.now();
+        for (const ts of kept.down) v.water_down(ts); const t1 = performance.now();
+        for (const cs of kept.across) v.water_across(cs); const t2 = performance.now();
+        runs.push({ down: (t1 - t0) / kept.n, across: (t2 - t1) / kept.n }); }
+      runs.sort((p, q) => (p.down + p.across) - (q.down + q.across));
+      const m = runs[runs.length >> 1];
+      out[name] = { downMsStep: +m.down.toFixed(4), acrossMsStep: +m.across.toFixed(4), msStep: +(m.down + m.across).toFixed(4),
+        perDownCallUs: +(1000 * m.down * kept.n / kept.down.length).toFixed(3), perAcrossCallUs: +(1000 * m.across * kept.n / kept.across.length).toFixed(3) };
+    }
+    return out;
+  }
+
+  // (for the profile) the Hazel path alone, R times 20 steps, through waterSame (its JS and 0.0.149 passes run too, apart)
+  function profiled(R = 8) { use("hazel"); let o = null; for (let r = 0; r < R; r++) o = T.waterSame(20); put(); return o; }
+
+  window.__WP = { ladder, census, direct, profiled, aot: !!(S.built && S.built.aot), compiled: !!(S.built && S.built.compiled),
+    lib: S.built && S.built.aot ? { lib: S.built.aot.lib, build: S.built.aot.build, at: S.built.aot.at } : null };
+  return true;
+})()

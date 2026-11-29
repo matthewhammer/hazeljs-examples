@@ -1,0 +1,34 @@
+# (^ticket(914), for ^report(73): "the water, a step") Gnome world's water, a step, in headless Chrome on a GitHub runner (never
+# on the laptop): after the save check's tour, the passes four ways (the page's JavaScript; plain JavaScript, the same Hazel
+# hand-written in JavaScript, and Water.hz compiled, each behind the page's per-block calls), every tile's water compared to the
+# bit; what the calls hand over; the calls alone; a CPU profile of the Hazel path (node/water-profile.mjs). The artifact
+# water-profile has result.json and the profile.
+name: water profile
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/914-**"]
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The machine
+        run: |
+          mkdir -p water-profile
+          { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee water-profile/machine.txt
+      - name: The water, four ways, and the profile
+        run: node node/water-profile.mjs http://127.0.0.1:8000/ water-profile
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: water-profile
+          path: water-profile/
