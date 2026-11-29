@@ -17,7 +17,7 @@
   "use strict";
   const Q = new URLSearchParams(location.search);
   const COMPILED = !(Q.has("interpreted") || Q.get("compiled") === "0");
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "astrology";
   const MODULES = ["Zodiac", "Aspects", "Chart", "Orbit", "MoonOrbit", "Planets", "Outer", "PlutoOrbit", "Sky", "Wheel", "Reading"];
   // (the editors evaluate the program with this last line: data, cheap, as a function would bloat there too)

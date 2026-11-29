@@ -4,7 +4,7 @@
 // table, and passes it back in with your move, one step at a time: (game, move) -> game.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "mahjong", MODULES = ["Mahjong"];
   const TAIL = "(start = Mahjong.start, step = Mahjong.step, options = Mahjong.options, next_hand = Mahjong.next_hand)";
   const KEY = "hazeljs-examples/mahjong/";

@@ -4,7 +4,7 @@
 // passes back in, the shape a livelit for the game will want: (game, move) -> game.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "solitaire", MODULES = ["Cards", "Deal", "Moves"];
   const TAIL = "(deal = Deal.deal, moves = Moves.moves, moves_from = Moves.moves_from, apply = Moves.apply, won = Moves.won)";
   const KEY = "hazeljs-examples/solitaire/";

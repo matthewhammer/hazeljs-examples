@@ -7,7 +7,7 @@
 // (slower: a step there takes tens of milliseconds, so the run goes in slow motion).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "downhill", MODULES = ["Downhill"];
   const TAIL = "(start = Downhill.start, step = Downhill.step, course = Downhill.course, robot = Downhill.robot)";
   const KEY = "hazeljs-examples/downhill/";

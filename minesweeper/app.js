@@ -5,7 +5,7 @@
 // worked out from the open numbers alone, and the number that shows it.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "minesweeper", MODULES = ["Board", "Play", "Hint", "Guess"];
   const TAIL = "(fresh = Board.fresh, lay = Board.lay_mines, reveal = Play.reveal, flag = Play.flag, chord = Play.chord, flags = Play.flags, sure = Hint.sure, pick = Guess.pick)";
   const KEY = "hazeljs-examples/minesweeper/";

@@ -6,7 +6,7 @@
 // here, else, and once they are edited, run by hazeljs (slower).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "dig", MODULES = ["Dig", "Scene"];
   const TAIL = "(start = Dig.start, step = Dig.step, robot = Dig.robot, scene = Scene.scene, landing = Scene.landing)";
   const KEY = "hazeljs-examples/dig/";

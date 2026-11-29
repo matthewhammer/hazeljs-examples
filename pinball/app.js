@@ -8,7 +8,7 @@
 // takes tens of milliseconds, so the ball moves in slow motion).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "pinball", MODULES = ["Pinball"];
   const TAIL = "(start = Pinball.start, step = Pinball.step, board = Pinball.board)";
   const KEY = "hazeljs-examples/pinball/";

@@ -4,7 +4,7 @@
 // is a value the page holds and passes back in: each side's pieces are a set of the 32 dark squares, kept in a number's bits.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "checkers", MODULES = ["Checkers"];
   const TAIL = "(start = Checkers.start, moves = Checkers.moves, apply = Checkers.apply, choose = Checkers.choose)";
   const KEY = "hazeljs-examples/checkers/";

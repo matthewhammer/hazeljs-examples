@@ -6,7 +6,7 @@
 // (and once they are edited) run by hazeljs (much slower: a deal takes its interpreter about 20 seconds).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "mahjong-solitaire", MODULES = ["MahjongSolitaire"];
   const TAIL = "(deal = MahjongSolitaire.deal, take = MahjongSolitaire.take, frees = MahjongSolitaire.free_places, pairs = MahjongSolitaire.pairs, best = MahjongSolitaire.best, shuffle = MahjongSolitaire.shuffle, places = MahjongSolitaire.layout, won = MahjongSolitaire.won)";
   const KEY = "hazeljs-examples/mahjong-solitaire/";

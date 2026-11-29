@@ -139,7 +139,7 @@ npm run i-ching
 - **A Tarot deal costs about 20 ms a card** in Node (0.18 s for the Celtic Cross's ten), each card taken from a list of up to 78 in one walk. Measuring the deck and walking it twice a card, as the first draft did, cost 50 ms a card.
 - **The woodcut deck is a Marseille deck.** It numbers Justice VIII and Strength XI, where Waite's order, which the deck's names here follow, has Strength 8 and Justice 11, so the page finds each card's file by its name, not its number; its Pope is our Hierophant, its Coins our Pentacles, and its Two to Ten of each suit show the suit's signs rather than a scene.
 - **Links, not text, for meanings.** The I Ching links to Cafe au Soul's reading of the six lines, and each Tarot card to Brigit Esselmont's and Tina Gong's meanings; the pages are theirs, with ads. We copy none of their text.
-- **From JS, a constructor takes one value or a labeled tuple, not a plain tuple.** hazeljs 0.0.4 cannot match `{tag: "YearAhead", value: [10, true]}` against `YearAhead(m, t)`, so the year ahead takes `(start = Int, theme = Bool)`.
+- **From JS, a constructor takes one value or a labeled tuple, not a plain tuple.** hazeljs 0.0.4 could not match `{tag: "YearAhead", value: [10, true]}` against `YearAhead(m, t)` (0.0.15 can), so the year ahead takes `(start = Int, theme = Bool)`.
 - **Hazel answers in about a millisecond a cast** in Node (coins 0.35 ms, yarrow 1.1 ms on a laptop), and builds the program in about half a second.
 
 ## Licences

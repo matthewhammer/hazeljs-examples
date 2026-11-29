@@ -7,7 +7,7 @@
 //     event; while it is not (an error, a hole, an unfinished bracket), the page's own JS handler answers, and the log says which.
 (() => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const root = document.getElementById("live");
   const dataEl = document.getElementById("live-data");
   if (!root || !dataEl) return;

@@ -7,7 +7,7 @@
 // hazel-jit (compiled.js) when it is here, else, and once they are edited, run by hazeljs (slower).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "bugs", MODULES = ["Bugs"];
   const TAIL = "(start = Bugs.start, step = Bugs.step, robot = Bugs.robot)";
   const KEY = "hazeljs-examples/bugs/";

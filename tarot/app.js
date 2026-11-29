@@ -4,7 +4,7 @@
 // (^ticket(732) will make them a deck; ^ticket(731) adds the 1909 cards).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "tarot", MODULES = ["Deck", "Spreads", "Reading"], TAIL = "(deal = Reading.deal)";
   // (0.0.13, ticket 765; Matthew, 2026-11-16: "Yes, both", to compiled as the default and the Tarot compiled too) The page
   // deals through compiled.js, the same rules compiled to JavaScript by hazel-jit when the site was made, without loading

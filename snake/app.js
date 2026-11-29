@@ -8,7 +8,7 @@
 // interpreted (hazeljs from jsDelivr) only where that build does not load, or with ?interpreted.
 (async () => {
   "use strict";
-  const LIB_JIT = "https://build.hazel.org/hazeljs/hazel-lib.js", LIB_NPM = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB_JIT = "https://build.hazel.org/hazeljs/hazel-lib.js", LIB_NPM = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "snake", MODULES = ["Snake"];
   const TAIL = "(start = Snake.start, step = Snake.step, robot = Snake.robot, next_level = Snake.next_level)";
   const KEY = "hazeljs-examples/snake/";

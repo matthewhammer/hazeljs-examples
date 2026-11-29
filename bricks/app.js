@@ -7,7 +7,7 @@
 // run by hazeljs (slower: a step there takes milliseconds to tens of them).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "bricks", MODULES = ["Bricks"];
   const TAIL = "(start = Bricks.start, step = Bricks.step, layout = Bricks.layout, robot = Bricks.robot)";
   const KEY = "hazeljs-examples/bricks/";

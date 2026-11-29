@@ -3,7 +3,7 @@
 // While the program has an error or a hole, the page's own JS (castJS, readingJS) answers instead, and each line says which did.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "iching", MODULES = ["Lines", "Casting", "Book", "Reading"];
   // (0.0.11, a prototype, ticket 765 and ^report(54)'s "Compiled ahead of time": Matthew, 2026-11-16, "only run the pre-compiled
   // JS code for the Hazel code (running hazel jit for it during the packaging step for the HTML/JS, for a short load?)") With

@@ -4,7 +4,7 @@
 // Hazel plays white. The game is a value the page holds and passes back in: (game, point) -> game.
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "go", MODULES = ["Go"];
   const TAIL = "(fresh = Go.fresh, play = Go.play, pass = Go.pass, score = Go.score, choose = Go.choose)";
   const KEY = "hazeljs-examples/go/";

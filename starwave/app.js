@@ -11,7 +11,7 @@
 // by hazeljs (slower).
 (async () => {
   "use strict";
-  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.4/hazel-lib.js";
+  const LIB = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
   const PROGRAM = "starwave", MODULES = ["StarWave"];
   const TAIL = "(start = StarWave.start, step = StarWave.step, robot = StarWave.robot)";
   const KEY = "hazeljs-examples/starwave/";
