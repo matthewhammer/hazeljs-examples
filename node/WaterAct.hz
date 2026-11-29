@@ -1,6 +1,6 @@
 # The water's two passes, a step, as the page's own loop (world/app.js, waterPasses), an action on the page's arrays: the proposal of ^report(73) section 6, prototyped on Hazel's trial/915-cells (^ticket(915)). w holds the page's arrays as themselves (wat a Float32Array, mat and root Uint8Arrays, wake the blocks' wakeTill, an Int32Array; pores, flow and cling the grounds' tables, read with peek) and its sizes; fr the frame, wt the frame the water round a moving tile stays awake till, sw the way the pass across goes. Every tile's water and every block's waking the same as the page's, to the bit #
 # the page's wakeNear: the block of tile (c, r) awake till t, and the one beside, over or under it when the tile is at its edge #
-let wake_near : (W, Int, Int, Int) -> Act = fun (w, c, r, t) ->
+let wake_near : (W, Int, Int, Int) -> Act(()) = fun (w, c, r, t) ->
   if c < 0 || c >= w.ww || r < 0 || r >= w.wh then pure(())
   else (let k = (r / 8) * w.wbc + c / 8 in
     let cm = c - (c / 8) * 8 in
@@ -11,7 +11,7 @@ let wake_near : (W, Int, Int, Int) -> Act = fun (w, c, r, t) ->
     (if rm == 0 then (if r > 0 then set(cell(w.wake, k - w.wbc), t) else pure(()))
      else (if rm == 7 && r + 1 < w.wh then set(cell(w.wake, k + w.wbc), t) else pure(()))))));
 # down: the rows from the bottom up, each awake block's tiles, each over the tile under it; the world's arrays and sizes held in locals first, as the page's loop holds them #
-let down : (W, Int, Int) -> Act = fun (w, fr, wt) ->
+let down : (W, Int, Int) -> Act(()) = fun (w, fr, wt) ->
   let wat = w.wat in let mat = w.mat in let root = w.root in let wake = w.wake in
   let pores = w.pores in let flow = w.flow in let cling = w.cling in
   let ww = w.ww in let wh = w.wh in let wbc = w.wbc in let eps = w.eps in
@@ -54,7 +54,7 @@ let down : (W, Int, Int) -> Act = fun (w, fr, wt) ->
                     then bind(wake_near(w, c, r, wt), fun _ -> (if edge then wake_near(w, c, r + 1, wt) else pure(())))
                     else pure(()))))))))))))))));
 # across: the rows from the top down, the blocks in the pass's way, each giving tile giving to the next tile the way the pass goes, then the one before #
-let across : (W, Int, Int, Int) -> Act = fun (w, fr, wt, sw) ->
+let across : (W, Int, Int, Int) -> Act(()) = fun (w, fr, wt, sw) ->
   let wat = w.wat in let mat = w.mat in let root = w.root in let wake = w.wake in
   let pores = w.pores in let flow = w.flow in let cling = w.cling in
   let ww = w.ww in let wh = w.wh in let wbc = w.wbc in let eps = w.eps in
@@ -101,5 +101,5 @@ let across : (W, Int, Int, Int) -> Act = fun (w, fr, wt, sw) ->
                         bind(set(cell(wat, n2), sn +. qv /. pn), fun _ ->
                         (if qv >. eps then wake_near(w, c, r, wt) else pure(()))))))))))))))))))))));
 # a step's two passes, as the page's waterPasses(fr, wt, sw) #
-let step : (W, Int, Int, Int) -> Act = fun (w, fr, wt, sw) ->
+let step : (W, Int, Int, Int) -> Act(()) = fun (w, fr, wt, sw) ->
   bind(down(w, fr, wt), fun _ -> across(w, fr, wt, sw))
