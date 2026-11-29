@@ -1,3 +1,4 @@
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: the trigrams' and hexagrams' numbers, every one a whole number far under 2^53, so exact #
 # The eight trigrams, numbered by their lines from the bottom, a yang line counting 1, 2 and 4 #
 let trigrams : [Trigram] = [
   (number = 0, name = "Kun", image = "earth"),
@@ -10,7 +11,7 @@ let trigrams : [Trigram] = [
   (number = 7, name = "Qian", image = "heaven")
 ];
 # The King Wen number of each hexagram: row by its upper trigram, column by its lower, in the trigrams' order #
-let king_wen : [Int] = [
+let king_wen : [Float] = [
   2, 24, 7, 19, 15, 36, 46, 11,
   16, 51, 40, 54, 62, 55, 32, 34,
   8, 3, 29, 60, 39, 63, 48, 5,
@@ -38,20 +39,20 @@ let names : [String] = [
   "Xun, the Gentle (Wind)", "Dui, the Joyous (Lake)", "Huan, Dispersion", "Jie, Limitation",
   "Zhong Fu, Inner Truth", "Xiao Guo, Small Exceeding", "Ji Ji, After Completion", "Wei Ji, Before Completion"
 ];
-let nth_int : ([Int], Int) -> Int = fun (xs, i) ->
-  case xs | [] => 0 | x :: rest => if i == 0 then x else nth_int(rest, i - 1) end;
-let nth_name : ([String], Int) -> String = fun (xs, i) ->
+let nth_number : ([Float], Float) -> Float = fun (xs, i) -> use Float in
+  case xs | [] => 0 | x :: rest => if i == 0 then x else nth_number(rest, i - 1) end;
+let nth_name : ([String], Float) -> String = fun (xs, i) -> use Float in
   case xs | [] => "" | x :: rest => if i == 0 then x else nth_name(rest, i - 1) end;
-let nth_trigram : ([Trigram], Int) -> Trigram = fun (ts, i) ->
+let nth_trigram : ([Trigram], Float) -> Trigram = fun (ts, i) -> use Float in
   case ts
   | [] => (number = 0 - 1, name = "", image = "")
   | t :: rest => if i == 0 then t else nth_trigram(rest, i - 1)
   end;
-let trigram : (Line, Line, Line) -> Trigram = fun (a, b, c) ->
+let trigram : (Line, Line, Line) -> Trigram = fun (a, b, c) -> use Float in
   nth_trigram(trigrams, Lines.bit(a) + 2 * Lines.bit(b) + 4 * Lines.bit(c));
-let hexagram : (Trigram, Trigram) -> Hexagram = fun (lower, upper) ->
-  let k = nth_int(king_wen, upper.number * 8 + lower.number) in
+let hexagram : (Trigram, Trigram) -> Hexagram = fun (lower, upper) -> use Float in
+  let k = nth_number(king_wen, upper.number * 8 + lower.number) in
   (number = k, name = nth_name(names, k - 1));
 # not yet cast #
-let none : Trigram = (number = 0 - 1, name = "", image = "");
+let none : Trigram = (number = 0. -. 1., name = "", image = "");
 let unknown : Hexagram = (number = 0, name = "")

@@ -1,11 +1,12 @@
 # The moves: which are legal in a game, what each does, and when the game is won #
-let nth_pile : ([Pile], Int) -> Pile = fun (ps, i) ->
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: ranks, counts and places, every one a whole number far under 2^53, so exact #
+let nth_pile : ([Pile], Float) -> Pile = fun (ps, i) -> use Float in
   case ps | [] => (down = [], up = []) | p :: rest => if i == 0 then p else nth_pile(rest, i - 1) end;
-let set_pile : ([Pile], Int, Pile) -> [Pile] = fun (ps, i, q) ->
+let set_pile : ([Pile], Float, Pile) -> [Pile] = fun (ps, i, q) -> use Float in
   case ps | [] => [] | p :: rest => if i == 0 then q :: rest else p :: set_pile(rest, i - 1, q) end;
-let nth_found : ([[Card]], Int) -> [Card] = fun (fs, i) ->
+let nth_found : ([[Card]], Float) -> [Card] = fun (fs, i) -> use Float in
   case fs | [] => [] | f :: rest => if i == 0 then f else nth_found(rest, i - 1) end;
-let set_found : ([[Card]], Int, [Card]) -> [[Card]] = fun (fs, i, f) ->
+let set_found : ([[Card]], Float, [Card]) -> [[Card]] = fun (fs, i, f) -> use Float in
   case fs | [] => [] | g :: rest => if i == 0 then f :: rest else g :: set_found(rest, i - 1, f) end;
 # a pile turns its top face-down card up once its run is gone #
 let turn_up : Pile -> Pile = fun p ->
@@ -13,18 +14,18 @@ let turn_up : Pile -> Pile = fun p ->
 let turn_all : [Pile] -> [Pile] = fun ps ->
   case ps | [] => [] | p :: rest => turn_up(p) :: turn_all(rest) end;
 # a card goes on a pile: a King on an empty pile, or else one rank below the pile's top card, in the other colour #
-let fits_pile : (Card, Pile) -> Bool = fun (c, p) ->
+let fits_pile : (Card, Pile) -> Bool = fun (c, p) -> use Float in
   case p.up
   | [] => (case p.down | [] => c.rank == 13 | _ => false end)
   | t :: _ => Cards.red(t.suit) == !Cards.red(c.suit) && c.rank == t.rank - 1
   end;
 # a card goes to its suit's foundation: an Ace on an empty one, or else one rank above its top card #
-let fits_found : (Card, [Card]) -> Bool = fun (c, f) ->
+let fits_found : (Card, [Card]) -> Bool = fun (c, f) -> use Float in
   case f | [] => c.rank == 1 | t :: _ => c.rank == t.rank + 1 end;
 let cat_moves : ([Move], [Move]) -> [Move] = fun (xs, ys) ->
   case xs | [] => ys | x :: rest => x :: cat_moves(rest, ys) end;
 # the piles a card fits, as moves from where it is (j counts the piles from 0; skip is the pile it comes from) #
-let to_piles : (From, Card, [Pile], Int, Int) -> [Move] = fun (from, c, ps, j, skip) ->
+let to_piles : (From, Card, [Pile], Float, Float) -> [Move] = fun (from, c, ps, j, skip) -> use Float in
   case ps
   | [] => []
   | p :: rest =>
@@ -34,7 +35,7 @@ let to_piles : (From, Card, [Pile], Int, Int) -> [Move] = fun (from, c, ps, j, s
 let to_found : (From, Card, Game) -> [Move] = fun (from, c, g) ->
   if fits_found(c, nth_found(g.foundations, Cards.index(c.suit))) then [Shift(from = from, to = ToFoundation)] else [];
 # a pile's runs: its top k face-up cards, k from 1 to the whole run; each run goes where its bottom card fits, and a lone top card to its foundation too (a King that is all of its pile does not move to an empty one) #
-let runs_from : (Game, Pile, Int, [Card], Int) -> [Move] = fun (g, p, i, up, k) ->
+let runs_from : (Game, Pile, Float, [Card], Float) -> [Move] = fun (g, p, i, up, k) -> use Float in
   case up
   | [] => []
   | c :: rest =>
@@ -43,9 +44,9 @@ let runs_from : (Game, Pile, Int, [Card], Int) -> [Move] = fun (g, p, i, up, k) 
     let found = if k == 1 then to_found(FromPile(pile = i, count = 1), c, g) else [] in
     cat_moves(found, cat_moves(piles, runs_from(g, p, i, rest, k + 1)))
   end;
-let pile_moves : (Game, [Pile], Int) -> [Move] = fun (g, ps, i) ->
+let pile_moves : (Game, [Pile], Float) -> [Move] = fun (g, ps, i) -> use Float in
   case ps | [] => [] | p :: rest => cat_moves(runs_from(g, p, i, p.up, 1), pile_moves(g, rest, i + 1)) end;
-let found_moves : (Game, [[Card]], Int) -> [Move] = fun (g, fs, i) ->
+let found_moves : (Game, [[Card]], Float) -> [Move] = fun (g, fs, i) -> use Float in
   case fs
   | [] => []
   | f :: rest =>
@@ -53,11 +54,11 @@ let found_moves : (Game, [[Card]], Int) -> [Move] = fun (g, fs, i) ->
     cat_moves(here, found_moves(g, rest, i + 1))
   end;
 # Every legal move: turn over the stock (or the waste back into it), then the waste's top card, the piles' runs, and the foundations' top cards #
-let moves : Game -> [Move] = fun g ->
+let moves : Game -> [Move] = fun g -> use Float in
   let stock = (case (g.stock, g.waste) | ([], []) => [] | ([], _) => [Redeal] | _ => [Draw] end) in
   let waste = (case g.waste | [] => [] | c :: _ => cat_moves(to_found(FromWaste, c, g), to_piles(FromWaste, c, g.piles, 0, 0 - 1)) end) in
   cat_moves(stock, cat_moves(waste, cat_moves(pile_moves(g, g.piles, 0), found_moves(g, g.foundations, 0))));
-let draw_from : ([Card], [Card], Int) -> ([Card], [Card]) = fun (stock, waste, n) ->
+let draw_from : ([Card], [Card], Float) -> ([Card], [Card]) = fun (stock, waste, n) -> use Float in
   if n <= 0 then (stock, waste) else
   case stock | [] => (stock, waste) | c :: rest => draw_from(rest, c :: waste, n - 1) end;
 # the cards a move takes up, and the game without them #
@@ -112,7 +113,7 @@ let same : (Move, Move) -> Bool = fun (a, b) ->
 let legal : (Move, [Move]) -> Bool = fun (m, ms) ->
   case ms | [] => false | x :: rest => same(x, m) || legal(m, rest) end;
 # The moves from one place: where its card or run fits, its foundation first (for a tap: cheaper than every move) #
-let moves_from : (Game, From) -> [Move] = fun (g, from) ->
+let moves_from : (Game, From) -> [Move] = fun (g, from) -> use Float in
   let (run, _) = lift(g, from) in
   case run
   | [] => []
@@ -123,7 +124,7 @@ let moves_from : (Game, From) -> [Move] = fun (g, from) ->
     cat_moves(found, to_piles(from, c, g.piles, 0, skip))
   end;
 # whether a move is legal, checked by itself, without finding every move #
-let can : (Game, Move) -> Bool = fun (g, m) ->
+let can : (Game, Move) -> Bool = fun (g, m) -> use Float in
   case m
   | Draw => !Cards.is_empty(g.stock)
   | Redeal => Cards.is_empty(g.stock) && !Cards.is_empty(g.waste)
@@ -157,7 +158,7 @@ let apply : (Game, Move) -> Game = fun (g, m) ->
     let after = drop(lifted, run, s.to) in
     (stock = after.stock, waste = after.waste, foundations = after.foundations, piles = turn_all(after.piles), draw = after.draw)
   end;
-let total : [[Card]] -> Int = fun fs ->
+let total : [[Card]] -> Float = fun fs -> use Float in
   case fs | [] => 0 | f :: rest => Cards.size(f) + total(rest) end;
 # Won: all 52 cards on the foundations #
-let won : Game -> Bool = fun g -> total(g.foundations) == 52
+let won : Game -> Bool = fun g -> use Float in total(g.foundations) == 52

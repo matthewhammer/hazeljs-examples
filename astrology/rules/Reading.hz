@@ -1,4 +1,5 @@
 # The words of a reading are this oracle's own, short, after the common meanings: what each body speaks to, the way of each element and modality, each house's matters, and how each aspect joins two bodies #
+# (0.0.163) Its numbers are all Floats now, a house and a count of notes too (were Ints), under use Float in where it works with them, as JavaScript's are doubles: whole numbers written out by string_of_int(int_of_float(n)), and the tenths' whole part cut toward zero, as the Int code's was #
 let short : Body -> String = fun b ->
   case b
   | Sun => "Sun" | Moon => "Moon" | Mercury => "Mercury" | Venus => "Venus" | Mars => "Mars"
@@ -28,15 +29,15 @@ let force : Body -> String = fun b ->
   | Saturn => "limits and duties" | Uranus => "changes and freedoms" | Neptune => "dreams and longings"
   | Pluto => "power and renewals"
   end;
-let house_word : Int -> String = fun h ->
+let house_word : Float -> String = fun h -> use Float in
   if h == 1 then "the self, and how you meet the world" else if h == 2 then "money, things, and what you value"
   else if h == 3 then "talk, learning, siblings and short trips" else if h == 4 then "home, family and roots"
   else if h == 5 then "pleasure, romance, children and making things" else if h == 6 then "work, health and daily habits"
   else if h == 7 then "partners, close and contracted" else if h == 8 then "what is shared, debts, and deep change"
   else if h == 9 then "far travel, beliefs and higher learning" else if h == 10 then "career, standing and aims"
   else if h == 11 then "friends, groups and hopes" else "what is hidden, rest and retreat";
-let ordinal : Int -> String = fun n ->
-  string_of_int(n) ++ (if n == 1 then "st" else if n == 2 then "nd" else if n == 3 then "rd" else "th");
+let ordinal : Float -> String = fun n -> use Float in
+  string_of_int(int_of_float(n)) ++ (if n == 1 then "st" else if n == 2 then "nd" else if n == 3 then "rd" else "th");
 let kind_word : Kind -> String = fun k ->
   case k | Conjunction => "conjunct" | Sextile => "sextile" | Square => "square" | Trine => "trine" | Opposition => "opposite" end;
 let verb : Kind -> String = fun k ->
@@ -45,11 +46,14 @@ let verb : Kind -> String = fun k ->
   | Trine => "flow easily with" | Opposition => "pull against"
   end;
 # A number of degrees to one decimal place, as words show it #
-let tenths : Float -> String = fun x ->
-  let t = int_of_float(floor(x *. 10. +. 0.5)) in string_of_int(t / 10) ++ "." ++ string_of_int(t - 10 * (t / 10));
+let tenths : Float -> String = fun x -> use Float in
+  let t = floor(x * 10 + 0.5) in
+  # (the tenths' whole part cut toward zero, as Int division cut it when they were an Int) #
+  let q = (if t < 0 then 0 - floor((0 - t) / 10) else floor(t / 10)) in
+  string_of_int(int_of_float(q)) ++ "." ++ string_of_int(int_of_float(t - 10 * q));
 let whole_degrees : Float -> String = fun lon -> string_of_int(int_of_float(floor(Zodiac.degree_in(lon)))) ++ "°";
 # A longitude's house, counting whole signs from the ascendant's #
-let house_of : (Float, Float) -> Int = fun (lon, asc) ->
+let house_of : (Float, Float) -> Float = fun (lon, asc) -> use Float in
   let k = Zodiac.index(Zodiac.sign_of(lon)) - Zodiac.index(Zodiac.sign_of(asc)) in (if k < 0 then k + 12 else k) + 1;
 # A sign in a sentence: Gemini is the Twins, an air sign that adapts: curious, quick and sociable #
 let manner : Sign -> String = fun s ->
@@ -71,7 +75,7 @@ let rising_note : Float -> Note = fun asc ->
 let insert_by_orb : (Aspect, [Aspect]) -> [Aspect] = fun (a, asps) ->
   case asps | [] => [a] | b :: rest => if a.orb <=. b.orb then a :: asps else b :: insert_by_orb(a, rest) end;
 let by_orb : [Aspect] -> [Aspect] = fun asps -> case asps | [] => [] | a :: rest => insert_by_orb(a, by_orb(rest)) end;
-let first : ([Note], Int) -> [Note] = fun (ns, k) ->
+let first : ([Note], Float) -> [Note] = fun (ns, k) -> use Float in
   case ns | [] => [] | n :: rest => if k == 0 then [] else n :: first(rest, k - 1) end;
 # A body today conjunct its own place at birth is a return (the Sun's, each birthday) #
 let transit_note : Aspect -> Note = fun a ->

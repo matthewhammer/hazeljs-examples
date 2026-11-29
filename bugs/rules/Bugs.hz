@@ -1,52 +1,56 @@
 # Butterfly garden (Bug run, reimagined in 0.0.61; Matthew: "let's reimagine 'bug run' into a more positive theme somehow"): caterpillars wind down through a garden of buds, each across its row until a bud or the edge turns it a row down. A drop of nectar sent up to a segment feeds it: it curls into a cocoon there (the caterpillar parts at it, each piece going its own way), and a moment later a butterfly comes out and flies to the nearest bud and opens it. Three drops open a bud too. The whole garden in bloom, the wave is won. One step of the game (1/60 of a second), and a robot that plays it, for 🤖 Hazel plays #
-let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b;
-let next : Int -> Int = fun s -> md(s * 48271, 2147483647);
-let absi : Int -> Int = fun v -> if v < 0 then 0 - v else v;
-let cols : Int = 24;
-let rows : Int = 32;
+# (0.0.163) Its numbers are Floats, under `use Float in`, as JavaScript's are doubles: every one a whole number far under 2^53, so exact (the largest, the stream's seed times 48271, is under 2^47), and a division the floor of its quotient, exact for whole numbers of that size, where what is divided is never under 0, so the floor is what the Int division's truncation was; the drop's column, whose x is -1 when there is no drop, truncates toward 0 as the Int division did (quot) #
+# what is left of a after taking b from it as often as it goes (a and b not under 0) #
+let md : (Float, Float) -> Float = fun (a, b) -> use Float in a - floor(a / b) * b;
+# a divided by b (b more than 0), the quotient truncated toward 0 as the Int division was, whatever the sign of a #
+let quot : (Float, Float) -> Float = fun (a, b) -> use Float in if a < 0 then 0 - floor((0 - a) / b) else floor(a / b);
+let next : Float -> Float = fun s -> use Float in md(s * 48271, 2147483647);
+let absi : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
+let cols : Float = 24;
+let rows : Float = 32;
 # ---- The garden ---- #
-let bud_at : ([Bud], Int, Int) -> Bool = fun (bs, c, r) -> case bs | [] => false | b :: rest => (b.c == c && b.r == r) || bud_at(rest, c, r) end;
+let bud_at : ([Bud], Float, Float) -> Bool = fun (bs, c, r) -> case bs | [] => false | b :: rest => (b.c == c && b.r == r) || bud_at(rest, c, r) end;
 # a bud not yet open there (a flower, open, is in no one's way) #
-let closed_at : ([Bud], Int, Int) -> Bool = fun (bs, c, r) -> case bs | [] => false | b :: rest => (b.c == c && b.r == r && b.hp > 0) || closed_at(rest, c, r) end;
-let seg_at : ([Seg], Int, Int) -> Bool = fun (gs, c, r) -> case gs | [] => false | s :: rest => (s.c == c && s.r == r) || seg_at(rest, c, r) end;
-let closed : [Bud] -> Int = fun bs -> case bs | [] => 0 | b :: rest => (if b.hp > 0 then 1 else 0) + closed(rest) end;
-let count : [Seg] -> Int = fun gs -> case gs | [] => 0 | _ :: rest => 1 + count(rest) end;
+let closed_at : ([Bud], Float, Float) -> Bool = fun (bs, c, r) -> use Float in case bs | [] => false | b :: rest => (b.c == c && b.r == r && b.hp > 0) || closed_at(rest, c, r) end;
+let seg_at : ([Seg], Float, Float) -> Bool = fun (gs, c, r) -> case gs | [] => false | s :: rest => (s.c == c && s.r == r) || seg_at(rest, c, r) end;
+let closed : [Bud] -> Float = fun bs -> use Float in case bs | [] => 0 | b :: rest => (if b.hp > 0 then 1 else 0) + closed(rest) end;
+let count : [Seg] -> Float = fun gs -> use Float in case gs | [] => 0 | _ :: rest => 1 + count(rest) end;
 # n buds by chance in rows 2 to 25, none twice in a cell; and the seed after them #
-let scatter : (Int, Int, [Bud]) -> ([Bud], Int) = fun (n, seed, bs) ->
+let scatter : (Float, Float, [Bud]) -> ([Bud], Float) = fun (n, seed, bs) -> use Float in
   if n <= 0 then (bs, seed) else
   let s1 = next(seed) in
-  let c = md(s1 / 7, cols) in let r = 2 + md(s1 / 1000, 24) in
+  let c = md(floor(s1 / 7), cols) in let r = 2 + md(floor(s1 / 1000), 24) in
   if bud_at(bs, c, r) then scatter(n, s1, bs) else scatter(n - 1, s1, (c = c, r = r, hp = 3) :: bs);
 # a caterpillar n segments long along row 0, its head at the right going right #
-let bug : (Int, Int) -> [Seg] = fun (n, i) -> if i >= n then [] else (c = n - 1 - i, r = 0, d = 1, v = 1) :: bug(n, i + 1);
+let bug : (Float, Float) -> [Seg] = fun (n, i) -> use Float in if i >= n then [] else (c = n - 1 - i, r = 0, d = 1, v = 1) :: bug(n, i + 1);
 # wave w: a caterpillar 10 long, two more a wave, up to 18, moving every 7 steps, one fewer a wave, down to 4 (0.0.62: never faster, so every garden can be cleared); and 16 buds, two more a wave, up to 26 #
-let pace_of : Int -> Int = fun w -> (let p = 7 - w in if p < 4 then 4 else p);
-let len_of : Int -> Int = fun w -> (let n = 10 + 2 * w in if n > 18 then 18 else n);
-let buds_of : Int -> Int = fun w -> (let n = 16 + 2 * w in if n > 26 then 26 else n);
-let garden : (Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Game = fun (w, seed, px, py, lives, score, freed, t, hit) ->
+let pace_of : Float -> Float = fun w -> use Float in (let p = 7 - w in if p < 4 then 4 else p);
+let len_of : Float -> Float = fun w -> use Float in (let n = 10 + 2 * w in if n > 18 then 18 else n);
+let buds_of : Float -> Float = fun w -> use Float in (let n = 16 + 2 * w in if n > 26 then 26 else n);
+let garden : (Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Game = fun (w, seed, px, py, lives, score, freed, t, hit) -> use Float in
   let (buds, s1) = scatter(buds_of(w), next(seed + 1), []) in
   (px = px, py = py, sx = 0 - 1, sy = 0 - 1, segs = bug(len_of(w), 0), buds = buds, cocoons = [], lives = lives, score = score, freed = freed, wave = w, seed = s1,
    tick = pace_of(w), pace = pace_of(w), wait = (if w > 0 then 30 else 0), over = false, hit = hit, t = t);
-let start : Int -> Game = fun seed -> garden(0, seed, 300, 770, 3, 0, 0, 0, 0);
+let start : Float -> Game = fun seed -> use Float in garden(0, seed, 300, 770, 3, 0, 0, 0, 0);
 # ---- The caterpillars ---- #
 # a segment's next cell: across its way, unless that is off the garden, a bud or a cocoon: then a row down (or up, climbing) and turned; at the bottom it climbs, back in the top of your rows it goes down again #
-let move_seg : ([Bud], [Bud], Seg) -> Seg = fun (bs, cs, s) ->
+let move_seg : ([Bud], [Bud], Seg) -> Seg = fun (bs, cs, s) -> use Float in
   let nc = s.c + s.d in
   if nc >= 0 && nc < cols && !closed_at(bs, nc, s.r) && !bud_at(cs, nc, s.r) then (c = nc, r = s.r, d = s.d, v = s.v) else
   let v = (if s.r >= rows - 1 then 0 - 1 else if s.v < 0 && s.r <= 26 then 1 else s.v) in
   (c = s.c, r = s.r + v, d = 0 - s.d, v = v);
 let move_all : ([Bud], [Bud], [Seg]) -> [Seg] = fun (bs, cs, gs) -> case gs | [] => [] | s :: rest => move_seg(bs, cs, s) :: move_all(bs, cs, rest) end;
-let drop_seg : ([Seg], Int, Int) -> [Seg] = fun (gs, c, r) -> case gs | [] => [] | s :: rest => if s.c == c && s.r == r then rest else s :: drop_seg(rest, c, r) end;
+let drop_seg : ([Seg], Float, Float) -> [Seg] = fun (gs, c, r) -> case gs | [] => [] | s :: rest => if s.c == c && s.r == r then rest else s :: drop_seg(rest, c, r) end;
 # ---- The buds and the butterflies ---- #
 # a bud a drop of nectar nearer opening (open at 0) #
-let water : ([Bud], Int, Int) -> [Bud] = fun (bs, c, r) ->
+let water : ([Bud], Float, Float) -> [Bud] = fun (bs, c, r) -> use Float in
   case bs | [] => [] | b :: rest => if b.c == c && b.r == r && b.hp > 0 then (c = b.c, r = b.r, hp = b.hp - 1) :: rest else b :: water(rest, c, r) end;
 # the bud not yet open nearest a cell: its cell, or (-1, -1) #
-let nearest_bud : ([Bud], Int, Int, Int, Int, Int) -> (Int, Int) = fun (bs, c, r, bc, br, bd) ->
+let nearest_bud : ([Bud], Float, Float, Float, Float, Float) -> (Float, Float) = fun (bs, c, r, bc, br, bd) -> use Float in
   case bs | [] => (bc, br) | b :: rest => (let d = absi(b.c - c) + absi(b.r - r) in if b.hp > 0 && d < bd then nearest_bud(rest, c, r, b.c, b.r, d) else nearest_bud(rest, c, r, bc, br, bd)) end;
-let open_at : ([Bud], Int, Int) -> [Bud] = fun (bs, c, r) -> case bs | [] => [] | b :: rest => if b.c == c && b.r == r then (c = b.c, r = b.r, hp = 0) :: rest else b :: open_at(rest, c, r) end;
+let open_at : ([Bud], Float, Float) -> [Bud] = fun (bs, c, r) -> use Float in case bs | [] => [] | b :: rest => if b.c == c && b.r == r then (c = b.c, r = b.r, hp = 0) :: rest else b :: open_at(rest, c, r) end;
 # the cocoons a step on: each a step nearer its butterfly; a butterfly out flies to the nearest bud and opens it. The cocoons left, the buds, how many butterflies came out #
-let hatch : ([Bud], [Bud], Int) -> ([Bud], [Bud], Int) = fun (cs, bs, n) ->
+let hatch : ([Bud], [Bud], Float) -> ([Bud], [Bud], Float) = fun (cs, bs, n) -> use Float in
   case cs
   | [] => ([], bs, n)
   | k :: rest =>
@@ -55,10 +59,10 @@ let hatch : ([Bud], [Bud], Int) -> ([Bud], [Bud], Int) = fun (cs, bs, n) ->
   end;
 # ---- One step ---- #
 # the can's place after k steps of a move (7 units a step each way, inside its rows: 0.0.62, quicker, so it can keep out of the caterpillars' way) #
-let can_x : (Int, Int, Int) -> Int = fun (px, mx, k) -> (let x = px + 7 * mx * k in if x < 12 then 12 else if x > 588 then 588 else x);
-let can_y : (Int, Int, Int) -> Int = fun (py, my, k) -> (let y = py + 7 * my * k in if y < 662 then 662 else if y > 788 then 788 else y);
+let can_x : (Float, Float, Float) -> Float = fun (px, mx, k) -> use Float in (let x = px + 7 * mx * k in if x < 12 then 12 else if x > 588 then 588 else x);
+let can_y : (Float, Float, Float) -> Float = fun (py, my, k) -> use Float in (let y = py + 7 * my * k in if y < 662 then 662 else if y > 788 then 788 else y);
 # mx, my: the can's move (7 units a step each way, inside its rows); fire: a drop of nectar, if none is in the air (up 18 a step; it passes flowers and cocoons). A drop on a segment feeds it (10 points; 100 for a head, a segment with none just ahead of it): a cocoon there for 90 steps, then its butterfly out, opening the nearest bud (5 points). A drop on a bud brings it nearer opening (open, 5 points). The caterpillars move every pace steps. A segment in the can's cell is a bump: the can waits 60 steps at the middle of the bottom, a try gone; the last ends the game. Every segment fed, a new caterpillar; every bud open, the garden in full bloom: 500 points, and the next wave, a new garden #
-let step : (Game, Int, Int, Bool) -> Game = fun (g, mx, my, fire) ->
+let step : (Game, Float, Float, Bool) -> Game = fun (g, mx, my, fire) -> use Float in
   if g.over then g else
   let ready = g.wait <= 0 in
   let px = (if ready then can_x(g.px, mx, 1) else g.px) in
@@ -66,7 +70,7 @@ let step : (Game, Int, Int, Bool) -> Game = fun (g, mx, my, fire) ->
   let firing = ready && fire && g.sy < 0 in
   let sx = (if firing then px else g.sx) in
   let sy = (if firing then py - 14 else if g.sy >= 0 then g.sy - 18 else 0 - 1) in
-  let sc = sx / 25 in let sr = (if sy >= 0 then sy / 25 else 0 - 1) in
+  let sc = quot(sx, 25) in let sr = (if sy >= 0 then floor(sy / 25) else 0 - 1) in
   let fed = sy >= 0 && seg_at(g.segs, sc, sr) in
   let watered = sy >= 0 && !fed && closed_at(g.buds, sc, sr) in
   let headOf : [Seg] -> Bool = fun gs -> case gs | [] => true | s :: rest => (if s.c == sc && s.r == sr then !seg_at(g.segs, sc + s.d, sr) else headOf(rest)) end in
@@ -78,7 +82,7 @@ let step : (Game, Int, Int, Bool) -> Game = fun (g, mx, my, fire) ->
   let moving = g.tick <= 1 in
   let segs = (if moving then move_all(buds1, cocoons1, segs0) else segs0) in
   let tick = (if moving then g.pace else g.tick - 1) in
-  let caught = ready && seg_at(segs, px / 25, py / 25) in
+  let caught = ready && seg_at(segs, floor(px / 25), floor(py / 25)) in
   let lives = (if caught then g.lives - 1 else g.lives) in
   let drop_on = sy >= 0 && !fed && !watered in
   let score = g.score + (if fed then (if headOf(g.segs) then 100 else 10) else 0) + (if opened then 5 else 0) + 5 * out in
@@ -91,33 +95,33 @@ let step : (Game, Int, Int, Bool) -> Game = fun (g, mx, my, fire) ->
    hit = (if caught then 2 else if fed then 1 else if out > 0 then 5 else if opened then 4 else if more then 6 else 0), t = g.t + 1);
 # ---- The robot (🤖 Hazel plays) ---- #
 # (0.0.62: a robot that looks ahead, so that it clears every garden) the nearest segment up on the lawn (across, then down): its cell, or (-1, -1) #
-let nearest_lawn : ([Seg], Int, Int, Int, Int) -> (Int, Int) = fun (gs, pc, bc, br, bd) ->
+let nearest_lawn : ([Seg], Float, Float, Float, Float) -> (Float, Float) = fun (gs, pc, bc, br, bd) -> use Float in
   case gs | [] => (bc, br) | s :: rest => (let d = absi(s.c - pc) * 4 + (31 - s.r) in if s.r <= 25 && d < bd then nearest_lawn(rest, pc, s.c, s.r, d) else nearest_lawn(rest, pc, bc, br, bd)) end;
 # the nearest bud not yet open, to water when no caterpillar is up on the lawn #
-let nearest_closed : ([Bud], Int, Int, Int, Int) -> (Int, Int) = fun (bs, pc, bc, br, bd) ->
+let nearest_closed : ([Bud], Float, Float, Float, Float) -> (Float, Float) = fun (bs, pc, bc, br, bd) -> use Float in
   case bs | [] => (bc, br) | b :: rest => (let d = absi(b.c - pc) * 4 + (31 - b.r) in if b.hp > 0 && d < bd then nearest_closed(rest, pc, b.c, b.r, d) else nearest_closed(rest, pc, bc, br, bd)) end;
-let has : ([Int], Int) -> Bool = fun (l, v) -> case l | [] => false | x :: more => x == v || has(more, v) end;
-let cells_of : ([Seg], [Int]) -> [Int] = fun (gs, acc) -> case gs | [] => acc | s :: rest => cells_of(rest, (s.c * 100 + s.r) :: acc) end;
+let has : ([Float], Float) -> Bool = fun (l, v) -> case l | [] => false | x :: more => x == v || has(more, v) end;
+let cells_of : ([Seg], [Float]) -> [Float] = fun (gs, acc) -> use Float in case gs | [] => acc | s :: rest => cells_of(rest, (s.c * 100 + s.r) :: acc) end;
 # the cells the caterpillars are in, and will be in after each of their next two moves (as the rules move them) #
-let ahead : Game -> [Int] = fun g ->
+let ahead : Game -> [Float] = fun g ->
   let s1 = move_all(g.buds, g.cocoons, g.segs) in let s2 = move_all(g.buds, g.cocoons, s1) in
   cells_of(g.segs, cells_of(s1, cells_of(s2, [])));
 # of the steps 0 to k of a move, how many put the can in one of those cells #
-let risk : ([Int], Int, Int, Int, Int, Int) -> Int = fun (d, px, py, mx, my, k) ->
-  if k < 0 then 0 else (let x = can_x(px, mx, k) in let y = can_y(py, my, k) in (if has(d, (x / 25) * 100 + y / 25) then 1 else 0) + risk(d, px, py, mx, my, k - 1));
+let risk : ([Float], Float, Float, Float, Float, Float) -> Float = fun (d, px, py, mx, my, k) -> use Float in
+  if k < 0 then 0 else (let x = can_x(px, mx, k) in let y = can_y(py, my, k) in (if has(d, floor(x / 25) * 100 + floor(y / 25)) then 1 else 0) + risk(d, px, py, mx, my, k - 1));
 # the nine moves, numbered: across 0, -1, 1 (by threes), and up or down 1, 0, -1 #
-let mx_of : Int -> Int = fun i -> (let a = i / 3 in if a == 0 then 0 else if a == 1 then 0 - 1 else 1);
-let my_of : Int -> Int = fun i -> (let b = md(i, 3) in if b == 0 then 1 else if b == 1 then 0 else 0 - 1);
+let mx_of : Float -> Float = fun i -> use Float in (let a = floor(i / 3) in if a == 0 then 0 else if a == 1 then 0 - 1 else 1);
+let my_of : Float -> Float = fun i -> use Float in (let b = md(i, 3) in if b == 0 then 1 else if b == 1 then 0 else 0 - 1);
 # the move whose steps meet the caterpillars least, and of those the one ending nearest under x #
-let choose : (Game, [Int], Int, Int, Int, Int, Int) -> Int = fun (g, d, tx, steps, i, best, bs) ->
+let choose : (Game, [Float], Float, Float, Float, Float, Float) -> Float = fun (g, d, tx, steps, i, best, bs) -> use Float in
   if i > 8 then best else
   (let sc = risk(d, g.px, g.py, mx_of(i), my_of(i), steps) * 1000 + absi(tx - can_x(g.px, mx_of(i), steps)) in
    if sc < bs then choose(g, d, tx, steps, i + 1, i, sc) else choose(g, d, tx, steps, i + 1, best, bs));
-let seg_above : ([Seg], Int, Int) -> Bool = fun (gs, pc, pr) -> case gs | [] => false | s :: rest => (s.c == pc && s.r < pr) || seg_above(rest, pc, pr) end;
+let seg_above : ([Seg], Float, Float) -> Bool = fun (gs, pc, pr) -> use Float in case gs | [] => false | s :: rest => (s.c == pc && s.r < pr) || seg_above(rest, pc, pr) end;
 # the robot's choice: of the nine ways the can can go over the time of the caterpillars' next two moves, the one that meets them least (where they are and where the rules will move them), and of those the one ending nearest under its target: the nearest segment up on the lawn, or, none there, the nearest bud not yet open; a drop sent when it is under its target, or under a segment #
-let robot : Game -> Choice = fun g ->
+let robot : Game -> Choice = fun g -> use Float in
   if g.over || g.wait > 0 then (mx = 0, my = 0, fire = false) else
-  let pc = g.px / 25 in let pr = g.py / 25 in
+  let pc = floor(g.px / 25) in let pr = floor(g.py / 25) in
   let (lc, lr) = nearest_lawn(g.segs, pc, 0 - 1, 0 - 1, 100000) in
   let (tc, tr) = (if lc >= 0 then (lc, lr) else nearest_closed(g.buds, pc, 0 - 1, 0 - 1, 100000)) in
   let tx = (if tc < 0 then g.px else tc * 25 + 12) in

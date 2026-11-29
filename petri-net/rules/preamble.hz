@@ -1,5 +1,6 @@
-type Arc = (place = Int, weight = Int) in
+# (0.0.163) Its numbers are Floats, as JavaScript's are doubles: places, weights, tokens and transitions' numbers, each a whole number far under 2^53, so exact #
+type Arc = (place = Float, weight = Float) in
 type Transition = (name = String, inputs = [Arc], outputs = [Arc]) in
-type Net = (marking = [Int], transitions = [Transition], draw = Float) in
-type Event = + Fire(Int) + Step in
-type Cmd = + Done + Take(Int, Int, Cmd) + Put(Int, Int, Cmd) + Say(String, Cmd) in
+type Net = (marking = [Float], transitions = [Transition], draw = Float) in
+type Event = + Fire(Float) + Step in
+type Cmd = + Done + Take(Float, Float, Cmd) + Put(Float, Float, Cmd) + Say(String, Cmd) in

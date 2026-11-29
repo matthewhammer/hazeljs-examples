@@ -1,18 +1,19 @@
 # Deal a spread from the deck: for each place, take a card from what is left of the deck, where the first random number falls, and turn it reversed if the second falls below 1/2 (when reversals are on). Taking each card from where a number falls is the same as shuffling and dealing from the top. #
-# (n is how many cards are left in cs, counted down rather than measured each time) #
-let deal_from : ([Card], Int, [Position], [Float], Bool) -> [Dealt] = fun (cs, n, ps, us, reversals) ->
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: how many cards are left, and where a random number falls among them, every one a whole number far under 2^53, so exact #
+# (n is how many cards are left in cs, counted down rather than measured each time; the card's place, the floor of the first number times n, as the number is at least 0) #
+let deal_from : ([Card], Float, [Position], [Float], Bool) -> [Dealt] = fun (cs, n, ps, us, reversals) -> use Float in
   case ps
   | [] => []
   | p :: rest =>
     case us
     | a :: b :: more =>
-      let k = int_of_float(a *. float_of_int(n)) in
+      let k = floor(a * n) in
       let (c, left) = Deck.take(cs, k) in
-      (card = c, name = Deck.name(c), reversed = reversals && b <. 0.5, position = p.name, about = p.about)
+      (card = c, name = Deck.name(c), reversed = reversals && b < 0.5, position = p.name, about = p.about)
       :: deal_from(left, n - 1, rest, more, reversals)
     | _ => []
     end
   end;
 # The page passes two random numbers a card, each at least 0 and less than 1 #
-let deal : (Spread, [Float], Bool) -> [Dealt] = fun (s, us, reversals) ->
+let deal : (Spread, [Float], Bool) -> [Dealt] = fun (s, us, reversals) -> use Float in
   deal_from(Deck.deck, 78, Spreads.positions(s), us, reversals)

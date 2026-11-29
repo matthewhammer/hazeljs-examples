@@ -1,33 +1,34 @@
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: cards' numbers and ranks, places and counts, every one a whole number far under 2^53, so exact #
 let majors = [
   "The Fool", "The Magician", "The High Priestess", "The Empress", "The Emperor", "The Hierophant",
   "The Lovers", "The Chariot", "Strength", "The Hermit", "Wheel of Fortune", "Justice", "The Hanged Man",
   "Death", "Temperance", "The Devil", "The Tower", "The Star", "The Moon", "The Sun", "Judgement", "The World"
 ];
 let ranks = ["Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Page", "Knight", "Queen", "King"];
-let nth_name : ([String], Int) -> String = fun (xs, i) ->
+let nth_name : ([String], Float) -> String = fun (xs, i) -> use Float in
   case xs | [] => "" | x :: rest => if i == 0 then x else nth_name(rest, i - 1) end;
 let suit_name : Suit -> String = fun s ->
   case s | Wands => "Wands" | Cups => "Cups" | Swords => "Swords" | Pentacles => "Pentacles" end;
-let name : Card -> String = fun c ->
+let name : Card -> String = fun c -> use Float in
   case c
   | Major(i) => nth_name(majors, i)
   | Minor(s, r) => nth_name(ranks, r - 1) ++ " of " ++ suit_name(s)
   end;
 let cat : ([Card], [Card]) -> [Card] = fun (xs, ys) ->
   case xs | [] => ys | x :: rest => x :: cat(rest, ys) end;
-let majors_from : Int -> [Card] = fun i ->
+let majors_from : Float -> [Card] = fun i -> use Float in
   if i > 21 then [] else Major(i) :: majors_from(i + 1);
-let suit_from : (Suit, Int) -> [Card] = fun (s, r) ->
+let suit_from : (Suit, Float) -> [Card] = fun (s, r) -> use Float in
   if r > 14 then [] else Minor(s, r) :: suit_from(s, r + 1);
 # The whole deck, 78 cards: the major arcana, then each suit from Ace to King #
 let deck : [Card] =
   cat(majors_from(0), cat(suit_from(Wands, 1), cat(suit_from(Cups, 1), cat(suit_from(Swords, 1), suit_from(Pentacles, 1)))));
-let size : [Card] -> Int = fun cs ->
+let size : [Card] -> Float = fun cs -> use Float in
   case cs | [] => 0 | _ :: rest => 1 + size(rest) end;
-let nth_card : ([Card], Int) -> Card = fun (cs, k) ->
+let nth_card : ([Card], Float) -> Card = fun (cs, k) -> use Float in
   case cs | [] => Major(0) | c :: rest => if k == 0 then c else nth_card(rest, k - 1) end;
 # the k-th card, and the deck without it, in one walk #
-let take : ([Card], Int) -> (Card, [Card]) = fun (cs, k) ->
+let take : ([Card], Float) -> (Card, [Card]) = fun (cs, k) -> use Float in
   case cs
   | [] => (Major(0), [])
   | c :: rest =>

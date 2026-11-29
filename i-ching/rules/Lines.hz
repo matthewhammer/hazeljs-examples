@@ -1,11 +1,12 @@
-# n mod m, for n at least 0 (Hazel has no mod of its own) #
-let modulo : (Int, Int) -> Int = fun (n, m) -> n - (n / m) * m;
-let line_of : Int -> Line = fun v ->
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: every one a whole number far under 2^53, so exact; a remainder worked out from the floor of a quotient #
+# n mod m, for n at least 0 and m more than 0 (Hazel has no exact mod of its own: its float_mod, interpreted, is not exact): n less m times the floor of n / m, exact for whole numbers far under 2^53 #
+let modulo : (Float, Float) -> Float = fun (n, m) -> use Float in n - floor(n / m) * m;
+let line_of : Float -> Line = fun v -> use Float in
   if v == 6 then OldYin
   else if v == 7 then YoungYang
   else if v == 8 then YoungYin
   else OldYang;
-let value_of : Line -> Int = fun l ->
+let value_of : Line -> Float = fun l -> use Float in
   case l | OldYin => 6 | YoungYang => 7 | YoungYin => 8 | OldYang => 9 end;
 let is_yang : Line -> Bool = fun l ->
   case l | YoungYang => true | OldYang => true | _ => false end;
@@ -14,14 +15,14 @@ let is_changing : Line -> Bool = fun l ->
 # an old line turns into its opposite in the relating hexagram; a young line stays as it is #
 let becomes : Line -> Line = fun l ->
   case l | OldYin => YoungYang | OldYang => YoungYin | _ => l end;
-let bit : Line -> Int = fun l -> if is_yang(l) then 1 else 0;
+let bit : Line -> Float = fun l -> use Float in if is_yang(l) then 1 else 0;
 # where the changing lines are, counting from 1 at the bottom #
-let changing_from : ([Line], Int) -> [Int] = fun (ls, i) ->
+let changing_from : ([Line], Float) -> [Float] = fun (ls, i) -> use Float in
   case ls
   | [] => []
   | l :: rest =>
     if is_changing(l) then i :: changing_from(rest, i + 1)
     else changing_from(rest, i + 1)
   end;
-let length : [Line] -> Int = fun ls ->
+let length : [Line] -> Float = fun ls -> use Float in
   case ls | [] => 0 | _ :: rest => 1 + length(rest) end

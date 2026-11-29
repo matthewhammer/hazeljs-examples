@@ -1,5 +1,6 @@
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: how many lines are cast, and where the changing ones are, each a whole number far under 2^53, so exact #
 # The reading so far, from the lines cast, bottom first: after three lines, the lower trigram; after six, the hexagram, its changing lines, and the relating hexagram they turn it into #
-let reading : [Line] -> Reading = fun ls ->
+let reading : [Line] -> Reading = fun ls -> use Float in
   let changing = Lines.changing_from(ls, 1) in
   case ls
   | a :: b :: c :: d :: e :: f :: _ =>

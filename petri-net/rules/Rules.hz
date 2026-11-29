@@ -1,13 +1,14 @@
+# (0.0.163) Its numbers are Floats, under use Float in, as JavaScript's are doubles: every one a whole number far under 2^53, so exact; a transition's number written out by string_of_int(int_of_float(i)), as a whole number #
 # Fire(i): fire transition i, if it can. #
-# Step: fire one of those that can, chosen by the app's draw. #
-let fire_at = fun (n, i) : (Net, Int) ->
+# Step: fire one of those that can, chosen by the app's draw (at least 0 and less than 1: the floor of it times how many can). #
+let fire_at = fun (n, i) : (Net, Float) ->
   case Common.pick(n.transitions, i)
-  | None => Say("there is no transition " ++ string_of_int(i), Done)
+  | None => Say("there is no transition " ++ string_of_int(int_of_float(i)), Done)
   | Some(t) =>
     if Common.enabled(n.marking, t) then Common.fire(t)
     else Say(t.name ++ " cannot fire now", Done)
   end;
-let on_event = fun (n, e) : (Net, Event) ->
+let on_event = fun (n, e) : (Net, Event) -> use Float in
   case e
   | Fire(i) => fire_at(n, i)
   | Step =>
@@ -15,6 +16,6 @@ let on_event = fun (n, e) : (Net, Event) ->
     let k = Common.len(r) in
     if k == 0 then Say("deadlock: nothing can fire", Done)
     else
-      let j = int_of_float(n.draw *. float_of_int(k)) in
+      let j = floor(n.draw * k) in
       fire_at(n, Common.nth(r, j))
   end

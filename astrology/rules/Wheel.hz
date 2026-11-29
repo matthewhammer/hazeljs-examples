@@ -1,3 +1,4 @@
+# (0.0.163) Its numbers are all Floats now, a mark's ring and a cusp's count too (were Ints), as JavaScript's are doubles #
 let cat : ([Mark], [Mark]) -> [Mark] = fun (xs, ys) ->
   case xs | [] => ys | x :: rest => x :: cat(rest, ys) end;
 # Where a longitude lies on the wheel, at a radius: the ascendant at the left, the signs going round counterclockwise, as charts are drawn #
@@ -18,13 +19,13 @@ let spread : ([Place], Float, Float) -> [(Place, Float)] = fun (ps, prev, gap) -
     let at = if p.longitude <. prev +. gap then prev +. gap else p.longitude in
     (p, at) :: spread(rest, at, gap)
   end;
-let marks_of : ([(Place, Float)], Float, Float, Int) -> [Mark] = fun (pas, asc, r, ring) ->
+let marks_of : ([(Place, Float)], Float, Float, Float) -> [Mark] = fun (pas, asc, r, ring) ->
   case pas
   | [] => []
   | (p, at) :: rest =>
     let (x, y) = point(at, asc, r) in (body = p.body, x = x, y = y, ring = ring) :: marks_of(rest, asc, r, ring)
   end;
-let marks : ([Place], Float, Float, Int) -> [Mark] = fun (ps, asc, r, ring) ->
+let marks : ([Place], Float, Float, Float) -> [Mark] = fun (ps, asc, r, ring) ->
   marks_of(spread(sorted(ps), -1000., 7.), asc, r, ring);
 # The longitude of a body among places #
 let longitude_of : (Body, [Place]) -> Float = fun (b, ps) ->
@@ -43,12 +44,12 @@ let sign_marks : ([Sign], Float) -> [SignMark] = fun (ss, asc) ->
   case ss
   | [] => []
   | s :: rest =>
-    let (x, y) = point(30. *. float_of_int(Zodiac.index(s)) +. 15., asc, 45.5) in (sign = s, element = Zodiac.element(s), x = x, y = y) :: sign_marks(rest, asc)
+    let (x, y) = point(30. *. Zodiac.index(s) +. 15., asc, 45.5) in (sign = s, element = Zodiac.element(s), x = x, y = y) :: sign_marks(rest, asc)
   end;
-let cusps : (Int, Float) -> [Line] = fun (k, asc) ->
+let cusps : (Float, Float) -> [Line] = fun (k, asc) -> use Float in
   if k == 12 then []
   else
-    let lon = 30. *. float_of_int(k) in
+    let lon = 30 * k in
     let (x1, y1) = point(lon, asc, 41.) in
     let (x2, y2) = point(lon, asc, 50.) in
     (x1 = x1, y1 = y1, x2 = x2, y2 = y2, kind = Conjunction) :: cusps(k + 1, asc);
