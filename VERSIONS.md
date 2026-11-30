@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.171 (2026-11-30)
+
+- **Gnome world: the menu's tab named Hazel/JS Balance** (Matthew: "instead of 'Hazel or JS' say 'Hazel/JS Balance'").
+
 ## 0.0.170 (2026-11-30)
 
 - **Gnome world: a heart between Hazel's hazelnut and JavaScript's mark** on the menu's Hazel or JavaScript tab (Matthew: "put a heart emoji between the two logos").
