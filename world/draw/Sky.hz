@@ -1,0 +1,94 @@
+# The sky, drawn in Hazel (^ticket(908), the first component of Gnome world's drawing ported from JavaScript; Matthew, 2026-11-28: "let's do things one component at a time, and measure the time difference for drawing everything in JS vs everything (we can) in Hazel, as we go"). The page's JavaScript (world/app.js, skyLayerJS) draws, each frame, the sky's gradient, the sun, the clouds at three depths among two far hills, and in a storm a deck of storm clouds; this module says the same, to the pixel, two ways: shapes gives a display list, the shapes in order, which the page paints with the canvas (skyPaintList); paint is an action that writes the same as numbers into a command buffer the page hands it, a Float32Array, which the page replays (skyPaintBuf). Each cloud's picture is the page's, painted once for each shape and width and kept (cloudArt): Hazel says which picture goes where, at what opacity. The clouds themselves are made once from the world's seed (clouds), as the page's skyClouds makes them, the same numbers to the bit. Lightning and the birds up high stay the page's: they come by the page's random numbers, now and then. Its numbers are Floats, under use Float in (Matthew, 2026-11-28: "Float, use Float in"), so compiled it is JavaScript's own arithmetic: sin, floor and round are Math's, float_mod is JavaScript's own remainder #
+# A colour a share t of the way from a to b, each part rounded to a whole number, as the page's mixHex mixes two colours #
+let mix : (Colour, Colour, Float) -> Colour = fun (a, b, t) -> use Float in
+  (r = round(a.r + (b.r - a.r) * t), g = round(a.g + (b.g - a.g) * t), b = round(a.b + (b.b - a.b) * t));
+# Where a cloud is across the view, in tiles from its left edge: where it started, moved on by the drift at its speed and depth, wrapped round its span, less the camera's movement at its depth #
+let cx : (View, Cloud) -> Float = fun (v, c) -> use Float in
+  float_mod(float_mod(c.x + v.drift * c.spd * c.par, c.span) + c.span, c.span) - 30 - v.x * c.par;
+# A cloud's width in tiles, as drawn: its depth's width by its size, rounded, never under 2 #
+let width : Cloud -> Float = fun c -> use Float in
+  float_max(2, round(c.w * (if c.size == 0 then 0.7 else if c.size == 1 then 1 else 1.4)));
+# A far hill's top, in pixels from the view's top, at px pixels across: a row (base) less two waves, moving by its depth (par) as the camera moves across #
+let hill_y : (View, Float, Float, Float, Float) -> Float = fun (v, par, amp, base, px) -> use Float in
+  (let wx = px / v.s + v.x * par in
+    (base - amp * (sin(wx / 9) * 0.6 + sin(wx / 23 + 1) * 0.8) - v.y * (1 - par) - v.y * par) * v.s);
+# The sky's clouds, made once from the world's seed, as the page's skyClouds makes them: the page's seeded random numbers (seededR), five for each cloud in turn (where it starts across and down, its shape, its size, its speed); 190 far clouds, 340 between, 370 near, then the storm's deck of 420 #
+let clouds : Float -> Sky = fun seed -> use Float in
+  let sd = seed * 17 + 3 in
+  let r : Float -> Float = fun i -> (let u = sin(sd * 71.3 + i * 13.7) * 43758.5453 in u - floor(u)) in
+  let make : (Float, Float, Float, Bool, Float, Float, [Cloud]) -> [Cloud] = fun (par, w, a, storm, n, j, acc) ->
+    if n <= 0 then acc
+    else make(par, w, a, storm, n - 1, j + 5,
+      (par = par, x = r(j) * (896 * par + 70) - 30, y = r(j + 1) * (118 * par + 18) - 4, span = 896 * par + 70,
+       shape = floor(r(j + 2) * 4), size = floor(r(j + 3) * 3), spd = 0.6 + r(j + 4) * 0.8, w = w, a = a, storm = storm) :: acc) in
+  let fair = make(0.72, 7.5, 1, false, 370, 2650, make(0.5, 5, 0.86, false, 340, 950, make(0.3, 3.2, 0.7, false, 190, 0, []))) in
+  (fair = reverse(fair), storm = reverse(make(0.6, 8, 1, true, 420, 4500, [])));
+# The first way: the sky as a display list, the shapes in the order the page paints them. The gradient; the sun, faded by the storm; the far clouds; the farther hill; the clouds between; the nearer hill; in a storm, its deck; the near clouds. Each cloud in view is its fair picture (unless the storm is full) and its stormy one over it (while there is a storm), or, of the storm's deck, its stormy one; each hill, a polygon from the view's bottom left along its top every 8 pixels to its bottom right. The list is made back to front, each shape put on its front, and turned round at the end #
+let shapes : (View, Sky) -> [Shape] = fun (v, k) -> use Float in
+  let st = v.storm in
+  let wide = v.w / v.s + 12 in
+  let deep = v.h / v.s + 6 in
+  let put : ([Shape], Cloud) -> [Shape] = fun (acc, c) ->
+    (let x = cx(v, c) in
+      let y = c.y - v.y * c.par in
+      if x < 0 - c.w * 1.4 - 2 || x > wide || y < 0 - 5 || y > deep then acc
+      else (let w = width(c) in
+        let px = round(x * v.s) in
+        let py = round(y * v.s) in
+        if c.storm then CloudAt((shape = c.shape, w = w, storm = true, x = px, y = py, alpha = st)) :: acc
+        else (let fair = (if st < 1 then CloudAt((shape = c.shape, w = w, storm = false, x = px, y = py, alpha = c.a * (1 - st * 0.85))) :: acc else acc) in
+          if st > 0 then CloudAt((shape = c.shape, w = w, storm = true, x = px, y = py, alpha = st)) :: fair else fair))) in
+  let depth : ([Shape], Float) -> [Shape] = fun (acc, par) -> fold_left(k.fair, fun (a, c) -> (if c.par == par then put(a, c) else a), acc) in
+  let hill : ([Shape], Float, Colour, Float, Float) -> [Shape] = fun (acc, par, col, amp, base) ->
+    (let pts : (Float, [Float]) -> [Float] = fun (j, ps) -> (if j < 0 then ps else pts(j - 1, j * 8 :: hill_y(v, par, amp, base, j * 8) :: ps)) in
+      Polygon((fill = mix(col, (r = 79, g = 94, b = 85), st), pts = 0 :: v.h :: pts(floor((v.w + 8) / 8), [v.w, v.h]))) :: acc) in
+  let a0 = [Gradient((top = mix((r = 95, g = 168, b = 224), (r = 61, g = 72, b = 89), st), bottom = mix((r = 207, g = 233, b = 247), (r = 141, g = 153, b = 169), st)))] in
+  let a1 = (if st < 1 then Disc((x = v.w * 0.82, y = (86 - v.y) * v.s * 0.4 + v.s * 2, rad = v.s * 1.4, fill = (r = 255, g = 246, b = 194), alpha = 1 - st)) :: a0 else a0) in
+  let a3 = hill(depth(a1, 0.3), 0.25, (r = 168, g = 200, b = 160), 4, 113) in
+  let a5 = hill(depth(a3, 0.5), 0.5, (r = 134, g = 176, b = 122), 3, 116) in
+  let a6 = (if st > 0 then fold_left(k.storm, put, a5) else a5) in
+  reverse(depth(a6, 0.72));
+# The second way: the same shapes as numbers, written by an action into the page's command buffer (buf, a Float32Array) from the place the page's cursor (at, an Int32Array of one) says, the cursor moved on past each. Each shape's numbers: the gradient, 1 and its two colours; the sun, 2, its middle, radius, colour and opacity; a cloud's picture, 3, its shape, width, whether stormy (1 or 0), its top left corner and opacity; a polygon, 4, its colour, the number of its corners, and their x and y in turn. Its Float sums under use Float in; the places in the buffer, Ints. A step that is an if, or a call of an action of its own (pass, hill), is written let _ <- m in e: m; e runs m first only when m is a call of an action builtin by its form, and otherwise evaluates m and drops it #
+let paint : (View, Sky, Floats32, Ints32) -> Act(()) = fun (v, k, buf, at) ->
+  let st = v.storm in
+  let wide = (use Float in v.w / v.s + 12) in
+  let deep = (use Float in v.h / v.s + 6) in
+  let pass : ([Cloud], Float, Bool) -> Act(()) = fun (cs, par, all) ->
+    each(0, length(cs), fun i ->
+      (let c = nth(cs, i) in
+        if !(all || c.par ==. par) then pure(())
+        else (let x = cx(v, c) in
+          let y = (use Float in c.y - v.y * c.par) in
+          if (use Float in x < 0 - c.w * 1.4 - 2 || x > wide || y < 0 - 5 || y > deep) then pure(())
+          else (let w = width(c) in
+            let px = (use Float in round(x * v.s)) in
+            let py = (use Float in round(y * v.s)) in
+            let n <- at[0] in
+            if c.storm then (buf[n] := 3.; buf[n + 1] := c.shape; buf[n + 2] := w; buf[n + 3] := 1.; buf[n + 4] := px; buf[n + 5] := py; buf[n + 6] := st; at[0] := n + 7)
+            else (let m = (if st <. 1. then n + 7 else n) in
+              let _ <- (if st <. 1. then (buf[n] := 3.; buf[n + 1] := c.shape; buf[n + 2] := w; buf[n + 3] := 0.; buf[n + 4] := px; buf[n + 5] := py; buf[n + 6] := (use Float in c.a * (1 - st * 0.85))) else pure(())) in
+              (if st >. 0. then (buf[m] := 3.; buf[m + 1] := c.shape; buf[m + 2] := w; buf[m + 3] := 1.; buf[m + 4] := px; buf[m + 5] := py; buf[m + 6] := st; at[0] := m + 7) else at[0] := m)))))) in
+  let hill : (Float, Colour, Float, Float) -> Act(()) = fun (par, col, amp, base) ->
+    (let f = mix(col, (r = 79., g = 94., b = 85.), st) in
+      let m = int_of_float(use Float in floor((v.w + 8) / 8)) + 1 in
+      let n <- at[0] in
+      buf[n] := 4.; buf[n + 1] := f.r; buf[n + 2] := f.g; buf[n + 3] := f.b; buf[n + 4] := float_of_int(m + 2);
+      buf[n + 5] := 0.; buf[n + 6] := v.h;
+      each(0, m, fun j -> (let px = (use Float in float_of_int(j) * 8) in buf[n + 7 + 2 * j] := px; buf[n + 8 + 2 * j] := hill_y(v, par, amp, base, px)));
+      buf[n + 7 + 2 * m] := v.w; buf[n + 8 + 2 * m] := v.h;
+      at[0] := n + 9 + 2 * m) in
+  (let top = mix((r = 95., g = 168., b = 224.), (r = 61., g = 72., b = 89.), st) in
+    let bot = mix((r = 207., g = 233., b = 247.), (r = 141., g = 153., b = 169.), st) in
+    let n <- at[0] in
+    buf[n] := 1.; buf[n + 1] := top.r; buf[n + 2] := top.g; buf[n + 3] := top.b; buf[n + 4] := bot.r; buf[n + 5] := bot.g; buf[n + 6] := bot.b;
+    at[0] := n + 7;
+    let _ <- (if st <. 1. then (let s <- at[0] in
+      buf[s] := 2.; buf[s + 1] := (use Float in v.w * 0.82); buf[s + 2] := (use Float in (86 - v.y) * v.s * 0.4 + v.s * 2); buf[s + 3] := (use Float in v.s * 1.4);
+      buf[s + 4] := 255.; buf[s + 5] := 246.; buf[s + 6] := 194.; buf[s + 7] := (use Float in 1 - st);
+      at[0] := s + 8) else pure(())) in
+    let _ <- pass(k.fair, 0.3, false) in
+    let _ <- hill(0.25, (r = 168., g = 200., b = 160.), 4., 113.) in
+    let _ <- pass(k.fair, 0.5, false) in
+    let _ <- hill(0.5, (r = 134., g = 176., b = 122.), 3., 116.) in
+    let _ <- (if st >. 0. then pass(k.storm, 0.6, true) else pure(())) in
+    pass(k.fair, 0.72, false))

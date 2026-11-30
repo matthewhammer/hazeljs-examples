@@ -4690,6 +4690,7 @@
   // base flat, painted once at the size it is drawn (never scaled up: that cost the iPad). In a storm (the rain) the sky darkens,
   // the clouds turn grey, a deck of storm clouds rolls in, and now and then lightning. And now and then a flight of birds crosses
   // the view up there: geese in a V, or gulls gliding. All of it only drawn: not in the world's state, nor in a save
+  // ---- sky: begin (^ticket(908), trial: node/sky-check.mjs reads the page's sky from here to its end, the same code)
   const SKYC = { list: null, storm: null, seed: -1, drift: 0, at: 0, art: new Map(), flock: null, flockAt: 0, bolt: null };
   const CLOUD_DEPTHS = [{ par: 0.3, n: 190, w: 3.2, a: 0.7 }, { par: 0.5, n: 340, w: 5, a: 0.86 }, { par: 0.72, n: 370, w: 7.5, a: 1 }], CLOUD_SIZES = [0.7, 1, 1.4];   // (each depth's clouds in three sizes; the far ones paler)
   function skyClouds() {
@@ -4737,6 +4738,86 @@
       if (st > 0) { ctx.globalAlpha = st; ctx.drawImage(cloudArt(cl.shape, w, true).cv, px, py); } }
     ctx.globalAlpha = 1;
   }
+  // (^ticket(908), trial) The sky's gradient, the sun, the clouds at three depths among the two far hills, and in a storm its
+  // deck: the frame's sky as the page has drawn it since 0.0.125, moved here whole from draw(), which calls it (skyLayer) before
+  // the lightning and the birds. All JavaScript: the all-JavaScript app's sky, the baseline the sky in Hazel is measured against
+  function skyLayerJS(now, s, W, Hh, camX, camY, st) {
+    const mix = (a, b) => mixHex(a, b, st);
+    const sk = ctx.createLinearGradient(0, 0, 0, Hh); sk.addColorStop(0, mix("#5fa8e0", "#3d4859")); sk.addColorStop(1, mix("#cfe9f7", "#8d99a9")); ctx.fillStyle = sk; ctx.fillRect(0, 0, W, Hh);
+    const skyY = y => (y - camY) * s;
+    if (st < 1) { ctx.globalAlpha = 1 - st; ctx.fillStyle = "#fff6c2"; ctx.beginPath(); ctx.arc(W * 0.82, skyY(6 + SKY) * 0.4 + s * 2, s * 1.4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
+    const hill = (par, col, amp, base) => { ctx.fillStyle = mix(col, "#4f5e55"); ctx.beginPath(); ctx.moveTo(0, Hh);
+      for (let px = 0; px <= W + 8; px += 8) { const wx = (px / s + camX * par); ctx.lineTo(px, (base - amp * (Math.sin(wx / 9) * 0.6 + Math.sin(wx / 23 + 1) * 0.8) - camY * (1 - par) - camY * par) * s); }
+      ctx.lineTo(W, Hh); ctx.fill(); };
+    hill(0.25, "#a8c8a0", 4, 33 + SKY);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
+    hill(0.5, "#86b07a", 3, 36 + SKY);
+    if (st > 0) drawSkyClouds(now, s, W, Hh, camX, camY, "storm", st);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
+  }
+  // ---- (^ticket(908), trial; Matthew, 2026-11-28: "let's start to port the drawing code from JS to Hazel ... one component at a
+  // time, and measure the time difference for drawing everything in JS vs everything (we can) in Hazel, as we go") The same sky
+  // in Hazel (world/draw/Sky.hz, its types in world/draw/preamble.hz), two ways, on Hazel's trial/915-cells-speed library
+  // (?libat=trial/915-cells-speed): ?sky=list, Hazel gives the shapes in order (Sky.shapes, a display list) and skyPaintList
+  // paints them; ?sky=act, Hazel writes them as numbers into a command buffer, a Float32Array (Sky.paint, an action), and
+  // skyPaintBuf replays it. The clouds are made once from the seed, in Hazel (Sky.clouds), as skyClouds makes them; each
+  // cloud's picture is still cloudArt's. Built with skyBuild() once the page has loaded Hazel; until then, and with ?sky=js
+  // (the default), the sky is skyLayerJS's
+  const TNOW = performance.now.bind(performance);   // (the real clock, kept as the page loaded it: a check may tie performance.now to the frame)
+  const SKYH = { mode: ["list", "act"].includes(Q.get("sky")) ? Q.get("sky") : "js", fn: null, ms: 0, err: "", src: null, sky: null, seed: -1,
+                 buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0 };
+  async function skyBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
+    catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: SKYH.src.pre, modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" }); }
+    catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
+    SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
+    if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!SKYH.fn, compiled: !!(J && J.compiled), ms: Math.round(SKYH.ms), err: SKYH.err };
+  }
+  // (what Hazel's sky is drawn from: the view, the camera, the storm and the drift, as Sky.hz's View; the clouds, made once a seed)
+  const skyView = (s, W, Hh, camX, camY, st) => ({ w: W, h: Hh, s, x: camX, y: camY, storm: st, drift: SKYC.drift });
+  const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
+  function skyLayer(now, s, W, Hh, camX, camY, st, mode = SKYH.mode) {
+    if (mode === "js" || !SKYH.fn) return skyLayerJS(now, s, W, Hh, camX, camY, st);
+    const v = skyView(s, W, Hh, camX, camY, st), k = skyOfSeed();
+    if (mode === "list") skyPaintList(SKYH.fn.shapes(v, k), W, Hh);
+    else { SKYH.at[0] = 0; SKYH.fn.paint(v, k, SKYH.buf, SKYH.at); skyPaintBuf(SKYH.buf, SKYH.at[0], W, Hh); }
+    SKYH.calls++;
+  }
+  // (a colour as the canvas is given it: #rrggbb, as mixHex writes it)
+  const skyHex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+  // (the display list painted: each shape as skyLayerJS draws it, the opacity set where it changes and 1 again at the end)
+  function skyPaintList(L, W, Hh) {
+    let a = 1;
+    for (let i = 0; i < L.length; i++) { const sh = L[i], v = sh.value;   // (a constructor reaches the page as { tag, value })
+      switch (sh.tag) {
+        case "CloudAt": if (v.alpha !== a) ctx.globalAlpha = a = v.alpha; ctx.drawImage(cloudArt(v.shape, v.w, v.storm).cv, v.x, v.y); break;
+        case "Polygon": { if (a !== 1) ctx.globalAlpha = a = 1; ctx.fillStyle = skyHex(v.fill.r, v.fill.g, v.fill.b); ctx.beginPath(); const p = v.pts; ctx.moveTo(p[0], p[1]);
+          for (let j = 2; j < p.length; j += 2) ctx.lineTo(p[j], p[j + 1]); ctx.fill(); break; }
+        case "Gradient": { if (a !== 1) ctx.globalAlpha = a = 1; const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, skyHex(v.top.r, v.top.g, v.top.b)); g.addColorStop(1, skyHex(v.bottom.r, v.bottom.g, v.bottom.b));
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); break; }
+        case "Disc": if (v.alpha !== a) ctx.globalAlpha = a = v.alpha; ctx.fillStyle = skyHex(v.fill.r, v.fill.g, v.fill.b); ctx.beginPath(); ctx.arc(v.x, v.y, v.rad, 0, 7); ctx.fill(); break;
+      } }
+    ctx.globalAlpha = 1;
+  }
+  // (the command buffer replayed: 1 the gradient, 2 a disc, 3 a cloud's picture, 4 a polygon; as skyPaintList paints each)
+  function skyPaintBuf(b, n, W, Hh) {
+    let a = 1;
+    for (let i = 0; i < n;) { const op = b[i];
+      if (op === 3) { if (b[i + 6] !== a) ctx.globalAlpha = a = b[i + 6]; ctx.drawImage(cloudArt(b[i + 1], b[i + 2], b[i + 3] === 1).cv, b[i + 4], b[i + 5]); i += 7; }
+      else if (op === 4) { if (a !== 1) ctx.globalAlpha = a = 1; ctx.fillStyle = skyHex(b[i + 1], b[i + 2], b[i + 3]); const m = b[i + 4]; ctx.beginPath(); ctx.moveTo(b[i + 5], b[i + 6]);
+        for (let j = 1; j < m; j++) ctx.lineTo(b[i + 5 + 2 * j], b[i + 6 + 2 * j]); ctx.fill(); i += 5 + 2 * m; }
+      else if (op === 1) { if (a !== 1) ctx.globalAlpha = a = 1; const g = ctx.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, skyHex(b[i + 1], b[i + 2], b[i + 3])); g.addColorStop(1, skyHex(b[i + 4], b[i + 5], b[i + 6]));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); i += 7; }
+      else if (op === 2) { if (b[i + 7] !== a) ctx.globalAlpha = a = b[i + 7]; ctx.fillStyle = skyHex(b[i + 4], b[i + 5], b[i + 6]); ctx.beginPath(); ctx.arc(b[i + 1], b[i + 2], b[i + 3], 0, 7); ctx.fill(); i += 8; }
+      else break; }
+    ctx.globalAlpha = 1;
+  }
+  // ---- sky: end
   // (a flight of birds up in the sky, now and then, while the view is up there: geese in a V or gulls gliding, crossing it
   // with the wind or against it, at five tiles a second or so; drawn as the other birds are)
   function skyBirds(now, s, W, Hh, camX, camY) {
@@ -4900,19 +4981,7 @@
     } else {   // (0.0.125: the sky's clouds at three depths among the hills, storm and lightning, birds up high)
       const st = storminess(), dts = Math.min(0.05, Math.max(0, (now - (SKYC.at || now)) / 1000)), wind = S.windNow || 0;
       SKYC.drift += dts * (Math.sign(wind || 1) * (0.25 + Math.abs(wind) * 1.6));
-      const mix = (a, b) => mixHex(a, b, st);
-      const sk = ctx.createLinearGradient(0, 0, 0, Hh); sk.addColorStop(0, mix("#5fa8e0", "#3d4859")); sk.addColorStop(1, mix("#cfe9f7", "#8d99a9")); ctx.fillStyle = sk; ctx.fillRect(0, 0, W, Hh);
-      const skyY = y => (y - camY) * s;
-      if (st < 1) { ctx.globalAlpha = 1 - st; ctx.fillStyle = "#fff6c2"; ctx.beginPath(); ctx.arc(W * 0.82, skyY(6 + SKY) * 0.4 + s * 2, s * 1.4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-      drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
-      const hill = (par, col, amp, base) => { ctx.fillStyle = mix(col, "#4f5e55"); ctx.beginPath(); ctx.moveTo(0, Hh);
-        for (let px = 0; px <= W + 8; px += 8) { const wx = (px / s + camX * par); ctx.lineTo(px, (base - amp * (Math.sin(wx / 9) * 0.6 + Math.sin(wx / 23 + 1) * 0.8) - camY * (1 - par) - camY * par) * s); }
-        ctx.lineTo(W, Hh); ctx.fill(); };
-      hill(0.25, "#a8c8a0", 4, 33 + SKY);
-      drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
-      hill(0.5, "#86b07a", 3, 36 + SKY);
-      if (st > 0) drawSkyClouds(now, s, W, Hh, camX, camY, "storm", st);
-      drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
+      skyLayer(now, s, W, Hh, camX, camY, st);   // (^ticket(908), trial: the sky's gradient, sun, clouds and far hills, in JavaScript (skyLayerJS) or in Hazel)
       skyLightning(now, s, W, Hh, st);
       skyBirds(now, s, W, Hh, camX, camY);
       SKYC.at = now;
@@ -6127,6 +6196,7 @@
     if (S.built.ok) { try { build(v, S.seed); } catch (e) { S.built = { ...S.built, ok: false, threw: "making the world: " + String(e && e.message || e) }; console.error(e); } }
     // (0.0.138: the first time the rules are built, the world this browser kept, if it kept one)
     if (S.built.ok && !resumed) { resumed = true; if (KEEPS) { building(true, "↩️ Bringing back your world…"); resumeKept(H()); } }
+    if (S.built.ok && SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }   // (^ticket(908), trial: ?sky=list or ?sky=act)
     drawStatus();
   }
   function loadLib() {
@@ -6341,6 +6411,10 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { botItemOrder, timeSpeedRun, TP, wakeTill, wakeAll, waterStep, setRules, H, rideJS, rideStep, boulderJS, bouldersStep, pickupJS, pickups, windJS, windStep, bunnyJS, bunnyStep, bunniesStep, frogJS, frogStep, wildStep, songJS, swimJS, songStep, swimStep, keepWorld });   // (0.0.130: the speed run's order of the things; ⏱)
   // (^ticket(873): the speed run's steps alone, timed, no drawing: up to n, while the run is on and not yet at its dig)
   if (Q.has("test")) Object.assign(window.WorldTest, { steps: (n, any) => { const h = H(); const t0 = performance.now(); let k = 0; for (; k < n && (any || (BOT.on && BOT.phase !== "dig")); k++) tick(h); return { k, ms: performance.now() - t0 }; } });   // (any: steps with or without the speed run)   // (0.0.115: the canvases kept, ^ticket(852))   // (0.0.112: the 🎮 controller, driven by hand where frames do not come)
+  // (^ticket(908), trial) for node/sky-frames.mjs: the sky's parts (the JavaScript, the Hazel ways' calls and their replays) and
+  // the drawing context swapped, so a check can draw the sky alone onto a canvas of its own, or time a part of it
+  if (Q.has("test")) Object.assign(window.WorldTest, { SKYH, SKYC, skyBuild, skyLayer, skyLayerJS, skyView, skyOfSeed, skyPaintList, skyPaintBuf, storminess, cloudArt,
+    getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF });
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
   // Like 'about'. Let's support the code-next-to-world view, each full screen with a drag bar vertically separating them as the

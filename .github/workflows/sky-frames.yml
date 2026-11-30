@@ -1,0 +1,56 @@
+# (^ticket(908), for ^report(75)) Gnome world's sky, the first component of its drawing ported to Hazel (world/draw/Sky.hz), against
+# Gnome world all in JavaScript: first the page's own sky code run in Node against Hazel's two ways, call by call (node/sky-check.mjs);
+# then in headless Chrome on a GitHub runner, never on the laptop: after the save check's tour, the world saved and loaded into a
+# page on Hazel's trial/915-cells-speed library, the sky drawn three ways and every pixel compared, the sky alone and whole frames
+# timed, each way's rounds in a block of their own, and each way profiled by script (node/sky-frames.mjs). The artifact sky-frames
+# has result.json, log.txt, the call check, the save, the pictures and the profiles.
+name: sky frames
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds of each way, in each scene"
+        required: false
+        default: "11"
+      frames:
+        description: "frames a round"
+        required: false
+        default: "40"
+  push:
+    branches: ["trial/908-**"]
+jobs:
+  sky:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LIBAT: trial/915-cells-speed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The machine
+        run: |
+          mkdir -p sky-frames
+          { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee sky-frames/machine.txt
+      - name: The sky's calls, the page's JavaScript against Hazel's two ways (Node, Hazel's library)
+        run: |
+          mkdir -p lib
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o lib/hazel-lib.js
+          ls -l lib/hazel-lib.js
+          node --stack-size=8000 node/sky-check.mjs lib/hazel-lib.js sky-frames/sky-check.json | tee sky-frames/sky-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The sky's pixels and times, all JavaScript and the two Hazel ways, from one save
+        timeout-minutes: 45
+        env:
+          ROUNDS: ${{ github.event.inputs.rounds || '11' }}
+          FRAMES: ${{ github.event.inputs.frames || '40' }}
+        run: node node/sky-frames.mjs http://127.0.0.1:8000/ sky-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: sky-frames
+          path: sky-frames/
