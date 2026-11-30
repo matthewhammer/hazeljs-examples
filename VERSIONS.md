@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.177 (2026-11-30)
+
+- **Gnome world falls back to hazeljs 0.0.16 from npm** (published 2026-11-30, with Hazel's arrays, cells and actions), where it took 0.0.15: when the hazeljs branch's build does not load, or with `?lib=npm`, the water as one Hazel action (WaterAct.hz) still builds. The other apps stay on 0.0.15 for now; the offline cache keeps both.
+
 ## 0.0.176 (2026-11-30)
 
 - **Gnome world: the status line wraps, clear of the overview map** (Matthew, 2026-11-30: "let's line-wrap that status bar, and avoid overlapping behind the overview map"). Under water, with the carpet, the jellyfish and the wind, the line ran on under the map in the top right corner. Now it takes as many lines as it needs to end left of the map, each piece whole (the hearts, the gems, the wind, where the gnome is). The save check draws it at three sizes, the gnome under water, and fails if the line and the map meet.

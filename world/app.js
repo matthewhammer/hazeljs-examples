@@ -17,7 +17,7 @@
 //
 // (Matthew: "Or just use hazel jit as you prototype the game logic") The rules run compiled by hazel-jit: Hazel's library
 // from the hazeljs branch's build (hazelgrove/hazel#2857), whose Hazel.jitProgram compiles them as the page loads; where that
-// does not load, hazeljs 0.0.15 from npm runs them interpreted (?lib=npm asks for it), slower: a step 4 ms with 0.0.4, not 0.02.
+// does not load, hazeljs 0.0.16 from npm runs them interpreted (?lib=npm asks for it), slower: a step 4 ms with 0.0.4, not 0.02.
 (async () => {
   "use strict";
   // (0.0.104; Matthew, 2026-11-24: on the iPad, while walking, "the screen zooms into some form that gets stuck", only the
@@ -34,7 +34,7 @@
   document.addEventListener("pointerdown", e => { WATCH.pointers[e.pointerType || "?"] = (WATCH.pointers[e.pointerType || "?"] || 0) + 1; }, { capture: true, passive: true });
   if (window.visualViewport) { const vz = () => { const z = visualViewport.scale; WATCH.zoomMin = Math.min(WATCH.zoomMin, z); WATCH.zoomMax = Math.max(WATCH.zoomMax, z); if (Math.abs(z - 1) > 0.01) WATCH.zoomAt = performance.now(); };
     visualViewport.addEventListener("resize", vz); visualViewport.addEventListener("scroll", vz); }
-  const LIB_JIT = "https://build.hazel.org/hazeljs/hazel-lib.js", LIB_NPM = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
+  const LIB_JIT = "https://build.hazel.org/hazeljs/hazel-lib.js", LIB_NPM = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.16/hazel-lib.js";   // (0.0.177: 0.0.16, with the arrays, cells and actions)
   const WATER_PROGRAM = "water", WATER_TAIL = "(step = WaterAct.step)";   // (0.0.173: the water's action, its own program)
   const PROGRAM = "world", MODULES = ["World", "Fly", "Tail", "Ride", "Boulder", "Pickup", "Wind", "Bunny", "Frog", "Bird", "Jelly", "Water", "Path", "Plan", "Rivers", "Folk"];
   const TAIL = "(plan = World.plan, ground = World.ground, village = World.village, furnish = World.furnish, limbs = World.limbs, styles = World.styles, beaver = World.beaver, water_row = World.water_row, step = World.step, roots = World.roots, threads = World.threads, greet = World.greet, dig_steps = World.dig_steps, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, boulder = Boulder.step, pickup = Pickup.step, wind = Wind.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, jelly = Jelly.step, water_down = Water.down, water_across = Water.across, way = Path.way, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk)";
@@ -587,7 +587,7 @@
   // (0.0.173) The water as one Hazel action (rules/WaterAct.hz): its own small program, its preamble rules/water.hz, the type W of
   // what the page hands over. The page's own arrays are read and written in place by Hazel's arrays, cells and actions (Hazel
   // pull request 2873): no copy, no answer to write back. ⚙️ Hazel/JS Balance's "💧 the water as one Hazel action", ?water=act, or
-  // the 🧭 tour. Built when first wanted, by the library the page loaded (the hazeljs branch's build has the actions; npm's 0.0.15
+  // the 🧭 tour. Built when first wanted, by the library the page loaded (the hazeljs branch's build has the actions, and npm's 0.0.16 since 0.0.177; npm's 0.0.15
   // does not, and the water then stays the page's). A step is one call, and every tile's water and every block's waking are the
   // same as waterPasses', to the bit (WorldTest.waterSame)
   const waterWorld = () => ({ wat, mat, root, wake: wakeTill, pores: PORES, flow: FLOW, cling: CLING, ww: WW, wh: WH, wbc: WBC, from: wetFrom, eps: WATER.eps });
@@ -6010,7 +6010,7 @@
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => SND.gesture(0), true);
   } else for (const id of ["music", "sfx"]) { const b = $(id); if (b) b.hidden = true; }
 
-  // ---- the rules: Hazel's library (with hazel-jit: the hazeljs branch's build; else npm's 0.0.15), the program built and,
+  // ---- the rules: Hazel's library (with hazel-jit: the hazeljs branch's build; else npm's 0.0.16), the program built and,
   // where the library can, compiled; then the world made from its plan
   function drawStatus() {
     const st = $("status"), b = S.built;
@@ -6021,7 +6021,7 @@
       if (S.rules === "plain" && window.WorldPlain) { st.className = "status ok"; st.textContent = `⚡ The game's rules in plain JavaScript (⚙️ Advanced), the world planned by Hazel's: the gnome's step about ${ms} ms.`; return; }
       if (b.aot) { st.className = "status ok"; st.textContent = `✓ Hazel's rules, compiled ahead of time by hazel-jit (${b.aot.at ? b.aot.at.slice(0, 10) : ""}, ${b.aot.lib || "a trial library"}), ready in ${b.ms.toFixed(0)} ms: the gnome's step about ${ms} ms${fly}.`; return; }
       st.className = "status ok"; st.textContent = b.compiled ? `✓ Hazel's rules, compiled by hazel-jit as the page loaded (${(b.ms / 1000).toFixed(1)} s, the hazeljs branch's build): the gnome's step about ${ms} ms${fly}.`
-        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.15" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return; }
+        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.16" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return; }
     st.className = "status no";
     st.textContent = "The rules have an error, so the world cannot be made: " + (b.threw || (b.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).join("; ") || "they did not build");
   }
