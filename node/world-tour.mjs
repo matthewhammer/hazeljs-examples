@@ -24,7 +24,7 @@ try {
   const p = await C.open(BASE + "world/?test=1", "tour");
   await p.until(READY, "the rules built and the world made", 300000);
   result.page = await p.eval(`(async () => { const T = WorldTest, S = T.S; S.asking = true;
-    document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow(); S.asking = true; T.settle(); T.PERF.on = false;
+    document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow(); S.asking = true; T.PERF.on = false;
     if (!window.__realNow) { window.__realNow = performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60); }
     const V = S.built.value; window.__calls = {};
     for (const k of Object.keys(V)) { const f = V[k]; if (typeof f !== "function") continue; __calls[k] = 0; V[k] = function (...a) { __calls[k]++; return f.apply(this, a); }; }
