@@ -1,0 +1,62 @@
+# The beavers' lodges and dams, drawn in Hazel (^ticket(908), the ninth component of Gnome world's drawing ported from JavaScript, 0.0.187): each lodge in view (on a river), a dome of sticks the page paints once and keeps, placed by number (call 26, its place in the page's list); then each dam in view, its logs stacked from the river bed up to the water, each a rounded rectangle (call 27), two browns by turns, at 0.45 opacity, and its stakes across the top. As the page's lodgesLayerJS draws them #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+# the lodges in view, in the page's order #
+let lodges : (GroundView, [Lodge], Floats32, Ints32) -> Act(()) = fun (v, ls, buf, at) ->
+  case ls
+  | [] => pure(())
+  | l :: more =>
+    (let (c0, c1) = (float_of_int(v.c0), float_of_int(v.c1)) in
+      let _ <- (if !l.river || (use Float in l.x > c1 + 8 || l.x + l.w < c0 - 8) then pure(()) else w2(buf, at, 26., float_of_int(l.i))) in
+      lodges(v, more, buf, at))
+  end;
+# a column of a dam's logs, from the row over its bed up to half a row over the water's level, a log each half row #
+let logs : (Float, Float, Int, Float, Float, Floats32, Ints32) -> Act(()) = fun (s, cx, k, rr, level, buf, at) ->
+  if (use Float in rr < level - 0.5) then pure(())
+  else
+    (let half = int_of_float(floor(use Float in rr * 2)) in
+      let odd = (k + half) - ((k + half) / 2) * 2 == 1 in
+      let _ <- w2(buf, at, 1., (if odd then 8016432. else 9134144.)) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w6(buf, at, 27., (use Float in cx * s - 0.05 * s), (use Float in rr * s), (use Float in s * 1.1), (use Float in 0.46 * s), (use Float in 0.2 * s)) in
+      let _ <- w1(buf, at, 10.) in
+      logs(s, cx, k, (use Float in rr - 0.5), level, buf, at));
+let columns : (Float, Dam, Int, [Float], Floats32, Ints32) -> Act(()) = fun (s, d, k, beds, buf, at) ->
+  case beds
+  | [] => pure(())
+  | b :: more => (let _ <- logs(s, (use Float in d.x + float_of_int(k)), k, (use Float in b - 1), d.level, buf, at) in columns(s, d, k + 1, more, buf, at))
+  end;
+let dams : (GroundView, [Dam], Floats32, Ints32) -> Act(()) = fun (v, ds, buf, at) ->
+  case ds
+  | [] => pure(())
+  | d :: more =>
+    (let s = v.s in
+      let (c0, c1) = (float_of_int(v.c0), float_of_int(v.c1)) in
+      let wf = float_of_int(d.w) in
+      let _ <- (if (use Float in d.x > c1 + 2 || d.x + wf < c0 - 2) then pure(())
+        else
+          (let _ <- w2(buf, at, 20., 0.45) in
+            let _ <- columns(s, d, 0, d.bed, buf, at) in
+            let _ <- w2(buf, at, 20., 1.) in
+            let _ <- w2(buf, at, 24., 6176034.) in
+            let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 10))) in
+            each(0, d.w * 2, fun k ->
+              (let kf = float_of_int(k) in let m3 = float_of_int(k - (k / 3) * 3) in
+                let x = (use Float in (d.x + kf / 2) * s) in
+                let _ <- w1(buf, at, 6.) in
+                let _ <- w3(buf, at, 7., x, (use Float in (d.level - 0.4) * s)) in
+                let _ <- w3(buf, at, 8., (use Float in x + 0.3 * s), (use Float in (d.level - 0.9 - m3 * 0.2) * s)) in
+                w1(buf, at, 11.))))) in
+      dams(v, more, buf, at))
+  end;
+# A frame's lodges, then its dams #
+let paint : (GroundView, [Lodge], [Dam], Floats32, Ints32) -> Act(()) = fun (v, ls, ds, buf, at) ->
+  let _ <- lodges(v, ls, buf, at) in
+  dams(v, ds, buf, at)

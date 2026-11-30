@@ -5039,6 +5039,8 @@
         case 21: ctx.drawImage(stoneTile(b[i + 1]), b[i + 2], b[i + 3]); i += 4; break;        // is written with so many decimals (as the page writes
         case 22: ctx.fillStyle = `rgba(${b[i + 1]},${b[i + 2]},${b[i + 3]},${b[i + 4].toFixed(b[i + 5])})`; i += 6; break;   // it), 23 a gem's colour)
         case 23: ctx.fillStyle = GEMS[b[i + 1]]; i += 2; break;
+        case 26: drawLodgeCached(S.lodges[b[i + 1]], LDH.s); i += 2; break;   // (0.0.187: a lodge, the page's kept picture, by its place in S.lodges)
+        case 27: ctx.roundRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]); i += 6; break;   // (0.0.187: a dam's log)
         case 25: { const s = RMH.s; drawThing(b[i + 1], (b[i + 2] + b[i + 4] / 10) * s, (b[i + 3] + 4) * s, b[i + 5] / 10 * s); i += 6; break; }   // (0.0.185: a room's thing, the page's drawThing by number; its place in pixels made here from whole numbers, as roomsLayerJS makes it)   // (0.0.185: a room's thing, the page's drawThing by number)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
@@ -5046,6 +5048,45 @@
       } }
   }
   // ---- ground: end
+  // ---- lodges: begin (^ticket(908), 0.0.187: node/lodges-check.mjs reads the page's lodges from here to its end, the same code)
+  // The beavers' lodges and dams, moved here whole from draw(), which calls it (lodgesLayer) after the fixtures and the rest of their
+  // layer: the all-JavaScript app's, the baseline the lodges and dams in Hazel (world/draw/Lodges.hz) are measured against
+  function lodgesLayerJS(s, c0, c1, r0, r1) {
+      // the beavers' lodges (domes of sticks) and dams (logs across the river, up to the water), behind the water
+      for (const L of S.lodges) { if (!L.river || L.x > c1 + 8 || L.x + L.w < c0 - 8) continue; drawLodgeCached(L, s); }
+      for (const d of S.dams) { const R = d.river; if (!R || R.x > c1 + 2 || R.x + R.w < c0 - 2) continue; ctx.globalAlpha = 0.45;
+        for (let k = 0; k < R.w; k++) { const c = R.x + k; for (let rr = R.bed[k] - 1; rr >= R.level - 0.5; rr -= 0.5) { ctx.fillStyle = (k + Math.floor(rr * 2)) % 2 ? "#7a5230" : "#8b6040"; ctx.beginPath(); ctx.roundRect(c * s - 0.05 * s, rr * s, s * 1.1, 0.46 * s, 0.2 * s); ctx.fill(); } }
+        ctx.globalAlpha = 1; ctx.strokeStyle = "#5e3d22"; ctx.lineWidth = Math.max(1, s / 10); for (let k = 0; k < R.w * 2; k++) { const x = (R.x + k / 2) * s; ctx.beginPath(); ctx.moveTo(x, (R.level - 0.4) * s); ctx.lineTo(x + 0.3 * s, (R.level - 0.9 - (k % 3) * 0.2) * s); ctx.stroke(); } }
+  }
+  // (Matthew: "keep going") The same in Hazel (world/draw/Lodges.hz). The lodges handed over once a world (their place, width, river);
+  // the dams each frame, as fresh records, since a river's level moves and what crosses is not to change after (the converters
+  // remember an object). Chosen in ⚙️ Hazel/JS Balance, or ?lodges=act|js; kept on this device
+  const LDH = { mode: ["act", "js"].includes(Q.get("lodges")) ? Q.get("lodges") : kept("lodges", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, lodges: null, lodgesOf: null, calls: 0, building: false };
+  async function lodgesBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!LDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Lodges.hz?v=" + Date.now())]); LDH.src = { pre, mod }; } }
+    catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: LDH.src.pre, modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint)" }); }
+    catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
+    LDH.ms = TNOW() - t0; LDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (!LDH.fn) LDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!LDH.fn, compiled: !!(J && J.compiled), ms: Math.round(LDH.ms), err: LDH.err };
+  }
+  function lodgesCall(s, c0, c1, r0, r1) {
+    if (LDH.lodgesOf !== S.lodges) { LDH.lodgesOf = S.lodges; LDH.lodges = S.lodges.map((L, i) => ({ i, x: L.x, w: L.w, river: !!L.river })); }
+    const dams = []; for (const d of S.dams) { const R = d.river; if (R) dams.push({ x: R.x, w: R.w, level: R.level, bed: R.bed.slice(0, R.w) }); }
+    const need = 64 + dams.reduce((n, d) => n + d.w * 2 * 12 + d.bed.reduce((m, b) => m + 24 * Math.max(0, Math.ceil((b - d.level + 1) * 2)), 0), 0) + LDH.lodges.length * 2;
+    if (LDH.buf.length < need) LDH.buf = new Float32Array(need * 2);
+    LDH.at[0] = 0; LDH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, LDH.lodges, dams, LDH.buf, LDH.at); LDH.calls++;
+    return LDH.at[0];
+  }
+  function lodgesLayer(s, c0, c1, r0, r1, mode = LDH.mode) {
+    if (mode === "js" || !LDH.fn) { lodgesLayerJS(s, c0, c1, r0, r1); return; }
+    const n = lodgesCall(s, c0, c1, r0, r1); LDH.s = s; replayCalls(LDH.buf, n);
+  }
+  // ---- lodges: end
   // ---- fixtures: begin (^ticket(908), 0.0.186: node/fixtures-check.mjs reads the page's fixtures from here to its end, the same code)
   // The ladders, platforms, hatches and rope bridges, moved here whole from draw(), which calls it (fixturesLayer) after the rooms:
   // the all-JavaScript app's fixtures, the baseline the fixtures in Hazel (world/draw/Fixtures.hz) are measured against
@@ -5438,11 +5479,7 @@
         ctx.beginPath(); ctx.moveTo(x + 0.2 * s, R.y * s); ctx.lineTo(x + 0.8 * s, R.y * s); ctx.lineTo(x + 1.8 * s, (R.y + 4) * s); ctx.lineTo(x - 0.8 * s, (R.y + 4) * s); ctx.fill(); } }
     for (const sm of S.smoke) { ctx.fillStyle = `rgba(200,200,200,${(0.5 * (1 - sm.life / 200)).toFixed(3)})`; ctx.beginPath(); ctx.arc(sm.x * s, sm.y * s, sm.r * s, 0, 7); ctx.fill(); }
     pmark("lodges");
-    // the beavers' lodges (domes of sticks) and dams (logs across the river, up to the water), behind the water
-    for (const L of S.lodges) { if (!L.river || L.x > c1 + 8 || L.x + L.w < c0 - 8) continue; drawLodgeCached(L, s); }
-    for (const d of S.dams) { const R = d.river; if (!R || R.x > c1 + 2 || R.x + R.w < c0 - 2) continue; ctx.globalAlpha = 0.45;
-      for (let k = 0; k < R.w; k++) { const c = R.x + k; for (let rr = R.bed[k] - 1; rr >= R.level - 0.5; rr -= 0.5) { ctx.fillStyle = (k + Math.floor(rr * 2)) % 2 ? "#7a5230" : "#8b6040"; ctx.beginPath(); ctx.roundRect(c * s - 0.05 * s, rr * s, s * 1.1, 0.46 * s, 0.2 * s); ctx.fill(); } }
-      ctx.globalAlpha = 1; ctx.strokeStyle = "#5e3d22"; ctx.lineWidth = Math.max(1, s / 10); for (let k = 0; k < R.w * 2; k++) { const x = (R.x + k / 2) * s; ctx.beginPath(); ctx.moveTo(x, (R.level - 0.4) * s); ctx.lineTo(x + 0.3 * s, (R.level - 0.9 - (k % 3) * 0.2) * s); ctx.stroke(); } }
+    lodgesLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.187: the beavers' lodges and dams, in JavaScript (lodgesLayerJS) or in Hazel)
     pmark("plants");
     for (const R of S.rivers) if (R.plants && R.x <= c1 + 2 && R.x + R.w >= c0 - 2) drawRiverUnder(R, s, now);
     if (S.frogs) for (const f of S.frogs) if (f.mode === "swim" && f.x > c0 - 1 && f.x < c1 + 1) drawFrog(f, s, now);
@@ -6459,6 +6496,7 @@
   function drawPortsBuild() {
     if (!window.Hazel) return;
     if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (LDH.mode !== "js" && !LDH.fn && !LDH.building) { LDH.building = true; lodgesBuild().then(r => { LDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the lodges in Hazel did not build: " + r.err); }); }
     if (FXH.mode !== "js" && !FXH.fn && !FXH.building) { FXH.building = true; fixturesBuild().then(r => { FXH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the fixtures in Hazel did not build: " + r.err); }); }
     if (RMH.mode !== "js" && !RMH.fn && !RMH.building) { RMH.building = true; roomsBuild().then(r => { RMH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rooms in Hazel did not build: " + r.err); }); }
     if (SFH.mode !== "js" && !SFH.fn && !SFH.building) { SFH.building = true; surfaceBuild().then(r => { SFH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the surface in Hazel did not build: " + r.err); }); }
@@ -6468,7 +6506,7 @@
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6692,6 +6730,7 @@
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
+  const hzLodges = hzBox("lodges-hazel", LDH.mode !== "js", "🦫 the beavers’ lodges and dams drawn by Hazel (draw/Lodges.hz): the lodges placed, the dams’ logs stacked to the water and their stakes; every pixel the same as the JavaScript’s", on => drawMode(LDH, "lodges", on));
   const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
   const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
@@ -6701,9 +6740,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6737,7 +6776,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

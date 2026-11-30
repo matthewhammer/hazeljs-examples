@@ -26,5 +26,8 @@ type Thing = (kind = Int, at = Int, w = Int) in
 type Room = (x = Float, y = Float, w = Float, things = [Thing]) in
 # A great tree with a ladder up its trunk (its kind 30): its column, and the rows its ladder takes, from top to foot (its ladder's tiles are drawn with the tree) #
 type StairTree = (x = Float, top = Float, foot = Float) in
+# A beavers' lodge, by its place in the page's list (i), its left and width in tiles and whether it is on a river; a dam, its river's left and width, the water's level now and the river bed's row under each column #
+type Lodge = (i = Int, x = Float, w = Float, river = Bool) in
+type Dam = (x = Float, w = Int, level = Float, bed = [Float]) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

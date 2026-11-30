@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.187 (2026-11-30)
+
+- **Gnome world: the beavers' lodges and dams can be drawn by Hazel** (the ninth part of the drawing ported; Matthew: "keep going"). 🦫 in ⚙️ Hazel/JS Balance: `world/draw/Lodges.hz` places each lodge in view (the page's own kept picture of it, called by number) and stacks each dam's logs from the river bed up to the water, two browns by turns (a new call in the drawing's buffer, a rounded rectangle), then its stakes. Checked call for call in Node (`node/lodges-check.mjs`: water levels from low to over the dam) and pixel for pixel in Chrome (`node/lodges-frames.mjs`). `?lodges=act|js` chooses too.
+
 ## 0.0.186 (2026-11-30)
 
 - **Gnome world: the ladders, platforms, hatches and rope bridges can be drawn by Hazel** (the eighth part of the drawing ported). 🪜 in ⚙️ Hazel/JS Balance: `world/draw/Fixtures.hz` reads the world's fix array in place, and skips the ladders in great trees' trunks (drawn with the trees), from a list of those trees the page hands over. Checked call for call in Node (`node/fixtures-check.mjs`) and pixel for pixel in Chrome (`node/fixtures-frames.mjs`). `?fixtures=act|js` chooses too.
