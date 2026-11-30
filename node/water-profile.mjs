@@ -204,6 +204,29 @@ try {
       result.allJs.profileLines = await lineProfile("L", "a, as compiled, a statement a line");
       result.allJs.profilePage = await lineProfile("page", "the action as the page builds it");
     }
+    // ("close the speed gap") before and after on one machine: the same all-JS page, save and water on LIBAT_BEFORE's library
+    // (the Hazel before the change), then on LIBAT's again; each the action as the page builds it and as compiled (a), in
+    // rounds of their own
+    const LIBAT_BEFORE = process.env.LIBAT_BEFORE || "";
+    if (LIBAT_BEFORE) {
+      result.pairs = [];
+      for (const lib of [LIBAT_BEFORE, LIBAT, LIBAT_BEFORE, LIBAT]) {
+        await A.send("Page.navigate", { url: BASE + "world/?test=ios&libat=" + encodeURIComponent(lib).replace(/%2F/g, "/") }); await new Promise(r => setTimeout(r, 1500));
+        await A.until(READY, "the all-JS page on " + lib);
+        await A.eval("(WorldTest.S.asking = true, true)");
+        await A.eval(fs.readFileSync(new URL("./act-variants.js", import.meta.url), "utf8"));
+        await A.eval(fs.readFileSync(new URL("./water-profile-page.js", import.meta.url), "utf8"));
+        await A.eval(`(async () => { const T = WorldTest; T.S.asking = true; await T.loadText(${JSON.stringify(save)}, "the tour"); T.S.asking = true; return true; })()`);
+        const st = await A.eval(`__WP.setWaterState(${JSON.stringify(wstate)})`);
+        const libs = await A.eval("[...document.scripts].map(s => s.src).filter(s => /hazel-lib/.test(s))");
+        const act = await A.eval("__WP.actBuild(" + src + ")"), b = await A.eval("__WP.costsBuild(" + src + ", ['a'])");
+        if (!act.ok || !b.ok) { log("not built on", lib, JSON.stringify({ act, b })); continue; }
+        const C = await A.eval(`__WP.costs(${+(process.env.ROUNDS || 15)}, 20)`);
+        const pr = { lib, libs, rules: st.rules, wetFrom: st.wetFrom, js: C.jsMedian, page: C.ways.page.median, pageRatio: C.ways.page.ratio, a: C.ways.a.median, aRatio: C.ways.a.ratio, differs: C.ways.page.differs + C.ways.a.differs };
+        result.pairs.push(pr);
+        log(`on ${lib}: the all-JS app's water ${pr.js} ms a step; the action as the page builds it ${pr.page} (${pr.pageRatio}x), as compiled ${pr.a} (${pr.aRatio}x); differs ${pr.differs}; ${JSON.stringify(libs)}`);
+      }
+    }
   }
   if (A.console.length) log("console:", A.console.slice(0, 10).join(" | "));
   fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));
