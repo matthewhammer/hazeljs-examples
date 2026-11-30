@@ -30,10 +30,11 @@ try {
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"); S.windNow = ${wind}; S.camFix = { x: ${v.x}, y: ${v.y} };
       const realNow = performance.now; performance.now = () => ${now};
       const shot = mode => { T.WAH.mode = mode; T.draw(); return g.getImageData(0, 0, cv.width, cv.height).data; };
-      try { const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
+      try { shot("js"); shot("js");   // (a new view drawn twice first: what eases as a view first comes, a great tree's hollow, settles)
+        const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
         return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd }; } finally { performance.now = realNow; S.camFix = null; T.WAH.mode = "js"; } })()`);
-    result.views.push({ ...v, wind, now, ...r }); if (r.differ) code = 1;
+    result.views.push({ ...v, wind, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the water's)
     say(`view ${v.x},${v.y} (${v.n} water tiles), wind ${wind}, clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}`);
   }
   // the water alone, timed: the JavaScript's drawing, and Hazel's buffer plus its replay, onto the page's canvas (each frame flushed)
