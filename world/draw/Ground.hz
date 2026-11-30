@@ -23,7 +23,7 @@ let colours : Ints32 -> Act(()) = fun cols ->
   each(1, 8, fun m -> each(0, 256, fun d ->
     (let k = colour(m, float_of_int(d)) in
       cols[m * 256 + d] := int_of_float(use Float in k.r * 65536 + k.g * 256 + k.b))));
-# A frame's ground. Each tile in view, row by row, that is ground (soil to granite, 1 to 7): its colour from the table, by its kind and its depth under the land as made; on a slope (its shape 1, the ground under the diagonal from its bottom left; 2, from its top left), the triangle filled and the diagonal drawn faintly; else the tile filled, two dark flecks placed by a hash of where it is, and its kind's own marks: sand, light and dark grains; sandstone, a light band; shale, two dark lines; limestone, light spots; granite, light and dark specks. The flecks and marks are rectangles added to three paths (0 dark, 1 light, 2 the lines), filled at the end, each in its faint colour. The cursor read once a tile and moved on past what the tile wrote #
+# A frame's ground. Each tile in view, row by row, that is ground (soil to granite, 1 to 7): its colour from the table, by its kind and its depth under the land as made; on a slope (its shape 1, the ground under the diagonal from its bottom left; 2, from its top left), the triangle filled and the diagonal drawn faintly; else the tile filled, two dark flecks placed by a hash of where it is, and its kind's own marks: sand, light and dark grains; sandstone, a light band; shale, two dark lines; limestone, light spots; granite, light and dark specks. The flecks and marks are rectangles added to three paths (0 dark, 1 light, 2 the lines), filled at the end, each in its faint colour. The cursor read once a tile and moved on past what the tile wrote. Each call's numbers are written as a group of their own, let _ <- (its writes) in what follows: a long run of writes, one after another, nests as deep as it is long, and the module's building in a browser ran out of stack with a tile's 38 writes in one run (Chrome's stack, about 1 MB, against Node's 8 here); grouped, a tile nests about as deep as its longest call #
 let paint : (GroundView, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) -> Act(()) = fun (v, mat, shape, surf, cols, buf, at) ->
   let s = v.s in
   let ww = v.ww in
@@ -41,56 +41,48 @@ let paint : (GroundView, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) -> Act(
           let d = r - sf in
           let col <- cols[m * 256 + (if d < 0 then 0 else if d > 255 then 255 else d)] in
           let sk <- shape[i] in
-          let x = (use Float in float_of_int(c) * s) in
-          let y = (use Float in float_of_int(r) * s) in
+          let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
           let n <- at[0] in
-          buf[n] := 1.; buf[n + 1] := float_of_int(col);
+          let _ <- (buf[n] := 1.; buf[n + 1] := float_of_int(col)) in
           if sk == 0 then
-            (let h = c * 73 + r * 151 in
-              let hsh = (use Float in float_mod(float_of_int(h), 97)) in
-              buf[n + 2] := 5.; buf[n + 3] := x; buf[n + 4] := y; buf[n + 5] := e; buf[n + 6] := e;
-              buf[n + 7] := 12.; buf[n + 8] := 0.; buf[n + 9] := (use Float in x + s * (0.15 + float_mod(hsh, 5) * 0.03)); buf[n + 10] := (use Float in y + s * 0.3); buf[n + 11] := sp; buf[n + 12] := sp;
-              buf[n + 13] := 12.; buf[n + 14] := 0.; buf[n + 15] := (use Float in x + s * 0.65); buf[n + 16] := (use Float in y + s * (0.6 + float_mod(hsh, 3) * 0.08)); buf[n + 17] := sp; buf[n + 18] := sp;
+            (let hsh = float_mod(float_of_int(c * 73 + r * 151), 97.) in
+              let _ <- (buf[n + 2] := 5.; buf[n + 3] := x; buf[n + 4] := y; buf[n + 5] := e; buf[n + 6] := e) in
+              let _ <- (buf[n + 7] := 12.; buf[n + 8] := 0.; buf[n + 9] := (use Float in x + s * (0.15 + float_mod(hsh, 5) * 0.03)); buf[n + 10] := (use Float in y + s * 0.3); buf[n + 11] := sp; buf[n + 12] := sp) in
+              let _ <- (buf[n + 13] := 12.; buf[n + 14] := 0.; buf[n + 15] := (use Float in x + s * 0.65); buf[n + 16] := (use Float in y + s * (0.6 + float_mod(hsh, 3) * 0.08)); buf[n + 17] := sp; buf[n + 18] := sp) in
               if m == 3 then
-                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.4); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := (use Float in sp * 1.3); buf[n + 24] := sp;
-                 buf[n + 25] := 12.; buf[n + 26] := 0.; buf[n + 27] := (use Float in x + s * 0.8); buf[n + 28] := (use Float in y + s * 0.45); buf[n + 29] := (use Float in sp * 1.2); buf[n + 30] := (use Float in sp * 1.2);
-                 buf[n + 31] := 12.; buf[n + 32] := 1.; buf[n + 33] := (use Float in x + s * 0.25); buf[n + 34] := (use Float in y + s * 0.75); buf[n + 35] := sp; buf[n + 36] := sp;
+                (let _ <- (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.4); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := (use Float in sp * 1.3); buf[n + 24] := sp) in
+                 let _ <- (buf[n + 25] := 12.; buf[n + 26] := 0.; buf[n + 27] := (use Float in x + s * 0.8); buf[n + 28] := (use Float in y + s * 0.45); buf[n + 29] := (use Float in sp * 1.2); buf[n + 30] := (use Float in sp * 1.2)) in
+                 let _ <- (buf[n + 31] := 12.; buf[n + 32] := 1.; buf[n + 33] := (use Float in x + s * 0.25); buf[n + 34] := (use Float in y + s * 0.75); buf[n + 35] := sp; buf[n + 36] := sp) in
                  at[0] := n + 37)
               else if m == 4 then
-                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * (0.2 + float_mod(hsh, 6) * 0.1)); buf[n + 23] := s; buf[n + 24] := band4;
+                (let _ <- (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * (0.2 + float_mod(hsh, 6) * 0.1)); buf[n + 23] := s; buf[n + 24] := band4) in
                  at[0] := n + 25)
               else if m == 5 then
-                (buf[n + 19] := 12.; buf[n + 20] := 2.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * 0.35); buf[n + 23] := s; buf[n + 24] := line;
-                 buf[n + 25] := 12.; buf[n + 26] := 2.; buf[n + 27] := x; buf[n + 28] := (use Float in y + s * 0.72); buf[n + 29] := s; buf[n + 30] := line;
+                (let _ <- (buf[n + 19] := 12.; buf[n + 20] := 2.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * 0.35); buf[n + 23] := s; buf[n + 24] := line) in
+                 let _ <- (buf[n + 25] := 12.; buf[n + 26] := 2.; buf[n + 27] := x; buf[n + 28] := (use Float in y + s * 0.72); buf[n + 29] := s; buf[n + 30] := line) in
                  at[0] := n + 31)
               else if m == 6 then
-                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.5); buf[n + 22] := (use Float in y + s * 0.2); buf[n + 23] := sp; buf[n + 24] := sp;
-                 buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.3); buf[n + 28] := (use Float in y + s * 0.62); buf[n + 29] := (use Float in sp * 1.5); buf[n + 30] := (use Float in sp * 0.6);
+                (let _ <- (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.5); buf[n + 22] := (use Float in y + s * 0.2); buf[n + 23] := sp; buf[n + 24] := sp) in
+                 let _ <- (buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.3); buf[n + 28] := (use Float in y + s * 0.62); buf[n + 29] := (use Float in sp * 1.5); buf[n + 30] := (use Float in sp * 0.6)) in
                  at[0] := n + 31)
               else if m == 7 then
-                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.3); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := sp; buf[n + 24] := sp;
-                 buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.75); buf[n + 28] := (use Float in y + s * 0.5); buf[n + 29] := sp; buf[n + 30] := sp;
-                 buf[n + 31] := 12.; buf[n + 32] := 0.; buf[n + 33] := (use Float in x + s * 0.45); buf[n + 34] := (use Float in y + s * 0.8); buf[n + 35] := sp; buf[n + 36] := sp;
+                (let _ <- (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.3); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := sp; buf[n + 24] := sp) in
+                 let _ <- (buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.75); buf[n + 28] := (use Float in y + s * 0.5); buf[n + 29] := sp; buf[n + 30] := sp) in
+                 let _ <- (buf[n + 31] := 12.; buf[n + 32] := 0.; buf[n + 33] := (use Float in x + s * 0.45); buf[n + 34] := (use Float in y + s * 0.8); buf[n + 35] := sp; buf[n + 36] := sp) in
                  at[0] := n + 37)
               else at[0] := n + 19)
           else
             (let up = sk == 1 in
-              let xe = (use Float in x + s + 0.5) in
-              let ye = (use Float in y + s + 0.5) in
-              buf[n + 2] := 6.;
-              buf[n + 3] := 7.; buf[n + 4] := x; buf[n + 5] := (if up then ye else y);
-              buf[n + 6] := 8.; buf[n + 7] := xe; buf[n + 8] := (if up then y else ye);
-              buf[n + 9] := 8.; buf[n + 10] := (if up then xe else x); buf[n + 11] := ye;
-              buf[n + 12] := 9.; buf[n + 13] := 10.;
-              buf[n + 14] := 3.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 120.;
-              buf[n + 19] := 4.; buf[n + 20] := lw;
-              buf[n + 21] := 6.;
-              buf[n + 22] := 7.; buf[n + 23] := x; buf[n + 24] := (if up then (use Float in y + s) else y);
-              buf[n + 25] := 8.; buf[n + 26] := (use Float in x + s); buf[n + 27] := (if up then y else (use Float in y + s));
-              buf[n + 28] := 11.;
+              let (xe, ye) = (use Float in (x + s + 0.5, y + s + 0.5)) in
+              let _ <- (buf[n + 2] := 6.; buf[n + 3] := 7.; buf[n + 4] := x; buf[n + 5] := (if up then ye else y)) in
+              let _ <- (buf[n + 6] := 8.; buf[n + 7] := xe; buf[n + 8] := (if up then y else ye)) in
+              let _ <- (buf[n + 9] := 8.; buf[n + 10] := (if up then xe else x); buf[n + 11] := ye; buf[n + 12] := 9.; buf[n + 13] := 10.) in
+              let _ <- (buf[n + 14] := 3.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 120.; buf[n + 19] := 4.; buf[n + 20] := lw) in
+              let _ <- (buf[n + 21] := 6.; buf[n + 22] := 7.; buf[n + 23] := x; buf[n + 24] := (if up then (use Float in y + s) else y)) in
+              let _ <- (buf[n + 25] := 8.; buf[n + 26] := (use Float in x + s); buf[n + 27] := (if up then y else (use Float in y + s)); buf[n + 28] := 11.) in
               at[0] := n + 29)))));
   (let n <- at[0] in
-    buf[n] := 2.; buf[n + 1] := 0.; buf[n + 2] := 0.; buf[n + 3] := 0.; buf[n + 4] := 120.; buf[n + 5] := 13.; buf[n + 6] := 0.;
-    buf[n + 7] := 2.; buf[n + 8] := 255.; buf[n + 9] := 232.; buf[n + 10] := 200.; buf[n + 11] := 100.; buf[n + 12] := 13.; buf[n + 13] := 1.;
-    buf[n + 14] := 2.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 140.; buf[n + 19] := 13.; buf[n + 20] := 2.;
+    let _ <- (buf[n] := 2.; buf[n + 1] := 0.; buf[n + 2] := 0.; buf[n + 3] := 0.; buf[n + 4] := 120.; buf[n + 5] := 13.; buf[n + 6] := 0.) in
+    let _ <- (buf[n + 7] := 2.; buf[n + 8] := 255.; buf[n + 9] := 232.; buf[n + 10] := 200.; buf[n + 11] := 100.; buf[n + 12] := 13.; buf[n + 13] := 1.) in
+    let _ <- (buf[n + 14] := 2.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 140.; buf[n + 19] := 13.; buf[n + 20] := 2.) in
     at[0] := n + 21))
