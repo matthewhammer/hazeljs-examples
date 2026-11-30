@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.167 (2026-11-30)
+
+- **Gnome world: a banner wraps to the view** (Matthew, 2026-11-30: "Those big-text pop ups should line-wrap"). A banner wider than the view, as in the game's narrower column beside the code, or a phone held upright, is drawn in lines that fit, its pill as tall as they are; it had run off both edges.
+
 ## 0.0.166 (2026-11-30)
 
 - **Gnome world: the tour shows a beaver's tree, a frog and a boulder only when they are on the screen.** The recorded tour (for its report) stopped at World.beaver when a tree fell far away, with no beaver in sight; a stop's code is for what the screen shows, so those three wait for their event in view.

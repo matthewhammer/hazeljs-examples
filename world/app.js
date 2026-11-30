@@ -5346,7 +5346,12 @@
         lines.forEach((l, j) => ctx.fillText(l, 20 * k, below + (4 + 18 * j) * k)); below += (12 + 18 * lines.length) * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; } }
     if (g && g.under && !g.gear) { const f = g.air / 600; pill(10 * k, below, 160 * k, 16 * k); ctx.fillStyle = f < 0.25 ? "#ef4444" : "#7dd3fc"; ctx.fillRect(14 * k, below + 4 * k, 152 * k * f, 8 * k); }
     if (S.banner && now - S.banner.t < 3500) { const f = Math.min(1, (3500 - (now - S.banner.t)) / 500); ctx.globalAlpha = f; ctx.font = `bold ${Math.round(24 * k)}px sans-serif`; ctx.textAlign = "center";
-      const bw = ctx.measureText(S.banner.text).width; pill(W / 2 - bw / 2 - 16 * k, Hh * 0.18, bw + 32 * k, 40 * k); ctx.fillStyle = "#fff"; ctx.fillText(S.banner.text, W / 2, Hh * 0.18 + 8 * k); ctx.globalAlpha = 1; }
+      // (0.0.166; Matthew: "Those big-text pop ups should line-wrap": a banner wider than the view, as beside the code, in lines that fit)
+      const room = W - 56 * k, lines = [];
+      for (const word of String(S.banner.text).split(" ")) { const last = lines[lines.length - 1]; if (last !== undefined && ctx.measureText(last + " " + word).width <= room) lines[lines.length - 1] = last + " " + word; else lines.push(word); }
+      const bw = Math.min(W - 24 * k, Math.max(...lines.map(l => ctx.measureText(l).width))), y0 = Hh * 0.18;
+      pill(W / 2 - bw / 2 - 16 * k, y0, bw + 32 * k, (10 + 30 * lines.length) * k); ctx.fillStyle = "#fff";
+      lines.forEach((l, j) => ctx.fillText(l, W / 2, y0 + (8 + 30 * j) * k)); ctx.globalAlpha = 1; }
     if (S.map && g) {
       // (^ticket(902)) on the clock, not the world's steps: every 45 steps was every frame of the speed run (24 steps or so a frame),
       // all 57,344 tiles each time, and each tile dug had it drawn again at once; now every 0.75 s, and a quarter of a second
