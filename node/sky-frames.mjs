@@ -33,7 +33,7 @@ const PROGRESS = `(() => { const T = WorldTest, S = T.S; let dug = 0; for (let i
 const PREPARE = `(async () => { const T = WorldTest, S = T.S; S.asking = true; S.still = true;
   const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32;
   if (window.__save) { await T.loadText(window.__save, "the sky's save"); S.asking = true; T.settle(); }
-  T.setRules("plain"); T.WATER.hazel = false; T.RIVERS.hazel = false; T.PLAN.hazel = false; T.WAY.hazelOn = false; T.FOLK.hazel = false; T.WACT.on = false; T.WINDACT.on = false; T.settle();
+  T.setRules("plain"); T.WATER.hazel = false; T.RIVERS.hazel = false; T.PLAN.hazel = false; T.WAY.hazelOn = false; T.FOLK.hazel = false; T.WATER.act = false; T.settle();
   S.still = true; T.draw();
   if (!window.__realNow) { window.__realNow = T.TNOW; performance.now = () => S.frame * (1000 / 60); }
   return { lib: S.lib, build: window.Hazel && window.Hazel.build || null, rules: S.rules, aot: !!S.built.aot, compiled: !!S.built.compiled, ua: navigator.userAgent,
