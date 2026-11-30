@@ -23,7 +23,7 @@ try {
   if (!result.build.ok) throw new Error("Surface.hz did not build");
   // (a fresh world has few dug tiles: the speed run first, its steps alone, till it has dug its way to the gems, as the save check's tour does)
   result.dug = await p.eval(`(() => { const T = WorldTest, S = T.S, M = T.mat, B = T.bg; S.asking = false; T.bot(true); S.asking = true; let k = 0, dug = 0;
-    const count = () => { let n = 0; for (let i = 0; i < M.length; i++) if (M[i] !== 0 && (r === 0 || M[i - WW] === 0)) n++; if (T.gem[i]) n += 3; return n; };
+    const count = () => { let n = 0; for (let i = 0; i < M.length; i++) if (M[i] === 0 && B[i] === 1) n++; return n; };
     while (k < 30000) { T.tick(500); k += 500; if (k % 5000 === 0 && (dug = count()) > 800) break; } T.stopBot(); return { steps: k, dug: count(), phase: T.BOT.phase }; })()`);
   say("the speed run first:", JSON.stringify(result.dug));
   // views with the most of the land's top and gems in sight: the camera at each, its top left; and the clocks and winds each is drawn at
