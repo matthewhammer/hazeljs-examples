@@ -4765,7 +4765,8 @@
   // cloud's picture is still cloudArt's. Built with skyBuild() once the page has loaded Hazel; until then, and with ?sky=js
   // (the default), the sky is skyLayerJS's
   const TNOW = performance.now.bind(performance);   // (the real clock, kept as the page loaded it: a check may tie performance.now to the frame)
-  const SKYH = { mode: ["list", "act"].includes(Q.get("sky")) ? Q.get("sky") : "js", fn: null, ms: 0, err: "", src: null, sky: null, seed: -1,
+  // (0.0.180: chosen in ⚙️ Hazel/JS Balance, "act", or ?sky=act|list|js; kept on this device)
+  const SKYH = { mode: ["list", "act", "js"].includes(Q.get("sky")) ? Q.get("sky") : kept("sky", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, sky: null, seed: -1,
                  buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0 };
   async function skyBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
@@ -4977,7 +4978,8 @@
   // arrays being Float32, Uint8 and Int32), and replayCalls replays them. The colours, a table made once in Hazel
   // (Ground.colours), as groundCol's cache fills as it goes. Built with groundBuild() once the page has loaded Hazel; until then,
   // and with ?ground=js (the default), the ground is groundLayerJS's
-  const GRH = { mode: Q.get("ground") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
+  // (0.0.180: chosen in ⚙️ Hazel/JS Balance, or ?ground=act|js; kept on this device)
+  const GRH = { mode: ["act", "js"].includes(Q.get("ground")) ? Q.get("ground") : kept("ground", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
                 buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
   async function groundBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
@@ -6230,6 +6232,15 @@
     drawStatus(); return true;
   }
   let resumed = false;
+  // (^ticket(908); 0.0.180) the drawing in Hazel, each part built when first chosen (Hazel/JS Balance, or ?sky= / ?ground=), by the
+  // library the page loaded, once the rules are built; a part that does not build stays the page's JavaScript, and says so
+  function drawPortsBuild() {
+    if (!window.Hazel) return;
+    if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
+  }
+  function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6265,8 +6276,7 @@
     if (S.built.ok) { try { build(v, S.seed); } catch (e) { S.built = { ...S.built, ok: false, threw: "making the world: " + String(e && e.message || e) }; console.error(e); } }
     // (0.0.138: the first time the rules are built, the world this browser kept, if it kept one)
     if (S.built.ok && !resumed) { resumed = true; if (KEEPS) { building(true, "↩️ Bringing back your world…"); resumeKept(H()); } }
-    if (S.built.ok && SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }   // (^ticket(908), trial: ?sky=list or ?sky=act)
-    if (S.built.ok && GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }   // (^ticket(908), trial: ?ground=act)
+    if (S.built.ok) drawPortsBuild();
     drawStatus();
   }
   function loadLib() {
@@ -6444,6 +6454,12 @@
   const hzWater = hzBox("water-hazel", WATER.hazel, "💧 the water in Hazel (Water.hz): the same water, about 15 times the JavaScript’s time for it", on => { WATER.hazel = on; if (on && WATER.act) { WATER.act = false; const x = $("water-act"); if (x) x.checked = false; } waterKeep(); });
   // (0.0.173) the water as one Hazel action on the page's own arrays (WaterAct.hz); one water way at a time
   const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit, in about 6 times the JavaScript’s time (Water.hz about 20, on GitHub’s machines)", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
+  // (0.0.180; Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel
+  // balance") the drawing in Hazel, a part at a time (^ticket(908), ^report(75)): each to the pixel the JavaScript's
+  const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); drawPortsBuild(); drawPortsNote(); S.dirty = true; };
+  const hzSky = hzBox("sky-hazel", SKYH.mode !== "js", "🌤️ the sky drawn by Hazel (draw/Sky.hz): its gradient, sun, clouds and far hills, written by an action as a list of the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(SKYH, "sky", on));
+  const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
+  const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
   const hzPlan = hzBox("plan-hazel", PLAN.hazel, "🗺️ the speed run's planning in Hazel (Plan.hz): the order of the things, the trees' parts, the nearest gem, the dig's next chunk; with the way, about 5 to 6 times", on => { PLAN.hazel = on; keep("plan", on ? "hazel" : "js"); });
   const hzRivers = hzBox("rivers-hazel", RIVERS.hazel, "🌧️ the rivers held at their level, the pumps, the rain and the drying in Hazel (Rivers.hz): about 12 times", on => { RIVERS.hazel = on; keep("rivers", on ? "hazel" : "js"); });
@@ -6451,9 +6467,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzHint); waterNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

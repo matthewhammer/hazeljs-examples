@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.180 (2026-11-30)
+
+- **Gnome world: the sky and the ground can be drawn by Hazel** (Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel balance"). Two choices in ⚙️ Hazel/JS Balance, kept on this device: 🌤️ the sky (`world/draw/Sky.hz`: its gradient, sun, clouds at three depths and far hills) and 🟫 the ground (`world/draw/Ground.hz`: every tile in view, read from the world's own arrays). Each is an action that writes the canvas's calls as numbers into a `Float32Array` the page replays, every pixel the same as the page's JavaScript; Hazel report 75 measured each at about 1.1 times the JavaScript's time, whole frames 1.01 to 1.05. Built when first chosen, by the library the page loads (the hazeljs build, or npm 0.0.16); `?sky=act|list|js` and `?ground=act|js` choose too. Their checks (`node/sky-frames.mjs`, `node/ground-frames.mjs`, and the Node checks of the same code) came from the trial branch `trial/908-drawing`, now on the page's own library.
+
 ## 0.0.179 (2026-11-30)
 
 - **Gnome world's card and link preview show a scene of its characters** (Matthew: "instead of the RHS text in the thumbnail -- do a collage of the artwork", with a picture of cartoon creatures in a garden: "Like that, but with our artwork"; then "the father gnome's face is obscured. Move him to the foreground?"). The game's own painters draw it (`node/art-scene.mjs`, on GitHub's machines, through a test-only `WorldTest.art`): the father gnome with his lantern in front, a squirrel by a leafy tree, a robin, Clover the rabbit and a frog among the flowers; the girl on the magic carpet, the flying jellyfish, bees, a dragonfly and a butterfly in the air. `world/icons/scene.png` takes the place of the card's four lines (`tools/make-thumbs.py`), on matthewhammer.org/hazel/ and in `og.png`.
