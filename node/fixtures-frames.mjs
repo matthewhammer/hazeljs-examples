@@ -1,4 +1,4 @@
-// node/fixtures-frames.mjs (^ticket(908), 0.0.186): Gnome world's ladders, platforms, hatches and rope bridges, all JavaScript
+// node/fixtures-frames.mjs (^ticket(908), 0.0.186; 0.0.194, views at the ladders up the great trees too): Gnome world's ladders, platforms, hatches and rope bridges, all JavaScript
 // (fixturesLayerJS) and in Hazel (Fixtures.paint's buffer, replayed), in the page itself: the views with the most of them in sight,
 // each drawn whole both ways, every pixel compared; then the fixtures alone timed.
 // For a GitHub runner, never the laptop: headless Chrome over its DevTools protocol (cdp.mjs).
@@ -25,6 +25,9 @@ try {
   const R = await p.eval(`(() => { const T = WorldTest, S = T.S, WW = T.WW, WH = T.WH, B = T.bg, M = T.mat, VW = 25, VH = 14, cand = [];
     for (let y = 0; y + VH < WH; y += 7) for (let x = 0; x + VW < WW; x += 12) { let n = 0; for (let r = y; r < y + VH; r++) for (let c = x; c < x + VW; c++) { const i = r * WW + c; if (T.fix[i] === 1 || T.fix[i] === 2 || T.fix[i] === 4 || T.fix[i] === 5) n++; } if (n > 6) cand.push({ x, y, n }); }
     cand.sort((a, b) => b.n - a.n); const out = []; for (const c of cand) if (out.every(o => Math.abs(o.x - c.x) > 30 || Math.abs(o.y - c.y) > 20)) out.push(c); return out.slice(0, 6); })()`);
+  // (0.0.194) and a view at each of the first two great trees with a ladder up the trunk (their kind 30), its lower part and its top
+  R.push(...await p.eval(`(() => { const S = WorldTest.S, out = []; for (const G of S.greats.filter(G => G.kind === 30).slice(0, 2)) { const top = Math.max(...G.limbs.map(l => l.y));
+    out.push({ x: Math.max(0, G.x - 12), y: Math.max(0, Math.round(G.foot - 10)), n: "a ladder tree's foot" }, { x: Math.max(0, G.x - 12), y: Math.max(0, Math.round(G.foot - top - 8)), n: "a ladder tree's top" }); } return out; })()`));
   say("views:", JSON.stringify(R));
   for (const v of R) for (const [wind, now] of [[0.2, 1000], [-1.1, 77777.7], [1.3, 31415.9]]) {
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"); S.windNow = ${wind}; S.camFix = { x: ${v.x}, y: ${v.y} };

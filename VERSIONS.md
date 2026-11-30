@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.194 (2026-11-30)
+
+- **Gnome world: the ladders up the great trees can be drawn by Hazel too**, with the ladders and platforms (🪜 in ⚙️ Hazel/JS Balance): `world/draw/Fixtures.hz` now also draws the ladder up each great tree's trunk, a stretch from the foot to each limb and on to the top, swaying with the tree and a little askew, with its shadow, rungs, rails and rope lashings. Checked call for call in Node (`node/fixtures-check.mjs`) and pixel for pixel in Chrome (`node/fixtures-frames.mjs`, now with views at the ladder trees).
+
 ## 0.0.193 (2026-11-30)
 
 - **Gnome world: the boulders, the hearts and the bits flying can be drawn by Hazel** (the fourteenth part of the drawing ported). 🪨 in ⚙️ Hazel/JS Balance: `world/draw/Bits.hz` draws the boulders (shaking before they fall), the hearts in the gnomes' homes (beating on a soft pink glow, a new call in the drawing's buffer: a fill glowing out from a point), and the dirt and the cat tail's fire flying over everything. Checked call for call in Node (`node/bits-check.mjs`) and pixel for pixel in Chrome (`node/bits-frames.mjs`). `?bits=act|js` chooses too.

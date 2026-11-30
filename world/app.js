@@ -5389,9 +5389,9 @@
     try { if (!FXH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Fixtures.hz?v=" + Date.now())]); FXH.src = { pre, mod }; } }
     catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: preambleFor(FXH.src.pre, FXH.src.mod), modules: [{ name: "Fixtures", text: FXH.src.mod }], tail: "(paint = Fixtures.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(FXH.src.pre, FXH.src.mod), modules: [{ name: "Fixtures", text: FXH.src.mod }], tail: "(paint = Fixtures.paint, trees = Fixtures.trees)" }); }
     catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
-    FXH.ms = TNOW() - t0; FXH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    FXH.ms = TNOW() - t0; FXH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.trees === "function" ? J.value : null;
     if (!FXH.fn) FXH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!FXH.fn, compiled: !!(J && J.compiled), ms: Math.round(FXH.ms), err: FXH.err };
   }
@@ -5404,6 +5404,18 @@
   function fixturesLayer(s, c0, c1, r0, r1, mode = FXH.mode) {
     if (mode === "js" || !FXH.fn) { fixturesLayerJS(s, c0, c1, r0, r1); return; }
     const n = fixturesCall(s, c0, c1, r0, r1); replayCalls(FXH.buf, n);
+  }
+  // (0.0.194) The ladders up the great trees' trunks, in Hazel too (Fixtures.trees): each such tree handed over once a world, its
+  // picture's box (greatBox) and its limbs' rows; the wind's sway worked out in Hazel as the page's sway does
+  function treeLaddersCall(c0, c1, s) {
+    if (FXH.greatsOf !== S.greats) { FXH.greatsOf = S.greats; FXH.ladderTrees = S.greats.filter(G => G.kind === 30).map(G => { const B = greatBox(G); return { x: G.x, foot: G.foot, v: G.v, oy: B.oy, bh: B.h, ys: G.limbs.map(l => l.y) }; }); }
+    const need = 64 + FXH.ladderTrees.reduce((n, g) => n + (g.ys.length + 1) * 900, 0); if (FXH.buf.length < need) FXH.buf = new Float32Array(need * 2);
+    FXH.at[0] = 0; FXH.fn.trees({ s, c0, c1, t: performance.now(), wind: S.windNow || 0 }, FXH.ladderTrees, FXH.buf, FXH.at); FXH.calls++;
+    return FXH.at[0];
+  }
+  function treeLaddersLayer(c0, c1, s, mode = FXH.mode) {
+    if (mode === "js" || !FXH.fn) { drawTreeLadders(c0, c1, s); return; }
+    const n = treeLaddersCall(c0, c1, s); replayCalls(FXH.buf, n);
   }
   // ---- fixtures: end
   // ---- rooms: begin (^ticket(908), 0.0.185: node/rooms-check.mjs reads the page's rooms from here to its end, the same code)
@@ -5743,7 +5755,7 @@
     roomsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.185: the rooms' things and lamps and the doorways, in JavaScript (roomsLayerJS) or in Hazel)
     pmark("ladders");
     fixturesLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.186: the ladders, platforms, hatches and rope bridges, in JavaScript (fixturesLayerJS) or in Hazel)
-    drawTreeLadders(c0, c1, s);
+    treeLaddersLayer(c0, c1, s);   // (^ticket(908), 0.0.194: the ladders up the great trees, in JavaScript (drawTreeLadders) or in Hazel, with the fixtures)
     for (const hs of S.houses) if (hs.x > c0 - 4 && hs.x < c1 + 4) drawHouse(hs, (hs.x + 0.5) * s, hs.row * s);
     drawSquirrels(c0, c1);
     if (S.villagers) for (const v of S.villagers) if (v.x > c0 - 2 && v.x < c1 + 2 && v.y > r0 - 2 && v.y < r1 + 3 && !villagerAway(v)) { if (v.mode === "walk") drawVillagerProfile(v, s, now); else { drawVillager(v, s, now, ctx, v.mode === "busy"); if (v.mode === "busy") drawBusy(v, s, now); } }

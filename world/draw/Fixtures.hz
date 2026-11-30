@@ -49,3 +49,102 @@ let paint : (GroundView, Float, [StairTree], Bytes, Floats32, Ints32) -> Act(())
             let _ <- w3(buf, at, 8., (use Float in x + 0.5 * s), (use Float in y + sag)) in
             w1(buf, at, 11.))
         else pure(()))))
+;
+# ---- The ladders up the great trees' trunks (0.0.194; the page's drawTreeLadders): from the foot to each limb's row and on to the top, a ladder each stretch, swaying with the tree, a little askew; its shadow, its rungs, its rails and their lit edges, the rope lashings at its foot and top #
+let sway : (LadderView, Float, Float) -> Float = fun (v, seed, k) -> use Float in
+  let w = v.wind in
+  k * (w * 0.05 + (0.012 + 0.03 * abs_float(w)) * sin(v.t / (900 - 380 * float_min(1, abs_float(w))) + seed * 1.7));
+# how far the tree's picture is pushed across at height hy, as the page bends it (its treePush) #
+let push : (LadderView, LadderTree, Float) -> Float = fun (v, g, hy) -> use Float in
+  let q = (g.oy - hy) / g.bh in (1 - q) * (1 - q) * sway(v, g.v, 0.18) * g.bh;
+# the page's seededR: a number from 0 to 1 for each k, from a seed #
+let seeded : (Float, Int) -> Float = fun (seed, k) -> use Float in
+  let q = sin(seed * 71.3 + float_of_int(k) * 13.7) * 43758.5453 in q - floor(q);
+# the limbs' rows, each once, low to high #
+let insert : (Float, [Float]) -> [Float] = fun (y, ys) ->
+  case ys
+  | [] => [y]
+  | z :: more => (if (use Float in y == z) then ys else if (use Float in y < z) then y :: ys else z :: insert(y, more))
+  end;
+let rows : ([Float], [Float]) -> [Float] = fun (ys, acc) ->
+  case ys
+  | [] => acc
+  | y :: more => rows(more, insert(y, acc))
+  end;
+let line : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x0, y0, x1, y1) ->
+  let _ <- w4(buf, at, 6., 7., x0, y0) in let _ <- w3(buf, at, 8., x1, y1) in w1(buf, at, 11.);
+# one stretch of ladder, from height h0 to h1 up the trunk #
+let stretch : (LadderView, LadderTree, Int, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, g, k, h0, h1, buf, at) ->
+  let s = v.s in
+  let cx = (use Float in g.x + 0.5) in
+  let skew = (use Float in (seeded(g.v * 3 + 1, k) - 0.5) * 0.18) in
+  let xb = (use Float in (cx + skew + push(v, g, h0)) * s) in
+  let xt = (use Float in (cx - skew * 0.6 + push(v, g, h1)) * s) in
+  let (yb, yt, hw) = (use Float in ((g.foot - h0) * s, (g.foot - h1) * s, 0.3 * s)) in
+  let n = (let q = int_of_float(round(use Float in (h1 - h0) / 0.34)) in if q < 2 then 2 else q) in
+  let nf = float_of_int(n) in
+  let _ <- w2(buf, at, 32., 1.) in
+  let _ <- w5(buf, at, 3., 20., 12., 6., 350.) in
+  let _ <- w2(buf, at, 4., (use Float in 0.1 * s)) in
+  let _ <- line(buf, at, (use Float in xb - hw + 0.07 * s), (use Float in yb + 0.05 * s), (use Float in xt - hw + 0.07 * s), (use Float in yt + 0.05 * s)) in
+  let _ <- line(buf, at, (use Float in xb + hw + 0.07 * s), (use Float in yb + 0.05 * s), (use Float in xt + hw + 0.07 * s), (use Float in yt + 0.05 * s)) in
+  let _ <- w4(buf, at, 24., 10514495., 4., (use Float in 0.075 * s)) in
+  let _ <- each(0, n, fun j ->
+    (let t = (use Float in (float_of_int(j) + 0.5) / nf) in
+      let (x, y) = (use Float in (xb + (xt - xb) * t, yb + (yt - yb) * t)) in
+      line(buf, at, (use Float in x - hw), y, (use Float in x + hw), y))) in
+  let _ <- w4(buf, at, 24., 8015658., 4., (use Float in 0.1 * s)) in
+  let _ <- line(buf, at, (use Float in xb - hw), yb, (use Float in xt - hw), yt) in
+  let _ <- line(buf, at, (use Float in xb + hw), yb, (use Float in xt + hw), yt) in
+  let _ <- w5(buf, at, 3., 255., 230., 190., 300.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.025 * s))) in
+  let _ <- line(buf, at, (use Float in xb - hw + 0.03 * s), yb, (use Float in xt - hw + 0.03 * s), yt) in
+  let _ <- line(buf, at, (use Float in xb + hw + 0.03 * s), yb, (use Float in xt + hw + 0.03 * s), yt) in
+  let _ <- w4(buf, at, 24., 14206106., 4., (use Float in float_max(1, 0.03 * s))) in
+  let _ <- w2(buf, at, 32., 0.) in
+  let lash = fun (t, e) ->
+    (let (x, y) = (use Float in (xb + (xt - xb) * t, yb + (yt - yb) * t)) in
+      let rx = (use Float in x + e * hw) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- each(0, 3, fun q ->
+        (let qf = float_of_int(q) in
+          let _ <- w3(buf, at, 7., (use Float in rx - 0.09 * s), (use Float in y - 0.07 * s + qf * 0.05 * s)) in
+          w3(buf, at, 8., (use Float in rx + 0.09 * s), (use Float in y - 0.03 * s + qf * 0.05 * s)))) in
+      w1(buf, at, 11.)) in
+  let _ <- lash(0.06, (use Float in 0 - 1)) in
+  let _ <- lash(0.06, 1.) in
+  let _ <- lash(0.94, (use Float in 0 - 1)) in
+  lash(0.94, 1.);
+# the stretches between the stops: the foot, each limb's row, the top #
+let stretches : (LadderView, LadderTree, Int, Float, [Float], Floats32, Ints32) -> Act(()) = fun (v, g, k, from, rest, buf, at) ->
+  case rest
+  | [] => pure(())
+  | next :: more =>
+    (let back = (if k == 0 then 0. else 0.4) in
+      let h0 = (use Float in from - back) in
+      let h1 = (use Float in next + 0.3) in
+      let _ <- (if (use Float in h1 - h0 < 0.6) then pure(()) else stretch(v, g, k, h0, h1, buf, at)) in
+      stretches(v, g, k + 1, next, more, buf, at))
+  end;
+let last : ([Float], Float) -> Float = fun (ys, d) ->
+  case ys
+  | [] => d
+  | y :: more => last(more, y)
+  end;
+let append : ([Float], [Float]) -> [Float] = fun (xs, ys) ->
+  case xs
+  | [] => ys
+  | x :: more => x :: append(more, ys)
+  end;
+# A frame's ladders up the trees in view #
+let trees : (LadderView, [LadderTree], Floats32, Ints32) -> Act(()) = fun (v, gs, buf, at) ->
+  case gs
+  | [] => pure(())
+  | g :: more =>
+    (let _ <- (if (use Float in g.x < float_of_int(v.c0) - 3 || g.x > float_of_int(v.c1) + 3) then pure(())
+        else
+          (let rs = rows(g.ys, []) in
+            let top = (use Float in last(rs, 0) + 1) in
+            stretches(v, g, 0, 0., append(rs, [top]), buf, at))) in
+      trees(v, more, buf, at))
+  end
