@@ -24,6 +24,20 @@ let fade : (Floats32, Ints32, Float, Float, Float, Float, Float, [Float]) -> Act
   let _ <- wp(buf, at, x0) in let _ <- wp(buf, at, y0) in let _ <- wp(buf, at, x1) in let _ <- wp(buf, at, y1) in
   let _ <- w2(buf, at, den, float_of_int(count(cols))) in
   stops(buf, at, cols);
+# a coin's face, seen nearly face on: its rim's ring and its mark #
+let ring : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, s, x, y, rx, ry) ->
+  let _ <- w5(buf, at, 3., 161., 98., 7., 750.) in
+  let _ <- w3(buf, at, 4., (use Float in float_max(1, s * 0.035)), 6.) in
+  let _ <- w8(buf, at, 29., x, y, (use Float in rx * 0.62), (use Float in ry * 0.62), 0., 0., 7.) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- w5(buf, at, 2., 161., 98., 7., 850.) in
+  w5(buf, at, 5., (use Float in x - rx * 0.12), (use Float in y - ry * 0.35), (use Float in rx * 0.24), (use Float in ry * 0.7));
+# a coin's shine, then the coin's restore #
+let shine : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, rx, ry) ->
+  let _ <- w5(buf, at, 2., 255., 255., 255., 800.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in x - rx * 0.35), (use Float in y - ry * 0.45), (use Float in float_max(1, rx * 0.18)), (use Float in ry * 0.14), (use Float in 0 - 0.6), 0., 7.) in
+  w2(buf, at, 10., 16.);
 # a coin #
 let coin : (MagicView, Coin, Floats32, Ints32) -> Act(()) = fun (v, c, buf, at) ->
   let s = v.s in
@@ -44,18 +58,8 @@ let coin : (MagicView, Coin, Floats32, Ints32) -> Act(()) = fun (v, c, buf, at) 
       let _ <- w1(buf, at, 6.) in
       let _ <- w8(buf, at, 29., x, y, rx, ry, 0., 0., 7.) in
       let _ <- w2(buf, at, 10., 11.) in
-      let _ <- (if (use Float in ak > 0.3) then
-          (let _ <- w5(buf, at, 3., 161., 98., 7., 750.) in
-            let _ <- w3(buf, at, 4., (use Float in float_max(1, s * 0.035)), 6.) in
-            let _ <- w8(buf, at, 29., x, y, (use Float in rx * 0.62), (use Float in ry * 0.62), 0., 0., 7.) in
-            let _ <- w1(buf, at, 11.) in
-            let _ <- w5(buf, at, 2., 161., 98., 7., 850.) in
-            w5(buf, at, 5., (use Float in x - rx * 0.12), (use Float in y - ry * 0.35), (use Float in rx * 0.24), (use Float in ry * 0.7)))
-        else pure(())) in
-      let _ <- w5(buf, at, 2., 255., 255., 255., 800.) in
-      let _ <- w1(buf, at, 6.) in
-      let _ <- w8(buf, at, 29., (use Float in x - rx * 0.35), (use Float in y - ry * 0.45), (use Float in float_max(1, rx * 0.18)), (use Float in ry * 0.14), (use Float in 0 - 0.6), 0., 7.) in
-      w2(buf, at, 10., 16.));
+      let _ <- (if (use Float in ak > 0.3) then ring(buf, at, s, x, y, rx, ry) else pure(())) in
+      shine(buf, at, x, y, rx, ry));
 let coinsIn : (MagicView, [Coin], Floats32, Ints32) -> Act(()) = fun (v, cs, buf, at) ->
   case cs
   | [] => pure(())
@@ -79,12 +83,8 @@ let puffs : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf
   let _ <- puff(0.66, 0.12, 0.29) in
   let _ <- puff((use Float in 0 - 0.24), 0.17, 0.34) in
   puff(0.24, 0.17, 0.34);
-let rainbow : (MagicView, Rainbow, Floats32, Ints32) -> Act(()) = fun (v, r, buf, at) ->
-  let s = v.s in
-  let x = (use Float in r.x * s) in
-  let y = (use Float in (r.y + sin(v.now / 900 + r.k) * 0.15) * s) in
-  let w = (use Float in r.w * s / 2) in
-  let _ <- w1(buf, at, 14.) in
+# a rainbow cloud's body: a soft halo, the white cloud, the rainbow over it, a shine #
+let cloud : (MagicView, Rainbow, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, r, x, y, w, buf, at) ->
   let _ <- w5(buf, at, 2., 255., 255., 255., 350.) in
   let _ <- puffs(buf, at, x, y, w, 1.16) in
   let _ <- w1(buf, at, 10.) in
@@ -98,23 +98,30 @@ let rainbow : (MagicView, Rainbow, Floats32, Ints32) -> Act(()) = fun (v, r, buf
   let _ <- w5(buf, at, 2., 255., 255., 255., 550.) in
   let _ <- w1(buf, at, 6.) in
   let _ <- w8(buf, at, 29., (use Float in x - w * 0.15), (use Float in y - w * 0.32), (use Float in w * 0.3), (use Float in w * 0.09), (use Float in 0 - 0.1), 0., 7.) in
-  let _ <- w1(buf, at, 10.) in
+  w1(buf, at, 10.);
+# a twinkle: an eight-pointed star at (sx, sy), z its size #
+let star : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, sx, sy, z) ->
+  let _ <- w4(buf, at, 6., 7., sx, (use Float in sy - z * 2)) in
+  let _ <- w3(buf, at, 8., (use Float in sx + z * 0.5), (use Float in sy - z * 0.5)) in
+  let _ <- w3(buf, at, 8., (use Float in sx + z * 2), sy) in
+  let _ <- w3(buf, at, 8., (use Float in sx + z * 0.5), (use Float in sy + z * 0.5)) in
+  let _ <- w3(buf, at, 8., sx, (use Float in sy + z * 2)) in
+  let _ <- w3(buf, at, 8., (use Float in sx - z * 0.5), (use Float in sy + z * 0.5)) in
+  let _ <- w3(buf, at, 8., (use Float in sx - z * 2), sy) in
+  let _ <- w3(buf, at, 8., (use Float in sx - z * 0.5), (use Float in sy - z * 0.5)) in
+  w2(buf, at, 9., 10.);
+let rainbow : (MagicView, Rainbow, Floats32, Ints32) -> Act(()) = fun (v, r, buf, at) ->
+  let s = v.s in
+  let x = (use Float in r.x * s) in
+  let y = (use Float in (r.y + sin(v.now / 900 + r.k) * 0.15) * s) in
+  let w = (use Float in r.w * s / 2) in
+  let _ <- w1(buf, at, 14.) in
+  let _ <- cloud(v, r, x, y, w, buf, at) in
   let _ <- w5(buf, at, 2., 255., 255., 255., 850.) in
   let _ <- each(0, 3, fun k ->
     (let kf = float_of_int(k) in
       let a = (use Float in v.now / 600 + kf * 2.1 + r.k) in
-      let sx = (use Float in x + cos(a) * w * 0.6) in
-      let sy = (use Float in y + sin(a * 1.3) * w * 0.2) in
-      let z = (use Float in s * (0.07 + 0.03 * sin(v.now / 120 + kf))) in
-      let _ <- w4(buf, at, 6., 7., sx, (use Float in sy - z * 2)) in
-      let _ <- w3(buf, at, 8., (use Float in sx + z * 0.5), (use Float in sy - z * 0.5)) in
-      let _ <- w3(buf, at, 8., (use Float in sx + z * 2), sy) in
-      let _ <- w3(buf, at, 8., (use Float in sx + z * 0.5), (use Float in sy + z * 0.5)) in
-      let _ <- w3(buf, at, 8., sx, (use Float in sy + z * 2)) in
-      let _ <- w3(buf, at, 8., (use Float in sx - z * 0.5), (use Float in sy + z * 0.5)) in
-      let _ <- w3(buf, at, 8., (use Float in sx - z * 2), sy) in
-      let _ <- w3(buf, at, 8., (use Float in sx - z * 0.5), (use Float in sy - z * 0.5)) in
-      w2(buf, at, 9., 10.))) in
+      star(buf, at, (use Float in x + cos(a) * w * 0.6), (use Float in y + sin(a * 1.3) * w * 0.2), (use Float in s * (0.07 + 0.03 * sin(v.now / 120 + kf)))))) in
   w1(buf, at, 16.);
 let rainbowsIn : (MagicView, [Rainbow], Floats32, Ints32) -> Act(()) = fun (v, rs, buf, at) ->
   case rs
@@ -123,6 +130,23 @@ let rainbowsIn : (MagicView, [Rainbow], Floats32, Ints32) -> Act(()) = fun (v, r
     (let _ <- (if (use Float in r.x + r.w < float_of_int(v.c0) - 2 || r.x - r.w > float_of_int(v.c1) + 2 || r.y < float_of_int(v.r0) - 4 || r.y > float_of_int(v.r1) + 4) then pure(()) else rainbow(v, r, buf, at)) in
       rainbowsIn(v, more, buf, at))
   end;
+# a ray of a beam, the k-th, of the rainbow's colours in turn #
+let ray : (Floats32, Ints32, Float, Float, Float, Float, Float, Int, Float) -> Act(()) = fun (buf, at, s, x, y, l, ang, k, age) ->
+  let m7 = k - (k / 7) * 7 in
+  let col = (if m7 == 0 then 15680580. else if m7 == 1 then 16347926. else if m7 == 2 then 16436245. else if m7 == 3 then 2278750. else if m7 == 4 then 3900150. else if m7 == 5 then 6514417. else 11032055.) in
+  let _ <- w4(buf, at, 24., col, 4., (use Float in s * (0.35 - 0.2 * age))) in
+  let _ <- w4(buf, at, 6., 7., (use Float in x + cos(ang) * s * 0.6), (use Float in y + sin(ang) * s * 0.6)) in
+  let _ <- w3(buf, at, 8., (use Float in x + cos(ang) * l), (use Float in y + sin(ang) * l)) in
+  w1(buf, at, 11.);
+# a beam's first white flash #
+let flash : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, s, x, y, age) ->
+  let _ <- w2(buf, at, 20., (use Float in 1 - age * 4)) in
+  let _ <- w1(buf, at, 41.) in
+  let _ <- wp(buf, at, x) in let _ <- wp(buf, at, y) in let _ <- wp(buf, at, (use Float in s * 2.5)) in
+  let _ <- w8(buf, at, 2., 0., 255., 255., 255., 1000., 1000., 255.) in
+  let _ <- w4(buf, at, 255., 255., 0., 6.) in
+  let _ <- w6(buf, at, 28., x, y, (use Float in s * 2.5), 0., 7.) in
+  w1(buf, at, 10.);
 # a beam: fourteen rays of the rainbow's colours turning out, longer, fading; at first a white flash #
 let beam : (MagicView, Beam, Floats32, Ints32) -> Act(()) = fun (v, b, buf, at) ->
   let s = v.s in
@@ -134,23 +158,8 @@ let beam : (MagicView, Beam, Floats32, Ints32) -> Act(()) = fun (v, b, buf, at) 
       let a0 = (use Float in b.spin + age * 1.4) in
       let _ <- w3(buf, at, 14., 20., (use Float in (1 - age) * 0.85)) in
       let _ <- w2(buf, at, 32., 1.) in
-      let _ <- each(0, 14, fun k ->
-        (let ang = (use Float in a0 + float_of_int(k) * 0.4488) in
-          let m7 = k - (k / 7) * 7 in
-          let col = (if m7 == 0 then 15680580. else if m7 == 1 then 16347926. else if m7 == 2 then 16436245. else if m7 == 3 then 2278750. else if m7 == 4 then 3900150. else if m7 == 5 then 6514417. else 11032055.) in
-          let _ <- w4(buf, at, 24., col, 4., (use Float in s * (0.35 - 0.2 * age))) in
-          let _ <- w4(buf, at, 6., 7., (use Float in x + cos(ang) * s * 0.6), (use Float in y + sin(ang) * s * 0.6)) in
-          let _ <- w3(buf, at, 8., (use Float in x + cos(ang) * l), (use Float in y + sin(ang) * l)) in
-          w1(buf, at, 11.))) in
-      let _ <- (if (use Float in age < 0.25) then
-          (let _ <- w2(buf, at, 20., (use Float in 1 - age * 4)) in
-            let _ <- w1(buf, at, 41.) in
-            let _ <- wp(buf, at, x) in let _ <- wp(buf, at, y) in let _ <- wp(buf, at, (use Float in s * 2.5)) in
-            let _ <- w8(buf, at, 2., 0., 255., 255., 255., 1000., 1000., 255.) in
-            let _ <- w4(buf, at, 255., 255., 0., 6.) in
-            let _ <- w6(buf, at, 28., x, y, (use Float in s * 2.5), 0., 7.) in
-            w1(buf, at, 10.))
-        else pure(())) in
+      let _ <- each(0, 14, fun k -> ray(buf, at, s, x, y, l, (use Float in a0 + float_of_int(k) * 0.4488), k, age)) in
+      let _ <- (if (use Float in age < 0.25) then flash(buf, at, s, x, y, age) else pure(())) in
       w1(buf, at, 16.));
 let beams : (MagicView, [Beam], Floats32, Ints32) -> Act(()) = fun (v, bs, buf, at) ->
   case bs

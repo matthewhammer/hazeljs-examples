@@ -57,12 +57,12 @@ for (let k = 0; k < 150; k++) coins.push({ x: rnd() * WW, y: rnd() * WH, taken: 
 for (let k = 0; k < 30; k++) rainbows.push({ k, x: rnd() * WW, y: rnd() * WH, w: 4 + rnd() * 6, gone: rnd() < 0.2, back: 0 });
 const S = { coins, rainbows, beams: [] };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${MAGIC}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { MGH, coinsLayer, rainbowsLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${MAGIC}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, MGH, coinsLayer, rainbowsLayer, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 let LOG = null;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows)" });
+const J = Hazel.jitProgram({ preamble: P.preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 6).map(e => e.message || String(e)) })); process.exit(1); }
 P.MGH.fn = J.value;

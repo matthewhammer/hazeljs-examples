@@ -62,7 +62,7 @@ for (let k = 0, x = 4; k < 14 && x < WW - 30; k++) { const w = 4 + Math.floor(rn
   rivers.push({ x, w, level, bed, kind: k % 3, natural: level }); x += w + 4 + Math.floor(rnd() * 12); }
 const S = { rivers, lodges: [], windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { PLH, plantsLayerJS, plantsLayer, plantsCall, liliesLayer, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, PLH, plantsLayerJS, plantsLayer, plantsCall, liliesLayer, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 for (const R of rivers) P.plantRiver(R);
 const kinds = {}; for (const R of rivers) for (const p of R.plants) kinds[p.kind] = (kinds[p.kind] || 0) + 1;
@@ -70,7 +70,7 @@ console.log("the plants:", JSON.stringify(kinds), "lotuses", rivers.reduce((n, R
 let LOG = null;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Plants.hz", ROOT), "utf8");
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Plants", text: mod }], tail: "(paint = Plants.paint, over = Plants.over)" });
+const J = Hazel.jitProgram({ preamble: P.preambleFor(pre, mod), modules: [{ name: "Plants", text: mod }], tail: "(paint = Plants.paint, over = Plants.over)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Plants.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 6).map(e => e.message || String(e)) })); process.exit(1); }
 P.PLH.fn = J.value;
