@@ -738,6 +738,14 @@
     const cx = Math.floor(g.x / 1000), cy = Math.floor((g.y - 1) / 1000), row = r => code(cx - 1, r) + 512 * code(cx, r) + 262144 * code(cx + 1, r);
     return { cx, cy, r0: row(cy - 3), r1: row(cy - 2), r2: row(cy - 1), r3: row(cy), r4: row(cy + 1) };
   }
+  // (0.0.174; the fast carpet's "very jerky": a dash step, 0.7 of a tile, reached past the window's three columns, and the flight
+  // took the unseen column for masonry: the carpet stopped dead whenever the gnome stood near a tile's edge, and sped up again)
+  // the carpet's window, two columns wider: e0 to e4, the columns two to the left and two to the right of the gnome's, each row
+  // one number, the two tiles 512 apart
+  function nearWide(g) {
+    const n = near(g), cx = n.cx, cy = n.cy, row = r => code(cx - 2, r) + 512 * code(cx + 2, r);
+    return { ...n, e0: row(cy - 3), e1: row(cy - 2), e2: row(cy - 1), e3: row(cy), e4: row(cy + 1) };
+  }
   function digOut(c, r) {
     const i = at(c, r), m = mat[i];
     if (m === AIR) return;
@@ -3529,7 +3537,8 @@
   // at every step)
   function flyJS(g, n, p, c) {
     const md = (a, b) => a - Math.trunc(a / b) * b, q = (a, b) => Math.trunc(a / b);
-    const tile = (col, row) => { const k = col - n.cx + 1, j = row - n.cy + 3; if (k < 0 || k > 2 || j < 0 || j > 4) return 8;
+    const tile = (col, row) => { const k = col - n.cx + 1, j = row - n.cy + 3; if (k < -1 || k > 3 || j < 0 || j > 4) return 8;
+      if (k === -1 || k === 3) { const ev = j === 0 ? n.e0 : j === 1 ? n.e1 : j === 2 ? n.e2 : j === 3 ? n.e3 : n.e4; return md(k === -1 ? ev : q(ev, 512), 512); }   // (0.0.174: the wide window's outer columns)
       const rv = j === 0 ? n.r0 : j === 1 ? n.r1 : j === 2 ? n.r2 : j === 3 ? n.r3 : n.r4; return md(k === 0 ? rv : k === 1 ? q(rv, 512) : q(rv, 262144), 512); };
     const stops = (v, under) => { const w = md(v, 16); return v >= 64 || (w >= 1 && w <= 10) || (under && md(q(v, 16), 2) === 1); };
     const meets = (x, y) => { if (x < 380 || y < 920) return true; const c0 = q(x - 380, 1000), c1 = q(x + 380, 1000), r0 = q(y - 920, 1000), rb = q(y + 280, 1000);
@@ -3547,7 +3556,7 @@
     const C = S.carpet, k = S.keys, g0 = S.g, pad = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: false, dig: false, dash: !!k.dash };
     S.jumpQueued = false;
     const cr = { vx: C.vx | 0, vy: C.vy | 0, face: C.face < 0 ? -1 : 1 }, byHazel = !!(h && h.fly) && !Q.has("jsfly"), t0 = performance.now();
-    const f = byHazel ? h.fly(g0, near(g0), pad, cr) : flyJS(g0, near(g0), pad, cr);
+    const nw = nearWide(g0), f = byHazel ? h.fly(g0, nw, pad, cr) : flyJS(g0, nw, pad, cr);
     (S.flyMs || (S.flyMs = [])).push(performance.now() - t0); if (S.flyMs.length > 120) S.flyMs.shift(); S.flyBy = byHazel ? "Hazel" : "JS";
     const g = { ...f.gnome }; if (g0.climbPack) g.climbPack = true;   // (a plain copy, the pack kept: World.step's way, gnomeStep)
     C.vx = f.carpet.vx; C.vy = f.carpet.vy; C.face = f.carpet.face;

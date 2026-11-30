@@ -46,6 +46,8 @@ for (let r = 0; r < WH; r++) for (let c = 0; c < WW; c++) { const ground = r > 4
 const code = (c, r) => c < 0 || r < 0 || c >= WW || r >= WH ? 8 : grid[r * WW + c];
 const near = g => { const cx = Math.floor(g.x / 1000), cy = Math.floor((g.y - 1) / 1000), row = r => code(cx - 1, r) + 512 * code(cx, r) + 262144 * code(cx + 1, r);
   return { cx, cy, r0: row(cy - 3), r1: row(cy - 2), r2: row(cy - 1), r3: row(cy), r4: row(cy + 1) }; };
+// (0.0.174) the carpet's window, two columns wider (world/app.js nearWide)
+const nearWide = g => { const n = near(g), row = r => code(n.cx - 2, r) + 512 * code(n.cx + 2, r); return { ...n, e0: row(n.cy - 3), e1: row(n.cy - 2), e2: row(n.cy - 1), e3: row(n.cy), e4: row(n.cy + 1) }; };
 const fly = built.value.fly;
 const gnome0 = { x: 40500, y: 20000, vx: 0, vy: 0, face: 1, ground: false, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 };
 const N = 20000, pads = [], states = [];
@@ -53,7 +55,7 @@ for (let i = 0; i < N; i++) { const ph = Math.floor(i / (20 + Math.floor(rnd() *
   pads.push({ dx: [1, 1, 0, -1, -1, 0, 1, -1, 0][ph] * (rnd() < 0.9 ? 1 : 0), up: ph === 2 || ph === 5, down: ph === 6 || ph === 8, jump: false, dig: false, dash: rnd() < 0.35 }); }   // (0.0.168: the carpet three times as fast with dash)
 const key = f => [f.gnome.x, f.gnome.y, f.gnome.face, f.gnome.air, f.carpet.vx, f.carpet.vy, f.carpet.face].join(",");
 let g = { ...gnome0 }, c = { vx: 0, vy: 0, face: 1 }, same = 0, first = null, moved = 0, stopped = 0;
-for (let i = 0; i < N; i++) { const n = near(g); states.push([g, n, c]);
+for (let i = 0; i < N; i++) { const n = nearWide(g); states.push([g, n, c]);
   const a = fly(g, n, pads[i], c), b = flyJS(g, n, pads[i], c);
   if (key(a) === key(b)) same++; else if (!first) first = { step: i, hazel: key(a), js: key(b) };
   if (b.gnome.x !== g.x || b.gnome.y !== g.y) moved++; if ((pads[i].dx || pads[i].up || pads[i].down) && b.gnome.x === g.x && b.gnome.y === g.y) stopped++;

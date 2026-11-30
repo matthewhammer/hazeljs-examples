@@ -30,7 +30,9 @@ try {
   say("page:", JSON.stringify(result.page));
   if (!result.page.lerp) throw new Error("this page has no WorldTest.LERP (before 0.0.174)");
   // the girl, a fresh world, the carpet unrolled in open sky over the next 300 columns, the speed run off; the page's frames held
-  const START = `(() => { const T = WorldTest, S = T.S; S.asking = true; document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow(); T.BOT.on = false;
+  // (the hero picked once: picked again with a world under way, the page asks whether to start a new one, and its frames wait)
+  const START = `(() => { const T = WorldTest, S = T.S; S.asking = true; if (!window.__picked) { document.querySelector('#heroes button[data-hero="girl"]').click(); window.__picked = true; }
+    const ask = document.getElementById("restart-ask"); if (ask && ask.open) ask.close(); T.restartNow(); T.BOT.on = false; S.menu = false;
     const g = S.g, gc = Math.floor(g.x / 1000); let hi = T.WH;
     for (let c = gc; c < Math.min(T.WW, gc + 300); c++) for (let r = 0; r < T.WH; r++) { const i = T.at(c, r); if (T.mat[i] || T.treeMask[i] || T.fix[i]) { if (r < hi) hi = r; break; } }
     const y = Math.max(3, hi - 6);
@@ -43,16 +45,17 @@ try {
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, s = T.tile(); T.LERP.on = ${lerp}; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       let t = 1000; const out = []; T.frameAt(t);
       for (let i = 0; i < ${FRAMES}; i++) { t += ${clock.ms} + (rnd() - 0.5) * 2 * ${clock.wobble}; const f0 = S.frame; const a = performance.now(); T.frameAt(t);
-        const L = T.LERP.last || {}; out.push({ n: S.frame - f0, cx: +(L.cx * s).toFixed(2), gx: +(L.gx / 1000 * s).toFixed(2), a: L.a, ms: +(performance.now() - a).toFixed(2) }); }
+        const L = T.LERP.last || {}; out.push({ n: S.frame - f0, cx: +(L.cx * s).toFixed(2), gx: +(L.gx / 1000 * s).toFixed(2), a: L.a, ms: +(performance.now() - a).toFixed(2), vx: S.carpet.vx }); }
       S.keys.right = false; S.keys.dash = false; return out; })()`);
     const moves = r.slice(1).map((x, i) => +(x.cx - r[i].cx).toFixed(2)).slice(60);   // (the first second: the carpet speeding up, the camera catching up)
     const screen = r.map(x => +(x.gx - x.cx).toFixed(2)), dScreen = screen.slice(1).map((x, i) => +(x - screen[i]).toFixed(2)).slice(60);
     const st = a => { const m = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length); return { mean: +m.toFixed(2), sd: +Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length)).toFixed(2), min: Math.min(...a), max: Math.max(...a) }; };
     const m = st(moves), held = moves.filter(x => Math.abs(x) < 0.5).length, steps = {}; for (const f of r) steps[f.n] = (steps[f.n] || 0) + 1;
-    const run = { clock: clock.name, lerp, start: at, steps, viewMovePx: m, framesStill: held, frames: moves.length, unevenness: m.mean ? +(m.sd / Math.abs(m.mean)).toFixed(3) : null,
+    const slowed = r.slice(60).filter(x => x.vx < 600).length;   // (dash held: the carpet below its 699 a step after the first second: held back)
+    const run = { clock: clock.name, lerp, start: at, steps, carpetHeldBack: slowed, viewMovePx: m, framesStill: held, frames: moves.length, unevenness: m.mean ? +(m.sd / Math.abs(m.mean)).toFixed(3) : null,
       gnomeOnScreenMovePx: st(dScreen), drawMs: st(r.map(x => x.ms)), moves: moves.slice(0, 60), screen: dScreen.slice(0, 60) };
     result.runs.push(run);
-    say(`${clock.name}, ${lerp ? "drawn between steps (0.0.174)" : "drawn as the steps left it"}: steps a frame ${JSON.stringify(steps)}; the view's move a frame ${JSON.stringify(m)} px, still in ${held} of ${moves.length} frames, unevenness (sd/mean) ${run.unevenness}; the gnome on the screen ${JSON.stringify(run.gnomeOnScreenMovePx)} px`);
+    say(`${clock.name}, ${lerp ? "drawn between steps (0.0.174)" : "drawn as the steps left it"}: steps a frame ${JSON.stringify(steps)}; the view's move a frame ${JSON.stringify(m)} px, still in ${held} of ${moves.length} frames, unevenness (sd/mean) ${run.unevenness}; the gnome on the screen ${JSON.stringify(run.gnomeOnScreenMovePx)} px; the carpet held back in ${slowed} frames`);
     say(`   moves: ${moves.slice(0, 40).join(" ")}`);
   }
   await p.eval("(WorldTest.S.simFrames = false, true)");

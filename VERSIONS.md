@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.175 (2026-11-30)
+
+- **Gnome world: the fast carpet no longer stops dead every few steps** (Matthew: "still very jerky"). Measured on GitHub's machines (`node/carpet-frames.mjs`, 0.0.174): flying right with dash, the view's move each frame climbed from 21 to 31 pixels and fell back, over and over, and the gnome jumped 27 pixels on the screen. The carpet's flight sees a window of tiles round the gnome, three columns wide, and takes a tile outside it for masonry. A dash step, 0.7 of a tile, reached past it whenever the gnome stood near a tile's edge, so the carpet hit a wall that was not there, stopped, and sped up again. Its window is now five columns wide, in Hazel's `Fly.hz` and the page's JavaScript alike, so it stops only at what is really there. At the usual speed nothing changes.
+
 ## 0.0.174 (2026-11-30)
 
 - **Gnome world: the picture drawn between steps** (Matthew, of the carpet three times as fast with dash: "still very jerky", after 0.0.172). The game steps sixty times a second, and a frame drew whatever steps had run: on a screen of 120 frames a second a step every other frame, and at 60 now and then a frame with no step and the next with two, as the screen's clock and the steps' drift apart. At the fast carpet's 0.7 of a tile a step, each frame held and each double step showed as a jump. Now each frame draws the gnome and the view where they are between the last two steps, by how far the clock has gone toward the next, so the picture moves evenly, a step (16 ms) behind. Not in the speed run, nor across a jump of more than two tiles; `?nolerp` draws as before.
