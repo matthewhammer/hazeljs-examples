@@ -37,10 +37,12 @@ const SCENE = `(() => {
     A.lend(c, s, () => { for (const [x, n, v, k] of [[0.15, 2, 3, 2], [1.5, 3, 0, 5], [3.75, 2, 4, 8], [4.95, 2, 1, 11], [6.1, 3, 2, 14]]) A.drawFlowers({ x: k, n, v }, x * s, GY * s, now); });
     // the ground's characters: a squirrel by the tree, the gnome with his lantern, a robin, Clover, a frog
     c.save(); c.translate(0.95 * s, GY * s); c.translate(0, -0.1 * s); A.squirrelBody(c, s * 2, { face: 1, kind: 0, id: 1 }, false, true); c.restore();
-    A.gnome(c, 2.3 * s, (GY - 0.55) * s, s * 1.12, 2, true, false, now, false, false, true, false, null, "dad");
     { const K = A.BIRD.robin, u = s * K.L * 2.6; c.save(); c.translate(3.4 * s, GY * s - 0.3 * u); A.birdBody(c, u, K, 0, true, now, 3); c.restore(); }
     A.drawRabbit(c, 4.55 * s, GY * s, s, { face: -1, k: 1.1, pose: "sit", t: 0, gy: GY * s, fur: A.RABBIT_FUR[0], now });
     { const k = 1.7, s2 = s * k; A.lend(c, s2, () => A.drawFrog({ x: 5.7 / k, y: GY / k, face: -1, mode: "sit", tongue: -1e9, croak: 0, tx: 5.7 / k, ty: GY / k }, s2, now)); }
+    // (Matthew: "the father gnome's face is obscured. Move him to the foreground?") the gnome last of the ground's characters, a
+    // little larger and lower than the ground's line, in front of the others
+    A.gnome(c, 2.3 * s, (GY + 0.12 - 0.62) * s, s * 1.26, 2, true, false, now, false, false, true, false, null, "dad");
     // in the air: the girl on the magic carpet, the jellyfish, bees, a dragonfly, a butterfly
     S.hero = "girl"; S.carpet = { have: true, on: true, vx: 0, vy: 0, face: 1, ph: 0, wisps: null };
     const gc = { x: 1950, y: 1800, face: 1, vx: 0, vy: 0 };
