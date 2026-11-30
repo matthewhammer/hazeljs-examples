@@ -15,7 +15,7 @@ const log = [], say = (...a) => { const s = a.join(" "); console.log(s); log.pus
 
 // the scene, in the page: tiles of S px, the ground's line at GY tiles; everything placed in tiles
 const SCENE = `(() => {
-  const T = WorldTest, A = T.art, S = T.S, W = 1200, H = 1056, s = 190, GY = 4.3, now = 1000;
+  const T = WorldTest, A = T.art, S = T.S, W = 1200, H = 1056, s = 190, GY = 4.75, now = 1000;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   const keep = { carpet: S.carpet, jelly: S.jelly, hero: S.hero, wind: S.windNow };
   try {
@@ -37,10 +37,10 @@ const SCENE = `(() => {
     A.lend(c, s, () => { for (const [x, n, v, k] of [[0.15, 2, 3, 2], [1.5, 3, 0, 5], [3.75, 2, 4, 8], [4.95, 2, 1, 11], [6.1, 3, 2, 14]]) A.drawFlowers({ x: k, n, v }, x * s, GY * s, now); });
     // the ground's characters: a squirrel by the tree, the gnome with his lantern, a robin, Clover, a frog
     c.save(); c.translate(0.95 * s, GY * s); c.translate(0, -0.1 * s); A.squirrelBody(c, s * 2, { face: 1, kind: 0, id: 1 }, false, true); c.restore();
-    A.gnome(c, 2.35 * s, (GY - 0.48) * s, s * 0.98, 2, true, false, now, false, false, true, false, null, "dad");
-    { const K = A.BIRD.robin, u = s * K.L * 6; c.save(); c.translate(3.25 * s, GY * s - 0.3 * u); A.birdBody(c, u, K, 0, true, now, 3); c.restore(); }
-    A.drawRabbit(c, 4.3 * s, GY * s, s, { face: -1, k: 1.15, pose: "sit", t: 0, gy: GY * s, fur: A.RABBIT_FUR[0], now });
-    A.lend(c, s, () => A.drawFrog({ x: 5.55, y: GY, face: -1, mode: "sit", tongue: -1e9, croak: 0, tx: 5.55, ty: GY }, s, now));
+    A.gnome(c, 2.3 * s, (GY - 0.55) * s, s * 1.12, 2, true, false, now, false, false, true, false, null, "dad");
+    { const K = A.BIRD.robin, u = s * K.L * 2.6; c.save(); c.translate(3.4 * s, GY * s - 0.3 * u); A.birdBody(c, u, K, 0, true, now, 3); c.restore(); }
+    A.drawRabbit(c, 4.55 * s, GY * s, s, { face: -1, k: 1.1, pose: "sit", t: 0, gy: GY * s, fur: A.RABBIT_FUR[0], now });
+    { const k = 1.7, s2 = s * k; A.lend(c, s2, () => A.drawFrog({ x: 5.7 / k, y: GY / k, face: -1, mode: "sit", tongue: -1e9, croak: 0, tx: 5.7 / k, ty: GY / k }, s2, now)); }
     // in the air: the girl on the magic carpet, the jellyfish, bees, a dragonfly, a butterfly
     S.hero = "girl"; S.carpet = { have: true, on: true, vx: 0, vy: 0, face: 1, ph: 0, wisps: null };
     const gc = { x: 1950, y: 1800, face: 1, vx: 0, vy: 0 };
@@ -48,8 +48,10 @@ const SCENE = `(() => {
     A.gnome(c, 1.95 * s, (1.8 - 0.48) * s, s * 0.98, 2, true, false, now, false, false, false, false, null, "girl");
     S.jelly = { have: true, on: true, vx: 0, vy: 0, beat: 0, lean: 0, face: 1, glowAt: -1e9, rings: [] };
     A.lend(c, s, () => A.drawJelly({ x: 4950, y: 1900, face: 1, vx: 0, vy: 0 }, now, s));
-    A.lend(c, s, () => { for (const b of [{ kind: "dragon", x: 3.35, y: 2.35, face: -1, id: 2, col: "#2bb3a3" }, { kind: "bee", x: 3.9, y: 3.15, face: 1, id: 5 },
-      { kind: "bee", x: 5.7, y: 3.25, face: -1, id: 9 }, { kind: "fly", x: 2.75, y: 3.45, face: 1, id: 4, col: "monarch" }]) A.drawBug(b, s, now); });
+    // (the bugs drawn larger than in the game, at k times the tile, so they read in a small picture)
+    for (const [k, b] of [[1.5, { kind: "dragon", x: 3.35, y: 2.45, face: -1, id: 2, col: "#2bb3a3" }], [1.9, { kind: "bee", x: 3.85, y: 3.35, face: 1, id: 5 }],
+      [1.9, { kind: "bee", x: 5.75, y: 3.45, face: -1, id: 9 }], [1.8, { kind: "fly", x: 1.55, y: 3.3, face: 1, id: 4, col: "monarch" }]]) {
+      const s2 = s * k; A.lend(c, s2, () => A.drawBug({ ...b, x: b.x / k, y: b.y / k }, s2, now)); }
   } finally { S.carpet = keep.carpet; S.jelly = keep.jelly; S.hero = keep.hero; S.windNow = keep.wind; }
   return cv.toDataURL("image/png");
 })()`;
