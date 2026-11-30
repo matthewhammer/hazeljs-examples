@@ -50,10 +50,13 @@ window.__SKY = (() => {
   function resetFrame(seed) { S.frame = F0; const now = performance.now(); T.SKYC.drift = D0; T.SKYC.at = now; T.SKYC.flock = null; T.SKYC.flockAt = now + 1e9; T.SKYC.bolt = null; Math.random = lcg(seed); }
   function pixFrame(sc, pngs) {
     setScene(sc); const img = {}; let png = null;
-    for (let k = 0; k < 12; k++) { T.SKYH.mode = "js"; resetFrame(11); T.draw(); }   // (settled: the pictures near the view painted, the roots grown)
+    // (settled: the pictures near the view painted, the roots grown, and what a frame eases toward each time it is drawn, a great
+    // tree's hollow opening or closing by 15% a frame, come to rest: run 46446339561 compared after a dozen and found 18 pixels
+    // that differed by up to 3 between two all-JavaScript frames on the land)
+    for (let k = 0; k < 160; k++) { T.SKYH.mode = "js"; resetFrame(11); T.draw(); }
     for (const mode of ["js", "list", "act", "js2"]) { T.SKYH.mode = mode === "js2" ? "js" : mode; resetFrame(11); T.draw(); img[mode] = real.getImageData(0, 0, cv.width, cv.height).data; if (pngs && mode === "js") png = cv.toDataURL("image/png"); }
     T.SKYH.mode = "js"; Math.random = realRandom;
-    return { colours: colours(img.js), jsAgain: compare(img.js, img.js2), list: compare(img.js, img.list), act: compare(img.js, img.act), png };
+    return { colours: colours(img.js), jsAgain: compare(img.js, img.js2), list: compare(img.js, img.list), act: compare(img.js, img.act), listAgain: compare(img.js2, img.list), actAgain: compare(img.js2, img.act), png };
   }
   // ---- the sky alone, timed: a round of n frames of one way, its parts each in a loop of their own
   function compRound(sc, way, n) {
