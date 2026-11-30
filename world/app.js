@@ -5034,11 +5034,89 @@
         case 15: ctx.clip(); i += 1; break;
         case 16: ctx.restore(); i += 1; break;
         case 17: ctx.drawImage(tex(b[i + 1], b[i + 2]), b[i + 3], b[i + 4]); i += 5; break;
+        case 19: ctx.quadraticCurveTo(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;   // (0.0.184, the surface's: 19 a curve, 20 an opacity,
+        case 20: ctx.globalAlpha = b[i + 1]; i += 2; break;                                      // 21 a stone's picture placed, 22 a colour whose opacity
+        case 21: ctx.drawImage(stoneTile(b[i + 1]), b[i + 2], b[i + 3]); i += 4; break;        // is written with so many decimals (as the page writes
+        case 22: ctx.fillStyle = `rgba(${b[i + 1]},${b[i + 2]},${b[i + 3]},${b[i + 4].toFixed(b[i + 5])})`; i += 6; break;   // it), 23 a gem's colour)
+        case 23: ctx.fillStyle = GEMS[b[i + 1]]; i += 2; break;
+        case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
       } }
   }
   // ---- ground: end
+  // ---- surface: begin (^ticket(908), 0.0.184: node/surface-check.mjs reads the page's surface from here to its end, the same code)
+  // (0.0.184) The topsoil's colour: the ground's own (as groundCol works it out) 0.45 of the way to #24140a. Until 0.0.183 it was
+  // mixHex(groundCol(...)), but groundCol gives "rgb(...)" and mixHex reads "#rrggbb": the colour came out "#NaNNaN3a", which the
+  // canvas does not take, so the topsoil was painted in whatever colour was set before it, mostly the grass's green
+  const topsoilCol = (m, d) => { const k = 200000 + m * 1000 + Math.max(-99, Math.min(255, d)); let v = colCache.get(k); if (v) return v;
+    const band = bandAt(d), g0 = m === SOIL ? band : mixRGB(mixRGB(hexRGB(HUE[m]), band, 0.3), [20, 10, 5], Math.min(0.5, Math.max(0, d) / 110));
+    v = rgbOf(mixRGB(g0, [36, 20, 10], 0.45)); colCache.set(k, v); return v; };
+  // The land's top and what is on the ground, moved here whole from draw(), which calls it (surfaceLayer) after the tunnels: the
+  // all-JavaScript app's surface, the baseline the surface in Hazel (world/draw/Surface.hz) is measured against
+  function surfaceLayerJS(s, c0, c1, r0, r1, now, g) {
+      // on the ground: grass along the land, the water in it (blue, darker the fuller), gems, a digging's cracks
+      const dc = g.dt > 0 ? g.dc : -1, dr = g.dr;
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r), m = mat[i]; if (m === AIR) continue;
+        if (r === top[c] && r <= surf0[c] + 1 && m <= SSTONE) { const sk = shape[i], gy0 = j => r * s + (sk === 1 ? s - (j + 0.3) * s / 7 : sk === 2 ? (j + 0.3) * s / 7 : 0);
+          // (Matthew: "more root, surface polish here", the slopes down to a creek) the topsoil under the turf, darker, along the land
+          // and down each slope; and, where a tree's roots run near a slope's face, a root or two out of it, arching back in
+          { const x0 = c * s, y0 = r * s, th = 0.2 * s, tc = topsoilCol(m, r - surf0[c]); ctx.fillStyle = tc; ctx.globalAlpha = 0.55; ctx.beginPath();
+            if (sk === 1) { ctx.moveTo(x0, y0 + s); ctx.lineTo(x0 + s, y0); ctx.lineTo(x0 + s, y0 + th * 1.4); ctx.lineTo(x0 + th * 1.4, y0 + s); }
+            else if (sk === 2) { ctx.moveTo(x0, y0); ctx.lineTo(x0 + s, y0 + s); ctx.lineTo(x0 + s - th * 1.4, y0 + s); ctx.lineTo(x0, y0 + th * 1.4); }
+            else { ctx.moveTo(x0, y0); ctx.lineTo(x0 + s + 0.5, y0); for (let j = 4; j >= 0; j--) ctx.lineTo(x0 + j * s / 4, y0 + th * (0.8 + 0.4 * (((c * 5 + j * 3) % 4) / 3))); }
+            ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+            const rd = Math.max(root[i], inside(c, r + 1) ? root[at(c, r + 1)] : 0);
+            if (sk && rd > 0) for (let j = 0; j < rd; j++) { const h = ((c * 7 + r * 13 + j * 29) % 97) / 97, t0 = 0.12 + 0.5 * h, t1 = Math.min(0.95, t0 + 0.22 + 0.15 * ((j * 31 + c) % 5) / 5), lift = (0.12 + 0.18 * ((c + j * 7) % 3) / 2) * s;
+              const P0 = [x0 + t0 * s, sk === 1 ? y0 + (1 - t0) * s : y0 + t0 * s], P1 = [x0 + t1 * s, sk === 1 ? y0 + (1 - t1) * s : y0 + t1 * s], nx = sk === 1 ? -0.707 : 0.707, ny = -0.707;
+              const C = [(P0[0] + P1[0]) / 2 + nx * lift, (P0[1] + P1[1]) / 2 + ny * lift];
+              taper(ctx, P0, C, P1, (0.07 + 0.03 * rd) * s, 0.04 * s, "#5b3a22"); ctx.strokeStyle = "rgba(255,230,190,0.3)"; ctx.lineWidth = Math.max(1, s * 0.015); ctx.beginPath(); ctx.moveTo(P0[0], P0[1] - 0.02 * s); ctx.quadraticCurveTo(C[0], C[1] - 0.02 * s, P1[0], P1[1] - 0.02 * s); ctx.stroke(); } }
+          ctx.fillStyle = "#4d7c0f"; if (sk) { ctx.strokeStyle = "#4d7c0f"; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.moveTo(c * s, r * s + (sk === 1 ? s : 0)); ctx.lineTo(c * s + s, r * s + (sk === 1 ? 0 : s)); ctx.stroke(); } else ctx.fillRect(c * s, r * s - s * 0.04, s + 0.5, s * 0.14);
+          ctx.strokeStyle = "#65a30d"; ctx.lineWidth = Math.max(1, s * 0.035); ctx.beginPath();
+          const gw = S.windNow || 0, gt = now / (520 - 200 * Math.min(1, Math.abs(gw)));
+          for (let j = 0; j < 7; j++) { const bx = c * s + (j + 0.3) * s / 7, by = gy0(j), bh = s * (0.1 + ((c * 7 + j * 13) % 5) * 0.035), bend = gw * 0.7 + (0.15 + 0.4 * Math.abs(gw)) * Math.sin(gt + c * 0.9 + j * 1.3);
+            ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + bend * bh * 0.2, by - bh * 0.6, bx + s * 0.03 * (((c + j) % 3) - 1) + bend * bh * 0.7, by - bh * (1 - 0.25 * Math.abs(bend))); } ctx.stroke(); }
+        const w0 = wat[i]; if (PORES[m] > 0 && w0 > 0.05) { ctx.fillStyle = `rgba(37,99,235,${(0.03 + 0.2 * w0 * w0).toFixed(3)})`; if (shape[i]) { slopeTri(ctx, c * s, r * s, s, shape[i]); ctx.fill(); } else ctx.fillRect(c * s, r * s, s + 0.5, s + 0.5);
+          if (w0 > 0.95 && ((c * 7 + r * 3 + (S.frame >> 4)) % 11 === 0)) { ctx.fillStyle = "rgba(200,230,255,0.45)"; ctx.fillRect(c * s + s * 0.4, r * s + s * 0.4, s * 0.1, s * 0.1); } }
+        if (gem[i]) { const tw = 0.5 + 0.5 * Math.sin(now / 300 + c + r); ctx.fillStyle = GEMS[gem[i]]; ctx.beginPath(); ctx.moveTo(c * s + s * 0.5, r * s + s * 0.2); ctx.lineTo(c * s + s * 0.78, r * s + s * 0.45); ctx.lineTo(c * s + s * 0.5, r * s + s * 0.8); ctx.lineTo(c * s + s * 0.22, r * s + s * 0.45); ctx.fill();
+          ctx.fillStyle = `rgba(255,255,255,${(0.4 + 0.5 * tw).toFixed(2)})`; ctx.fillRect(c * s + s * 0.42, r * s + s * 0.32, s * 0.1, s * 0.1); }
+        if (stone[i]) ctx.drawImage(stoneTile(stone[i]), c * s, r * s);
+        if (c === dc && r === dr) { ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = Math.max(1, s / 14); const f = Math.min(1, g.dt / Math.max(1, digSteps(m, r, g.tool))); ctx.beginPath();
+          for (let j = 0; j < 1 + Math.floor(f * 4); j++) { const a = j * 1.7; ctx.moveTo(c * s + s / 2, r * s + s / 2); ctx.lineTo(c * s + s / 2 + Math.cos(a) * s * 0.45 * f, r * s + s / 2 + Math.sin(a) * s * 0.45 * f); } ctx.stroke(); } }
+  }
+  // (Matthew: "Yes, next one") The same surface in Hazel (world/draw/Surface.hz). Chosen in ⚙️ Hazel/JS Balance, or ?surface=act|js;
+  // kept on this device. The booklet's line pictures (LINE), the page's
+  const SFH = { mode: ["act", "js"].includes(Q.get("surface")) ? Q.get("surface") : kept("surface", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 15), at: new Int32Array(1), top: new Int32Array(WW), surf: new Int32Array(WW), calls: 0, building: false };
+  async function surfaceBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!SFH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Surface.hz?v=" + Date.now())]); SFH.src = { pre, mod }; } }
+    catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: SFH.src.pre, modules: [{ name: "Surface", text: SFH.src.mod }], tail: "(paint = Surface.paint)" }); }
+    catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
+    SFH.ms = TNOW() - t0; SFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (!SFH.fn) SFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!SFH.fn, compiled: !!(J && J.compiled), ms: Math.round(SFH.ms), err: SFH.err };
+  }
+  // (what the surface is drawn from besides the world's arrays: the view, the wind and the clock, the frame (the damp ground's
+  // glints), and the tile being dug, if one is, with how far its digging has gone)
+  function surfaceView(s, c0, c1, r0, r1, now, g) {
+    const dc = g.dt > 0 ? g.dc : -1, dr = g.dr;
+    const f = dc >= 0 && inside(dc, dr) ? Math.min(1, g.dt / Math.max(1, digSteps(mat[at(dc, dr)], dr, g.tool))) : 0;
+    return { s, ww: WW, wh: WH, c0, c1, r0, r1, wind: S.windNow || 0, now, frame: S.frame, dc, dr: dc >= 0 ? dr : -1, crack: f };
+  }
+  function surfaceCall(s, c0, c1, r0, r1, now, g) {
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 40 + 400; if (SFH.buf.length < need) SFH.buf = new Float32Array(need * 2);
+    SFH.top.set(top); SFH.surf.set(surf0); SFH.at[0] = 0;
+    SFH.fn.paint(surfaceView(s, c0, c1, r0, r1, now, g), mat, shape, root, wat, gem, stone, PORES, SFH.top, SFH.surf, SFH.buf, SFH.at); SFH.calls++;
+    return SFH.at[0];
+  }
+  function surfaceLayer(s, c0, c1, r0, r1, now, g, mode = SFH.mode) {
+    if (mode === "js" || !SFH.fn || LINE) { surfaceLayerJS(s, c0, c1, r0, r1, now, g); return; }
+    const n = surfaceCall(s, c0, c1, r0, r1, now, g); replayCalls(SFH.buf, n);
+  }
+  // ---- surface: end
   // ---- tunnels: begin (^ticket(908), 0.0.183: node/tunnels-check.mjs reads the page's tunnels from here to its end, the same code)
   // The dug tiles, moved here whole from draw(), which calls it (tunnelsLayer) after the walls: the all-JavaScript app's tunnels,
   // the baseline the tunnels in Hazel (world/draw/Tunnels.hz) are measured against
@@ -5263,34 +5341,7 @@
     drawPebbles(false, c0, c1, r0, r1);
     if (!LINE) drawCaves(c0, c1, r0, r1, s, now);   // (0.0.127: the caverns' stalactites, stalagmites, mushrooms, bats and fish)
     pmark("surface");
-    // on the ground: grass along the land, the water in it (blue, darker the fuller), gems, a digging's cracks
-    const dc = g.dt > 0 ? g.dc : -1, dr = g.dr;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r), m = mat[i]; if (m === AIR) continue;
-      if (r === top[c] && r <= surf0[c] + 1 && m <= SSTONE) { const sk = shape[i], gy0 = j => r * s + (sk === 1 ? s - (j + 0.3) * s / 7 : sk === 2 ? (j + 0.3) * s / 7 : 0);
-        // (Matthew: "more root, surface polish here", the slopes down to a creek) the topsoil under the turf, darker, along the land
-        // and down each slope; and, where a tree's roots run near a slope's face, a root or two out of it, arching back in
-        { const x0 = c * s, y0 = r * s, th = 0.2 * s, tc = mixHex(groundCol(m, r - surf0[c]), "#24140a", 0.45); ctx.fillStyle = tc; ctx.globalAlpha = 0.55; ctx.beginPath();
-          if (sk === 1) { ctx.moveTo(x0, y0 + s); ctx.lineTo(x0 + s, y0); ctx.lineTo(x0 + s, y0 + th * 1.4); ctx.lineTo(x0 + th * 1.4, y0 + s); }
-          else if (sk === 2) { ctx.moveTo(x0, y0); ctx.lineTo(x0 + s, y0 + s); ctx.lineTo(x0 + s - th * 1.4, y0 + s); ctx.lineTo(x0, y0 + th * 1.4); }
-          else { ctx.moveTo(x0, y0); ctx.lineTo(x0 + s + 0.5, y0); for (let j = 4; j >= 0; j--) ctx.lineTo(x0 + j * s / 4, y0 + th * (0.8 + 0.4 * (((c * 5 + j * 3) % 4) / 3))); }
-          ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-          const rd = Math.max(root[i], inside(c, r + 1) ? root[at(c, r + 1)] : 0);
-          if (sk && rd > 0) for (let j = 0; j < rd; j++) { const h = ((c * 7 + r * 13 + j * 29) % 97) / 97, t0 = 0.12 + 0.5 * h, t1 = Math.min(0.95, t0 + 0.22 + 0.15 * ((j * 31 + c) % 5) / 5), lift = (0.12 + 0.18 * ((c + j * 7) % 3) / 2) * s;
-            const P0 = [x0 + t0 * s, sk === 1 ? y0 + (1 - t0) * s : y0 + t0 * s], P1 = [x0 + t1 * s, sk === 1 ? y0 + (1 - t1) * s : y0 + t1 * s], nx = sk === 1 ? -0.707 : 0.707, ny = -0.707;
-            const C = [(P0[0] + P1[0]) / 2 + nx * lift, (P0[1] + P1[1]) / 2 + ny * lift];
-            taper(ctx, P0, C, P1, (0.07 + 0.03 * rd) * s, 0.04 * s, "#5b3a22"); ctx.strokeStyle = "rgba(255,230,190,0.3)"; ctx.lineWidth = Math.max(1, s * 0.015); ctx.beginPath(); ctx.moveTo(P0[0], P0[1] - 0.02 * s); ctx.quadraticCurveTo(C[0], C[1] - 0.02 * s, P1[0], P1[1] - 0.02 * s); ctx.stroke(); } }
-        ctx.fillStyle = "#4d7c0f"; if (sk) { ctx.strokeStyle = "#4d7c0f"; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.moveTo(c * s, r * s + (sk === 1 ? s : 0)); ctx.lineTo(c * s + s, r * s + (sk === 1 ? 0 : s)); ctx.stroke(); } else ctx.fillRect(c * s, r * s - s * 0.04, s + 0.5, s * 0.14);
-        ctx.strokeStyle = "#65a30d"; ctx.lineWidth = Math.max(1, s * 0.035); ctx.beginPath();
-        const gw = S.windNow || 0, gt = now / (520 - 200 * Math.min(1, Math.abs(gw)));
-        for (let j = 0; j < 7; j++) { const bx = c * s + (j + 0.3) * s / 7, by = gy0(j), bh = s * (0.1 + ((c * 7 + j * 13) % 5) * 0.035), bend = gw * 0.7 + (0.15 + 0.4 * Math.abs(gw)) * Math.sin(gt + c * 0.9 + j * 1.3);
-          ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + bend * bh * 0.2, by - bh * 0.6, bx + s * 0.03 * (((c + j) % 3) - 1) + bend * bh * 0.7, by - bh * (1 - 0.25 * Math.abs(bend))); } ctx.stroke(); }
-      const w0 = wat[i]; if (PORES[m] > 0 && w0 > 0.05) { ctx.fillStyle = `rgba(37,99,235,${(0.03 + 0.2 * w0 * w0).toFixed(3)})`; if (shape[i]) { slopeTri(ctx, c * s, r * s, s, shape[i]); ctx.fill(); } else ctx.fillRect(c * s, r * s, s + 0.5, s + 0.5);
-        if (w0 > 0.95 && ((c * 7 + r * 3 + (S.frame >> 4)) % 11 === 0)) { ctx.fillStyle = "rgba(200,230,255,0.45)"; ctx.fillRect(c * s + s * 0.4, r * s + s * 0.4, s * 0.1, s * 0.1); } }
-      if (gem[i]) { const tw = 0.5 + 0.5 * Math.sin(now / 300 + c + r); ctx.fillStyle = GEMS[gem[i]]; ctx.beginPath(); ctx.moveTo(c * s + s * 0.5, r * s + s * 0.2); ctx.lineTo(c * s + s * 0.78, r * s + s * 0.45); ctx.lineTo(c * s + s * 0.5, r * s + s * 0.8); ctx.lineTo(c * s + s * 0.22, r * s + s * 0.45); ctx.fill();
-        ctx.fillStyle = `rgba(255,255,255,${(0.4 + 0.5 * tw).toFixed(2)})`; ctx.fillRect(c * s + s * 0.42, r * s + s * 0.32, s * 0.1, s * 0.1); }
-      if (stone[i]) ctx.drawImage(stoneTile(stone[i]), c * s, r * s);
-      if (c === dc && r === dr) { ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = Math.max(1, s / 14); const f = Math.min(1, g.dt / Math.max(1, digSteps(m, r, g.tool))); ctx.beginPath();
-        for (let j = 0; j < 1 + Math.floor(f * 4); j++) { const a = j * 1.7; ctx.moveTo(c * s + s / 2, r * s + s / 2); ctx.lineTo(c * s + s / 2 + Math.cos(a) * s * 0.45 * f, r * s + s / 2 + Math.sin(a) * s * 0.45 * f); } ctx.stroke(); } }
+    surfaceLayer(s, c0, c1, r0, r1, now, g);   // (^ticket(908), 0.0.184: the land's top, its damp ground, gems, stones and a digging's cracks, in JavaScript (surfaceLayerJS) or in Hazel)
     pmark("rooms");
     // the rooms' things, the doorways' frames, a lamp in each room
     for (const R of S.rooms) { if (R.x + R.w < c0 || R.x > c1 || R.y + 5 < r0 || R.y > r1) continue;
@@ -6344,13 +6395,14 @@
   function drawPortsBuild() {
     if (!window.Hazel) return;
     if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (SFH.mode !== "js" && !SFH.fn && !SFH.building) { SFH.building = true; surfaceBuild().then(r => { SFH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the surface in Hazel did not build: " + r.err); }); }
     if (TNH.mode !== "js" && !TNH.fn && !TNH.building) { TNH.building = true; tunnelsBuild().then(r => { TNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the tunnels in Hazel did not build: " + r.err); }); }
     if (WLH.mode !== "js" && !WLH.fn && !WLH.building) { WLH.building = true; wallsBuild().then(r => { WLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the walls in Hazel did not build: " + r.err); }); }
     if (WAH.mode !== "js" && !WAH.fn && !WAH.building) { WAH.building = true; wetBuild().then(r => { WAH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the water in Hazel did not build: " + r.err); }); }
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6571,6 +6623,7 @@
   const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
   const hzWalls = hzBox("walls-hazel", WLH.mode !== "js", "🧱 the walls drawn by Hazel (draw/Walls.hz): masonry, timber, and the rooms’, stair’s and caves’ walls behind open tiles, each a kept picture Hazel places; every pixel the same as the JavaScript’s", on => drawMode(WLH, "walls", on));
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
+  const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
   const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
@@ -6580,9 +6633,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6616,7 +6669,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

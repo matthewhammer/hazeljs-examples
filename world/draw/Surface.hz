@@ -1,0 +1,180 @@
+# The land's top, drawn in Hazel (^ticket(908), the sixth component of Gnome world's drawing ported from JavaScript, 0.0.184): along the land, the topsoil under the turf and, where a tree's roots run near a slope's face, a root or two arching out of it; the turf and its grass blades bending in the wind; and on any ground, its dampness, a gem twinkling, a stone, and the cracks of the tile being dug. As the page's surfaceLayerJS draws them, tile by tile, call for call. An action reading the world's own arrays (mat, shape, root, wat, gem, stone, the grounds' pores, top, the land's surface as made), with no copy, writing the canvas's calls into buf. Its calls (the page's replayCalls): 1 fill colour, 2 and 3 fill and line colour with an opacity in thousandths, 4 line width, 5 fillRect, 6 beginPath, 7 moveTo, 8 lineTo, 9 closePath, 10 fill, 11 stroke, 19 a quadratic curve, 20 an opacity, 21 a stone's picture, 22 a fill colour whose opacity is written with so many decimals, 23 a gem's colour, 24 a line colour #
+# a call and its numbers, written where at[0] says, at[0] moved past them #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+# The ground's colour (as Ground.hz has it, the page's groundCol), and the topsoil's: 0.45 of the way to (36, 20, 10), as one number #
+let mix : (Colour, Colour, Float) -> Colour = fun (a, b, t) -> use Float in
+  (r = round(a.r + (b.r - a.r) * t), g = round(a.g + (b.g - a.g) * t), b = round(a.b + (b.b - a.b) * t));
+let band : Float -> Colour = fun d0 -> use Float in
+  let d = float_max(0, d0) in
+  if d <= 6 then mix((r = 161, g = 98, b = 7), (r = 146, g = 64, b = 14), (d - 0) / (6 - 0))
+  else if d <= 14 then mix((r = 146, g = 64, b = 14), (r = 124, g = 45, b = 18), (d - 6) / (14 - 6))
+  else if d <= 26 then mix((r = 124, g = 45, b = 18), (r = 91, g = 33, b = 18), (d - 14) / (26 - 14))
+  else if d <= 50 then mix((r = 91, g = 33, b = 18), (r = 64, g = 23, b = 14), (d - 26) / (50 - 26))
+  else if d <= 90 then mix((r = 64, g = 23, b = 14), (r = 42, g = 16, b = 10), (d - 50) / (90 - 50))
+  else (r = 42, g = 16, b = 10);
+let hue : Int -> Colour = fun m ->
+  if m == 2 then (r = 154., g = 74., b = 44.) else if m == 3 then (r = 191., g = 144., b = 80.) else if m == 4 then (r = 184., g = 102., b = 44.)
+  else if m == 5 then (r = 94., g = 74., b = 62.) else if m == 6 then (r = 185., g = 174., b = 148.) else (r = 119., g = 112., b = 111.);
+let topsoil : (Int, Float) -> Float = fun (m, d) ->
+  let g0 = (if m == 1 then band(d) else mix(mix(hue(m), band(d), 0.3), (r = 20., g = 10., b = 5.), (use Float in float_min(0.5, float_max(0, d) / 110)))) in
+  let k = mix(g0, (r = 36., g = 20., b = 10.), 0.45) in
+  (use Float in k.r * 65536 + k.g * 256 + k.b);
+# A root out of a slope's face: a curve from p0 by way of c to p1, wa wide tapering to wb, filled; nine points along each side (the page's taper and poly) #
+let taper : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p0x, p0y, cx, cy, p1x, p1y, wa, wb) ->
+  let side : (Int, Float) -> (Float, Float) = fun (i, k) -> use Float in
+    (let u = float_of_int(i) / 8 in
+      let x = (1 - u) * (1 - u) * p0x + 2 * u * (1 - u) * cx + u * u * p1x in
+      let y = (1 - u) * (1 - u) * p0y + 2 * u * (1 - u) * cy + u * u * p1y in
+      let dx = 2 * (1 - u) * (cx - p0x) + 2 * u * (p1x - cx) in
+      let dy = 2 * (1 - u) * (cy - p0y) + 2 * u * (p1y - cy) in
+      let d0 = sqrt(dx * dx + dy * dy) in
+      let d = (if d0 == 0 then 1 else d0) in
+      let w = (wa + (wb - wa) * u) / 2 in
+      (x - k * (dy / d * w), y + k * (dx / d * w))) in
+  let _ <- w2(buf, at, 1., 5978658.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- each(0, 9, fun i -> (let (x, y) = side(i, 1.) in w3(buf, at, (if i == 0 then 7. else 8.), x, y))) in
+  let _ <- each(0, 9, fun j -> (let (x, y) = side(8 - j, 0. -. 1.) in w3(buf, at, 8., x, y))) in
+  w2(buf, at, 9., 10.);
+# The topsoil under the turf, darker, along the land and down each slope (sk its slope: 0 flat, 1, 2), at 0.55 opacity #
+let soil : (Floats32, Ints32, Float, Int, Float, Float, Int, Float) -> Act(()) = fun (buf, at, s, c, x0, y0, sk, col) ->
+  let th = (use Float in 0.2 * s) in
+  let _ <- w2(buf, at, 1., col) in
+  let _ <- w2(buf, at, 20., 0.55) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- (if sk == 1 then
+      (let _ <- w3(buf, at, 7., x0, (use Float in y0 + s)) in let _ <- w3(buf, at, 8., (use Float in x0 + s), y0) in
+       let _ <- w3(buf, at, 8., (use Float in x0 + s), (use Float in y0 + th * 1.4)) in w3(buf, at, 8., (use Float in x0 + th * 1.4), (use Float in y0 + s)))
+    else if sk == 2 then
+      (let _ <- w3(buf, at, 7., x0, y0) in let _ <- w3(buf, at, 8., (use Float in x0 + s), (use Float in y0 + s)) in
+       let _ <- w3(buf, at, 8., (use Float in x0 + s - th * 1.4), (use Float in y0 + s)) in w3(buf, at, 8., x0, (use Float in y0 + th * 1.4)))
+    else
+      (let _ <- w3(buf, at, 7., x0, y0) in let _ <- w3(buf, at, 8., (use Float in x0 + s + 0.5), y0) in
+       each(0, 5, fun q -> (let j = 4 - q in let k = c * 5 + j * 3 in let km = k - (k / 4) * 4 in
+         w3(buf, at, 8., (use Float in x0 + float_of_int(j) * s / 4), (use Float in y0 + th * (0.8 + 0.4 * (float_of_int(km) / 3)))))))) in
+  let _ <- w2(buf, at, 9., 10.) in
+  w2(buf, at, 20., 1.);
+# Where a tree's roots run near a slope's face (rd of them), each a root out of it, arching back in, with a pale line along its top #
+let roots : (Floats32, Ints32, Float, Int, Int, Float, Float, Int, Int) -> Act(()) = fun (buf, at, s, c, r, x0, y0, sk, rd) ->
+  each(0, rd, fun j ->
+    (let hk = c * 7 + r * 13 + j * 29 in let hm = float_of_int(hk - (hk / 97) * 97) in let h = (use Float in hm / 97) in
+      let t0 = (use Float in 0.12 + 0.5 * h) in
+      let k5 = j * 31 + c in let k3 = c + j * 7 in
+      let m5 = float_of_int(k5 - (k5 / 5) * 5) in let m3 = float_of_int(k3 - (k3 / 3) * 3) in
+      let t1 = (use Float in float_min(0.95, t0 + 0.22 + 0.15 * m5 / 5)) in
+      let lift = (use Float in (0.12 + 0.18 * m3 / 2) * s) in
+      let s1 = sk == 1 in
+      let (p0x, p0y) = (use Float in (x0 + t0 * s, if s1 then y0 + (1 - t0) * s else y0 + t0 * s)) in
+      let (p1x, p1y) = (use Float in (x0 + t1 * s, if s1 then y0 + (1 - t1) * s else y0 + t1 * s)) in
+      let nx = (if sk == 1 then 0. -. 0.707 else 0.707) in
+      let (cx, cy) = (use Float in ((p0x + p1x) / 2 + nx * lift, (p0y + p1y) / 2 + (0 - 0.707) * lift)) in
+      let _ <- taper(buf, at, p0x, p0y, cx, cy, p1x, p1y, (use Float in (0.07 + 0.03 * float_of_int(rd)) * s), (use Float in 0.04 * s)) in
+      let _ <- w5(buf, at, 3., 255., 230., 190., 300.) in
+      let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.015))) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w3(buf, at, 7., p0x, (use Float in p0y - 0.02 * s)) in
+      let _ <- w5(buf, at, 19., cx, (use Float in cy - 0.02 * s), p1x, (use Float in p1y - 0.02 * s)) in
+      w1(buf, at, 11.)));
+# The turf (a line along a slope, a band on the flat) and its seven grass blades, bending in the wind, each a quadratic curve #
+let grass : (Floats32, Ints32, SurfView, Int, Int, Int) -> Act(()) = fun (buf, at, v, c, r, sk) ->
+  let s = v.s in
+  let (cs, rs) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+  let s1 = sk == 1 in let s2 = sk == 2 in
+  let _ <- w2(buf, at, 1., 5078031.) in
+  let _ <- (if sk != 0 then
+      (let _ <- w2(buf, at, 24., 5078031.) in let _ <- w2(buf, at, 4., (use Float in s * 0.14)) in let _ <- w1(buf, at, 6.) in
+       let _ <- w3(buf, at, 7., cs, (use Float in rs + (if s1 then s else 0))) in
+       let _ <- w3(buf, at, 8., (use Float in cs + s), (use Float in rs + (if s1 then 0 else s))) in w1(buf, at, 11.))
+    else w5(buf, at, 5., cs, (use Float in rs - s * 0.04), (use Float in s + 0.5), (use Float in s * 0.14))) in
+  let _ <- w2(buf, at, 24., 6660877.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.035))) in
+  let _ <- w1(buf, at, 6.) in
+  let gw = v.wind in
+  let agw = abs_float(gw) in
+  let gt = (use Float in v.now / (520 - 200 * float_min(1, agw))) in
+  let _ <- each(0, 7, fun j ->
+    (let k5 = c * 7 + j * 13 in let k3 = c + j in
+      let m5 = float_of_int(k5 - (k5 / 5) * 5) in let m3 = float_of_int((k3 - (k3 / 3) * 3) - 1) in
+      let cf = float_of_int(c) in let jf = float_of_int(j) in
+      use Float in
+      (let bx = cs + (jf + 0.3) * s / 7 in
+        let by = rs + (if s1 then s - (jf + 0.3) * s / 7 else if s2 then (jf + 0.3) * s / 7 else 0) in
+        let bh = s * (0.1 + m5 * 0.035) in
+        let bend = gw * 0.7 + (0.15 + 0.4 * agw) * sin(gt + cf * 0.9 + jf * 1.3) in
+        let _ <- w3(buf, at, 7, bx, by) in
+        w5(buf, at, 19, bx + bend * bh * 0.2, by - bh * 0.6, bx + s * 0.03 * m3 + bend * bh * 0.7, by - bh * (1 - 0.25 * abs_float(bend)))))) in
+  w1(buf, at, 11.);
+# A tile's dampness (its water, darker the fuller) and, now and then, a glint on a full one; a gem, its diamond and its twinkle; the cracks of the tile being dug #
+let damp : (Floats32, Ints32, SurfView, Int, Int, Int, Float) -> Act(()) = fun (buf, at, v, c, r, sk, w0) ->
+  let s = v.s in
+  let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+  let _ <- w6(buf, at, 22., 37., 99., 235., (use Float in 0.03 + 0.2 * w0 * w0), 3.) in
+  let _ <- (if sk != 0 then
+      (let _ <- w1(buf, at, 6.) in
+       let _ <- (if sk == 1 then (let _ <- w3(buf, at, 7., x, (use Float in y + s + 0.5)) in let _ <- w3(buf, at, 8., (use Float in x + s + 0.5), y) in w3(buf, at, 8., (use Float in x + s + 0.5), (use Float in y + s + 0.5)))
+                 else (let _ <- w3(buf, at, 7., x, y) in let _ <- w3(buf, at, 8., (use Float in x + s + 0.5), (use Float in y + s + 0.5)) in w3(buf, at, 8., x, (use Float in y + s + 0.5)))) in
+       w2(buf, at, 9., 10.))
+    else w5(buf, at, 5., x, y, (use Float in s + 0.5), (use Float in s + 0.5))) in
+  let g = c * 7 + r * 3 + v.frame / 16 in
+  if (use Float in w0 > 0.95) && g - (g / 11) * 11 == 0 then
+    (let _ <- w5(buf, at, 2., 200., 230., 255., 450.) in w5(buf, at, 5., (use Float in x + s * 0.4), (use Float in y + s * 0.4), (use Float in s * 0.1), (use Float in s * 0.1)))
+  else pure(());
+let gem_at : (Floats32, Ints32, SurfView, Int, Int, Int) -> Act(()) = fun (buf, at, v, c, r, k) ->
+  let s = v.s in
+  let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+  let tw = (use Float in 0.5 + 0.5 * sin(v.now / 300 + float_of_int(c) + float_of_int(r))) in
+  let _ <- w2(buf, at, 23., float_of_int(k)) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w3(buf, at, 7., (use Float in x + s * 0.5), (use Float in y + s * 0.2)) in
+  let _ <- w3(buf, at, 8., (use Float in x + s * 0.78), (use Float in y + s * 0.45)) in
+  let _ <- w3(buf, at, 8., (use Float in x + s * 0.5), (use Float in y + s * 0.8)) in
+  let _ <- w3(buf, at, 8., (use Float in x + s * 0.22), (use Float in y + s * 0.45)) in
+  let _ <- w1(buf, at, 10.) in
+  let _ <- w6(buf, at, 22., 255., 255., 255., (use Float in 0.4 + 0.5 * tw), 2.) in
+  w5(buf, at, 5., (use Float in x + s * 0.42), (use Float in y + s * 0.32), (use Float in s * 0.1), (use Float in s * 0.1));
+let cracks : (Floats32, Ints32, SurfView, Int, Int) -> Act(()) = fun (buf, at, v, c, r) ->
+  let s = v.s in let f = v.crack in
+  let (mx, my) = (use Float in (float_of_int(c) * s + s / 2, float_of_int(r) * s + s / 2)) in
+  let _ <- w5(buf, at, 3., 0., 0., 0., 600.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 14))) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- each(0, 1 + int_of_float(floor(use Float in f * 4)), fun j ->
+    (let a = (use Float in float_of_int(j) * 1.7) in
+      let _ <- w3(buf, at, 7., mx, my) in
+      w3(buf, at, 8., (use Float in mx + cos(a) * s * 0.45 * f), (use Float in my + sin(a) * s * 0.45 * f)))) in
+  w1(buf, at, 11.);
+# A frame's land top: each tile in view, row by row, that is not air #
+let paint : (SurfView, Bytes, Bytes, Bytes, Floats32, Bytes, Bytes, Floats32, Ints32, Ints32, Floats32, Ints32) -> Act(()) = fun (v, mat, shape, root, wat, gem, stone, pores, top, surf, buf, at) ->
+  let s = v.s in
+  each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = r * v.ww + c in
+        let m <- mat[i] in
+        if m == 0 then pure(())
+        else (let sk <- shape[i] in
+          let tp <- top[c] in
+          let sf <- surf[c] in
+          let _ <- (if r == tp && r <= sf + 1 && m <= 4 then
+              (let (x0, y0) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+                let _ <- soil(buf, at, s, c, x0, y0, sk, topsoil(m, float_of_int(r - sf))) in
+                let ra <- root[i] in
+                let rb <- (if r + 1 < v.wh then root[i + v.ww] else pure(0)) in
+                let rd = (if ra > rb then ra else rb) in
+                let _ <- (if sk != 0 && rd > 0 then roots(buf, at, s, c, r, x0, y0, sk, rd) else pure(())) in
+                grass(buf, at, v, c, r, sk))
+            else pure(())) in
+          let w0 <- wat[i] in
+          let _ <- (if (use Float in peek(pores, m) > 0 && w0 > 0.05) then damp(buf, at, v, c, r, sk, w0) else pure(())) in
+          let k <- gem[i] in
+          let _ <- (if k != 0 then gem_at(buf, at, v, c, r, k) else pure(())) in
+          let st <- stone[i] in
+          let _ <- (if st != 0 then w4(buf, at, 21., float_of_int(st), (use Float in float_of_int(c) * s), (use Float in float_of_int(r) * s)) else pure(())) in
+          if c == v.dc && r == v.dr then cracks(buf, at, v, c, r) else pure(())))))

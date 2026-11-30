@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.184 (2026-11-30)
+
+- **Gnome world: the land's top can be drawn by Hazel** (the sixth part of the drawing ported). 🌱 in ⚙️ Hazel/JS Balance: `world/draw/Surface.hz` draws, tile by tile as the page does, the topsoil under the turf and the roots arching out of the slopes, the turf and its grass bending in the wind, damp ground and its glints, gems twinkling, stones, and the cracks of the tile being dug. Checked call for call in Node (`node/surface-check.mjs`: 36 views, every kind of top) and pixel for pixel in Chrome on GitHub's machines (`node/surface-frames.mjs`). `?surface=act|js` chooses too.
+- **The topsoil's colour, fixed.** The darker topsoil under the turf (asked for as "more root, surface polish here") was meant to be the ground's own colour 45% of the way to a dark brown; the colour came out as `"#NaNNaN3a"`, which the canvas ignores, so the strip was painted in whatever colour came before it, mostly the grass's green. Now it is the darker earth it was meant to be, in the JavaScript and in Hazel alike.
+
 ## 0.0.183 (2026-11-30)
 
 - **Gnome world: the tunnels can be drawn by Hazel** (the fifth part of the drawing ported). ⛏️ in ⚙️ Hazel/JS Balance: `world/draw/Tunnels.hz` draws each dug tile's back wall in its depth's colour (a table Hazel makes once), then, after the page's roots seen from behind the wall, each edge against the ground shaded (pictures the page keeps, placed by a new call in the drawing's buffer) and each floor lit a little; then the page's works. Checked call for call in Node (`node/tunnels-check.mjs`: the colours at every depth, 20 views) and pixel for pixel in Chrome on GitHub's machines (`node/tunnels-frames.mjs`). `?tunnels=act|js` chooses too.
