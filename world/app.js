@@ -1650,6 +1650,7 @@
     if (cv.width !== w || cv.height !== hgt) { cv.width = w; cv.height = hgt; texCache.clear(); }
     T = S.tileFix || Math.min(TCAP, tileFor(w, hgt));   // (tileFix: the booklet's pictures, ?test=1, a wider view of the world at fewer pixels a tile)
     VW = cv.width / T; VH = cv.height / T;
+    { const sc = cv.width / Math.max(1, r.width), c = S.hudCss; S.hudBox = c ? { left: c.left * sc, bottom: c.bottom * sc } : null; }   // (0.0.164)
   }
   // (each kind of ground a few tiles' worth of texture, made once for the tile's size: specks, layers, cracks, bricks, planks)
   const texCache = new Map();
@@ -5332,8 +5333,10 @@
         if (mb.getAttribute("aria-pressed") !== on) mb.setAttribute("aria-pressed", on); } }
     const line = `${runWord}${hearts}  ${gemWords()}${S.carrots ? "  🥕 " + S.carrots : ""}${S.ride && S.ride.on ? "  🐇" : ""}${S.carpet && S.carpet.have ? (S.carpet.on ? "  🧞 flying" : "  🧞") : ""}${S.tail && S.tail.on ? (S.tail.fly > 0 ? "  🐈 flying" : "  🐈") : ""}${S.jelly && S.jelly.have ? (S.jelly.on ? "  🪼 flying" : "  🪼") : ""}  🍃 ${windWord} ${arrows}  ${where}${g && g.gear ? "  🤿" : ""}${hasFinder() ? "  🧭" : ""}${g && g.climbPack ? "  🧗" : ""}${g && g.tool ? (g.tool >= 3 ? "  ⛏️⚒️" : g.tool >= 2 ? "  ⚒️" : "  ⛏️") : ""}${place ? "  ·  " + place : ""}`;
     const tw = ctx.measureText(line).width;
-    pill(10 * k, 10 * k, tw + 20 * k, 30 * k); ctx.fillStyle = "#fff"; ctx.fillText(line, 20 * k, 15 * k);
-    let below = 46 * k;
+    // (0.0.164: under the buttons over the game where they would cover it, as in a phone's narrow window; S.hudBox, in the canvas's pixels)
+    const hb = S.hudBox, y0 = hb && hb.left < 10 * k + tw + 20 * k ? Math.max(10 * k, hb.bottom + 6 * k) : 10 * k;
+    pill(10 * k, y0, tw + 20 * k, 30 * k); ctx.fillStyle = "#fff"; ctx.fillText(line, 20 * k, y0 + 5 * k);
+    let below = y0 + 36 * k;
     // (the cell's words, as many lines as they need to keep clear of the map in the top right corner)
     { const cw = g ? cellWords(g) : ""; if (cw) { ctx.font = `${Math.round(14 * k)}px sans-serif`;
         const room = (S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W) - 40 * k, lines = [];
@@ -5348,7 +5351,7 @@
       // all 57,344 tiles each time, and each tile dug had it drawn again at once; now every 0.75 s, and a quarter of a second
       // after a tile is dug at the soonest (a new world, or one loaded, at once)
       if (S.minimapAt === -1e9 || now - (S.minimapT || 0) > 750 || (S.minimapDirty && now - (S.minimapT || 0) > 250)) { minimap(); S.minimapAt = S.frame; S.minimapT = now; S.minimapDirty = false; }
-      const mw = Math.min(W * 0.3, 340 * k), mh = mw * WH / WW, mx = W - mw - 10 * k, my = 10 * k + (document.documentElement.classList.contains("oracle-fs") ? 40 * k : 0);
+      const mw = Math.min(W * 0.3, 340 * k), mh = mw * WH / WW, mx = W - mw - 10 * k, my = S.hudBox && mx + mw > S.hudBox.left ? Math.max(10 * k, S.hudBox.bottom + 6 * k) : 10 * k + (document.documentElement.classList.contains("oracle-fs") ? 40 * k : 0);   // (0.0.164: under the buttons over the game, where they are over it)
       ctx.globalAlpha = 0.88; ctx.imageSmoothingEnabled = true; ctx.drawImage(map2Cv, mx, my, mw, mh); ctx.globalAlpha = 1;
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + S.cam.x / WW * mw, my + S.cam.y / WH * mh, VW / WW * mw, VH / WH * mh);
       // (Matthew: "overview map should show placement of all items on map that can be aquired") each thing still to be found,
@@ -5388,7 +5391,7 @@
     requestAnimationFrame(frame);
     if (PERF.prevT) { PERF.frames.push(t - PERF.prevT); if (PERF.frames.length > 60) PERF.frames.shift(); } PERF.prevT = t;
     const h = H();
-    if (!h || !S.g || document.hidden || S.asking || (P && P.paused())) { lastT = t; timedDraw(); return; }
+    if (!h || !S.g || document.hidden || S.asking || S.menu || (P && P.paused())) { lastT = t; timedDraw(); return; }
     acc += Math.min(100, t - (lastT || t)) * 60 / 1000; lastT = t;
     let n = 0; const tt = performance.now();
     // (^ticket(902): a test's record of each frame, PERF.rec an array: its steps, the slowest of them and, with ⏱'s parts on
@@ -5481,10 +5484,23 @@
   const PAD_FROM_TEACH = { jump: "B", dig: "A", build: "X", dash: "Y", ride: "L", listen: "select", pause: "start" };
   const PAD_PLACES = ["bottom", "right", "left", "top", "left shoulder", "right shoulder", "left trigger", "right trigger", "select", "start", "left stick", "right stick", "up", "down", "left", "right", "home"];
   const PAD = { id: "", name: "", mapping: "", down: new Set(), held: {}, learn: null, teach: null, loop: 0, buttons: { ...PAD_USUAL }, ui: null, lastSx: 0, was12: false, was14: false, was15: false };
+  // (0.0.164; Matthew, 2026-11-30: "Let's adopt the on-screen control style of Messed Up Dress Up, instead of having the buttons we
+  // have now. Let's drop those and replace with game controller, but on screen") The controller on the screen: Messed Up Dress
+  // Up's (ticket 150), a SNES controller's two halves in the window's bottom corners, built once (touchBuild, below). It is a pad
+  // like a real one, with the standard numbers (TOUCH.pad), which padPoll reads while it is shown and no real controller is
+  // connected, so every action, 🎓 teach and 🎯 set work on it as on a real one, its layout kept by its own id. Its usual layout is
+  // the real one's, B jump, A dig, Y dash, X build, L ride, select listen, start pause, with the map on R. Shown to start on a
+  // screen that can be touched; 🎮 over the game shows or hides it, and the choice is kept
+  const TOUCH_ID = "on-screen controller";
+  const TOUCH_USUAL = { ...PAD_USUAL, map: 5 };
+  const TOUCH = { want: false, shown: false, el: null, keys: "",
+    pad: { id: TOUCH_ID, index: -1, connected: true, mapping: "standard", axes: [0, 0, 0, 0], timestamp: 0,
+           buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, at: 0, tok: 0 })) } };
+  { const k = kept("touchpad", null); TOUCH.want = k === null ? (navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia("(any-pointer: coarse)").matches)) : !!k; }
   const padButtonName = i => !(i >= 0) ? "—" : PAD.mapping === "standard" && PAD_PLACES[i] ? `${PAD_PLACES[i]} (button ${i})` : `button ${i}`;
   const padLayouts = () => { const all = kept("pads", {}); return all && typeof all === "object" ? all : {}; };
   function padKeepLayout() { if (!PAD.id) return; const all = padLayouts(); all[PAD.id] = { ...PAD.buttons }; keep("pads", all); }
-  function padUse(id) { const k = padLayouts()[id]; PAD.buttons = { ...PAD_USUAL, ...(k && typeof k === "object" ? k : {}) }; PAD.id = id;
+  function padUse(id) { const k = padLayouts()[id]; PAD.buttons = { ...(id === TOUCH_ID ? TOUCH_USUAL : PAD_USUAL), ...(k && typeof k === "object" ? k : {}) }; PAD.id = id;
     delete PAD.buttons.carpet; delete PAD.buttons.items; delete PAD.buttons.jelly; }   // (0.0.152: the jellyfish is the ride button's, with ▼)   // (0.0.146: a layout from before the jellyfish, its button already some other action's: none)   // (a layout from 0.0.112 or 0.0.113: their 🧞 and 🎒 buttons are gone)
   function padTaught() {
     const G = PAD.teach.got, at = k => (Number.isInteger(G[k]) ? G[k] : -1);
@@ -5498,7 +5514,10 @@
   const pauser = () => { try { return P; } catch (e) { return null; } };   // (the pause is made further down; a poll may come first)
   function padPoll() {
     PAD.loop = 0;
-    const g = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+    const real = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+    touchShow(TOUCH.want && !real, !real);   // (0.0.164: the controller on the screen, while no real one is connected)
+    const g = real || (TOUCH.shown ? TOUCH.pad : null);
+    if (TOUCH.shown) touchLabels();
     if (!g) { padLetGo(); PAD.name = ""; PAD.mapping = ""; PAD.down = new Set(); PAD.learn = null; padSync(); return; }
     const other = (g.id || "") !== PAD.id || !PAD.name;
     if (other) { padLetGo(); padUse(g.id || ""); }
@@ -5523,7 +5542,7 @@
       PAD.lastSx = sx; PAD.lastSy = sy;
       if (left) ridePick("clover"); else if (right) ridePick("carpet"); else if (up) ridePick("tail");
       else if (fresh.includes(btn("ride")) || fresh.includes(btn("jump")) || fresh.includes(btn("pause"))) ridePop(false);
-    } else if (padOpen() || S.asking || BOT.on) { padLetGo(); if (lit) padSync(); }
+    } else if (padOpen() || S.asking || S.menu || BOT.on) { padLetGo(); if (lit) padSync(); }
     else {
       const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
       if (PZ && PZ.paused()) { padLetGo(); if (hit("pause")) PZ.set(false); else if (hit("listen") && S.note) readNote(); }
@@ -5563,7 +5582,7 @@
     const rows = PAD_ACTIONS.map(([a, name]) => { const which = mk("span", { class: "gw-pad-which" }), set = mk("button", { type: "button", on: () => { PAD.teach = null; PAD.learn = PAD.learn === a ? null : a; padSync(); } }, "🎯 set");
       return [a, which, set, mk("div", { class: "gw-pad-row" }, [mk("span", {}, name), which, set])]; });
     const heldNow = mk("p", { class: "muted gw-pad-held" });
-    const usual = mk("button", { type: "button", on: () => { PAD.learn = null; PAD.teach = null; PAD.buttons = { ...PAD_USUAL }; padKeepLayout(); padSync(); } }, "↺ the usual buttons");
+    const usual = mk("button", { type: "button", on: () => { PAD.learn = null; PAD.teach = null; PAD.buttons = { ...(PAD.id === TOUCH_ID ? TOUCH_USUAL : PAD_USUAL) }; padKeepLayout(); padSync(); } }, "↺ the usual buttons");
     const after = () => { PAD.learn = null; if (PAD.teach && !PAD.teach.done) PAD.teach = null; S.asking = false; };   // (Done, Escape, or the close event: each, as one may not come)
     const close = mk("button", { type: "button", class: "gw-ask-yes", on: () => { dlg.close(); after(); } }, "Done");
     dlg.append(mk("p", { id: "pad-q", class: "gw-ask-q" }, "🎮 Game controller"), status, how, teach, ask, done, mk("div", { class: "gw-pad-rows" }, rows.map(r => r[3])), heldNow,
@@ -5896,7 +5915,7 @@
         away: Object.entries(S.away || {}).map(([k, a]) => [k, a.seed, a.frame, fnv(a.tiles), a.items, a.gnome]) }), ride: js({ ride: S.ride, mount: S.mount, carrots: S.carrots || 0 }), tail: js({ have: !!(S.tail && S.tail.have), on: !!(S.tail && S.tail.on) }), carpet: js({ have: !!(S.carpet && S.carpet.have), on: !!(S.carpet && S.carpet.on), face: S.carpet ? S.carpet.face : 1 }), jelly: js({ have: !!(S.jelly && S.jelly.have), on: !!(S.jelly && S.jelly.on), face: S.jelly && S.jelly.face < 0 ? -1 : 1 }), rootsDone: js(S.rootPlan.map(t => t.done ? 1 : 0)), rootSets: S.rootSets.length + S.threadSets.length };
   }
   addEventListener("resize", () => draw());
-  const P = window.HazelPause ? window.HazelPause.make({ into: $("new").parentElement, over: $("world").parentElement,
+  const P = window.HazelPause ? window.HazelPause.make({ into: $("gw-hud") || $("new").parentElement, over: $("world").parentElement,
     onChange: paused => { if (!SND) return; if (paused) SND.stop(); else if (SND.play) SND.play(musicNow()); else SND.tune(0); } }) : null;
   if (SND) {
     const sw = (id, get, set) => { const b = $(id); if (!b) return; b.setAttribute("aria-pressed", String(get()));
@@ -6049,7 +6068,7 @@
   // anywhere but the picture and the pad, which never zoomed, zoomed the whole page, and in full screen that shows a corner of
   // the picture: sky and hills. iOS Safari's pinch is its gesture events; the rest is touch-action (world.css). A zoom already
   // there is put back to 1 on going full screen and whenever it appears there: the viewport's limit set to 1 for a moment.
-  const FS = () => document.documentElement.classList.contains("oracle-fs");
+  const FS = () => document.documentElement.classList.contains("oracle-fs") || document.documentElement.classList.contains("gw-app");   // (0.0.164: the game the whole window, as in full screen)
   for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, e => { if (ev === "gesturestart") WATCH.gestures++; if (FS()) { e.preventDefault(); if (ev === "gesturestart") WATCH.gesturesBlocked++; } }, { passive: false });
   const vpMeta = document.querySelector('meta[name="viewport"]'), vpWas = vpMeta ? vpMeta.getAttribute("content") : "";
   let unzooming = false;
@@ -6218,6 +6237,151 @@
   // (^ticket(873): the speed run's steps alone, timed, no drawing: up to n, while the run is on and not yet at its dig)
   if (Q.has("test")) Object.assign(window.WorldTest, { steps: (n, any) => { const h = H(); const t0 = performance.now(); let k = 0; for (; k < n && (any || (BOT.on && BOT.phase !== "dig")); k++) tick(h); return { k, ms: performance.now() - t0 }; } });   // (any: steps with or without the speed run)   // (0.0.115: the canvases kept, ^ticket(852))   // (0.0.112: the 🎮 controller, driven by hand where frames do not come)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
+  // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
+  // Like 'about'. Let's support the code-next-to-world view, each full screen with a drag bar vertically separating them as the
+  // non-default (show code during tour) view. Let's have the default view be fullscreen. ... Let's also offer a more organized
+  // menu system, which becomes full screen when we toggle it (settings gear?). The advanced stuff is one sub-panel of settings.")
+  // html.gw-app (index.html sets it): the game is the whole window, the buttons over it top right (gw-hud: ⚙️ the menu, 📜 the
+  // code, 🎮 the controller on the screen, ⏸, ⛶ full screen). ⚙️ opens the menu over everything, its parts as tabs (🌍 Play,
+  // 💾 Saves, 🔊 Sound, 🎮 Controls, 📜 Code, 📖 About, ⚙️ Advanced): the page's buttons and words, moved there; the world waits
+  // while it is open (S.menu). 📜: html.gw-code, the rules on the left and the game on the right, each the window's height, the
+  // divider between them (shared/divider.js, its share kept as before)
+  const ROOT = document.documentElement, MENU = $("gw-menu");
+  S.menu = false;
+  let menuLast = kept("menu-panel", "play");
+  function menuPanel(name) {
+    if (!MENU.querySelector(`.gw-panel[data-panel="${name}"]`)) name = "play";
+    menuLast = name; keep("menu-panel", name);
+    for (const t of MENU.querySelectorAll(".gw-menu-tabs [data-panel]")) t.setAttribute("aria-selected", String(t.dataset.panel === name));
+    for (const x of MENU.querySelectorAll(".gw-panel")) x.hidden = x.dataset.panel !== name;
+    if (name === "advanced") { const d = document.querySelector("#advanced > details"); if (d) d.open = true; }   // (a panel of its own: open)
+  }
+  function menuOpen(on, panel) {
+    if (!MENU) return;
+    if (on) { for (const k in S.keys) S.keys[k] = false; padLetGo(); S.menu = true; MENU.hidden = false; menuPanel(panel || menuLast);
+      const t = MENU.querySelector('.gw-menu-tabs [aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }
+    else { MENU.hidden = true; S.menu = false; }
+    $("menu-btn").setAttribute("aria-expanded", String(!!on));
+  }
+  if (MENU) {
+    $("menu-btn").addEventListener("click", () => { menuOpen(MENU.hidden); $("menu-btn").blur(); });
+    $("menu-close").addEventListener("click", () => menuOpen(false));
+    MENU.querySelector(".gw-menu-tabs").addEventListener("click", e => { const t = e.target.closest("[data-panel]"); if (t) menuPanel(t.dataset.panel); });
+    // (what starts the world going, or brings another into it, goes back to the game first: a new world, 🔄 (its question over
+    // the game), 🏃, 🕳️, 📂 and 🧩 (their file chosen over the game), and ⚙️ Advanced's ⏱, which times the game as it plays)
+    MENU.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      if (b.closest("#new, #restart, #run, #digall, #load, #merge") || /^⏱ time the speed run/.test(b.textContent || "")) menuOpen(false); }, true);
+    addEventListener("keydown", e => { if (e.key === "Escape" && !MENU.hidden && !document.querySelector("dialog[open]")) { e.preventDefault(); e.stopPropagation(); menuOpen(false); } }, true);
+  }
+  // (beside the code, the buttons over the game go into the code's own head, where they cover nothing of the game; with the game
+  // over the code, in a narrow window, they stay over the game)
+  const HUD = $("gw-hud"), HUD_HOME = HUD && HUD.parentElement;
+  function hudPlace() {
+    const head = document.querySelector(".gw-code-head"); if (!HUD || !head) return;
+    const side = ROOT.classList.contains("gw-code") && innerWidth > 900, into = side ? head : HUD_HOME;
+    if (HUD.parentElement !== into) { if (side) head.insertBefore(HUD, head.lastElementChild); else HUD_HOME.insertBefore(HUD, $("gw-menu")); }
+    HUD.classList.toggle("in-code", side);
+    hudBox();
+  }
+  // (where the buttons over the game are, in the canvas's pixels, for the game's own words and map to keep clear of: none beside the code)
+  function hudBox() {
+    if (!HUD || HUD.classList.contains("in-code") || !ROOT.classList.contains("gw-app")) { S.hudCss = null; S.dirty = true; return; }
+    const cr = cv.getBoundingClientRect(), hr = HUD.getBoundingClientRect();
+    S.hudCss = hr.width ? { left: hr.left - cr.left, bottom: hr.bottom - cr.top } : null; S.dirty = true;   // (CSS pixels; fit() scales them to the canvas's)
+  }
+  addEventListener("resize", () => hudPlace());
+  function codeView(on) {
+    ROOT.classList.toggle("gw-code", on); hudPlace();
+    for (const id of ["code-btn", "code-menu"]) { const x = $(id); if (x) x.setAttribute("aria-pressed", String(on)); }
+    if (window.OracleDivider) window.OracleDivider.set();   // (the kept share, at the width there is now)
+    setTimeout(() => { S.dirty = true; draw(); touchPlace(); }, 0);
+  }
+  { const b = $("code-btn"), m = $("code-menu"), c = $("code-close");
+    if (b) b.addEventListener("click", () => { codeView(!ROOT.classList.contains("gw-code")); b.blur(); });
+    if (m) m.addEventListener("click", () => { codeView(!ROOT.classList.contains("gw-code")); menuOpen(false); });
+    if (c) c.addEventListener("click", () => codeView(false)); }
+  // ⛶: the browser's own full screen, of the whole page (the code beside the world too); where a page cannot have it (an iPhone), none
+  { const b = $("full-btn"), can = !!(ROOT.requestFullscreen || ROOT.webkitRequestFullscreen), now = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (b && !can) b.hidden = true;
+    if (b && can) {
+      const sync = () => { b.setAttribute("aria-pressed", String(now())); b.title = now() ? "Leave full screen" : "Full screen"; };
+      b.addEventListener("click", () => { try { if (now()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (ROOT.requestFullscreen || ROOT.webkitRequestFullscreen).call(ROOT); } catch (e) { /* refused */ } b.blur(); });
+      document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync); sync(); } }
+  // 🎮: the controller on the screen shown or hidden (kept), here and in the menu's 🎮 Controls
+  function touchWant(on) {
+    TOUCH.want = !!on; keep("touchpad", TOUCH.want);
+    for (const id of ["touch-btn", "touch-menu"]) { const x = $(id); if (x) x.setAttribute("aria-pressed", String(TOUCH.want)); }
+    padStart();
+  }
+  for (const id of ["touch-btn", "touch-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { touchWant(!TOUCH.want); x.blur(); }); }
+  // (shown or not; and 🎮 that offers it, only while no game controller is connected)
+  function touchShow(on, offer) {
+    const b = $("touch-btn"); if (b && b.hidden !== !offer) b.hidden = !offer;
+    if (on === TOUCH.shown) return;
+    TOUCH.shown = on;
+    if (!TOUCH.el) touchBuild();
+    TOUCH.el.hidden = !on;
+    if (!on) { for (const x of TOUCH.pad.buttons) { x.pressed = false; x.value = 0; x.tok++; } for (const x of TOUCH.el.querySelectorAll(".down")) x.classList.remove("down"); }
+    touchPlace();
+  }
+  // (a press holds its button down until the finger, or the mouse, lets go, and for 70 ms at least, so a tap shorter than a frame is seen)
+  function touchSet(i, on, x) {
+    const b = TOUCH.pad.buttons[i], tok = ++b.tok;
+    if (on) { b.pressed = true; b.value = 1; b.at = performance.now(); if (x) x.classList.add("down"); return; }
+    if (!b.pressed) return;
+    setTimeout(() => { if (b.tok !== tok) return; b.pressed = false; b.value = 0; if (x) x.classList.remove("down"); }, Math.max(0, b.at + 70 - performance.now()));
+  }
+  function touchBuild() {
+    const el = (tag, attrs, kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); for (const c of [].concat(kids || [])) e.append(c); return e; };
+    const hold = (x, i) => {
+      x.addEventListener("pointerdown", e => { e.preventDefault(); try { x.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic press */ } touchSet(i, true, x); });
+      for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) x.addEventListener(k, () => touchSet(i, false, x));
+      x.addEventListener("contextmenu", e => e.preventDefault());
+      return x; };
+    const btn = (cls, i, name) => { const x = hold(el("button", { type: "button", class: cls, "aria-label": name }, [name, el("small")]), i); x.dataset.b = i; return x; };
+    // (the arrows: where a finger is on the cross, from its middle, is the direction, a diagonal between two arms; it slides from one to the next)
+    const arm = (cls, sign) => el("div", { class: "arm " + cls }, sign);
+    const arms = { 12: arm("u", "▲"), 13: arm("d", "▼"), 14: arm("l", "◀"), 15: arm("r", "▶") };
+    const dpad = el("div", { class: "dpad pad", role: "group", "aria-label": "arrows" }, [el("div", { class: "hub" }), ...Object.values(arms)]);
+    let held = null;
+    const aim = e => {
+      const r = dpad.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width * 2 - 1, dy = (e.clientY - r.top) / r.height * 2 - 1;
+      const far = Math.hypot(dx, dy) > 0.18, a = Math.atan2(dy, dx), c = Math.cos(a), sn = Math.sin(a);
+      const on = { 12: far && sn < -0.38, 13: far && sn > 0.38, 14: far && c < -0.38, 15: far && c > 0.38 };
+      for (const i in on) if (on[i] !== TOUCH.pad.buttons[i].pressed || on[i]) touchSet(+i, on[i], arms[i]);
+    };
+    dpad.addEventListener("pointerdown", e => { e.preventDefault(); held = e.pointerId; try { dpad.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic press */ } aim(e); });
+    dpad.addEventListener("pointermove", e => { if (e.pointerId === held) aim(e); });
+    for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) dpad.addEventListener(k, e => { if (e.pointerId !== held) return; held = null; for (const i in arms) touchSet(+i, false, arms[i]); });
+    dpad.addEventListener("contextmenu", e => e.preventDefault());
+    const abxy = el("div", { class: "abxy pad", role: "group", "aria-label": "buttons" }, [btn("bx", 3, "X"), btn("by", 2, "Y"), btn("ba", 1, "A"), btn("bb", 0, "B")]);
+    TOUCH.el = el("div", { class: "touchpad", id: "touchpad", hidden: "", "aria-label": "The controller on the screen" }, [
+      el("div", { class: "half l" }, [btn("sh", 4, "L"), dpad, el("div", { class: "sms" }, [btn("sm", 8, "select")])]),
+      el("div", { class: "half r" }, [btn("sh", 5, "R"), el("div", { class: "sms" }, [btn("sm", 9, "start")]), abxy])]);
+    document.body.append(TOUCH.el);
+    TOUCH.keys = ""; touchLabels();
+  }
+  // (each button shows what it does, as its layout says: the action's emoji under its letter; a button with none, faint)
+  const TOUCH_MARK = { jump: "⬆️", dash: "💨", dig: "⛏️", build: "🪵", ride: "🐇", listen: "🔊", pause: "⏸", map: "🗺️" };
+  function touchLabels() {
+    if (!TOUCH.el) return;
+    const k = padLayouts()[TOUCH_ID], lay = PAD.id === TOUCH_ID ? PAD.buttons : { ...TOUCH_USUAL, ...(k && typeof k === "object" ? k : {}) }, key = JSON.stringify(lay);
+    if (key === TOUCH.keys) return;
+    TOUCH.keys = key;
+    for (const x of TOUCH.el.querySelectorAll("button[data-b]")) {
+      const a = PAD_ACTIONS.find(([n]) => lay[n] === +x.dataset.b);
+      x.lastChild.textContent = a ? TOUCH_MARK[a[0]] || "" : "";
+      x.title = `${x.firstChild.textContent}: ${a ? a[1] : "nothing yet (⚙️ → 🎮 Controls → 🕹️ sets one)"}`;
+      x.classList.toggle("idle", !a);
+    }
+  }
+  // (beside the code, the controller is over the game's half of the window)
+  function touchPlace() { if (!TOUCH.el) return; TOUCH.el.style.left = ROOT.classList.contains("gw-code") ? Math.max(0, Math.round(cv.getBoundingClientRect().left)) + "px" : ""; }
+  if (window.ResizeObserver) { new ResizeObserver(() => { touchPlace(); hudBox(); }).observe(cv); if (HUD) new ResizeObserver(() => hudBox()).observe(HUD); }
+  hudBox();
+  for (const id of ["touch-btn", "touch-menu"]) { const x = $(id); if (x) x.setAttribute("aria-pressed", String(TOUCH.want)); }
+  if (TOUCH.want) padStart();
+  if (Q.has("test")) Object.assign(window.WorldTest, { TOUCH, touchWant, touchShow, touchLabels, menuOpen, menuPanel, codeView });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
   if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("has-touch");

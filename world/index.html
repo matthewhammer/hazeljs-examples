@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="gw-app">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <meta name="description" content="Gnome world: a gnome running, jumping, climbing and digging through a world thirty-two screens across and thirteen down, from the deep rock to the tops of great trees: rivers and the beavers' dams, the gnomes' village deep under a hill, tree houses in sixteen styles, and ground water seeping through soil, sand and stone. The world's plan, its villages and tree houses and the beavers' minds are Hazel.">
 <link rel="stylesheet" href="../shared/style.css?v=0.0.14">
 <link rel="stylesheet" href="../shared/oracles.css?v=0.0.121">
-<link rel="stylesheet" href="world.css?v=0.0.146">
+<link rel="stylesheet" href="world.css?v=0.0.164">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">
@@ -17,42 +17,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gnome world">
 </head>
-<body><main class="oracle">
-<div class="app-head">
-<h1>Gnome world, planned in Hazel</h1>
-<span class="app-links"><a href="../">Hazel activities</a> › <a href="../#games">One-player games</a> · <a href="https://github.com/matthewhammer/hazeljs-examples">source on GitHub</a> · <a href="https://www.npmjs.com/package/hazeljs">hazeljs on npm</a></span>
-</div>
-<p class="sub">A gnome in a world thirty-two screens wide, from deep rock to the tops of great trees: Dad, Mom, the girl or the boy. <b>← →</b> run · <b>💨 Shift</b> held, dash · <b>↑</b> jump, climb · <b>↓</b> dig down (in the digging level), or slide down a slope · <b>⛏️ X</b> dig the way you face · <b>🪵 B</b> plank, bridge, ladder · <b>🐇🧞🐈🪼 R</b> on or off, with <b>←</b> Clover, <b>→</b> the magic carpet, <b>↑</b> the cat tail (jump, then keep pressing jump in the air, or hold it, to fly up), <b>↓</b> the flying jellyfish, once found (↑ pulses it up like a rocket; let go, it hovers); R alone, a choice · <b>space</b> pause · <b>F</b> frame times · <b>🎮</b> a game controller: its arrows run, jump and climb, its buttons the rest.</p>
-<p class="sub">Find the diving gear 🤿, the climbing pack 🧗, the running shoes 👟, the swim flippers 🏊, the super climbing gear 🪝, the cat tail 🐈, the gem finder 🧭 and the diggers ⛏️ ⚒️; dig for gems 💎; say hello to the villagers. High in the crown of the great tree farthest right, a swirling vortex 🌀 goes to <b>🌈 The rainbow sky</b>, N's level: no digging there; caves to explore by their tunnels, the magic carpet 🧞 in its gnome house, ten cat head gems 🐱 that make the cat tail, and rainbow clouds to fly into for points. Its own vortex, at the far left, goes home. <b>💾 Save</b> keeps the world as it is in a file, and <b>📂 Load</b> brings it back; <b>🔄 Restart</b> begins this world again; a reload, or a newer version, brings it back as you left it. <b>🧩 Load-merge</b> brings a save from an older version into today's world: your digging, the gems you found and your things, with the new gems still to find. <a href="manual/">📖 The instruction booklet</a>, to print as a zine. The world, its water, its beavers and every step of the gnome are Hazel. Pictures after Rien Poortvliet's <i>Gnomes</i> (1976), our own drawings.</p>
-
+<body class="gw-page"><main class="oracle">
 <div class="oracle-grid">
 <section class="oracle-ui gw-ui" aria-label="The world">
-  <div class="controls">
-    <button type="button" id="new" class="primary">New world</button>
-    <button type="button" id="restart" title="Begin this world again, as it was made (it asks first)">🔄 Restart</button>
-    <button type="button" id="save" title="Save this world to a file: the digging, the water, the weather, who you play and where">💾 Save</button>
-    <button type="button" id="load" title="Load a world saved to a file">📂 Load</button>
-    <input type="file" id="load-file" accept=".json,application/json" hidden>
-    <button type="button" id="merge" title="Load a save from an older version into today's world: its digging, the gems found and the things taken kept; today's new gems, caves and all, still to find">🧩 Load-merge</button>
-    <input type="file" id="merge-file" accept=".json,application/json" hidden>
-    <button type="button" id="music" class="gw-toggle" aria-pressed="true" title="Music: happy tunes of our own on a little chip">🎵</button>
-    <button type="button" id="sfx" class="gw-toggle" aria-pressed="true" title="Sounds: digging, gems, splashes, boulders">🔊</button>
-    <button type="button" id="map" class="gw-toggle" aria-pressed="true" title="The map of the whole world, in a corner (M)">🗺️</button>
-    <button type="button" id="pad" title="A game controller: which of its buttons does what (🎓 teach it, 🎯 set a button)">🎮</button>
-    <button type="button" id="run" aria-pressed="false" title="Speed run: the gnome plays by itself, fast: every thing to be found, every part of every big tree, every gem; and then it digs up the whole world">🏃</button>
-    <button type="button" id="digall" aria-pressed="false" title="Dig everything: the gnome digs up the whole world by itself, at random, for fun (the diggers, the diving gear and the flippers are yours, as if found). Again: stop">🕳️</button>
-  </div>
-  <div class="gw-heroes" id="heroes" role="radiogroup" aria-label="Who you play">
-    <button type="button" role="radio" data-hero="dad" aria-checked="true" title="Gnome dad: the white beard, the red cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Dad</span></button>
-    <button type="button" role="radio" data-hero="mom" aria-checked="false" title="Gnome mom: auburn braids, the green cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Mom</span></button>
-    <button type="button" role="radio" data-hero="girl" aria-checked="false" title="Gnome girl: brunette pigtails, black and magenta, her cap striped"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Girl</span></button>
-    <button type="button" role="radio" data-hero="boy" aria-checked="false" title="Gnome boy: a sandy-blond fringe and ponytail, the blue cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Boy</span></button>
-  </div>
-  <div class="status wait" id="status">⏳ Loading the rules…</div>
-  <div class="gw-bar"><span id="gems">💎 0</span><span id="hearts"></span><span id="where" class="muted"></span></div>
   <div class="gw-wrap"><canvas id="world" width="960" height="540" aria-label="The world"></canvas>
     <div class="gw-building" id="building" aria-hidden="true"><div class="gw-wheel"><canvas data-head="dad" width="96" height="96"></canvas><canvas data-head="mom" width="96" height="96"></canvas><canvas data-head="girl" width="96" height="96"></canvas><canvas data-head="boy" width="96" height="96"></canvas></div><p id="building-say">⏳ Loading Hazel…</p></div>
-    <div class="gw-pad" aria-label="Moving">
+    <div class="gw-pad" aria-label="Moving" hidden>
       <button type="button" data-k="left" aria-label="Left" title="Left (← or A)">⬅️</button>
       <button type="button" data-k="up" aria-label="Jump or climb" title="Jump, or climb (↑ or W)">⬆️</button>
       <button type="button" data-k="down" aria-label="Down or dig down" title="Down, or dig down (↓ or S)">⬇️</button>
@@ -67,7 +37,8 @@
   <p class="nojs muted">This app needs JavaScript, and a page served over http (python3 -m http.server, then localhost).</p>
 </section>
 <section class="oracle-code" aria-label="The rules, in Hazel">
-  <p class="muted" style="margin-top:0">The rules, in Hazel: its words (<code>preamble.hz</code>), the world (<code>World.hz</code>), the magic carpet's flight (<code>Fly.hz</code>), the cat tail's (<code>Tail.hz</code>), Clover's ride (<code>Ride.hz</code>), the boulders' (<code>Boulder.hz</code>), picking things up (<code>Pickup.hz</code>), the wind (<code>Wind.hz</code>), a wild bunny's mind (<code>Bunny.hz</code>), a frog's (<code>Frog.hz</code>), the birds' (<code>Bird.hz</code>) and the flying jellyfish's pulses (<code>Jelly.hz</code>). <b>Edit in Hazel</b> to change them.</p>
+  <div class="gw-code-head"><b>📜 The rules, in Hazel</b><button type="button" id="code-close" title="Close the code (the game the whole window again)">✕ Close</button></div>
+  <p class="muted">The rules, in Hazel: its words (<code>preamble.hz</code>), the world (<code>World.hz</code>), the magic carpet's flight (<code>Fly.hz</code>), the cat tail's (<code>Tail.hz</code>), Clover's ride (<code>Ride.hz</code>), the boulders' (<code>Boulder.hz</code>), picking things up (<code>Pickup.hz</code>), the wind (<code>Wind.hz</code>), a wild bunny's mind (<code>Bunny.hz</code>), a frog's (<code>Frog.hz</code>), the birds' (<code>Bird.hz</code>) and the flying jellyfish's pulses (<code>Jelly.hz</code>). <b>Edit in Hazel</b> to change them.</p>
   <pre class="code hazel" data-program="world">loading preamble.hz…</pre>
   <div class="ed"><div class="ed-head"><b>World</b> <span class="muted">the plan, the ground, the villages, the trees, the beavers, the villagers and the gnome's step</span></div>
   <pre class="code hazel" data-program="world" data-module="World">loading World.hz…</pre></div>
@@ -105,6 +76,89 @@
 </section>
 </div>
 
+<!-- (0.0.164; Matthew, 2026-11-30: "Let's have the default view be fullscreen" ... "a more organized menu system, which becomes full
+     screen when we toggle it (settings gear?). The advanced stuff is one sub-panel of settings") the buttons over the game, and the menu -->
+<div class="gw-hud" id="gw-hud" aria-label="The game's buttons">
+  <button type="button" id="menu-btn" title="The menu: a new world, saves, sound, the controller, the code, about, ⚙️ Advanced" aria-label="Menu">⚙️</button>
+  <button type="button" id="code-btn" aria-pressed="false" title="The rules in Hazel beside the world" aria-label="Show the code">📜</button>
+  <button type="button" id="touch-btn" aria-pressed="false" title="A controller on the screen: arrows and buttons to touch or click" aria-label="Show the controller on the screen">🎮</button>
+  <button type="button" id="full-btn" title="Full screen" aria-label="Full screen">⛶</button>
+</div>
+<div class="gw-menu" id="gw-menu" role="dialog" aria-modal="true" aria-labelledby="gw-menu-title" hidden>
+  <div class="gw-menu-top"><h1 id="gw-menu-title">⚙️ Gnome world</h1><button type="button" id="menu-close" class="gw-menu-back">✕ Back to the game</button></div>
+  <nav class="gw-menu-tabs" role="tablist" aria-label="The menu's parts">
+    <button type="button" role="tab" data-panel="play" aria-selected="true">🌍 Play</button>
+    <button type="button" role="tab" data-panel="saves" aria-selected="false">💾 Saves</button>
+    <button type="button" role="tab" data-panel="sound" aria-selected="false">🔊 Sound</button>
+    <button type="button" role="tab" data-panel="controls" aria-selected="false">🎮 Controls</button>
+    <button type="button" role="tab" data-panel="code" aria-selected="false">📜 Code</button>
+    <button type="button" role="tab" data-panel="about" aria-selected="false">📖 About</button>
+    <button type="button" role="tab" data-panel="advanced" aria-selected="false">⚙️ Advanced</button>
+  </nav>
+  <div class="gw-menu-body">
+    <section class="gw-panel" data-panel="play" role="tabpanel" aria-label="Play">
+      <h2>🌍 Play</h2>
+      <div class="controls">
+        <button type="button" id="new" class="primary">New world</button>
+        <button type="button" id="restart" title="Begin this world again, as it was made (it asks first)">🔄 Restart</button>
+        <button type="button" id="run" aria-pressed="false" title="Speed run: the gnome plays by itself, fast: every thing to be found, every part of every big tree, every gem; and then it digs up the whole world">🏃 Speed run</button>
+        <button type="button" id="digall" aria-pressed="false" title="Dig everything: the gnome digs up the whole world by itself, at random, for fun (the diggers, the diving gear and the flippers are yours, as if found). Again: stop">🕳️ Dig everything</button>
+        <button type="button" id="map" class="gw-toggle" aria-pressed="true" title="The map of the whole world, in a corner (M)">🗺️ The map</button>
+      </div>
+      <h3>Who you play</h3>
+      <div class="gw-heroes" id="heroes" role="radiogroup" aria-label="Who you play">
+    <button type="button" role="radio" data-hero="dad" aria-checked="true" title="Gnome dad: the white beard, the red cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Dad</span></button>
+    <button type="button" role="radio" data-hero="mom" aria-checked="false" title="Gnome mom: auburn braids, the green cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Mom</span></button>
+    <button type="button" role="radio" data-hero="girl" aria-checked="false" title="Gnome girl: brunette pigtails, black and magenta, her cap striped"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Girl</span></button>
+    <button type="button" role="radio" data-hero="boy" aria-checked="false" title="Gnome boy: a sandy-blond fringe and ponytail, the blue cap"><canvas width="72" height="84" aria-hidden="true"></canvas><span>Boy</span></button>
+  </div>
+      <div class="gw-bar"><span id="gems">💎 0</span><span id="hearts"></span><span id="where" class="muted"></span></div>
+      <div class="status wait" id="status">⏳ Loading the rules…</div>
+    </section>
+    <section class="gw-panel" data-panel="saves" role="tabpanel" aria-label="Saves" hidden>
+      <h2>💾 Saves</h2>
+      <div class="controls">
+        <button type="button" id="save" title="Save this world to a file: the digging, the water, the weather, who you play and where">💾 Save</button>
+        <button type="button" id="load" title="Load a world saved to a file">📂 Load</button>
+        <input type="file" id="load-file" accept=".json,application/json" hidden>
+        <button type="button" id="merge" title="Load a save from an older version into today's world: its digging, the gems found and the things taken kept; today's new gems, caves and all, still to find">🧩 Load-merge</button>
+        <input type="file" id="merge-file" accept=".json,application/json" hidden>
+      </div>
+      <p><b>💾 Save</b> keeps the world as it is in a file, and <b>📂 Load</b> brings it back; <b>🔄 Restart</b> (🌍 Play) begins this world again; a reload, or a newer version, brings it back as you left it. <b>🧩 Load-merge</b> brings a save from an older version into today's world: your digging, the gems you found and your things, with the new gems still to find.</p>
+    </section>
+    <section class="gw-panel" data-panel="sound" role="tabpanel" aria-label="Sound" hidden>
+      <h2>🔊 Sound</h2>
+      <div class="controls gw-sound">
+        <span class="gw-labeled"><button type="button" id="music" class="gw-toggle" aria-pressed="true" title="Music: happy tunes of our own on a little chip">🎵 Music</button></span>
+        <span class="gw-labeled"><button type="button" id="sfx" class="gw-toggle" aria-pressed="true" title="Sounds: digging, gems, splashes, boulders">🔊 Sounds</button></span>
+      </div>
+    </section>
+    <section class="gw-panel" data-panel="controls" role="tabpanel" aria-label="Controls" hidden>
+      <h2>🎮 Controls</h2>
+      <div class="controls">
+        <button type="button" id="touch-menu" aria-pressed="false" title="Arrows and buttons on the screen, to touch or click, as a game controller's">🎮 The controller on the screen</button>
+        <button type="button" id="pad" title="A game controller: which of its buttons does what (🎓 teach it, 🎯 set a button)">🕹️ A game controller: its buttons</button>
+      </div>
+      <p class="muted">The controller on the screen is laid out as a game controller: its arrows run, jump and climb; <b>B</b> jumps, <b>A</b> digs, <b>Y</b> dashes (held), <b>X</b> builds, <b>L</b> rides, <b>R</b> the map, <b>select</b> reads a villager's words aloud, <b>start</b> pauses. Each button shows what it does; 🕹️ sets them, for the one on the screen as for a real one.</p>
+      <p>A gnome in a world thirty-two screens wide, from deep rock to the tops of great trees: Dad, Mom, the girl or the boy. <b>← →</b> run · <b>💨 Shift</b> held, dash · <b>↑</b> jump, climb · <b>↓</b> dig down (in the digging level), or slide down a slope · <b>⛏️ X</b> dig the way you face · <b>🪵 B</b> plank, bridge, ladder · <b>🐇🧞🐈🪼 R</b> on or off, with <b>←</b> Clover, <b>→</b> the magic carpet, <b>↑</b> the cat tail (jump, then keep pressing jump in the air, or hold it, to fly up), <b>↓</b> the flying jellyfish, once found (↑ pulses it up like a rocket; let go, it hovers); R alone, a choice · <b>space</b> pause · <b>F</b> frame times · <b>🎮</b> a game controller: its arrows run, jump and climb, its buttons the rest.</p>
+    </section>
+    <section class="gw-panel" data-panel="code" role="tabpanel" aria-label="Code" hidden>
+      <h2>📜 Code</h2>
+      <div class="controls"><button type="button" id="code-menu" aria-pressed="false">📜 The code beside the world</button></div>
+      <p>The world is Hazel: its plan, its villages and tree houses, the beavers' minds and every step of the gnome. <b>📜 The code beside the world</b> shows the rules on the left and the world on the right, each the window's full height, with a bar between them to drag. Edit a rule there, and the world runs your Hazel.</p>
+    </section>
+    <section class="gw-panel" data-panel="about" role="tabpanel" aria-label="About" hidden>
+      <h2>📖 About</h2>
+      <p class="gw-title-line"><b>Gnome world, planned in Hazel</b> · <span class="app-links"><a href="../">Hazel activities</a> › <a href="../#games">One-player games</a> · <a href="https://github.com/matthewhammer/hazeljs-examples">source on GitHub</a> · <a href="https://www.npmjs.com/package/hazeljs">hazeljs on npm</a></span></p>
+      <p>Find the diving gear 🤿, the climbing pack 🧗, the running shoes 👟, the swim flippers 🏊, the super climbing gear 🪝, the cat tail 🐈, the gem finder 🧭 and the diggers ⛏️ ⚒️; dig for gems 💎; say hello to the villagers. High in the crown of the great tree farthest right, a swirling vortex 🌀 goes to <b>🌈 The rainbow sky</b>, N's level: no digging there; caves to explore by their tunnels, the magic carpet 🧞 in its gnome house, ten cat head gems 🐱 that make the cat tail, and rainbow clouds to fly into for points. Its own vortex, at the far left, goes home. <b>💾 Save</b> keeps the world as it is in a file, and <b>📂 Load</b> brings it back; <b>🔄 Restart</b> begins this world again; a reload, or a newer version, brings it back as you left it. <b>🧩 Load-merge</b> brings a save from an older version into today's world: your digging, the gems you found and your things, with the new gems still to find. <a href="manual/">📖 The instruction booklet</a>, to print as a zine. The world, its water, its beavers and every step of the gnome are Hazel. Pictures after Rien Poortvliet's <i>Gnomes</i> (1976), our own drawings.</p>
+      <p class="app-foot" id="app-foot">hazeljs-examples · <a href="../VERSIONS.md">versions</a> · Apache 2.0 (code), CC BY 4.0 (words, the icon) · by Matthew Hammer · an example for <a href="https://github.com/hazelgrove/hazeljs">hazeljs</a></p>
+    </section>
+    <section class="gw-panel" data-panel="advanced" role="tabpanel" aria-label="Advanced" hidden>
+      <div id="advanced" class="advanced-holder"></div>
+    </section>
+  </div>
+</div>
+
 <dialog id="restart-ask" class="gw-ask" aria-labelledby="restart-q">
   <form method="dialog">
     <p id="restart-q" class="gw-ask-q">🔄 Restart this world?</p>
@@ -112,8 +166,6 @@
     <div class="gw-ask-buttons"><button value="no" autofocus>Keep playing</button><button value="yes" class="gw-ask-yes">🔄 Restart</button></div>
   </form>
 </dialog>
-<div id="advanced" class="advanced-holder"></div>
-<p class="app-foot" id="app-foot">hazeljs-examples · <a href="../VERSIONS.md">versions</a> · Apache 2.0 (code), CC BY 4.0 (words, the icon) · by Matthew Hammer · an example for <a href="https://github.com/hazelgrove/hazeljs">hazeljs</a></p>
 </main>
 <script src="../shared/divider.js?v=0.0.8"></script>
 <script src="../shared/fullscreen.js?v=0.0.70"></script>
@@ -124,6 +176,6 @@
 <script src="../dig/sound.js?v=0.0.147"></script>
 <script src="../shared/volume.js?v=0.0.56"></script>
 <script src="plain.js?v=0.0.133"></script>
-<script src="app.js?v=0.0.163"></script>
+<script src="app.js?v=0.0.164"></script>
 </body>
 </html>

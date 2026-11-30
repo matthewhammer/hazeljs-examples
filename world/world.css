@@ -96,3 +96,99 @@ textarea.bug-report { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-mon
 .gw-rides-icon { font-size: 2.8em; line-height: 1.1; } .gw-rides-name { font-weight: 700; } .gw-rides-way { font-size: 1.3em; color: var(--muted, inherit); }
 .gw-rides-note { font-size: 0.85em; color: var(--muted, inherit); min-height: 1.2em; }
 .gw-rides-none { display: block; margin: 4px 0 0 auto; font: inherit; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); touch-action: manipulation; }
+
+/* ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's have the default view be fullscreen"; "the code-next-to-world view,
+   each full screen with a drag bar vertically separating them as the non-default (show code during tour) view"; "adopt the
+   on-screen control style of Messed Up Dress Up ... replace with game controller, but on screen"; "a more organized menu
+   system, which becomes full screen when we toggle it (settings gear?). The advanced stuff is one sub-panel of settings").
+   html.gw-app (set by app.js): the game is the whole window; html.gw-code: the rules on the left and the game on the right,
+   each the window's full height, the divider (shared/divider.js) between. The old buttons are gone from sight (app.js still
+   reads them); the controller on the screen, the buttons over the game (gw-hud) and the menu (gw-menu) do their work. */
+html.gw-app, html.gw-app body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.gw-app body { padding: 0; background: #000; }
+html.gw-app main.oracle { max-width: none; margin: 0; padding: 0; }
+html.gw-app .oracle-grid { position: fixed; inset: 0; margin: 0; display: block; }
+html.gw-app:not(.gw-code) .oracle-code, html.gw-app:not(.gw-code) .oracle-divider { display: none; }
+html.gw-app .oracle-ui { position: absolute; inset: 0; top: 0; max-height: none; overflow: hidden; padding: 0; margin: 0; touch-action: none; }
+html.gw-app .gw-ui > :not(.gw-wrap) { display: none !important; }
+html.gw-app .gw-ui > .gw-wrap { position: absolute; inset: 0; }
+html.gw-app .gw-ui .gw-wrap canvas { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+html.gw-app .gw-building { border-radius: 0; }
+.gw-ui .gw-pad, .gw-ui .gw-pad[hidden] { display: none !important; }
+html.gw-app.gw-code .oracle-grid { display: grid; grid-template-rows: 100%; height: 100%; align-items: stretch; column-gap: 0; background: var(--paper); }
+html.gw-app.gw-code .oracle-ui { position: relative; inset: auto; height: 100%; }
+html.gw-app.gw-code .oracle-code { height: 100%; overflow-y: auto; padding: 0 14px 40px; box-sizing: border-box; background: var(--paper); color: var(--ink); touch-action: auto; }
+html.gw-app.gw-code .oracle-divider { height: 100%; background: var(--paper); }
+.gw-code-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; padding: 10px 0 8px; background: var(--paper); border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.gw-code-head button { font: inherit; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+html:not(.gw-app) .gw-code-head button { display: none; }
+@media (max-width: 900px) {   /* (a narrow window: the game above, the code below it, each half the height) */
+  html.gw-app.gw-code .oracle-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: 55% 45%; grid-template-areas: "ui" "code"; }
+}
+/* the buttons over the game, top right (the pause button joins them) */
+.gw-hud { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 45; display: flex; gap: 6px; }
+html:not(.gw-app) .gw-hud { display: none; }
+.gw-hud button { font: 600 18px/1 system-ui, sans-serif; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 12px; cursor: pointer; color: #fff;
+  border: 2px solid rgb(255 255 255 / 0.55); background: rgb(40 36 56 / 0.55); box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.gw-hud button[aria-pressed="true"] { background: rgb(109 40 217 / 0.75); }
+.gw-hud button:focus-visible { outline: 3px solid #fde047; outline-offset: 1px; }
+/* the menu: the whole window, its parts as tabs down the left (across the top in a narrow window); the world waits while it is open */
+.gw-menu { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "tabs body"; background: var(--paper); color: var(--ink); }
+.gw-menu[hidden] { display: none; }
+.gw-menu-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 18px 10px; border-bottom: 1px solid var(--line); }
+.gw-menu-top h1 { margin: 0; font-size: 1.35em; }
+.gw-menu-back { font: inherit; font-weight: 700; padding: 10px 16px; min-height: 44px; border-radius: 10px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--paper)); color: var(--ink); cursor: pointer; }
+.gw-menu-tabs { grid-area: tabs; display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid var(--line); overflow-y: auto; }
+.gw-menu-tabs button { font: inherit; text-align: left; padding: 10px 12px; min-height: 44px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--ink); cursor: pointer; }
+.gw-menu-tabs button[aria-selected="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--paper)); font-weight: 700; }
+.gw-menu-body { grid-area: body; overflow-y: auto; padding: 8px 24px 48px; }
+.gw-panel { max-width: 760px; }
+.gw-panel h2 { margin-top: 12px; }
+.gw-panel .controls button { min-height: 44px; }
+.gw-panel .gw-labeled { display: inline-flex; align-items: center; gap: 6px; }
+.gw-panel .advanced-holder > details { margin-top: 12px; }
+.gw-panel .advanced-holder > details > summary { font-size: 1.15em; }
+.gw-title-line { color: var(--muted); }
+@media (max-width: 700px) {
+  .gw-menu { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top" "tabs" "body"; }
+  .gw-menu-tabs { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); padding: 8px; }
+  .gw-menu-tabs button { min-height: 40px; padding: 6px 10px; }
+  .gw-menu-body { padding: 4px 14px 40px; }
+}
+/* the controller on the screen, as Messed Up Dress Up's (dress-up/style.css, ticket 150): a SNES controller's halves in the
+   window's bottom corners, over the game; only the controls take a touch, and a press never scrolls, zooms or selects */
+.touchpad { --tp: clamp(112px, 22vmin, 170px); position: fixed; inset: auto 0 0 0; z-index: 40; pointer-events: none;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+.touchpad[hidden] { display: none; }
+html.gw-code .touchpad { left: var(--gw-game-left, 0); }
+.touchpad .half { display: grid; gap: 6px; align-items: end; justify-items: center; }
+.touchpad .half.l { grid-template-columns: auto auto; grid-template-areas: "sh ." "pad sm"; }
+.touchpad .half.r { grid-template-columns: auto auto; grid-template-areas: ". sh" "sm pad"; }
+.touchpad .sh { grid-area: sh; } .touchpad .pad { grid-area: pad; }
+.touchpad .sms { grid-area: sm; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.touchpad button, .touchpad .dpad { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.touchpad button { font: 600 calc(var(--tp) * 0.13)/1 sans-serif; color: #fff; border: 2px solid rgb(255 255 255 / 0.55); background: rgb(40 36 56 / 0.62); padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.35); }
+.touchpad button small { font-size: 0.95em; font-weight: 400; line-height: 1; }
+.touchpad button.down, .touchpad .dpad .arm.down { filter: brightness(1.45); transform: scale(0.94); }
+.touchpad .sh { width: calc(var(--tp) * 0.62); height: calc(var(--tp) * 0.3); border-radius: 14px 14px 8px 8px; }
+.touchpad .sm { width: calc(var(--tp) * 0.46); height: calc(var(--tp) * 0.24); border-radius: 99px; font-size: calc(var(--tp) * 0.085); }
+.touchpad .dpad { width: var(--tp); height: var(--tp); position: relative; border-radius: 50%; }
+.touchpad .dpad .arm { position: absolute; background: rgb(40 36 56 / 0.66); border: 2px solid rgb(255 255 255 / 0.55); color: #fff; font-size: calc(var(--tp) * 0.13); display: flex; align-items: center; justify-content: center; }
+.touchpad .dpad .arm.u { left: 34%; top: 0; width: 32%; height: 38%; border-radius: 8px 8px 0 0; border-bottom: none; }
+.touchpad .dpad .arm.d { left: 34%; bottom: 0; width: 32%; height: 38%; border-radius: 0 0 8px 8px; border-top: none; }
+.touchpad .dpad .arm.l { top: 34%; left: 0; width: 38%; height: 32%; border-radius: 8px 0 0 8px; border-right: none; }
+.touchpad .dpad .arm.r { top: 34%; right: 0; width: 38%; height: 32%; border-radius: 0 8px 8px 0; border-left: none; }
+.touchpad .dpad .hub { position: absolute; left: 34%; top: 34%; width: 32%; height: 32%; background: rgb(40 36 56 / 0.66); }
+.touchpad .abxy { width: var(--tp); height: var(--tp); position: relative; }
+.touchpad .abxy button { position: absolute; width: 36%; height: 36%; border-radius: 50%; }
+.touchpad .abxy .bx { left: 32%; top: 0; background: rgb(48 92 214 / 0.82); }
+.touchpad .abxy .by { left: 0; top: 32%; background: rgb(36 150 72 / 0.82); }
+.touchpad .abxy .ba { right: 0; top: 32%; background: rgb(214 44 44 / 0.82); }
+.touchpad .abxy .bb { left: 32%; bottom: 0; background: rgb(226 178 20 / 0.86); }
+.touchpad button.idle { opacity: 0.55; }
+/* (beside the code: the buttons in the code's head, as they are over the game) */
+.gw-hud.in-code { position: static; margin-left: auto; }
+.gw-hud.in-code button { height: 36px; min-width: 36px; font-size: 16px; }
