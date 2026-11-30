@@ -3,7 +3,7 @@
 # then in headless Chrome on a GitHub runner, never on the laptop: after the save check's tour, the world saved and loaded into a
 # page on Hazel's trial/915-cells-speed library, the sky drawn three ways and every pixel compared, the sky alone and whole frames
 # timed, each way's rounds in a block of their own, and each way profiled by script (node/sky-frames.mjs). The artifact sky-frames
-# has result.json, log.txt, the call check, the save, the pictures and the profiles.
+# has result.json, log.txt, the call check, the save, the pictures and the profiles. Run by hand since the ground's job came (ground-frames.yml).
 name: sky frames
 on:
   workflow_dispatch:
@@ -16,8 +16,6 @@ on:
         description: "frames a round"
         required: false
         default: "60"
-  push:
-    branches: ["trial/908-**"]
 jobs:
   sky:
     runs-on: ubuntu-latest

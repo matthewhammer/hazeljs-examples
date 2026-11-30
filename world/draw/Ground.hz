@@ -1,0 +1,96 @@
+# The ground's tiles, drawn in Hazel (^ticket(908), the second component of Gnome world's drawing ported from JavaScript; Matthew, 2026-11-28: "let's do things one component at a time, and measure the time difference for drawing everything in JS vs everything (we can) in Hazel, as we go"). The page's JavaScript (world/app.js, groundLayerJS) draws, each frame, every tile of ground in view as Gnome dig paints it: each kind of ground flat, darker deeper, a fleck or two, its own faint marks, and a slope's tile as a triangle with its diagonal drawn faintly. This module says the same, to the pixel, as an action on the world's own arrays as the page keeps them (what is in each tile, mat, and its slope, shape, Uint8Arrays handed over as they are; the land's surface as the world was made, the page's Int16Array copied into an Int32Array), writing the canvas's own calls as numbers into a command buffer, a Float32Array, which the page replays (replayCalls). The calls, a number each and then their numbers: 1 the fill colour, one number (red times 65536, green times 256, blue); 2 the fill colour with an opacity (red, green, blue, the opacity in thousandths); 3 the line colour so; 4 the line width; 5 a filled rectangle (x, y, width, height); 6 a new path; 7 move to (x, y); 8 a line to (x, y); 9 close the path; 10 fill it; 11 draw its line; 12 a rectangle added to one of three paths kept to the end (which, x, y, width, height); 13 fill one of those. Its Float sums under use Float in, written as the page's are, in the same order, so that each is the same double; the places in the buffer and in the world, Ints #
+# A colour a share t of the way from a to b, each part rounded to a whole number, as the page's mixRGB mixes two #
+let mix : (Colour, Colour, Float) -> Colour = fun (a, b, t) -> use Float in
+  (r = round(a.r + (b.r - a.r) * t), g = round(a.g + (b.g - a.g) * t), b = round(a.b + (b.b - a.b) * t));
+# The earth's colour d rows under the land as the world was made (0 or more): between the bands at 0, 6, 14, 26, 50 and 90 rows, the share of the way across each as the page's bandAt works it out; past 90 rows, the deepest band's #
+let band : Float -> Colour = fun d -> use Float in
+  if d <= 6 then mix((r = 161, g = 98, b = 7), (r = 146, g = 64, b = 14), (d - 0) / (6 - 0))
+  else if d <= 14 then mix((r = 146, g = 64, b = 14), (r = 124, g = 45, b = 18), (d - 6) / (14 - 6))
+  else if d <= 26 then mix((r = 124, g = 45, b = 18), (r = 91, g = 33, b = 18), (d - 14) / (26 - 14))
+  else if d <= 50 then mix((r = 91, g = 33, b = 18), (r = 64, g = 23, b = 14), (d - 26) / (50 - 26))
+  else if d <= 90 then mix((r = 64, g = 23, b = 14), (r = 42, g = 16, b = 10), (d - 50) / (90 - 50))
+  else (r = 42, g = 16, b = 10);
+# A kind of ground's own hue, as the page's HUE: clay (2), sand (3), sandstone (4), shale (5), limestone (6), granite (7) #
+let hue : Int -> Colour = fun m ->
+  if m == 2 then (r = 154., g = 74., b = 44.) else if m == 3 then (r = 191., g = 144., b = 80.) else if m == 4 then (r = 184., g = 102., b = 44.)
+  else if m == 5 then (r = 94., g = 74., b = 62.) else if m == 6 then (r = 185., g = 174., b = 148.) else (r = 119., g = 112., b = 111.);
+# A kind of ground's colour d rows under the land as made, as the page's groundCol: soil (1), its band's; any other kind, its hue three tenths of the way to the band's, then darker with the depth, toward (20, 10, 5), a share of the way of a 110th for each row and never more than half #
+let colour : (Int, Float) -> Colour = fun (m, d) ->
+  if m == 1 then band(d)
+  else mix(mix(hue(m), band(d), 0.3), (r = 20., g = 10., b = 5.), (use Float in float_min(0.5, float_max(0, d) / 110)));
+# The table the page's groundCol fills as it goes (colCache), made once here: every kind of ground (1 to 7) at every depth (0 to 255 rows, as groundCol keeps them), at m * 256 + d, each colour one number #
+let colours : Ints32 -> Act(()) = fun cols ->
+  each(1, 8, fun m -> each(0, 256, fun d ->
+    (let k = colour(m, float_of_int(d)) in
+      cols[m * 256 + d] := int_of_float(use Float in k.r * 65536 + k.g * 256 + k.b))));
+# A frame's ground. Each tile in view, row by row, that is ground (soil to granite, 1 to 7): its colour from the table, by its kind and its depth under the land as made; on a slope (its shape 1, the ground under the diagonal from its bottom left; 2, from its top left), the triangle filled and the diagonal drawn faintly; else the tile filled, two dark flecks placed by a hash of where it is, and its kind's own marks: sand, light and dark grains; sandstone, a light band; shale, two dark lines; limestone, light spots; granite, light and dark specks. The flecks and marks are rectangles added to three paths (0 dark, 1 light, 2 the lines), filled at the end, each in its faint colour. The cursor read once a tile and moved on past what the tile wrote #
+let paint : (GroundView, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) -> Act(()) = fun (v, mat, shape, surf, cols, buf, at) ->
+  let s = v.s in
+  let ww = v.ww in
+  let e = (use Float in s + 0.5) in
+  let sp = (use Float in float_max(1, s * 0.08)) in
+  let lw = (use Float in float_max(1, s * 0.03)) in
+  let band4 = (use Float in float_max(1, s * 0.04)) in
+  let line = (use Float in float_max(1, s * 0.035)) in
+  (each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = r * ww + c in
+        let m <- mat[i] in
+        if m < 1 || m > 7 then pure(())
+        else (let sf <- surf[c] in
+          let d = r - sf in
+          let col <- cols[m * 256 + (if d < 0 then 0 else if d > 255 then 255 else d)] in
+          let sk <- shape[i] in
+          let x = (use Float in float_of_int(c) * s) in
+          let y = (use Float in float_of_int(r) * s) in
+          let n <- at[0] in
+          buf[n] := 1.; buf[n + 1] := float_of_int(col);
+          if sk == 0 then
+            (let h = c * 73 + r * 151 in
+              let hsh = (use Float in float_mod(float_of_int(h), 97)) in
+              buf[n + 2] := 5.; buf[n + 3] := x; buf[n + 4] := y; buf[n + 5] := e; buf[n + 6] := e;
+              buf[n + 7] := 12.; buf[n + 8] := 0.; buf[n + 9] := (use Float in x + s * (0.15 + float_mod(hsh, 5) * 0.03)); buf[n + 10] := (use Float in y + s * 0.3); buf[n + 11] := sp; buf[n + 12] := sp;
+              buf[n + 13] := 12.; buf[n + 14] := 0.; buf[n + 15] := (use Float in x + s * 0.65); buf[n + 16] := (use Float in y + s * (0.6 + float_mod(hsh, 3) * 0.08)); buf[n + 17] := sp; buf[n + 18] := sp;
+              if m == 3 then
+                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.4); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := (use Float in sp * 1.3); buf[n + 24] := sp;
+                 buf[n + 25] := 12.; buf[n + 26] := 0.; buf[n + 27] := (use Float in x + s * 0.8); buf[n + 28] := (use Float in y + s * 0.45); buf[n + 29] := (use Float in sp * 1.2); buf[n + 30] := (use Float in sp * 1.2);
+                 buf[n + 31] := 12.; buf[n + 32] := 1.; buf[n + 33] := (use Float in x + s * 0.25); buf[n + 34] := (use Float in y + s * 0.75); buf[n + 35] := sp; buf[n + 36] := sp;
+                 at[0] := n + 37)
+              else if m == 4 then
+                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * (0.2 + float_mod(hsh, 6) * 0.1)); buf[n + 23] := s; buf[n + 24] := band4;
+                 at[0] := n + 25)
+              else if m == 5 then
+                (buf[n + 19] := 12.; buf[n + 20] := 2.; buf[n + 21] := x; buf[n + 22] := (use Float in y + s * 0.35); buf[n + 23] := s; buf[n + 24] := line;
+                 buf[n + 25] := 12.; buf[n + 26] := 2.; buf[n + 27] := x; buf[n + 28] := (use Float in y + s * 0.72); buf[n + 29] := s; buf[n + 30] := line;
+                 at[0] := n + 31)
+              else if m == 6 then
+                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.5); buf[n + 22] := (use Float in y + s * 0.2); buf[n + 23] := sp; buf[n + 24] := sp;
+                 buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.3); buf[n + 28] := (use Float in y + s * 0.62); buf[n + 29] := (use Float in sp * 1.5); buf[n + 30] := (use Float in sp * 0.6);
+                 at[0] := n + 31)
+              else if m == 7 then
+                (buf[n + 19] := 12.; buf[n + 20] := 1.; buf[n + 21] := (use Float in x + s * 0.3); buf[n + 22] := (use Float in y + s * 0.15); buf[n + 23] := sp; buf[n + 24] := sp;
+                 buf[n + 25] := 12.; buf[n + 26] := 1.; buf[n + 27] := (use Float in x + s * 0.75); buf[n + 28] := (use Float in y + s * 0.5); buf[n + 29] := sp; buf[n + 30] := sp;
+                 buf[n + 31] := 12.; buf[n + 32] := 0.; buf[n + 33] := (use Float in x + s * 0.45); buf[n + 34] := (use Float in y + s * 0.8); buf[n + 35] := sp; buf[n + 36] := sp;
+                 at[0] := n + 37)
+              else at[0] := n + 19)
+          else
+            (let up = sk == 1 in
+              let xe = (use Float in x + s + 0.5) in
+              let ye = (use Float in y + s + 0.5) in
+              buf[n + 2] := 6.;
+              buf[n + 3] := 7.; buf[n + 4] := x; buf[n + 5] := (if up then ye else y);
+              buf[n + 6] := 8.; buf[n + 7] := xe; buf[n + 8] := (if up then y else ye);
+              buf[n + 9] := 8.; buf[n + 10] := (if up then xe else x); buf[n + 11] := ye;
+              buf[n + 12] := 9.; buf[n + 13] := 10.;
+              buf[n + 14] := 3.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 120.;
+              buf[n + 19] := 4.; buf[n + 20] := lw;
+              buf[n + 21] := 6.;
+              buf[n + 22] := 7.; buf[n + 23] := x; buf[n + 24] := (if up then (use Float in y + s) else y);
+              buf[n + 25] := 8.; buf[n + 26] := (use Float in x + s); buf[n + 27] := (if up then y else (use Float in y + s));
+              buf[n + 28] := 11.;
+              at[0] := n + 29)))));
+  (let n <- at[0] in
+    buf[n] := 2.; buf[n + 1] := 0.; buf[n + 2] := 0.; buf[n + 3] := 0.; buf[n + 4] := 120.; buf[n + 5] := 13.; buf[n + 6] := 0.;
+    buf[n + 7] := 2.; buf[n + 8] := 255.; buf[n + 9] := 232.; buf[n + 10] := 200.; buf[n + 11] := 100.; buf[n + 12] := 13.; buf[n + 13] := 1.;
+    buf[n + 14] := 2.; buf[n + 15] := 0.; buf[n + 16] := 0.; buf[n + 17] := 0.; buf[n + 18] := 140.; buf[n + 19] := 13.; buf[n + 20] := 2.;
+    at[0] := n + 21))
