@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.169 (2026-11-30)
+
+- **Gnome world: Hazel or JavaScript, a tab of its own in ⚙️** (Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu"; "Please use hazel nut and js logos for that settings menu item"). ⚡ the rules in plain JavaScript, and 🔬 the pieces that can be measured in Hazel (the water, the rivers, the folk, the speed run's way and planning), moved from ⚙️ Advanced to their own tab, named with Hazel's hazelnut and JavaScript's mark.
+- **Their speeds as measured now** (Matthew: "Are these comments about performance differences accurate?" They were from ^report(69), before the Floats and lists as arrays). From the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6 (it said 25 for the way).
+
 ## 0.0.168 (2026-11-30)
 
 - **Gnome world: the magic carpet three times as fast with dash held** (Matthew, 2026-11-30: "let's make the flying carpet be 3x faster when we hold down the dash button (shift on the keyboard), whether or not we have the sneakers"). Shift, or the dash button on a controller (Y, on the screen's too), takes the carpet to three times its speed across and up or down, 42 tiles a second across where it was 14, reaching it as quickly as before; the running shoes play no part. In `Fly.hz` and its JavaScript twin alike, the same at every step (the save check's carpet check now holds dash on a third of its steps).

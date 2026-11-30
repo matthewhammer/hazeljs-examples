@@ -200,3 +200,8 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 .gw-tour-say code { font-weight: 700; }
 .gw-tour-n { float: right; color: var(--muted, GrayText); font-size: 0.85em; }
 ::highlight(gw-tour) { background-color: rgb(250 204 21 / 0.38); }
+/* (0.0.169) ⚖️ Hazel or JavaScript: a switch's box beside its words, however long they are */
+#gw-hazel-js .rules-row { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
+#gw-hazel-js .advanced-cap { margin: 18px 0 6px; }
+/* (0.0.169; Matthew: "Please use hazel nut and js logos for that settings menu item") Hazel's hazelnut and JavaScript's mark, the size of an emoji */
+.gw-logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 3px; }
