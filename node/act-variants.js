@@ -15,6 +15,11 @@
 //   i  record reads plain     w["ww"] for the record read's guard (w !== null && typeof w === "object" && ... : $R.dot(w, "ww"))
 //   j  no unit values         no x = []; or []; statements (the () an action's set or loop answers, dropped)
 //   k  all at once            b c e f g h i j
+//   l  b e g                  the three that showed on the runner (run 46428496459)
+// Each variant's text and its runtime's text start with a comment of their own (its letter), so that no two are the same
+// source: V8 keeps one compiled function for a source it has seen (its compilation cache), and variants of one text, or the
+// page's own build of it, shared their feedback and slowed each other (run 46428496459: a and d, the text as compiled, at
+// 1.6-1.8 ms a step, every changed text 0.69-0.72)
 (function (G) {
   const READ = /\(([\w$]+) >>> 0 < ([\w$]+)\.length \? \2\[\1\] : \$R\.oob\(\)\)/g;
   const WRITE = /if \(!\(([\w$]+) >>> 0 < ([\w$]+)\.length\)\) \$R\.oob\(\); /g;
@@ -74,20 +79,22 @@
   const NAMES = {
     a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
     f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
+    l: "b e g",
   };
   function texts(js) {
     const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
     return { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
-      i: recPlain(js), j: noUnits(js), k: all };
+      i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))) };
   }
   // each variant's step: (w, fr, wt, sw) => (), with a runtime of its own
   function build(js, runtime, opts = {}) {
     const T = texts(js), out = {};
     for (const [k, text] of Object.entries(T)) {
       if (opts.only && !opts.only.includes(k)) continue;
-      const R = (0, eval)("(" + runtime + ")"); R.fuel = 1e15; R.deadline = Infinity;
+      const tag = "/* " + k + (opts.lines ? " lines" : "") + " */ ";
+      const R = (0, eval)("(" + tag + runtime + ")"); R.fuel = 1e15; R.deadline = Infinity;
       if (k === "d") { R.iadd = (a, b) => a + b; R.isub = (a, b) => a - b; R.imul = (a, b) => a * b; R.idiv = (a, b) => Math.trunc(a / b) + 0; }
-      const lines = opts.lines ? text.replace(/; /g, ";\n") : text;
+      const lines = tag + (opts.lines ? text.replace(/; /g, ";\n") : text);
       const prog = new Function("$R", lines)(R), step = prog.step;
       out[k] = { name: NAMES[k], text: lines, R, f: (w, fr, wt, sw) => step.$d(w, fr, wt, sw)(), changed: k === "a" || k === "d" ? 0 : (text === js ? -1 : 1) };
     }
