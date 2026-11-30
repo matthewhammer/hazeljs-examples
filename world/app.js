@@ -5061,6 +5061,8 @@
         case 35: ctx.rotate(b[i + 1]); i += 2; break;               // which drawRiverOver reads)
         case 36: S.rivers[b[i + 1]].plants[b[i + 2]].at = [b[i + 3], b[i + 4], b[i + 5]]; i += 6; break;
         case 37: S.rivers[b[i + 1]].plants[b[i + 2]].at = null; i += 3; break;
+        case 38: ctx.translate(b[i + 1] + b[i + 2], b[i + 3] + b[i + 4]); i += 5; break;   // (0.0.191, the leaves: 38 translate and 39 rotate, each number
+        case 39: ctx.rotate(b[i + 1] + b[i + 2]); i += 3; break;                         // two 32-bit floats, its nearest and what is left over)
         case 25: { const s = RMH.s; drawThing(b[i + 1], (b[i + 2] + b[i + 4] / 10) * s, (b[i + 3] + 4) * s, b[i + 5] / 10 * s); i += 6; break; }   // (0.0.185: a room's thing, the page's drawThing by number; its place in pixels made here from whole numbers, as roomsLayerJS makes it)   // (0.0.185: a room's thing, the page's drawThing by number)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')

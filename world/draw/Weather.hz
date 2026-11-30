@@ -1,4 +1,4 @@
-# The weather, drawn in Hazel (^ticket(908), the thirteenth component of Gnome world's drawing ported from JavaScript, 0.0.191): the rain in a shower, 120 streaks falling across the view, each where the sky is open over it, slanting with the wind; and the leaves and petals the wind has torn off, each turned as it falls. As the page's rainLayerJS and leavesLayerJS draw them #
+# The weather, drawn in Hazel (^ticket(908), the thirteenth component of Gnome world's drawing ported from JavaScript, 0.0.191): the rain in a shower, 120 streaks falling across the view, each where the sky is open over it, slanting with the wind; and the leaves and petals the wind has torn off, each turned as it falls. As the page's rainLayerJS and leavesLayerJS draw them. New calls: 38 translate and 39 rotate, each number as two 32-bit floats (wp) #
 let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
 let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
 let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
@@ -31,14 +31,24 @@ let rain : (RainView, Ints32, Floats32, Ints32) -> Act(()) = fun (v, top, buf, a
           else pure(()))
       else pure(()))) in
   w1(buf, at, 11.);
+# A number to the buffer as two 32-bit floats, the number as near as 32 bits hold it and what is left over, which the page adds back: so a transform the canvas composes in 64-bit floats is the JavaScript's to 48 bits (32 alone moved a leaf's edge pixels) #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
 # The leaves and petals, each turned, an ellipse #
 let leaves : (Float, [Leaf], Floats32, Ints32) -> Act(()) = fun (s, ls, buf, at) ->
   case ls
   | [] => pure(())
   | l :: more =>
     (let _ <- w1(buf, at, 14.) in
-      let _ <- w3(buf, at, 34., (use Float in l.x * s), (use Float in l.y * s)) in
-      let _ <- w2(buf, at, 35., l.a) in
+      let _ <- w1(buf, at, 38.) in
+      let _ <- wp(buf, at, (use Float in l.x * s)) in
+      let _ <- wp(buf, at, (use Float in l.y * s)) in
+      let _ <- w1(buf, at, 39.) in
+      let _ <- wp(buf, at, l.a) in
       let _ <- w2(buf, at, 1., l.col) in
       let _ <- w1(buf, at, 6.) in
       let _ <- w8(buf, at, 29., 0., 0., (use Float in s * (if l.petal then 0.06 else 0.12)), (use Float in s * (if l.petal then 0.035 else 0.05)), 0., 0., 7.) in
