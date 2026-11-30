@@ -5033,10 +5033,46 @@
         case 14: ctx.save(); i += 1; break;   // (0.0.181, the water's wedges on the slopes: 14 save, 15 clip, 16 restore)
         case 15: ctx.clip(); i += 1; break;
         case 16: ctx.restore(); i += 1; break;
+        case 17: ctx.drawImage(tex(b[i + 1], b[i + 2]), b[i + 3], b[i + 4]); i += 5; break;   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
       } }
   }
   // ---- ground: end
+  // ---- walls: begin (^ticket(908), 0.0.182: node/walls-check.mjs reads the page's walls from here to its end, the same code)
+  // Masonry and timber, and what is behind each open tile under the land, moved here whole from draw(), which calls it
+  // (wallsLayer) after the roots: the all-JavaScript app's walls, the baseline the walls in Hazel (world/draw/Walls.hz) are measured against
+  function wallsLayerJS(s, c0, c1, r0, r1) {
+      // masonry and timber, and what is behind each open tile under the land: rooms' walls, the stair's stones, a cave's rock
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r), m = mat[i];
+        if (m === MASON || m === TIMBER) { ctx.drawImage(tex(m, (c * 3 + r * 5) & 3), c * s, r * s); continue; }
+        if (m !== AIR) continue; const b = bg[i];
+        if (b === B_PLASTER || b === B_WOOD || b === B_STAIR || b === B_CAVE) ctx.drawImage(tex(b === B_PLASTER ? 101 : b === B_WOOD ? 102 : b === B_STAIR ? 103 : 104, (c * 7 + r * 3) & 3), c * s, r * s); }
+  }
+  // (Matthew, 2026-11-30: "Yes, next one") The same walls in Hazel (world/draw/Walls.hz): which kept picture goes where, as numbers
+  // (call 17, replayCalls), the pictures still the page's (tex). Chosen in ⚙️ Hazel/JS Balance, or ?walls=act|js; kept on this device
+  const WLH = { mode: ["act", "js"].includes(Q.get("walls")) ? Q.get("walls") : kept("walls", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
+  async function wallsBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!WLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Walls.hz?v=" + Date.now())]); WLH.src = { pre, mod }; } }
+    catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: WLH.src.pre, modules: [{ name: "Walls", text: WLH.src.mod }], tail: "(paint = Walls.paint)" }); }
+    catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
+    WLH.ms = TNOW() - t0; WLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (!WLH.fn) WLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!WLH.fn, compiled: !!(J && J.compiled), ms: Math.round(WLH.ms), err: WLH.err };
+  }
+  function wallsCall(s, c0, c1, r0, r1) {
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 5 + 8; if (WLH.buf.length < need) WLH.buf = new Float32Array(need * 2);
+    WLH.at[0] = 0; WLH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, mat, bg, WLH.buf, WLH.at); WLH.calls++;
+    return WLH.at[0];
+  }
+  function wallsLayer(s, c0, c1, r0, r1, mode = WLH.mode) {
+    if (mode === "js" || !WLH.fn) wallsLayerJS(s, c0, c1, r0, r1);
+    else { const n = wallsCall(s, c0, c1, r0, r1); replayCalls(WLH.buf, n); }
+  }
+  // ---- walls: end
   // ---- open water: begin (^ticket(908), 0.0.181: node/water-check.mjs reads the page's open water from here to its end, the same code)
   // The water in the open, moved here whole from draw(), which calls it (waterLayer) after the creatures: the all-JavaScript
   // app's water, the baseline the water in Hazel (world/draw/OpenWater.hz) is measured against
@@ -5172,11 +5208,7 @@
     // (only over the ground: the roots grown before a bank was cut back do not cross the air over it; drawn once, rootChunk)
     drawRootChunks(c0, c1, r0, r1, s, "ground");
     pmark("walls");
-    // masonry and timber, and what is behind each open tile under the land: rooms' walls, the stair's stones, a cave's rock
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r), m = mat[i];
-      if (m === MASON || m === TIMBER) { ctx.drawImage(tex(m, (c * 3 + r * 5) & 3), c * s, r * s); continue; }
-      if (m !== AIR) continue; const b = bg[i];
-      if (b === B_PLASTER || b === B_WOOD || b === B_STAIR || b === B_CAVE) ctx.drawImage(tex(b === B_PLASTER ? 101 : b === B_WOOD ? 102 : b === B_STAIR ? 103 : 104, (c * 7 + r * 3) & 3), c * s, r * s); }
+    wallsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.182: masonry, timber and the walls behind open tiles, in JavaScript (wallsLayerJS) or in Hazel)
     pmark("tunnels");
     // the dug tiles (Gnome dig's dugLayer): a back wall of darker earth, the roots seen from behind it, the near roots faint and
     // light, the threads; each edge against the ground shaded, the floor lit a little
@@ -6274,11 +6306,12 @@
   function drawPortsBuild() {
     if (!window.Hazel) return;
     if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (WLH.mode !== "js" && !WLH.fn && !WLH.building) { WLH.building = true; wallsBuild().then(r => { WLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the walls in Hazel did not build: " + r.err); }); }
     if (WAH.mode !== "js" && !WAH.fn && !WAH.building) { WAH.building = true; wetBuild().then(r => { WAH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the water in Hazel did not build: " + r.err); }); }
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6497,6 +6530,7 @@
   const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); drawPortsBuild(); drawPortsNote(); S.dirty = true; };
   const hzSky = hzBox("sky-hazel", SKYH.mode !== "js", "🌤️ the sky drawn by Hazel (draw/Sky.hz): its gradient, sun, clouds and far hills, written by an action as a list of the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(SKYH, "sky", on));
   const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
+  const hzWalls = hzBox("walls-hazel", WLH.mode !== "js", "🧱 the walls drawn by Hazel (draw/Walls.hz): masonry, timber, and the rooms’, stair’s and caves’ walls behind open tiles, each a kept picture Hazel places; every pixel the same as the JavaScript’s", on => drawMode(WLH, "walls", on));
   const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
   const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
@@ -6506,9 +6540,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6542,7 +6576,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

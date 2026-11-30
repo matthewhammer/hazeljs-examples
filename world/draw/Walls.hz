@@ -1,0 +1,20 @@
+# The walls, drawn in Hazel (^ticket(908), the fourth component of Gnome world's drawing ported from JavaScript, 0.0.182): masonry and timber, and what is behind each open tile under the land, the rooms' plaster and wood, the stair's stones, a cave's rock. Each is a picture the page paints once and keeps (its tex, by kind and one of four looks); Hazel says which picture goes where, as numbers: call 17, a kept picture placed (its kind, its look, x, y). As Ground.hz, an action reading the world's own arrays (mat, what each tile is; bg, what is behind an open one), with no copy #
+# a whole number's remainder by 4, for one of the four looks: as the page's x & 3, the x here never under 0 #
+let md4 : Int -> Int = fun x -> x - (x / 4) * 4;
+# a kept picture placed at tile (c, r) #
+let place : (Floats32, Ints32, Float, Int, Int, Int, Float) -> Act(()) = fun (buf, at, kind, look, c, r, s) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := 17.; buf[n + 1] := kind; buf[n + 2] := float_of_int(look); buf[n + 3] := (use Float in float_of_int(c) * s); buf[n + 4] := (use Float in float_of_int(r) * s)) in
+  at[0] := n + 5;
+# A frame's walls: each tile in view, row by row. Masonry (8) and timber (9) their own pictures; an open tile (0) with plaster (2), wood (3), the stair's stones (4) or a cave's rock (5) behind it, that picture (101 to 104) #
+let paint : (GroundView, Bytes, Bytes, Floats32, Ints32) -> Act(()) = fun (v, mat, bg, buf, at) ->
+  let s = v.s in
+  each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = r * v.ww + c in
+        let m <- mat[i] in
+        if m == 8 || m == 9 then place(buf, at, float_of_int(m), md4(c * 3 + r * 5), c, r, s)
+        else if m != 0 then pure(())
+        else (let b <- bg[i] in
+          if b >= 2 && b <= 5 then place(buf, at, (if b == 2 then 101. else if b == 3 then 102. else if b == 4 then 103. else 104.), md4(c * 7 + r * 3), c, r, s)
+          else pure(())))))

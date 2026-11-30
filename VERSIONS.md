@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.182 (2026-11-30)
+
+- **Gnome world: the walls can be drawn by Hazel** (the fourth part of the drawing ported; Matthew: "Yes, next one"). 🧱 in ⚙️ Hazel/JS Balance: `world/draw/Walls.hz` places the masonry, the timber, and the walls behind open tiles under the land (the rooms' plaster and wood, the stair's stones, a cave's rock). Each is a picture the page paints once and keeps; Hazel, reading the world's own arrays, says which goes where, as numbers (a new call in the drawing's buffer, a kept picture placed). Checked call for call in Node (`node/walls-check.mjs`) and pixel for pixel in Chrome on GitHub's machines (`node/walls-frames.mjs`). `?walls=act|js` chooses too.
+
 ## 0.0.181 (2026-11-30)
 
 - **Gnome world: the open water can be drawn by Hazel too** (the third part of the drawing ported, after the sky and the ground). 🌊 in ⚙️ Hazel/JS Balance: `world/draw/OpenWater.hz`, an action that reads the world's own arrays (the tiles, the slopes, each tile's water) and writes the canvas's calls into the page's `Float32Array`: the rivers, the caves' pools and the flooded tunnels, each slope's wedge of water clipped to it, the waves running with the wind and their white caps. Checked call for call against the page's own JavaScript in Node (`node/water-check.mjs`: 64 views, the same as 32-bit floats in every one) and pixel for pixel in Chrome on GitHub's machines (`node/water-frames.mjs`). `?wet=act|js` chooses too.

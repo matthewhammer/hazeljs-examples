@@ -1,0 +1,33 @@
+# Gnome world's walls, all JavaScript and in Hazel (node/walls-check.mjs in Node, call by call; node/walls-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact walls-frames has the results.
+name: walls frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/walls-check.mjs", "node/walls-frames.mjs", ".github/workflows/walls-frames.yml"]
+jobs:
+  walls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p walls-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/walls-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" walls-frames/walls-check.json 2>&1 | tee walls-frames/walls-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/walls-frames.mjs http://127.0.0.1:8000/ walls-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: walls-frames
+          path: walls-frames/
