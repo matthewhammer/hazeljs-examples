@@ -1,0 +1,19 @@
+# Gnome world's drawing vocabulary (^ticket(908); Matthew, 2026-11-28: "let's start to port the drawing code from JS to Hazel ... one component at a time"). The drawing written in Hazel says what to paint, in these types; the page paints it with the canvas. Its numbers are Floats, as the canvas's are JavaScript's doubles, written under use Float in. The rules' own vocabulary is world/rules/preamble.hz; this one is the drawing's, kept apart so that the rules' text, and the program compiled from it ahead of time, stay as they are #
+# A colour: its red, green and blue, each a whole number from 0 to 255 #
+type Colour = (r = Float, g = Float, b = Float) in
+# What a frame of the sky is drawn from: the view's size in pixels (w, h); a tile's size in pixels (s); the camera, the world's tile at the view's top left (x, y); how stormy it is, 0 to 1 (storm); and how far the clouds have drifted, in tiles at a speed of 1 (drift) #
+type View = (w = Float, h = Float, s = Float, x = Float, y = Float, storm = Float, drift = Float) in
+# A cloud of the sky: its depth (par: the share of the camera's movement it moves by; 0.3 far, 0.5, 0.72 near, 0.6 the storm's deck); where it starts (x, y, in tiles); the width it wraps round in (span, in tiles); its shape (0 to 3) and size (0 to 2); its speed; its depth's width (w, in tiles) and opacity (a); and whether it is of the storm's deck #
+type Cloud = (par = Float, x = Float, y = Float, span = Float, shape = Float, size = Float, spd = Float, w = Float, a = Float, storm = Bool) in
+# The sky's clouds, made once from the world's seed: the fair ones, at three depths, and the storm's deck #
+type Sky = (fair = [Cloud], storm = [Cloud]) in
+# The whole view in a gradient, from its top colour to its bottom one #
+type Fade = (top = Colour, bottom = Colour) in
+# A disc: its middle (x, y) and radius in pixels, its colour, its opacity #
+type Round = (x = Float, y = Float, rad = Float, fill = Colour, alpha = Float) in
+# A cloud's picture, which the page paints once for each shape and width, fair or stormy, and keeps: which, its top left corner (x, y) in pixels, and its opacity #
+type Puff = (shape = Float, w = Float, storm = Bool, x = Float, y = Float, alpha = Float) in
+# A polygon filled with a colour: its corners' x and y in pixels, in turn #
+type Poly = (fill = Colour, pts = [Float]) in
+# What the page paints, in order (the display list) #
+type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
