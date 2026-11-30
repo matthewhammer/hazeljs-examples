@@ -222,11 +222,41 @@
       "WW = w.ww, WH = w.wh, WBC = w.wbc, wetFrom = w.from, WATER = w, WSH = 3, WM = 7, AIR = 0; const wakeNear = (c, r, t) => wn(w, c, r, t);\n" + body);
     return (fr, wt, sw) => f(world(), wn, fr, wt, sw);
   }
+  // (Matthew, 2026-11-30, on jsW: "Because each access requires more indirection steps?") the same loop with its arrays and its
+  // sizes each either constants of the enclosing scope (consts of a function run once that returns the loop, as the page's are
+  // consts of the page's own function) or read from the step's record: jsC both constants (the page's way, made the same way as
+  // the others, a control), jsWa the arrays from the record and the sizes constants, jsWs the sizes from the record and the
+  // arrays constants; jsWk as jsW but the record the same object every step. wetFrom and eps come from the record in each, as
+  // on the page they are read each step from its state. wakeNear, in each, takes what it needs as the loop has it
+  const WN = "if (c < 0 || c >= WW || r < 0 || r >= WH) return; const k = (r >> WSH) * WBC + (c >> WSH), cm = c & WM, rm = r & WM; K[k] = t; " +
+    "if (cm === 0) { if (c > 0) K[k - 1] = t; } else if (cm === WM && c + 1 < WW) K[k + 1] = t; " +
+    "if (rm === 0) { if (r > 0) K[k - WBC] = t; } else if (rm === WM && r + 1 < WH) K[k + WBC] = t;";
+  function jsKinds() {
+    const src = T.waterPasses.toString(), body = src.slice(src.indexOf("{") + 1, src.lastIndexOf("}"));
+    const V = world();
+    const ARR = "wat = V.wat, mat = V.mat, root = V.root, wakeTill = V.wake, PORES = V.pores, FLOW = V.flow, CLING = V.cling";
+    const SIZ = "WW = V.ww, WH = V.wh, WBC = V.wbc";
+    const mk = (tag, code) => new Function("V", "/* " + tag + " */ " + code)(V);
+    const jsC = mk("jsC", `const ${ARR}, ${SIZ}, WSH = 3, WM = 7, AIR = 0; const wakeNear = (c, r, t) => { const K = wakeTill; ${WN} };
+      return function jsC(w, fr, wt, sw) { const wetFrom = w.from, WATER = w;\n${body} };`);
+    const jsWa = mk("jsWa", `const ${SIZ}, WSH = 3, WM = 7, AIR = 0; const wnA = (K, c, r, t) => { ${WN} };
+      return function jsWa(w, fr, wt, sw) { const ${ARR.replace(/V\./g, "w.")}, wetFrom = w.from, WATER = w; const wakeNear = (c, r, t) => wnA(w.wake, c, r, t);\n${body} };`);
+    const jsWs = mk("jsWs", `const ${ARR}, WSH = 3, WM = 7, AIR = 0; const wnS = (w, c, r, t) => { const WW = w.ww, WH = w.wh, WBC = w.wbc, K = wakeTill; ${WN} };
+      return function jsWs(w, fr, wt, sw) { const ${SIZ.replace(/V\./g, "w.")}, wetFrom = w.from, WATER = w; const wakeNear = (c, r, t) => wnS(w, c, r, t);\n${body} };`);
+    const wn = new Function("w", "c", "r", "t", "/* jsWk */ const WW = w.ww, WH = w.wh, WBC = w.wbc, K = w.wake, WSH = 3, WM = 7; " + WN);
+    const fk = new Function("w", "wn", "fr", "wt", "sw", "/* jsWk */ const wat = w.wat, mat = w.mat, root = w.root, wakeTill = w.wake, PORES = w.pores, FLOW = w.flow, CLING = w.cling, " +
+      "WW = w.ww, WH = w.wh, WBC = w.wbc, wetFrom = w.from, WATER = w, WSH = 3, WM = 7, AIR = 0; const wakeNear = (c, r, t) => wn(w, c, r, t);\n" + body);
+    const one = world();
+    return { jsC: (fr, wt, sw) => jsC(world(), fr, wt, sw), jsWa: (fr, wt, sw) => jsWa(world(), fr, wt, sw), jsWs: (fr, wt, sw) => jsWs(world(), fr, wt, sw),
+      jsWk: (fr, wt, sw) => fk(one, wn, fr, wt, sw) };
+  }
+  const JS_NAMES = { jsW: "the all-JS loop, arrays and sizes from a record", jsC: "the all-JS loop, arrays and sizes constants (control)",
+    jsWa: "the all-JS loop, arrays from a record, sizes constants", jsWs: "the all-JS loop, sizes from a record, arrays constants", jsWk: "jsW, the record the same object each step" };
   function costs(R = 15, n = 20) {
     const ways = {}; if (ACT) ways.page = waterAct; for (const [k, v] of Object.entries(VARS)) if (k !== "L") ways[k] = passesOf(v);
-    if (Object.keys(VARS).length > 2) ways.jsW = jsFromRecord();
+    if (Object.keys(VARS).length > 2) { ways.jsW = jsFromRecord(); Object.assign(ways, jsKinds()); }
     const keys = Object.keys(ways), out = { rounds: R, steps: n, ways: {} };
-    for (const k of keys) { let d = 0; for (let w = 0; w < 3; w++) { const o = T.waterSameWith(ways[k], n); d += o.waterDiffers + o.wakeDiffers + o.jsDiffers; } out.ways[k] = { name: k === "page" ? "as the page builds it (jitProgram)" : k === "jsW" ? "the all-JS loop, arrays from a record" : VARS[k].name, differs: d, ms: [], jsMs: [] }; }
+    for (const k of keys) { let d = 0; for (let w = 0; w < 3; w++) { const o = T.waterSameWith(ways[k], n); d += o.waterDiffers + o.wakeDiffers + o.jsDiffers; } out.ways[k] = { name: k === "page" ? "as the page builds it (jitProgram)" : JS_NAMES[k] || VARS[k].name, differs: d, ms: [], jsMs: [] }; }
     for (let r = 0; r < R; r++) for (let q = 0; q < keys.length; q++) { const k = keys[(q + r) % keys.length], o = T.waterSameWith(ways[k], n);
       out.ways[k].ms.push(o.ms); out.ways[k].jsMs.push(o.jsMs); out.ways[k].differs += o.waterDiffers + o.wakeDiffers + o.jsDiffers; }
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
