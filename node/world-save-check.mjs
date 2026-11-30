@@ -44,6 +44,12 @@ try {
   await A.until(READY, "the rules built and the world made");
   const lib = await A.eval("({ compiled: !!WorldTest.S.built.compiled, ms: Math.round(WorldTest.S.built.ms), seed: WorldTest.S.seed })");
   log(`page 1: the world made (seed ${lib.seed}); the rules ${lib.compiled ? "compiled by hazel-jit" : "interpreted"}, built in ${lib.ms} ms; at ${await A.eval("location.href")}`);
+  // (0.0.164: the page is the game the whole window now. The tour and the creatures' checks below were written against the
+  // view of 0.0.163's page in the runner's 1280 by 900 window, the game a column 538 by 303 pixels beside the code: what is near
+  // the view, and where the camera stands, decide which creatures step and where the hawks soar, and at the whole window's view
+  // no hawk came to rest in folkSame's 900 steps (run 46472143945; JavaScript and Hazel the same in every step). So the canvas
+  // is set to that size here, as world-speedrun.mjs sets its own)
+  await A.eval(`(() => { const cv = document.getElementById("world"); cv.style.width = "538px"; cv.style.height = "303px"; dispatchEvent(new Event("resize")); return true; })()`);
   await A.eval(`(() => { const T = WorldTest; T.S.asking = true; document.querySelector('#heroes button[data-hero="girl"]').click();
     T.restartNow(); T.S.asking = true; T.S.tileFix = 56; T.S.hearts = 3; let d = 0; for (let i = 0; i < T.bg.length; i++) if (T.bg[i] === 1) d++; window.__dug0 = d; window.__fresh = T.digest(); T.bot(true); return true; })()`);
   let P = null, steps = 0, skipTrees = false; const t0 = Date.now();
