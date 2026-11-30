@@ -17,5 +17,7 @@ type Puff = (shape = Float, w = Float, storm = Bool, x = Float, y = Float, alpha
 type Poly = (fill = Colour, pts = [Float]) in
 # What a frame of the ground is drawn from: a tile's size in pixels (s); the world's width in tiles (ww); the tiles in view, columns c0 to c1 and rows r0 to r1 (as the page's draw() works them out, a tile more each side) #
 type GroundView = (s = Float, ww = Int, c0 = Int, c1 = Int, r0 = Int, r1 = Int) in
+# What a frame of the water in the open is drawn from: a tile's size in pixels (s); the world's width and height in tiles (ww, wh); the tiles in view (c0 to c1, r0 to r1); the wind now (wind, as the page's S.windNow) and the page's clock (now, in ms), for the waves #
+type WetView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, r0 = Int, r1 = Int, wind = Float, now = Float) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

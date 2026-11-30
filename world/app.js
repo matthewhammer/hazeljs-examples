@@ -5030,10 +5030,62 @@
         case 10: ctx.fill(); i += 1; break;
         case 11: ctx.stroke(); i += 1; break;
         case 13: ctx.fill(P[b[i + 1]]); i += 2; break;
+        case 14: ctx.save(); i += 1; break;   // (0.0.181, the water's wedges on the slopes: 14 save, 15 clip, 16 restore)
+        case 15: ctx.clip(); i += 1; break;
+        case 16: ctx.restore(); i += 1; break;
         default: i = n;
       } }
   }
   // ---- ground: end
+  // ---- open water: begin (^ticket(908), 0.0.181: node/water-check.mjs reads the page's open water from here to its end, the same code)
+  // The water in the open, moved here whole from draw(), which calls it (waterLayer) after the creatures: the all-JavaScript
+  // app's water, the baseline the water in Hazel (world/draw/OpenWater.hz) is measured against
+  function waterLayerJS(s, c0, c1, r0, r1, now) {
+      // the water in the open (rivers, caves, tunnels flooded): over everything in it, so what is under it shows through, bluer
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r);
+        if (shape[i]) { const nc = shape[i] === 1 ? c - 1 : c + 1, nb = inside(nc, r) ? at(nc, r) : -1, up = r > 0 ? at(c, r - 1) : -1;
+          const full = up >= 0 && mat[up] === AIR && wat[up] > 0.5, hgt = full ? 1 : nb >= 0 && mat[nb] === AIR ? Math.min(1, wat[nb]) : 0;
+          if (hgt > 0.03) { ctx.save(); ctx.beginPath(); if (shape[i] === 1) { ctx.moveTo(c * s, r * s); ctx.lineTo(c * s + s, r * s); ctx.lineTo(c * s, r * s + s); } else { ctx.moveTo(c * s, r * s); ctx.lineTo(c * s + s, r * s); ctx.lineTo(c * s + s, r * s + s); } ctx.closePath(); ctx.clip();
+            ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.fillRect(c * s, (r + 1 - hgt) * s, s + 0.5, hgt * s + 0.5); ctx.restore(); }
+          continue; }
+        if (mat[i] !== AIR) continue; const w0 = wat[i]; if (w0 < 0.03) continue;
+        const above = r > 0 && mat[at(c, r - 1)] === AIR && wat[at(c, r - 1)] > 0.5, hgt = above ? 1 : Math.min(1, w0);
+        if (above) { ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.fillRect(c * s, r * s, s, s + 0.5); continue; }
+        // (the surface: waves, higher and quicker the stronger the wind, running the way it blows; white caps in a strong wind)
+        const ww = S.windNow || 0, amp = s * (0.02 + 0.09 * Math.min(1.2, Math.abs(ww))), top = (r + 1 - hgt) * s, ph = now / 380 * (ww >= 0 ? -1 : 1);
+        const wy = q => top + amp * Math.sin((c + q) * 1.9 + ph) + amp * 0.4 * Math.sin((c + q) * 4.3 + ph * 1.7);
+        ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.beginPath(); ctx.moveTo(c * s, (r + 1) * s + 0.5); for (let q = 0; q <= 4; q++) ctx.lineTo((c + q / 4) * s + (q === 4 ? 0.5 : 0), wy(q / 4)); ctx.lineTo((c + 1) * s + 0.5, (r + 1) * s + 0.5); ctx.fill();
+        ctx.strokeStyle = Math.abs(ww) > 0.8 && Math.sin(c * 2.3 + ph * 0.5) > 0.6 ? "rgba(255,255,255,0.9)" : "rgba(220,240,255,0.6)"; ctx.lineWidth = Math.max(1, s / 16);
+        ctx.beginPath(); for (let q = 0; q <= 4; q++) { const xx = (c + q / 4) * s; if (q) ctx.lineTo(xx, wy(q / 4)); else ctx.moveTo(xx, wy(0)); } ctx.stroke(); }
+  }
+  // (Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel balance")
+  // The same water in Hazel (world/draw/OpenWater.hz, its types in world/draw/preamble.hz): an action reading the world's own
+  // arrays, writing the canvas's calls into a Float32Array that replayCalls paints. Chosen in ⚙️ Hazel/JS Balance, or
+  // ?wet=act|js; kept on this device; built when first chosen, by the library the page loaded
+  const WAH = { mode: ["act", "js"].includes(Q.get("wet")) ? Q.get("wet") : kept("wet", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0, building: false };
+  async function wetBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!WAH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/OpenWater.hz?v=" + Date.now())]); WAH.src = { pre, mod }; } }
+    catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: WAH.src.pre, modules: [{ name: "OpenWater", text: WAH.src.mod }], tail: "(paint = OpenWater.paint)" }); }
+    catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
+    WAH.ms = TNOW() - t0; WAH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (!WAH.fn) WAH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!WAH.fn, compiled: !!(J && J.compiled), ms: Math.round(WAH.ms), err: WAH.err };
+  }
+  const wetView = (s, c0, c1, r0, r1, now) => ({ s, ww: WW, wh: WH, c0, c1, r0, r1, wind: S.windNow || 0, now });
+  function wetCall(s, c0, c1, r0, r1, now) {
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 52 + 8; if (WAH.buf.length < need) WAH.buf = new Float32Array(need * 2);
+    WAH.at[0] = 0; WAH.fn.paint(wetView(s, c0, c1, r0, r1, now), mat, shape, wat, WAH.buf, WAH.at); WAH.calls++;
+    return WAH.at[0];
+  }
+  function waterLayer(s, c0, c1, r0, r1, now, mode = WAH.mode) {
+    if (mode === "js" || !WAH.fn) waterLayerJS(s, c0, c1, r0, r1, now);
+    else { const n = wetCall(s, c0, c1, r0, r1, now); replayCalls(WAH.buf, n); }   // (the call first: it may make the buffer larger)
+  }
+  // ---- open water: end
   function draw() {
     fit();
     const now = performance.now(), W = cv.width, Hh = cv.height, s = T, g = S.g;
@@ -5334,22 +5386,7 @@
     // bark, its top lit; the gnome goes behind them)
     if (dugN) drawRootChunks(c0, c1, r0, r1, s, "front");
     pmark("water");
-    // the water in the open (rivers, caves, tunnels flooded): over everything in it, so what is under it shows through, bluer
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r);
-      if (shape[i]) { const nc = shape[i] === 1 ? c - 1 : c + 1, nb = inside(nc, r) ? at(nc, r) : -1, up = r > 0 ? at(c, r - 1) : -1;
-        const full = up >= 0 && mat[up] === AIR && wat[up] > 0.5, hgt = full ? 1 : nb >= 0 && mat[nb] === AIR ? Math.min(1, wat[nb]) : 0;
-        if (hgt > 0.03) { ctx.save(); ctx.beginPath(); if (shape[i] === 1) { ctx.moveTo(c * s, r * s); ctx.lineTo(c * s + s, r * s); ctx.lineTo(c * s, r * s + s); } else { ctx.moveTo(c * s, r * s); ctx.lineTo(c * s + s, r * s); ctx.lineTo(c * s + s, r * s + s); } ctx.closePath(); ctx.clip();
-          ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.fillRect(c * s, (r + 1 - hgt) * s, s + 0.5, hgt * s + 0.5); ctx.restore(); }
-        continue; }
-      if (mat[i] !== AIR) continue; const w0 = wat[i]; if (w0 < 0.03) continue;
-      const above = r > 0 && mat[at(c, r - 1)] === AIR && wat[at(c, r - 1)] > 0.5, hgt = above ? 1 : Math.min(1, w0);
-      if (above) { ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.fillRect(c * s, r * s, s, s + 0.5); continue; }
-      // (the surface: waves, higher and quicker the stronger the wind, running the way it blows; white caps in a strong wind)
-      const ww = S.windNow || 0, amp = s * (0.02 + 0.09 * Math.min(1.2, Math.abs(ww))), top = (r + 1 - hgt) * s, ph = now / 380 * (ww >= 0 ? -1 : 1);
-      const wy = q => top + amp * Math.sin((c + q) * 1.9 + ph) + amp * 0.4 * Math.sin((c + q) * 4.3 + ph * 1.7);
-      ctx.fillStyle = "rgba(40,120,210,0.45)"; ctx.beginPath(); ctx.moveTo(c * s, (r + 1) * s + 0.5); for (let q = 0; q <= 4; q++) ctx.lineTo((c + q / 4) * s + (q === 4 ? 0.5 : 0), wy(q / 4)); ctx.lineTo((c + 1) * s + 0.5, (r + 1) * s + 0.5); ctx.fill();
-      ctx.strokeStyle = Math.abs(ww) > 0.8 && Math.sin(c * 2.3 + ph * 0.5) > 0.6 ? "rgba(255,255,255,0.9)" : "rgba(220,240,255,0.6)"; ctx.lineWidth = Math.max(1, s / 16);
-      ctx.beginPath(); for (let q = 0; q <= 4; q++) { const xx = (c + q / 4) * s; if (q) ctx.lineTo(xx, wy(q / 4)); else ctx.moveTo(xx, wy(0)); } ctx.stroke(); }
+    waterLayer(s, c0, c1, r0, r1, now);   // (^ticket(908), 0.0.181: the water in the open, in JavaScript (waterLayerJS) or in Hazel)
     for (const R of S.rivers) if (R.plants && R.x <= c1 + 2 && R.x + R.w >= c0 - 2) drawRiverOver(R, s, now);
     pmark("wildlife");
     drawWild(s, now, c0, c1, r0, r1);
@@ -6237,10 +6274,11 @@
   function drawPortsBuild() {
     if (!window.Hazel) return;
     if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (WAH.mode !== "js" && !WAH.fn && !WAH.building) { WAH.building = true; wetBuild().then(r => { WAH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the water in Hazel did not build: " + r.err); }); }
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6459,6 +6497,7 @@
   const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); drawPortsBuild(); drawPortsNote(); S.dirty = true; };
   const hzSky = hzBox("sky-hazel", SKYH.mode !== "js", "🌤️ the sky drawn by Hazel (draw/Sky.hz): its gradient, sun, clouds and far hills, written by an action as a list of the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(SKYH, "sky", on));
   const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
+  const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
   const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
   const hzPlan = hzBox("plan-hazel", PLAN.hazel, "🗺️ the speed run's planning in Hazel (Plan.hz): the order of the things, the trees' parts, the nearest gem, the dig's next chunk; with the way, about 5 to 6 times", on => { PLAN.hazel = on; keep("plan", on ? "hazel" : "js"); });
@@ -6467,9 +6506,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6502,7 +6541,8 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { SKYH, SKYC, skyBuild, skyLayer, skyLayerJS, skyView, skyOfSeed, skyPaintList, skyPaintBuf, storminess, cloudArt,
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
-    settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; } });
+    settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
+    WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

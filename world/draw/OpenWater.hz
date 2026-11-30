@@ -1,0 +1,69 @@
+# The water in the open, drawn in Hazel (^ticket(908), the third component of Gnome world's drawing ported from JavaScript, 0.0.181; Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel balance"): the rivers, the caves' pools and the tunnels flooded, over everything in them, so what is under the water shows through, bluer. As Ground.hz, an action: it reads the world's own arrays (mat, the kind of each tile; shape, a slope's; wat, each tile's water, 0 to 1), with no copy, and writes the canvas's calls as numbers into buf from the place at[0] says, as the page's waterLayerJS makes them, call for call. Its calls, in the drawing's shared vocabulary (the page's replayCalls): 2 fill colour and opacity, 3 line colour and opacity, 4 line width, 5 fillRect, 6 beginPath, 7 moveTo, 8 lineTo, 9 closePath, 10 fill, 11 stroke, 14 save, 15 clip, 16 restore #
+# A tile's place in the arrays, and whether a column and row are in the world #
+let idx : (WetView, Int, Int) -> Int = fun (v, c, r) -> r * v.ww + c;
+let inside : (WetView, Int, Int) -> Bool = fun (v, c, r) -> c >= 0 && c < v.ww && r >= 0 && r < v.wh;
+# The height of the waves' top at a share q of the way across tile c: the surface top, two waves on it, each by its own wave number, running with the wind (amp, ph) #
+let wave : (Float, Float, Float, Int, Float) -> Float = fun (top, amp, ph, c, q) -> use Float in
+  top + amp * sin((float_of_int(c) + q) * 1.9 + ph) + amp * 0.4 * sin((float_of_int(c) + q) * 4.3 + ph * 1.7);
+# A slope's wedge of water (its shape 1, the open side up and left; 2, up and right): the water beside it, or full when the tile over it is full, clipped to the wedge #
+let wedge : (WetView, Floats32, Ints32, Int, Int, Int, Float) -> Act(()) = fun (v, buf, at, c, r, sk, hgt) ->
+  let s = v.s in
+  let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+  let n <- at[0] in
+  let _ <- (buf[n] := 14.; buf[n + 1] := 6.; buf[n + 2] := 7.; buf[n + 3] := x; buf[n + 4] := y) in
+  let _ <- (buf[n + 5] := 8.; buf[n + 6] := (use Float in x + s); buf[n + 7] := y) in
+  let _ <- (buf[n + 8] := 8.; buf[n + 9] := (if sk == 1 then x else (use Float in x + s)); buf[n + 10] := (use Float in y + s)) in
+  let _ <- (buf[n + 11] := 9.; buf[n + 12] := 15.; buf[n + 13] := 2.; buf[n + 14] := 40.; buf[n + 15] := 120.; buf[n + 16] := 210.; buf[n + 17] := 450.) in
+  let _ <- (buf[n + 18] := 5.; buf[n + 19] := x; buf[n + 20] := (use Float in (float_of_int(r) + 1 - hgt) * s); buf[n + 21] := (use Float in s + 0.5); buf[n + 22] := (use Float in hgt * s + 0.5)) in
+  let _ <- (buf[n + 23] := 16.) in
+  at[0] := n + 24;
+# A tile under a full one: all water #
+let full : (WetView, Floats32, Ints32, Int, Int) -> Act(()) = fun (v, buf, at, c, r) ->
+  let s = v.s in
+  let n <- at[0] in
+  let _ <- (buf[n] := 2.; buf[n + 1] := 40.; buf[n + 2] := 120.; buf[n + 3] := 210.; buf[n + 4] := 450.) in
+  let _ <- (buf[n + 5] := 5.; buf[n + 6] := (use Float in float_of_int(c) * s); buf[n + 7] := (use Float in float_of_int(r) * s); buf[n + 8] := s; buf[n + 9] := (use Float in s + 0.5)) in
+  at[0] := n + 10;
+# The surface: the water up to its height in the tile, its top in waves, higher and quicker the stronger the wind, running the way it blows; its edge a light line, white caps in a strong wind #
+let surface : (WetView, Floats32, Ints32, Int, Int, Float) -> Act(()) = fun (v, buf, at, c, r, hgt) ->
+  let s = v.s in
+  let ww = v.wind in
+  let aw = (use Float in if ww < 0 then 0 - ww else ww) in
+  let amp = (use Float in s * (0.02 + 0.09 * float_min(1.2, aw))) in
+  let top = (use Float in (float_of_int(r) + 1 - hgt) * s) in
+  let ph = (use Float in v.now / 380 * (if ww >= 0 then 0 - 1 else 1)) in
+  let w0 = wave(top, amp, ph, c, 0.) in let w1 = wave(top, amp, ph, c, 0.25) in let w2 = wave(top, amp, ph, c, 0.5) in
+  let w3 = wave(top, amp, ph, c, 0.75) in let w4 = wave(top, amp, ph, c, 1.) in
+  let (x0, x1, x2, x3, x4) = (use Float in (float_of_int(c) * s, (float_of_int(c) + 0.25) * s, (float_of_int(c) + 0.5) * s, (float_of_int(c) + 0.75) * s, (float_of_int(c) + 1) * s)) in
+  let base = (use Float in (float_of_int(r) + 1) * s + 0.5) in
+  let caps = (use Float in aw > 0.8 && sin(float_of_int(c) * 2.3 + ph * 0.5) > 0.6) in
+  let n <- at[0] in
+  let _ <- (buf[n] := 2.; buf[n + 1] := 40.; buf[n + 2] := 120.; buf[n + 3] := 210.; buf[n + 4] := 450.; buf[n + 5] := 6.; buf[n + 6] := 7.; buf[n + 7] := x0; buf[n + 8] := base) in
+  let _ <- (buf[n + 9] := 8.; buf[n + 10] := x0; buf[n + 11] := w0; buf[n + 12] := 8.; buf[n + 13] := x1; buf[n + 14] := w1; buf[n + 15] := 8.; buf[n + 16] := x2; buf[n + 17] := w2) in
+  let _ <- (buf[n + 18] := 8.; buf[n + 19] := x3; buf[n + 20] := w3; buf[n + 21] := 8.; buf[n + 22] := (use Float in (float_of_int(c) + 1) * s + 0.5); buf[n + 23] := w4) in
+  let _ <- (buf[n + 24] := 8.; buf[n + 25] := (use Float in (float_of_int(c) + 1) * s + 0.5); buf[n + 26] := base; buf[n + 27] := 10.) in
+  let _ <- (buf[n + 28] := 3.; buf[n + 29] := (if caps then 255. else 220.); buf[n + 30] := (if caps then 255. else 240.); buf[n + 31] := 255.; buf[n + 32] := (if caps then 900. else 600.)) in
+  let _ <- (buf[n + 33] := 4.; buf[n + 34] := (use Float in float_max(1, s / 16)); buf[n + 35] := 6.; buf[n + 36] := 7.; buf[n + 37] := x0; buf[n + 38] := w0) in
+  let _ <- (buf[n + 39] := 8.; buf[n + 40] := x1; buf[n + 41] := w1; buf[n + 42] := 8.; buf[n + 43] := x2; buf[n + 44] := w2) in
+  let _ <- (buf[n + 45] := 8.; buf[n + 46] := x3; buf[n + 47] := w3; buf[n + 48] := 8.; buf[n + 49] := x4; buf[n + 50] := w4; buf[n + 51] := 11.) in
+  at[0] := n + 52;
+# A frame's water in the open: each tile in view, row by row. A slope gets its wedge; an open tile with water (more than 0.03 of it), all water under a full tile, else its surface #
+let paint : (WetView, Bytes, Bytes, Floats32, Floats32, Ints32) -> Act(()) = fun (v, mat, shape, wat, buf, at) ->
+  each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = idx(v, c, r) in
+        let sk <- shape[i] in
+        if sk != 0 then
+          (let nc = (if sk == 1 then c - 1 else c + 1) in
+            let up_full <- (if r > 0 then (let u = idx(v, c, r - 1) in let mu <- mat[u] in let wu <- wat[u] in pure(mu == 0 && (use Float in wu > 0.5))) else pure(false)) in
+            let beside <- (if inside(v, nc, r) then (let b = idx(v, nc, r) in let mb <- mat[b] in let wb <- wat[b] in pure(if mb == 0 then (use Float in float_min(1, wb)) else 0.)) else pure(0.)) in
+            let hgt = (if up_full then 1. else beside) in
+            if (use Float in hgt > 0.03) then wedge(v, buf, at, c, r, sk, hgt) else pure(()))
+        else
+          (let m <- mat[i] in
+            if m != 0 then pure(())
+            else (let w0 <- wat[i] in
+              if (use Float in w0 < 0.03) then pure(())
+              else (let above <- (if r > 0 then (let u = idx(v, c, r - 1) in let mu <- mat[u] in let wu <- wat[u] in pure(mu == 0 && (use Float in wu > 0.5))) else pure(false)) in
+                if above then full(v, buf, at, c, r)
+                else surface(v, buf, at, c, r, (use Float in float_min(1, w0)))))))))

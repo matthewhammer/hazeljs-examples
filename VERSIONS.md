@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.181 (2026-11-30)
+
+- **Gnome world: the open water can be drawn by Hazel too** (the third part of the drawing ported, after the sky and the ground). 🌊 in ⚙️ Hazel/JS Balance: `world/draw/OpenWater.hz`, an action that reads the world's own arrays (the tiles, the slopes, each tile's water) and writes the canvas's calls into the page's `Float32Array`: the rivers, the caves' pools and the flooded tunnels, each slope's wedge of water clipped to it, the waves running with the wind and their white caps. Checked call for call against the page's own JavaScript in Node (`node/water-check.mjs`: 64 views, the same as 32-bit floats in every one) and pixel for pixel in Chrome on GitHub's machines (`node/water-frames.mjs`). `?wet=act|js` chooses too.
+
 ## 0.0.180 (2026-11-30)
 
 - **Gnome world: the sky and the ground can be drawn by Hazel** (Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel balance"). Two choices in ⚙️ Hazel/JS Balance, kept on this device: 🌤️ the sky (`world/draw/Sky.hz`: its gradient, sun, clouds at three depths and far hills) and 🟫 the ground (`world/draw/Ground.hz`: every tile in view, read from the world's own arrays). Each is an action that writes the canvas's calls as numbers into a `Float32Array` the page replays, every pixel the same as the page's JavaScript; Hazel report 75 measured each at about 1.1 times the JavaScript's time, whole frames 1.01 to 1.05. Built when first chosen, by the library the page loads (the hazeljs build, or npm 0.0.16); `?sky=act|list|js` and `?ground=act|js` choose too. Their checks (`node/sky-frames.mjs`, `node/ground-frames.mjs`, and the Node checks of the same code) came from the trial branch `trial/908-drawing`, now on the page's own library.
