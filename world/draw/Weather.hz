@@ -1,0 +1,47 @@
+# The weather, drawn in Hazel (^ticket(908), the thirteenth component of Gnome world's drawing ported from JavaScript, 0.0.191): the rain in a shower, 120 streaks falling across the view, each where the sky is open over it, slanting with the wind; and the leaves and petals the wind has torn off, each turned as it falls. As the page's rainLayerJS and leavesLayerJS draw them #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# A shower's streaks: each k of 120 placed by the frame count, wrapping round the view, drawn where it is over the land #
+let rain : (RainView, Ints32, Floats32, Ints32) -> Act(()) = fun (v, top, buf, at) ->
+  let s = v.s in
+  let (w, h) = (float_of_int(v.c1 - v.c0 + 1), float_of_int(v.r1 - v.r0 + 1)) in
+  let _ <- w5(buf, at, 3., 200., 220., 255., 600.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 24))) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- each(0, 120, fun k ->
+    (let kf = float_of_int(k) in
+      let m3 = float_of_int(k - (k / 3) * 3) in
+      let x = (use Float in (float_of_int(v.c0) + float_mod(kf * 37.7 + v.frame * 0.3 * (m3 + 1), w)) * s) in
+      let y = (use Float in (float_of_int(v.r0) + float_mod(kf * 13.3 + v.frame * 0.5, h)) * s) in
+      let col = int_of_float(floor(use Float in x / s)) in
+      if col >= 0 && col < v.ww then
+        (let t <- top[col] in
+          if (use Float in y / s < float_of_int(t)) then
+            (let _ <- w3(buf, at, 7., x, y) in
+              w3(buf, at, 8., (use Float in x + v.wind * 0.45 * s - 0.05 * s), (use Float in y + 0.5 * s)))
+          else pure(()))
+      else pure(()))) in
+  w1(buf, at, 11.);
+# The leaves and petals, each turned, an ellipse #
+let leaves : (Float, [Leaf], Floats32, Ints32) -> Act(()) = fun (s, ls, buf, at) ->
+  case ls
+  | [] => pure(())
+  | l :: more =>
+    (let _ <- w1(buf, at, 14.) in
+      let _ <- w3(buf, at, 34., (use Float in l.x * s), (use Float in l.y * s)) in
+      let _ <- w2(buf, at, 35., l.a) in
+      let _ <- w2(buf, at, 1., l.col) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w8(buf, at, 29., 0., 0., (use Float in s * (if l.petal then 0.06 else 0.12)), (use Float in s * (if l.petal then 0.035 else 0.05)), 0., 0., 7.) in
+      let _ <- w2(buf, at, 10., 16.) in
+      leaves(s, more, buf, at))
+  end

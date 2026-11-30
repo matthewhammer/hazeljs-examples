@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.191 (2026-11-30)
+
+- **Gnome world: the weather can be drawn by Hazel** (the thirteenth part of the drawing ported). 🌧️ in ⚙️ Hazel/JS Balance: `world/draw/Weather.hz` draws the rain's streaks in a shower, where the sky is open over them, slanting with the wind, and the leaves and petals the wind tears off, each turned as it falls. Checked call for call in Node (`node/weather-check.mjs`) and pixel for pixel in Chrome (`node/weather-frames.mjs`, in a shower and a strong wind). `?weather=act|js` chooses too.
+
 ## 0.0.190 (2026-11-30)
 
 - **Gnome world: the dark under the ground can be worked out by Hazel** (the twelfth part of the drawing ported). 🌑 in ⚙️ Hazel/JS Balance: `world/draw/Dark.hz` works out, for each tile in view, how dark it is (the deeper under the sky, the darker), lit by the lantern, the rooms' lamps, the gems not taken and the caves' glow, and writes it into the page's own picture of a pixel a tile, its bytes in place, which the page stretches over the view. Checked byte for byte in Node (`node/dark-check.mjs`) and pixel for pixel in Chrome (`node/dark-frames.mjs`). `?dark=act|js` chooses too.
