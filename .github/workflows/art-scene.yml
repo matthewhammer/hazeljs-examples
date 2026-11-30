@@ -1,0 +1,25 @@
+# A scene of Gnome world's characters, drawn by the game's own painters, for its card and link preview (node/art-scene.mjs):
+# headless Chrome on a GitHub runner, never the laptop. Run by hand; the artifact art-scene has scene.png.
+name: art scene
+on:
+  workflow_dispatch:
+jobs:
+  scene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The scene
+        run: node node/art-scene.mjs http://127.0.0.1:8000/ art-scene
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: art-scene
+          path: art-scene/
