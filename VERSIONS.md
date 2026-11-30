@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.178 (2026-11-30)
+
+- **Gnome world's link preview has a picture** (Matthew, of its link pasted into Slack: "Something wrong with the thumbnail for gnome world?", then "we already have a preview on the list of hazeljs apps ... let's refine that, and use that"). The page had no Open Graph tags, so Slack drew an empty box. Now it has them (title, description, address, picture), and the picture is the card matthewhammer.org/hazel/ lists it with, drawn on white at 1200 by 630 (`world/icons/og.png`, made by `tools/make-thumbs.py`, as the Hazel reports' previews are made).
+- **The card itself, brought up to date:** "a platform world, its rules in Hazel" (it said "planned in Hazel"); thirty-two screens wide (it said sixteen); dig, climb, swim and fly; rivers, beavers' dams, great trees, villages.
+
 ## 0.0.177 (2026-11-30)
 
 - **Gnome world falls back to hazeljs 0.0.16 from npm** (published 2026-11-30, with Hazel's arrays, cells and actions), where it took 0.0.15: when the hazeljs branch's build does not load, or with `?lib=npm`, the water as one Hazel action (WaterAct.hz) still builds. The other apps stay on 0.0.15 for now; the offline cache keeps both.

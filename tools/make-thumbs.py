@@ -27,7 +27,9 @@ APPS = {
   "trails": ("Light trails", "against an opponent written in Hazel", ["two riders leaving walls", "of light; the first to", "crash loses; Hazel rides", "at three skills"]),
   "bugs": ("Butterfly garden", "a one-player game, its rules in Hazel", ["feed caterpillars nectar:", "they turn to butterflies", "that open the buds, till", "the garden is in bloom"]),
   "dig": ("Gnome dig", "a one-player game, its rules in Hazel", ["a gnome with a lantern", "digs for gems while", "monsters follow; boulders", "wobble, then fall"]),
-  "world": ("Gnome world", "a platform world, planned in Hazel", ["sixteen screens across:", "dig, climb, swim; rivers,", "beavers, tree houses, a", "village under a hill"]),
+  # (0.0.178; Matthew, 2026-11-30, of its link preview: "let's refine that, and use that": the world as it is now, and
+  # the same card drawn as its og.png)
+  "world": ("Gnome world", "a platform world, its rules in Hazel", ["thirty-two screens wide:", "dig, climb, swim and fly;", "rivers, beavers' dams,", "great trees, villages"]),
 }
 LIGHT = ".h{fill:#1f2328;font:700 15px system-ui,sans-serif}.m{fill:#5b6470;font:10px system-ui,sans-serif}.k{fill:#1f2328;font:11px system-ui,sans-serif}"
 DARK = ".h{fill:#e8e6e3}.m{fill:#a2a9b3}.k{fill:#e8e6e3}"
@@ -49,9 +51,31 @@ def card(app, dark):
 </svg>
 '''
 
+# (0.0.178) an app's link preview: its light card drawn on white, 1200 by 630, as the Hazel reports' og.png are drawn
+# (tools/og_previews.py in matthewhammer.github.io: Slack shows no SVG), for the Open Graph tags in its index.html
+OG = {"world"}
+W, H = 1200, 630
+
+def og_png(app):
+    import subprocess
+    import tempfile, os
+    out = ROOT / app / "icons" / "og.png"
+    # (the card drawn at its size in the picture, 896 by 560, not drawn at 320 by 200 and enlarged, which blurs it)
+    svg = (ROOT / app / "icons" / "card-light.svg").read_text().replace('width="320" height="200"', 'width="896" height="560"', 1)
+    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as f:
+        f.write(svg); src = f.name
+    fil = (f"color=white:s={W}x{H}[bg];[0:v]scale={W - 100}:{H - 70}:force_original_aspect_ratio=decrease[fg];"
+           f"[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto,format=rgb24")
+    try:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-filter_complex", fil, "-frames:v", "1", str(out)], check=True)
+    finally:
+        os.unlink(src)
+
 for app in APPS:
     if not (ROOT / app / "icons" / "icon.svg").exists():
         continue
     for dark in (False, True):
         (ROOT / app / "icons" / f"card-{'dark' if dark else 'light'}.svg").write_text(card(app, dark))
+    if app in OG:
+        og_png(app)
     print(app)
