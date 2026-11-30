@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.186 (2026-11-30)
+
+- **Gnome world: the ladders, platforms, hatches and rope bridges can be drawn by Hazel** (the eighth part of the drawing ported). 🪜 in ⚙️ Hazel/JS Balance: `world/draw/Fixtures.hz` reads the world's fix array in place, and skips the ladders in great trees' trunks (drawn with the trees), from a list of those trees the page hands over. Checked call for call in Node (`node/fixtures-check.mjs`) and pixel for pixel in Chrome (`node/fixtures-frames.mjs`). `?fixtures=act|js` chooses too.
+
 ## 0.0.185 (2026-11-30)
 
 - **Gnome world: the rooms can be drawn by Hazel** (the seventh part of the drawing ported; Matthew: "Yes, keep going"). 🚪 in ⚙️ Hazel/JS Balance: `world/draw/Rooms.hz` reads the page's rooms (the things the rules' `World.furnish` gave each) and places each room's things (the page's own painter, called by number), its hanging lamp, and the doorways' frames. Checked call for call in Node (`node/rooms-check.mjs`) and pixel for pixel in Chrome (`node/rooms-frames.mjs`). `?rooms=act|js` chooses too.

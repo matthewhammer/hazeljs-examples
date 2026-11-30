@@ -24,5 +24,7 @@ type SurfView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, r0 = Int, r1
 # A room's thing (as the rules' Thing: its kind, its place across the room and its width, in tenths of a tile), and a room in view: its left and top tile, its width in tiles, its things #
 type Thing = (kind = Int, at = Int, w = Int) in
 type Room = (x = Float, y = Float, w = Float, things = [Thing]) in
+# A great tree with a ladder up its trunk (its kind 30): its column, and the rows its ladder takes, from top to foot (its ladder's tiles are drawn with the tree) #
+type StairTree = (x = Float, top = Float, foot = Float) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

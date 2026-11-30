@@ -1,0 +1,51 @@
+# The fixtures, drawn in Hazel (^ticket(908), the eighth component of Gnome world's drawing ported from JavaScript, 0.0.186): each tile's ladder (its two rails and two rungs), platform or hatch (a board, its seam), and rope bridge (its plank sagging to the middle of each seven, its hand rope and a post); as the page's fixturesLayerJS draws them. A ladder in a great tree's trunk is drawn with the tree, so not here: the page hands over those trees (StairTree). An action reading the world's own fix array in place. (pi is the page's Math.PI, handed over: a float written out with many digits, 3.141592653589793, is printed back by Hazel's parser with six, 3.141593, and the fast parser gives up on the module) #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+# whether tile (c, r) is in a stair tree's ladder #
+let in_tree : ([StairTree], Int, Int) -> Bool = fun (ts, c, r) ->
+  case ts
+  | [] => false
+  | t :: more => (let (cf, rf) = (float_of_int(c), float_of_int(r)) in (use Float in cf == t.x && rf < t.foot && rf >= t.top)) || in_tree(more, c, r)
+  end;
+# A frame's fixtures: each tile in view, row by row: 1 a ladder, 2 a platform, 5 a hatch, 4 a rope bridge #
+let paint : (GroundView, Float, [StairTree], Bytes, Floats32, Ints32) -> Act(()) = fun (v, pi, trees, fx, buf, at) ->
+  let s = v.s in
+  each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let f <- fx[r * v.ww + c] in
+        let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+        if f == 1 then
+          (if in_tree(trees, c, r) then pure(())
+           else (let _ <- w2(buf, at, 1., 9133620.) in
+             let _ <- w5(buf, at, 5., (use Float in x + 0.18 * s), y, (use Float in 0.1 * s), s) in
+             let _ <- w5(buf, at, 5., (use Float in x + 0.72 * s), y, (use Float in 0.1 * s), s) in
+             let _ <- w2(buf, at, 1., 10514495.) in
+             let _ <- w5(buf, at, 5., (use Float in x + 0.18 * s), (use Float in y + 0.2 * s), (use Float in 0.64 * s), (use Float in 0.09 * s)) in
+             w5(buf, at, 5., (use Float in x + 0.18 * s), (use Float in y + 0.7 * s), (use Float in 0.64 * s), (use Float in 0.09 * s))))
+        else if f == 2 || f == 5 then
+          (let _ <- w2(buf, at, 1., (if f == 5 then 8014376. else 9132587.)) in
+            let _ <- w5(buf, at, 5., x, y, s, (use Float in 0.2 * s)) in
+            let _ <- w5(buf, at, 2., 0., 0., 0., 250.) in
+            w5(buf, at, 5., (use Float in x + s * 0.48), y, (use Float in float_max(1, s / 20)), (use Float in 0.2 * s)))
+        else if f == 4 then
+          (let k = float_of_int(c - (c / 7) * 7) in
+            let sag = (use Float in sin((k + 0.5) / 7 * pi) * 0.12 * s) in
+            let top = (use Float in y - 0.6 * s + sag) in
+            let _ <- w2(buf, at, 1., 10514495.) in
+            let _ <- w5(buf, at, 5., (use Float in x + 0.05 * s), (use Float in y + sag), (use Float in 0.9 * s), (use Float in 0.14 * s)) in
+            let _ <- w2(buf, at, 24., 14206106.) in
+            let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 20))) in
+            let _ <- w1(buf, at, 6.) in
+            let _ <- w3(buf, at, 7., x, top) in
+            let _ <- w3(buf, at, 8., (use Float in x + s), top) in
+            let _ <- w3(buf, at, 7., (use Float in x + 0.5 * s), top) in
+            let _ <- w3(buf, at, 8., (use Float in x + 0.5 * s), (use Float in y + sag)) in
+            w1(buf, at, 11.))
+        else pure(()))))
