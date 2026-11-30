@@ -1,0 +1,28 @@
+# The magic carpet's frames, without dash and with it (node/carpet-frames.mjs; Matthew: the fast carpet "still very jerky"):
+# headless Chrome on a GitHub runner, never the laptop. The artifact carpet-frames has result.json and log.txt.
+name: carpet frames
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["node/carpet-frames.mjs", ".github/workflows/carpet-frames.yml"]
+jobs:
+  carpet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The carpet, flown both ways
+        run: node node/carpet-frames.mjs http://127.0.0.1:8000/ carpet-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: carpet-frames
+          path: carpet-frames/
