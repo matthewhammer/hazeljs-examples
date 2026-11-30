@@ -43,10 +43,12 @@ try {
     const at = await p.eval(START);
     // a seeded wobble, the same for both ways of drawing
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, s = T.tile(); T.LERP.on = ${lerp}; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      let t = 1000; const out = []; T.frameAt(t);
+      // (the clock goes on from the page's own and from the last run's: a frame's time before the last one's would take steps away)
+      let t = Math.max(window.__t || 0, performance.now()) + 200; const out = []; T.frameAt(t); T.frameAt(t += ${clock.ms});
+      const gate = { asking: !!S.asking, menu: !!S.menu, hidden: document.hidden, built: !!(S.built && S.built.ok), g: !!S.g };
       for (let i = 0; i < ${FRAMES}; i++) { t += ${clock.ms} + (rnd() - 0.5) * 2 * ${clock.wobble}; const f0 = S.frame; const a = performance.now(); T.frameAt(t);
         const L = T.LERP.last || {}; out.push({ n: S.frame - f0, cx: +(L.cx * s).toFixed(2), gx: +(L.gx / 1000 * s).toFixed(2), a: L.a, ms: +(performance.now() - a).toFixed(2), vx: S.carpet.vx }); }
-      S.keys.right = false; S.keys.dash = false; return out; })()`);
+      S.keys.right = false; S.keys.dash = false; window.__t = t; out.gate = gate; return { out, gate }; })()`).then(x => { const o = x.out; o.gate = x.gate; return o; });
     const moves = r.slice(1).map((x, i) => +(x.cx - r[i].cx).toFixed(2)).slice(60);   // (the first second: the carpet speeding up, the camera catching up)
     const screen = r.map(x => +(x.gx - x.cx).toFixed(2)), dScreen = screen.slice(1).map((x, i) => +(x - screen[i]).toFixed(2)).slice(60);
     const st = a => { const m = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length); return { mean: +m.toFixed(2), sd: +Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length)).toFixed(2), min: Math.min(...a), max: Math.max(...a) }; };
@@ -55,6 +57,7 @@ try {
     const run = { clock: clock.name, lerp, start: at, steps, carpetHeldBack: slowed, viewMovePx: m, framesStill: held, frames: moves.length, unevenness: m.mean ? +(m.sd / Math.abs(m.mean)).toFixed(3) : null,
       gnomeOnScreenMovePx: st(dScreen), drawMs: st(r.map(x => x.ms)), moves: moves.slice(0, 60), screen: dScreen.slice(0, 60) };
     result.runs.push(run);
+    if (!Object.keys(steps).some(k => +k > 0)) say(`   (no steps: what holds a frame: ${JSON.stringify(r.gate)})`);
     say(`${clock.name}, ${lerp ? "drawn between steps (0.0.174)" : "drawn as the steps left it"}: steps a frame ${JSON.stringify(steps)}; the view's move a frame ${JSON.stringify(m)} px, still in ${held} of ${moves.length} frames, unevenness (sd/mean) ${run.unevenness}; the gnome on the screen ${JSON.stringify(run.gnomeOnScreenMovePx)} px; the carpet held back in ${slowed} frames`);
     say(`   moves: ${moves.slice(0, 40).join(" ")}`);
   }
