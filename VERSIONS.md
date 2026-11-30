@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.190 (2026-11-30)
+
+- **Gnome world: the dark under the ground can be worked out by Hazel** (the twelfth part of the drawing ported). 🌑 in ⚙️ Hazel/JS Balance: `world/draw/Dark.hz` works out, for each tile in view, how dark it is (the deeper under the sky, the darker), lit by the lantern, the rooms' lamps, the gems not taken and the caves' glow, and writes it into the page's own picture of a pixel a tile, its bytes in place, which the page stretches over the view. Checked byte for byte in Node (`node/dark-check.mjs`) and pixel for pixel in Chrome (`node/dark-frames.mjs`). `?dark=act|js` chooses too.
+
 ## 0.0.189 (2026-11-30)
 
 - **Gnome world: each drawing module built with only the types it uses.** The drawing's shared preamble of types had grown, with each part's, past what the browser's stack builds (Ground.hz overflowed on GitHub's Chrome); now the page hands each module only the preamble's types it names.

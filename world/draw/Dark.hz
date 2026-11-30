@@ -1,0 +1,30 @@
+# The dark under the ground, worked out in Hazel (^ticket(908), the twelfth component of Gnome world's drawing ported from JavaScript, 0.0.190): for each tile in view and one more each side, how dark it is, the further under the sky the darker (a sixth more each row, to 0.9), lit by the nearest light (the lantern, the rooms' lamps, the gems not taken, the caves' glowing mushrooms and fish); written as a pixel a tile into the page's own picture (its bytes, red, green, blue and opacity), which the page stretches smooth over the view. As the page's darkLayerJS works it out #
+# the strongest of the lights at the middle of tile (c, r): 1 at a light, down to 0 at its reach #
+let lit : (Float, Float, [Light], Float) -> Float = fun (cx, cy, ls, best) ->
+  case ls
+  | [] => best
+  | l :: more =>
+    (let q = (use Float in (let dx = cx - l.x in let dy = cy - l.y in 1 - sqrt(dx * dx + dy * dy) / l.r)) in
+      lit(cx, cy, more, (use Float in if q > best then q else best)))
+  end;
+# A frame's dark: row by row, the picture's opacity for each tile #
+let paint : (DarkView, Ints32, Ints32, [Light], Bytes) -> Act(()) = fun (v, top, surf0, ls, d) ->
+  let lw = v.c1 - v.c0 + 3 in
+  let lh = v.r1 - v.r0 + 3 in
+  each(0, lh, fun j ->
+    each(0, lw, fun k ->
+      (let c = v.c0 - 1 + k in
+        let r = v.r0 - 1 + j in
+        let a <- (if c >= 0 && c < v.ww && r >= 0 && r < v.wh then
+            (let t <- top[c] in
+              let s0 <- surf0[c] in
+              let sky = (if t < s0 then t else s0) in
+              let under = float_of_int(r - sky) in
+              let a0 = (if r <= sky then 0. else (use Float in float_min(0.9, under / 6))) in
+              if (use Float in a0 > 0) then
+                (let l = lit((use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.5), ls, 0.) in
+                  pure(use Float in a0 * (1 - float_min(1, l * 1.3))))
+              else pure(a0))
+          else pure(0.)) in
+        let o = (j * lw + k) * 4 in
+        (d[o] := 6; d[o + 1] := 4; d[o + 2] := 12; d[o + 3] := int_of_float(round(use Float in a * 255))))))

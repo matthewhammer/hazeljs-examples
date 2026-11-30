@@ -1,0 +1,33 @@
+# Gnome world's dark under the ground, all JavaScript and in Hazel (node/dark-check.mjs in Node, call by call; node/dark-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact dark-frames has the results.
+name: dark frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/dark-check.mjs", "node/dark-frames.mjs", ".github/workflows/dark-frames.yml"]
+jobs:
+  dark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p dark-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/dark-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" dark-frames/dark-check.json 2>&1 | tee dark-frames/dark-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/dark-frames.mjs http://127.0.0.1:8000/ dark-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: dark-frames
+          path: dark-frames/

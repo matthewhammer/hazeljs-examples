@@ -40,5 +40,8 @@ type PlantView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, now = Float
 type Pad = (x = Float, seed = Float) in
 type Plant = (kind = Int, j = Int, x = Float, n = Int, hgt = Float, seed = Float, cat = Bool, pads = [Pad], lotus = Int, lx = Float) in
 type Stream = (i = Int, x = Int, w = Int, level = Float, bed = [Float], plants = [Plant]) in
+# What a frame of the dark under the ground is drawn from: the tiles in view (c0 to c1, r0 to r1; the picture a tile more each side) and the world's size (ww, wh); a light (the lantern, a room's lamp, a gem not taken, a cave's glowing mushroom or fish): where, in tiles, and how far it reaches #
+type DarkView = (c0 = Int, c1 = Int, r0 = Int, r1 = Int, ww = Int, wh = Int) in
+type Light = (x = Float, y = Float, r = Float) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
