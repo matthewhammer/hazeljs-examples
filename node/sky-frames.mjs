@@ -19,7 +19,7 @@ import path from "node:path";
 import { chrome } from "./cdp.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "sky-frames";
-const LIBAT = process.env.LIBAT || "trial/915-cells-speed", ROUNDS = +(process.env.ROUNDS || 11), FRAMES = +(process.env.FRAMES || 40), PROFILE_US = +(process.env.PROFILE_US || 50);
+const LIBAT = process.env.LIBAT || "trial/915-cells-speed", ROUNDS = +(process.env.ROUNDS || 15), FRAMES = +(process.env.FRAMES || 60), PROFILE_US = +(process.env.PROFILE_US || 50);
 const TOUR_MAX = +(process.env.TOUR_MAX || 90000), SKIP_TOUR = !!process.env.SKIP_TOUR;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(path.join(OUT, "profiles"), { recursive: true }); fs.mkdirSync(path.join(OUT, "pictures"), { recursive: true });
@@ -56,15 +56,15 @@ function bucketByScript(profile, heads) {
     if (cf.url && /sky-frames-page/.test(cf.url)) return "the check's loop";
     if (cf.url) return "other script";
     const h = heads[cf.scriptId];
-    if (!h) return cf.scriptId === "0" ? "the canvas and other native code" : "other eval'd";
+    if (!h) return cf.scriptId === "0" ? (cf.functionName === "getImageData" ? "the canvas: finishing the drawing (getImageData)" : "the canvas: its calls (native)") : "other eval'd";
     return h.kind;
   };
   const self = {}, fns = {}; let total = 0;
   for (let i = 0; i < profile.samples.length; i++) {
     const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000, cf = byId.get(profile.samples[i]).callFrame, k = kind(cf);
     if (k === "idle") continue; total += dt; self[k] = (self[k] || 0) + dt;
-    const f = k + " · " + (cf.functionName || "(anonymous)"); fns[f] = (fns[f] || 0) + dt; }
-  const top = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => [k, +v.toFixed(2)]));
+    const f = k + " · " + (cf.functionName || "(anonymous)") + (k.startsWith("the compiled sky") ? ` @${cf.lineNumber}:${cf.columnNumber}` : ""); fns[f] = (fns[f] || 0) + dt; }
+  const top = o => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 80).map(([k, v]) => [k, +v.toFixed(2)]));
   return { totalMs: +total.toFixed(1), byScript: top(self), byFunction: top(fns) };
 }
 
@@ -151,22 +151,27 @@ try {
   const heads = {};
   const classify = async () => { await p.send("Debugger.enable"); await sleep(1000);
     for (const [id, s] of scripts) { if (s.url || heads[id]) continue; try { const r = await p.send("Debugger.getScriptSource", { scriptId: id }); const src = r.scriptSource;
-      heads[id] = { len: src.length, head: src.slice(0, 80), kind: src.startsWith("(function (f, slow)") ? "converters" : /seg\(a\) \{ return a\.length === 0/.test(src) ? "Hazel's runtime ($R)" : /43758\.5453/.test(src) ? "the compiled sky (Hazel's program)" : "other eval'd" }; } catch (e) { /* gone */ } }
+      const kind = src.startsWith("(function (f, slow)") ? "converters" : /seg\(a\) \{ return a\.length === 0/.test(src) ? "Hazel's runtime ($R)"
+        : /\bmix\$\d+/.test(src) && /\bhill_y\$\d+/.test(src) ? "the compiled sky (Hazel's program)" : /^\(function anonymous\(\$R/.test(src) ? "Gnome world's rules, compiled"
+        : /sky-frames-page\.js|^__SKY\./.test(src) ? "the check's loop" : "other eval'd";
+      heads[id] = { id, len: src.length, head: src.slice(0, 80), kind };
+      if (kind === "the compiled sky (Hazel's program)") fs.writeFileSync(path.join(OUT, "profiles", "sky-compiled-" + id + ".js"), src);
+      if (kind === "Hazel's runtime ($R)") fs.writeFileSync(path.join(OUT, "profiles", "runtime-" + id + ".js"), src); } catch (e) { /* gone */ } }
     await p.send("Debugger.disable"); };
   result.profiles = {}; const taken = [];
-  for (const k of ["storm", "land"]) for (const kind of ["comp", "frame"]) for (const way of ["js", "act", "list"]) {
+  for (const k of ["storm", "land"]) for (const kind of ["compute", "comp", "frame"]) for (const way of ["js", "act", "list"]) {
     await gc();
     await p.send("Profiler.enable"); await p.send("Profiler.setSamplingInterval", { interval: PROFILE_US }); await p.send("Profiler.start");
-    const rounds = await p.eval(`__SKY.block(${JSON.stringify(kind)}, __SKY.scenes().${k}, ${JSON.stringify(way)}, 5, ${FRAMES}, 1)`);
+    const rounds = await p.eval(`__SKY.block(${JSON.stringify(kind)}, __SKY.scenes().${k}, ${JSON.stringify(way)}, ${kind === "compute" ? 20 : 5}, ${FRAMES}, 1)`);
     const { profile } = await p.send("Profiler.stop"); await p.send("Profiler.disable");
-    const name = `${k}-${kind === "comp" ? "sky" : "frame"}-${way}`;
+    const name = `${k}-${kind === "comp" ? "sky" : kind}-${way}`;
     fs.writeFileSync(path.join(OUT, "profiles", name + ".cpuprofile"), JSON.stringify(profile));
     taken.push({ name, profile, rounds });
   }
   await classify();
   for (const { name, profile, rounds } of taken) { const b = bucketByScript(profile, heads); b.rounds = rounds; result.profiles[name] = b;
     log(`profile ${name}: ${b.totalMs} ms sampled; by script: ${JSON.stringify(b.byScript)}`); }
-  result.evalScripts = Object.values(heads).map(h => ({ len: h.len, kind: h.kind, head: h.head }));
+  result.evalScripts = Object.values(heads).map(h => ({ id: h.id, len: h.len, kind: h.kind, head: h.head }));
   log("eval'd scripts:", JSON.stringify(result.evalScripts.map(h => [h.kind, h.len])));
   if (p.console.length) log("console:", p.console.slice(0, 12).join(" | "));
   save();
@@ -174,6 +179,7 @@ try {
   // ---- 6. the control: the all-JavaScript app on the pages' own library, its sky and frames, in the land's scene
   try {
     const { p: q, info: qi } = await openPage("", "control");
+    qi.aotInfo = await q.eval("(() => { const A = WorldTest.S.built.aot; return A ? { at: A.at, lib: A.lib, build: A.build } : null; })()");
     await q.eval(PAGE); result.control = { page: qi, component: {}, frame: {} };
     for (const k of ["land", "storm"]) {
       const rc = await q.eval(`__SKY.block("comp", __SKY.scenes().${k}, "js", ${ROUNDS}, ${FRAMES})`), rf = await q.eval(`__SKY.block("frame", __SKY.scenes().${k}, "js", ${ROUNDS}, ${FRAMES})`);

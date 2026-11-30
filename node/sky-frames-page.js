@@ -7,6 +7,7 @@
 //                      numbers; every pixel compared, and the all-JavaScript frame drawn twice, to show what a frame alone varies by
 //   compRound(...)     a round of the sky alone, N frames: its parts timed (Hazel's call; the page's replay; JavaScript with its
 //                      canvas a stub), each frame's drawing finished (getImageData of a pixel) inside the time
+//   computeRound(...)  Hazel's part alone, N frames (or the JavaScript sky with its canvas a stub), for a profile of it
 //   frameRound(...)    a round of whole frames, N frames: draw() and its finishing, the sky each way
 window.__SKY = (() => {
   const T = WorldTest, S = T.S, NOW = T.TNOW, real = T.realCtx, cv = T.canvas;
@@ -77,6 +78,14 @@ window.__SKY = (() => {
     }
     return r;
   }
+  // ---- Hazel's part alone (and the JavaScript sky's own computing, its canvas a stub): only the loop that computes, for a profile of it
+  function computeRound(sc, way, n) {
+    setScene(sc); const H = T.SKYH, k = way === "js" ? null : T.skyOfSeed(), v = f => frameView(sc, f); let t;
+    if (way === "js") { const keep = T.setCtx(stub); t = NOW(); for (let f = 0; f < n; f++) { const x = v(f); T.SKYC.drift = x.drift; T.skyLayerJS(0, x.s, x.W, x.Hh, x.camX, x.camY, x.st); } T.setCtx(keep); }
+    else if (way === "list") { t = NOW(); for (let f = 0; f < n; f++) { const x = v(f); T.SKYC.drift = x.drift; H.fn.shapes(T.skyView(x.s, x.W, x.Hh, x.camX, x.camY, x.st), k); } }
+    else { t = NOW(); for (let f = 0; f < n; f++) { const x = v(f); T.SKYC.drift = x.drift; H.at[0] = 0; H.fn.paint(T.skyView(x.s, x.W, x.Hh, x.camX, x.camY, x.st), k, H.buf, H.at); } }
+    return { way, compute: (NOW() - t) / n };
+  }
   // ---- whole frames, timed: n frames, the clock a sixtieth of a second on each, the sky each way; draw() and its finishing
   function frameRound(sc, mode, n) {
     setScene(sc); T.SKYH.mode = mode; resetFrame(29);
@@ -87,7 +96,7 @@ window.__SKY = (() => {
   }
   // (a block of rounds of one way, after warming it: each round's numbers)
   function block(kind, sc, way, rounds, n, warm = 3) {
-    const f = kind === "comp" ? () => compRound(sc, way, n) : () => frameRound(sc, way, n);
+    const f = kind === "comp" ? () => compRound(sc, way, n) : kind === "compute" ? () => computeRound(sc, way, n) : () => frameRound(sc, way, n);
     for (let i = 0; i < warm; i++) f();
     const out = []; for (let i = 0; i < rounds; i++) out.push(f());
     return out;
@@ -98,6 +107,6 @@ window.__SKY = (() => {
     T.SKYH.at[0] = 0; T.SKYH.fn.paint(T.skyView(x.s, x.W, x.Hh, x.camX, x.camY, x.st), k, T.SKYH.buf, T.SKYH.at);
     const pts = L.filter(s => s.tag === "Polygon").map(s => s.value.pts.length / 2);
     return { st: x.st, shapes: L.length, byKind: by, polygonCorners: pts, numbers: T.SKYH.at[0], clouds: k.fair.length + k.storm.length }; }
-  return { scenes, pixComponent, pixFrame, compRound, frameRound, block, census, F0 };
+  return { scenes, pixComponent, pixFrame, compRound, computeRound, frameRound, block, census, F0 };
 })();
 true;

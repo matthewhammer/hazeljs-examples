@@ -50,7 +50,7 @@ const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs
 const t0 = performance.now();
 const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" });
 const buildMs = performance.now() - t0;
-if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message) })); process.exit(1); }
+if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message) })); process.exitCode = 1; throw new Error("Sky.hz did not build"); }
 P.SKYH.fn = J.value;
 console.log(`Sky.hz built and compiled in ${buildMs.toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 
@@ -96,4 +96,4 @@ const time = (f, n) => { for (let i = 0; i < 20; i++) f(); const t = performance
   console.log("rough times in Node, ms a frame, the canvas a stub (js: the page's sky; list, act: Hazel's part alone):", JSON.stringify(result.nodeMs, (kk, vv) => (typeof vv === "number" ? +vv.toFixed(4) : vv))); }
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
 console.log(bad ? `SKY-CHECK: ${bad} DIFFER` : "SKY-CHECK: all the same");
-process.exit(bad ? 1 : 0);
+process.exitCode = bad ? 1 : 0;   // (not process.exit: into a pipe, it can cut what was written)
