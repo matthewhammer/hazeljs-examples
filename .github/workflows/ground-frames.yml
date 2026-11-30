@@ -1,0 +1,58 @@
+# (^ticket(908), for ^report(75) part two) Gnome world's ground, the second component of its drawing ported to Hazel
+# (world/draw/Ground.hz), against Gnome world all in JavaScript: first the page's own ground code run in Node against Hazel's,
+# call by call, over a made-up world (node/ground-check.mjs); then in headless Chrome on a GitHub runner, never on the laptop:
+# after the save check's tour, the world saved and loaded into a page on Hazel's trial/915-cells-speed library, the ground drawn
+# both ways and every pixel compared, whole frames with the ground and with the ground and the sky in Hazel, the ground alone
+# and whole frames timed, and each way profiled by script (node/ground-frames.mjs). The artifact ground-frames has result.json,
+# log.txt, the call check, the save, the pictures and the profiles.
+name: ground frames
+on:
+  push:
+    branches: ["trial/908-**"]
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds of each way, in each scene"
+        required: false
+        default: "15"
+      frames:
+        description: "frames a round"
+        required: false
+        default: "60"
+jobs:
+  ground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LIBAT: trial/915-cells-speed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The machine
+        run: |
+          mkdir -p ground-frames
+          { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee ground-frames/machine.txt
+      - name: The ground's calls, the page's JavaScript against Hazel's (Node, Hazel's library)
+        # (the library saved outside the repository as .cjs: inside it, package.json's "type": "module" would load it as a module)
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          ls -l "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/ground-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" ground-frames/ground-check.json 2>&1 | tee ground-frames/ground-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The ground's pixels and times, all JavaScript and in Hazel, from one save
+        timeout-minutes: 45
+        env:
+          ROUNDS: ${{ github.event.inputs.rounds || '15' }}
+          FRAMES: ${{ github.event.inputs.frames || '60' }}
+        run: node node/ground-frames.mjs http://127.0.0.1:8000/ ground-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: ground-frames
+          path: ground-frames/

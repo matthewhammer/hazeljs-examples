@@ -15,5 +15,7 @@ type Round = (x = Float, y = Float, rad = Float, fill = Colour, alpha = Float) i
 type Puff = (shape = Float, w = Float, storm = Bool, x = Float, y = Float, alpha = Float) in
 # A polygon filled with a colour: its corners' x and y in pixels, in turn #
 type Poly = (fill = Colour, pts = [Float]) in
+# What a frame of the ground is drawn from: a tile's size in pixels (s); the world's width in tiles (ww); the tiles in view, columns c0 to c1 and rows r0 to r1 (as the page's draw() works them out, a tile more each side) #
+type GroundView = (s = Float, ww = Int, c0 = Int, c1 = Int, r0 = Int, r1 = Int) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

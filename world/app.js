@@ -4993,6 +4993,88 @@
         const here = inside(Math.floor(f.x), Math.floor(f.y)) ? at(Math.floor(f.x), Math.floor(f.y)) : -1; if (here < 0 || wat[here] < 0.5) continue;   // (its water gone: not seen)
         if (f.x > c0 - 2 && f.x < c1 + 2 && f.y > r0 - 2 && f.y < r1 + 2) { drawCaveFish(f, s, now); CAVEFX.lights.push({ x: f.x, y: f.y, r: 1.4 }); } } }   // (bright white: they show in the dark)
   }
+  // ---- ground: begin
+  // (^ticket(908), trial) The ground's tiles: every tile of ground in view as Gnome dig paints it, each kind flat, darker deeper, a
+  // fleck or two, its own faint marks, a slope's tile a triangle with its diagonal drawn faintly; the frame's ground as the page has
+  // drawn it, moved here whole from draw(), which calls it (groundLayer) after the great trees and before the roots. All
+  // JavaScript: the all-JavaScript app's ground, the baseline the ground in Hazel is measured against
+  function groundLayerJS(s, c0, c1, r0, r1) {
+    // the ground, as Gnome dig paints it: each kind flat, darker deeper, a fleck or two, its own faint marks
+    const dk = new Path2D(), lt = new Path2D(), ln = new Path2D(), sp = Math.max(1, s * 0.08);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const m = mat[at(c, r)]; if (m < SOIL || m > GRANITE) continue;
+      const x = c * s, y = r * s, hsh = (c * 73 + r * 151) % 97;
+      ctx.fillStyle = groundCol(m, r - surf0[c]); const sk = shape[at(c, r)]; if (sk) { slopeTri(ctx, x, y, s, sk); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath(); if (sk === 1) { ctx.moveTo(x, y + s); ctx.lineTo(x + s, y); } else { ctx.moveTo(x, y); ctx.lineTo(x + s, y + s); } ctx.stroke(); continue; }
+      ctx.fillRect(x, y, s + 0.5, s + 0.5);
+      dk.rect(x + s * (0.15 + (hsh % 5) * 0.03), y + s * 0.3, sp, sp); dk.rect(x + s * 0.65, y + s * (0.6 + (hsh % 3) * 0.08), sp, sp);
+      if (m === SAND) { lt.rect(x + s * 0.4, y + s * 0.15, sp * 1.3, sp); dk.rect(x + s * 0.8, y + s * 0.45, sp * 1.2, sp * 1.2); lt.rect(x + s * 0.25, y + s * 0.75, sp, sp); }
+      else if (m === SSTONE) lt.rect(x, y + s * (0.2 + (hsh % 6) * 0.1), s, Math.max(1, s * 0.04));
+      else if (m === SHALE) { ln.rect(x, y + s * 0.35, s, Math.max(1, s * 0.035)); ln.rect(x, y + s * 0.72, s, Math.max(1, s * 0.035)); }
+      else if (m === LIME) { lt.rect(x + s * 0.5, y + s * 0.2, sp, sp); lt.rect(x + s * 0.3, y + s * 0.62, sp * 1.5, sp * 0.6); }
+      else if (m === GRANITE) { lt.rect(x + s * 0.3, y + s * 0.15, sp, sp); lt.rect(x + s * 0.75, y + s * 0.5, sp, sp); dk.rect(x + s * 0.45, y + s * 0.8, sp, sp); } }
+    ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fill(dk); ctx.fillStyle = "rgba(255,232,200,0.1)"; ctx.fill(lt); ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fill(ln);
+  }
+  // ---- (^ticket(908), trial; the second component) The same ground in Hazel (world/draw/Ground.hz, its view's type in
+  // world/draw/preamble.hz), on Hazel's trial/915-cells-speed library (?libat=trial/915-cells-speed): ?ground=act, Hazel writes
+  // the canvas's own calls as numbers into a command buffer, a Float32Array (Ground.paint, an action on the world's own arrays:
+  // mat and shape, Uint8Arrays, handed over as they are; surf0, an Int16Array, copied into an Int32Array at each call, Hazel's
+  // arrays being Float32, Uint8 and Int32), and replayCalls replays them. The colours, a table made once in Hazel
+  // (Ground.colours), as groundCol's cache fills as it goes. Built with groundBuild() once the page has loaded Hazel; until then,
+  // and with ?ground=js (the default), the ground is groundLayerJS's
+  const GRH = { mode: Q.get("ground") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
+                buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
+  async function groundBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!GRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Ground.hz?v=" + Date.now())]); GRH.src = { pre, mod }; } }
+    catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: GRH.src.pre, modules: [{ name: "Ground", text: GRH.src.mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" }); }
+    catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
+    GRH.ms = TNOW() - t0; GRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (!GRH.fn) GRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    else try { GRH.fn.colours(GRH.cols); } catch (e) { GRH.fn = null; GRH.err = "the colours: " + String(e && e.message || e); }
+    return { ok: !!GRH.fn, compiled: !!(J && J.compiled), ms: Math.round(GRH.ms), err: GRH.err };
+  }
+  // (what Hazel's ground is drawn from, as Ground.hz's GroundView; and the buffer made larger when a view needs more: 37 numbers a tile at most, 21 at the end)
+  const groundView = (s, c0, c1, r0, r1) => ({ s, ww: WW, c0, c1, r0, r1 });
+  function groundCall(s, c0, c1, r0, r1) {
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 37 + 21; if (GRH.buf.length < need) GRH.buf = new Float32Array(need * 2);
+    GRH.surf.set(surf0); GRH.at[0] = 0; GRH.fn.paint(groundView(s, c0, c1, r0, r1), mat, shape, GRH.surf, GRH.cols, GRH.buf, GRH.at); GRH.calls++;
+    return GRH.at[0];
+  }
+  function groundLayer(s, c0, c1, r0, r1, mode = GRH.mode) {
+    ctx.plain = true;
+    if (mode === "js" || !GRH.fn) groundLayerJS(s, c0, c1, r0, r1);
+    else { const n = groundCall(s, c0, c1, r0, r1); replayCalls(GRH.buf, n); }   // (the call first: it may make the buffer larger)
+    ctx.plain = false;
+  }
+  // (the canvas's calls replayed from their numbers, the drawing's shared vocabulary as Ground.hz lists it: 1 fill colour, 2 fill
+  // colour and opacity, 3 line colour and opacity, 4 line width, 5 fillRect, 6 beginPath, 7 moveTo, 8 lineTo, 9 closePath, 10 fill,
+  // 11 stroke, 12 a rectangle added to one of three paths, 13 fill one of those; each colour's text made once and kept, as
+  // groundCol keeps its own)
+  const rgbTexts = new Map(), rgbaTexts = new Map();
+  const rgbText = k => { let v = rgbTexts.get(k); if (v === undefined) { v = `rgb(${k >> 16},${(k >> 8) & 255},${k & 255})`; rgbTexts.set(k, v); } return v; };
+  const rgbaText = (r, g, b, a) => { const k = ((r * 256 + g) * 256 + b) * 1024 + a; let v = rgbaTexts.get(k); if (v === undefined) { v = `rgba(${r},${g},${b},${a / 1000})`; rgbaTexts.set(k, v); } return v; };
+  function replayCalls(b, n) {
+    const P = [new Path2D(), new Path2D(), new Path2D()];
+    for (let i = 0; i < n;) {
+      switch (b[i]) {
+        case 1: ctx.fillStyle = rgbText(b[i + 1]); i += 2; break;
+        case 5: ctx.fillRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;
+        case 12: P[b[i + 1]].rect(b[i + 2], b[i + 3], b[i + 4], b[i + 5]); i += 6; break;
+        case 2: ctx.fillStyle = rgbaText(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;
+        case 3: ctx.strokeStyle = rgbaText(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;
+        case 4: ctx.lineWidth = b[i + 1]; i += 2; break;
+        case 6: ctx.beginPath(); i += 1; break;
+        case 7: ctx.moveTo(b[i + 1], b[i + 2]); i += 3; break;
+        case 8: ctx.lineTo(b[i + 1], b[i + 2]); i += 3; break;
+        case 9: ctx.closePath(); i += 1; break;
+        case 10: ctx.fill(); i += 1; break;
+        case 11: ctx.stroke(); i += 1; break;
+        case 13: ctx.fill(P[b[i + 1]]); i += 2; break;
+        default: i = n;
+      } }
+  }
+  // ---- ground: end
   function draw() {
     fit();
     const now = performance.now(), W = cv.width, Hh = cv.height, s = T, g = S.g;
@@ -5064,20 +5146,7 @@
         for (const L of G.limbs) { const ly = y - L.y * s; ctx.fillStyle = "#4a2e1a"; ctx.beginPath(); ctx.roundRect(x + L.side * (iw / 2) - (L.side > 0 ? 0 : 0.35 * s), ly - 1 * s, 0.35 * s, 1 * s, [0.15 * s, 0.15 * s, 0, 0]); ctx.fill(); } }
     }
     pmark("ground");
-    // the ground, as Gnome dig paints it: each kind flat, darker deeper, a fleck or two, its own faint marks
-    ctx.plain = true;
-    const dk = new Path2D(), lt = new Path2D(), ln = new Path2D(), sp = Math.max(1, s * 0.08);
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const m = mat[at(c, r)]; if (m < SOIL || m > GRANITE) continue;
-      const x = c * s, y = r * s, hsh = (c * 73 + r * 151) % 97;
-      ctx.fillStyle = groundCol(m, r - surf0[c]); const sk = shape[at(c, r)]; if (sk) { slopeTri(ctx, x, y, s, sk); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath(); if (sk === 1) { ctx.moveTo(x, y + s); ctx.lineTo(x + s, y); } else { ctx.moveTo(x, y); ctx.lineTo(x + s, y + s); } ctx.stroke(); continue; }
-      ctx.fillRect(x, y, s + 0.5, s + 0.5);
-      dk.rect(x + s * (0.15 + (hsh % 5) * 0.03), y + s * 0.3, sp, sp); dk.rect(x + s * 0.65, y + s * (0.6 + (hsh % 3) * 0.08), sp, sp);
-      if (m === SAND) { lt.rect(x + s * 0.4, y + s * 0.15, sp * 1.3, sp); dk.rect(x + s * 0.8, y + s * 0.45, sp * 1.2, sp * 1.2); lt.rect(x + s * 0.25, y + s * 0.75, sp, sp); }
-      else if (m === SSTONE) lt.rect(x, y + s * (0.2 + (hsh % 6) * 0.1), s, Math.max(1, s * 0.04));
-      else if (m === SHALE) { ln.rect(x, y + s * 0.35, s, Math.max(1, s * 0.035)); ln.rect(x, y + s * 0.72, s, Math.max(1, s * 0.035)); }
-      else if (m === LIME) { lt.rect(x + s * 0.5, y + s * 0.2, sp, sp); lt.rect(x + s * 0.3, y + s * 0.62, sp * 1.5, sp * 0.6); }
-      else if (m === GRANITE) { lt.rect(x + s * 0.3, y + s * 0.15, sp, sp); lt.rect(x + s * 0.75, y + s * 0.5, sp, sp); dk.rect(x + s * 0.45, y + s * 0.8, sp, sp); } }
-    ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fill(dk); ctx.fillStyle = "rgba(255,232,200,0.1)"; ctx.fill(lt); ctx.fillStyle = "rgba(0,0,0,0.14)"; ctx.fill(ln); ctx.plain = false;
+    groundLayer(s, c0, c1, r0, r1);   // (^ticket(908), trial: the ground's tiles, in JavaScript (groundLayerJS) or in Hazel)
     // (Matthew: "the tree roots have regressed, a lot, from the original gnome dig prototype game"; "it had foreground and
     // background elements, and accommodations for dug out earth tiles"; "the artwork behind those roots was a key part of the
     // aesthetic that I wanted to adopt") Gnome dig's roots and mycelium, grown in Hazel (World.roots, World.threads), and drawn
@@ -6156,6 +6225,7 @@
     // (0.0.138: the first time the rules are built, the world this browser kept, if it kept one)
     if (S.built.ok && !resumed) { resumed = true; if (KEEPS) { building(true, "↩️ Bringing back your world…"); resumeKept(H()); } }
     if (S.built.ok && SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }   // (^ticket(908), trial: ?sky=list or ?sky=act)
+    if (S.built.ok && GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }   // (^ticket(908), trial: ?ground=act)
     drawStatus();
   }
   function loadLib() {
@@ -6371,6 +6441,7 @@
   // the drawing context swapped, so a check can draw the sky alone onto a canvas of its own, or time a part of it
   if (Q.has("test")) Object.assign(window.WorldTest, { SKYH, SKYC, skyBuild, skyLayer, skyLayerJS, skyView, skyOfSeed, skyPaintList, skyPaintBuf, storminess, cloudArt,
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF });
+  if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
