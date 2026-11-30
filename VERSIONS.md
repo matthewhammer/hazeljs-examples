@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.165 (2026-11-30)
+
+- **Gnome world: 🧭 the tour** (Matthew, 2026-11-30: "touring the actual Hazel code, side-by-side with doing an automated run through the world, to show each piece of code as it's relevant to what's being shown on screen"). 🧭 Tour (over the code, or ⚙️ → 📜 Code) opens the code beside the world and starts the speed run at a pace to follow, two steps a frame. The first time each kind of thing happens on the screen, a jump, a thing found, a villager's words, the birds, a climb up a great tree, the way to the next thing, a dig, a gem, a boulder, swimming, a beaver's tree, a frog, roots growing, the code goes to the Hazel definition behind it (World.step, Pickup.step, World.greet, World.limbs, Path.way, World.finish, World.beaver, …), lit, with a line over it saying what is happening and what that code does; sixteen stops, each shown 7 s at least. 🧭 Stop the tour, or ✕ Close, ends it.
+
 ## 0.0.164 (2026-11-30)
 
 - **Gnome world: the game the whole window, and a menu for the rest** (Matthew, 2026-11-30: "Let's have the default view be fullscreen"; "Let's move the long paragraphs of text into other panels, initially hidden. Like 'about'"; "a more organized menu system, which becomes full screen when we toggle it (settings gear?). The advanced stuff is one sub-panel of settings"). The page opens on the game alone, filling the window. Over it, top right: ⚙️ the menu, 📜 the code, 🎮 the controller on the screen, ⏸, and ⛶ the browser's full screen. ⚙️ opens the menu over the whole window, its parts as tabs: 🌍 Play (a new world, 🔄 restart, 🏃 the speed run, 🕳️ dig everything, 🗺️ the map, who you play), 💾 Saves, 🔊 Sound, 🎮 Controls (the keys, the controllers), 📜 Code, 📖 About (the words that were above the game) and ⚙️ Advanced. The world waits while the menu is open; what starts it going (a new world, 🏃, a load) goes back to the game.

@@ -192,3 +192,11 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 /* (beside the code: the buttons in the code's head, as they are over the game) */
 .gw-hud.in-code { position: static; margin-left: auto; }
 .gw-hud.in-code button { height: 36px; min-width: 36px; font-size: 16px; }
+/* (0.0.165) 🧭 the tour: its line over the code, and the definition it shows, lit */
+.gw-code-head #tour-btn { font: inherit; padding: 4px 12px; border-radius: 8px; border: 1px solid #f59e0b; background: color-mix(in srgb, #fde047 18%, var(--paper)); color: var(--ink); cursor: pointer; }
+.gw-code-head #tour-btn[aria-pressed="true"] { background: #fde047; color: #111827; }
+.gw-tour-say { flex-basis: 100%; margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; border: 1px solid #f59e0b; background: color-mix(in srgb, #fde047 16%, var(--paper)); line-height: 1.45; }
+.gw-tour-say[hidden] { display: none; }
+.gw-tour-say code { font-weight: 700; }
+.gw-tour-n { float: right; color: var(--muted, GrayText); font-size: 0.85em; }
+::highlight(gw-tour) { background-color: rgb(250 204 21 / 0.38); }

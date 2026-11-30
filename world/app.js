@@ -1607,6 +1607,7 @@
   const TP = { on: false, ms: {}, t: 0 };
   const tmark = k => { if (!TP.on) return; const t = performance.now(); TP.ms[k] = (TP.ms[k] || 0) + t - TP.t; TP.t = t; };
   function tick(h) {
+    if (S.tourWatch) S.tourWatch();   // (0.0.165: 🧭 the tour watches each step)
     if (TP.on) TP.t = performance.now();
     S.frame++;
     if (S.faintAt && S.ride && S.ride.on) { const M = S.mount; S.ride.on = false; M.x = S.g.x; M.y = S.g.y; M.face = S.g.face; }
@@ -5403,7 +5404,7 @@
     // so a frame whose drawing took more than 4.7 ms missed the screen's sixtieth of a second, and on a big screen or a busy
     // laptop the run went at 30 frames a second. Now its steps take what a frame leaves after its drawing (smoothed): 14 ms in
     // all, at least 4 ms of steps and at most 12; the run goes a little slower where drawing costs more, and keeps 60
-    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on) { one(h); n++; } acc = 0; } else while (acc >= 1 && n < 4) { one(h); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
+    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); n++; } acc = 0; } else while (acc >= 1 && n < 4) { one(h); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
     if (REC) PERF.raw = {};
@@ -6270,7 +6271,7 @@
     // (what starts the world going, or brings another into it, goes back to the game first: a new world, 🔄 (its question over
     // the game), 🏃, 🕳️, 📂 and 🧩 (their file chosen over the game), and ⚙️ Advanced's ⏱, which times the game as it plays)
     MENU.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
-      if (b.closest("#new, #restart, #run, #digall, #load, #merge") || /^⏱ time the speed run/.test(b.textContent || "")) menuOpen(false); }, true);
+      if (b.closest("#new, #restart, #run, #digall, #load, #merge, #tour-menu") || /^⏱ time the speed run/.test(b.textContent || "")) menuOpen(false); }, true);
     addEventListener("keydown", e => { if (e.key === "Escape" && !MENU.hidden && !document.querySelector("dialog[open]")) { e.preventDefault(); e.stopPropagation(); menuOpen(false); } }, true);
   }
   // (beside the code, the buttons over the game go into the code's own head, where they cover nothing of the game; with the game
@@ -6279,7 +6280,7 @@
   function hudPlace() {
     const head = document.querySelector(".gw-code-head"); if (!HUD || !head) return;
     const side = ROOT.classList.contains("gw-code") && innerWidth > 900, into = side ? head : HUD_HOME;
-    if (HUD.parentElement !== into) { if (side) head.insertBefore(HUD, head.lastElementChild); else HUD_HOME.insertBefore(HUD, $("gw-menu")); }
+    if (HUD.parentElement !== into) { if (side) head.insertBefore(HUD, $("code-close")); else HUD_HOME.insertBefore(HUD, $("gw-menu")); }
     HUD.classList.toggle("in-code", side);
     hudBox();
   }
@@ -6382,6 +6383,92 @@
   for (const id of ["touch-btn", "touch-menu"]) { const x = $(id); if (x) x.setAttribute("aria-pressed", String(TOUCH.want)); }
   if (TOUCH.want) padStart();
   if (Q.has("test")) Object.assign(window.WorldTest, { TOUCH, touchWant, touchShow, touchLabels, menuOpen, menuPanel, codeView });
+  // ---- (0.0.165) 🧭 The tour (Matthew, 2026-11-30: "a 'tour' report for Gnome World that's focused on touring the actual Hazel
+  // code, side-by-side with doing an automated run through the world, to show each piece of code as it's relevant to what's being
+  // shown on screen"). 🧭 opens the code beside the world and starts the speed run, two steps a frame (the screen's own pace,
+  // twice over, so it can be followed); each step it looks at what is happening (tourWatch, from tick), and the first time a kind
+  // of thing happens (a jump, a thing found, a villager's words, a climb, a dig, a gem, a boulder, the water, a beaver's tree, a
+  // frog, roots, the way chosen), that stop is queued. Each stop is shown for 7 s at least: the code beside the world goes to the
+  // Hazel definition behind it, lit (CSS's custom highlights), and a line over the code says what is happening and what it does
+  const TOUR_STOPS = [
+    { id: "plan", mod: "World", def: "plan", what: "The world, planned", say: "the land's rise and fall, the rock's layers, the rivers, the villages and the great trees, all laid out from the world's seed, once" },
+    { id: "step", mod: "World", def: "step", what: "The gnome runs", say: "sixty times a second, the gnome's step: the tiles round it and the keys held in, where it goes and how fast" },
+    { id: "wind", mod: "Wind", def: "step", what: "The wind", say: "the wind's wandering aim and its gusts, each step; the clouds, the grass and the trees lean with it" },
+    { id: "jump", mod: "World", def: "step", what: "A jump", say: "a jump is the step's too: an upward speed, then gravity, a little each step" },
+    { id: "pickup", mod: "Pickup", def: "step", what: "Something found", say: "what the gnome takes as it goes, things and hearts, from the tiles it touches" },
+    { id: "greet", mod: "World", def: "greet", what: "A villager speaks", say: "what a villager says, by who they are and what the gnome has found so far" },
+    { id: "bird", mod: "Bird", def: "step", what: "The birds", say: "the songbirds' minds: on the ground pecking, perched, flying between, and away from the gnome" },
+    { id: "climb", mod: "World", def: "limbs", what: "Climbing a great tree", say: "a great tree's limbs, made once; the tiles they and their leaves fill let the gnome climb, in the step" },
+    { id: "way", mod: "Path", def: "way", what: "The way to the next thing", say: "the speed run's way, an A* search over the world round the gnome (Hazel's when ⚙️ Advanced chooses it, the page's twin otherwise, step for step the same)" },
+    { id: "dig", mod: "World", def: "finish", what: "Digging", say: "a tile dug, a timber set in it, the step finished: with dig_ahead, and dig_steps for how long each ground takes" },
+    { id: "gem", mod: "World", def: "dig_steps", what: "A gem", say: "each kind of ground takes its own number of steps to dig, for each digger; a gem comes out with its tile" },
+    { id: "boulder", mod: "Boulder", def: "step", what: "A boulder falls", say: "a boulder's wobble, its fall and where it lands" },
+    { id: "swim", mod: "World", def: "step", what: "Swimming", say: "water in a tunnel: the step swims the gnome, slower, and counts its breath" },
+    { id: "beaver", mod: "World", def: "beaver", what: "A beaver fells a tree", say: "a beaver's mind: rest, go to a tree, gnaw, drag the log, lay it in the dam; each choice of its next job" },
+    { id: "frog", mod: "Frog", def: "step", what: "A frog", say: "a frog's mind: pad to pad, into the water away from the gnome, its tongue out for a bug" },
+    { id: "roots", mod: "World", def: "roots", what: "Roots grow", say: "a tree's roots and the threads among them, grown as the view comes near them" },
+  ];
+  const TOUR = { on: false, shown: new Set(), queue: [], at: 0, was: {} };
+  const tourSay = document.createElement("p"); tourSay.className = "gw-tour-say"; tourSay.hidden = true; tourSay.setAttribute("aria-live", "polite");
+  { const head = document.querySelector(".gw-code-head"); if (head) head.append(tourSay); }
+  const tourEsc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  // (the definition in its listing: from the comment lines just above its let to the comment lines above the next one, lit and scrolled to)
+  function tourCode(mod, def) {
+    const pre = document.querySelector(`.oracle-code pre[data-module="${mod}"]`); if (!pre) return;
+    const text = pre.textContent, m = new RegExp("^let " + def + "\\b", "m").exec(text); if (!m) return;
+    let a = m.index;
+    while (a > 0) { const p0 = text.lastIndexOf("\n", a - 2); if (/^\s*#/.test(text.slice(p0 + 1, a - 1))) a = p0 + 1; else break; }
+    const nx = text.indexOf("\nlet ", m.index + 4); let z = nx < 0 ? text.length : nx;
+    while (z > a) { const p0 = text.lastIndexOf("\n", z - 1); if (p0 >= a && /^\s*#/.test(text.slice(p0 + 1, z))) z = p0; else break; }
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT); let off = 0, sN = null, sO = 0, eN = null, eO = 0;
+    for (let nd; (nd = walker.nextNode()); ) { const L = nd.data.length; if (!sN && a < off + L) { sN = nd; sO = a - off; } if (z <= off + L) { eN = nd; eO = z - off; break; } off += L; }
+    if (!sN || !eN) return;
+    const r = document.createRange(); r.setStart(sN, sO); r.setEnd(eN, eO);
+    if (window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("gw-tour", new Highlight(r));
+    // (at once, and again as the listings settle: a listing still laying out moves what is under the scroll)
+    const col = document.querySelector(".oracle-code"), head = document.querySelector(".gw-code-head"), at = TOUR.at;
+    const go = () => { if (TOUR.at !== at) return; const rr = r.getBoundingClientRect(), cr = col.getBoundingClientRect(); col.scrollTop += rr.top - cr.top - (head ? head.offsetHeight : 0) - 12; };
+    go(); setTimeout(go, 400); setTimeout(go, 1200);
+  }
+  function tourShow(id) {
+    const st = TOUR_STOPS.find(x => x.id === id); if (!st) return;
+    TOUR.shown.add(id); TOUR.at = performance.now();
+    tourSay.innerHTML = `<b>🧭 ${tourEsc(st.what)}</b> <code>${st.mod}.${st.def}</code>: ${tourEsc(st.say)} <span class="gw-tour-n">${TOUR.shown.size} of ${TOUR_STOPS.length}</span>`;
+    tourSay.hidden = false; tourCode(st.mod, st.def);
+  }
+  function tourWatch() {
+    const g = S.g; if (!g || !TOUR.on) return;
+    const w = TOUR.was, fire = id => { if (!TOUR.shown.has(id) && !TOUR.queue.includes(id)) TOUR.queue.push(id); };
+    let items = 0; for (const it of S.items) if (it.taken) items++;
+    let felled = 0; for (const t of S.trees) if (!t.alive) felled++;
+    const found = S.found || 0, roots = S.rootSets.length, gx = g.x / 1000, gy = g.y / 1000;
+    if (g.vx) fire("step");
+    if (Math.abs(S.windNow || 0) > 0.3) fire("wind");
+    if (g.ev === 2) fire("jump");
+    if (w.items != null && items > w.items) fire("pickup");
+    if (S.talk) fire("greet");
+    if (S.birds && S.birds.some(b => b.kind !== "hawk" && Math.abs(b.x - gx) < 10 && Math.abs(b.y - gy) < 6)) fire("bird");
+    if (g.climb && BOT.phase === "trees") fire("climb");
+    if (w.cur !== undefined && BOT.cur && BOT.cur !== w.cur) fire("way");
+    if (g.ev === 1) fire("dig");
+    if (w.found != null && found > w.found) fire("gem");
+    if (S.boulders.some(b => b.falling)) fire("boulder");
+    if (g.swim) fire("swim");
+    if (w.felled != null && felled > w.felled) fire("beaver");
+    if (S.frogs && S.frogs.some(f => f.tongue === S.frame)) fire("frog");
+    if (w.roots != null && roots > w.roots) fire("roots");
+    TOUR.was = { items, felled, found, roots, cur: BOT.cur };
+    if (TOUR.queue.length && performance.now() - TOUR.at > 7000) tourShow(TOUR.queue.shift());
+  }
+  function tourOn(on) {
+    TOUR.on = !!on; S.tourWatch = TOUR.on ? tourWatch : null; S.tourSlow = TOUR.on ? 2 : 0;
+    for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) { x.setAttribute("aria-pressed", String(TOUR.on)); x.textContent = TOUR.on ? "🧭 Stop the tour" : id === "tour-btn" ? "🧭 Tour" : "🧭 Tour: the speed run, its Hazel beside it"; } }
+    if (TOUR.on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; codeView(true); if (!BOT.on) $("run").click(); }
+    else { tourSay.hidden = true; if (window.CSS && CSS.highlights) CSS.highlights.delete("gw-tour"); }
+  }
+  for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { tourOn(!TOUR.on); x.blur(); }); }
+  { const c = $("code-close"); if (c) c.addEventListener("click", () => { if (TOUR.on) tourOn(false); }); }
+  if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
   if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("has-touch");
