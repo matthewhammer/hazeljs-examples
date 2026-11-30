@@ -209,10 +209,24 @@
     return { ok: true, ms, js: C.js.length, variants: Object.fromEntries(Object.entries(VARS).map(([k, v]) => [k, { name: v.name, changed: v.changed, len: v.text.length }])) };
   }
   const passesOf = v => (fr, wt, sw) => v.f(world(), fr, wt, sw);
+  // ("close the speed gap": the code the jit writes, against the all-JS app's) the all-JS app's own loop, its source as it is
+  // (T.waterPasses), given its arrays and sizes as the action is: read from the step's record into locals at the start of each
+  // step, and its wakeNear a function of the record, not the page's closure over its own arrays and constants
+  function jsFromRecord() {
+    const src = T.waterPasses.toString(), body = src.slice(src.indexOf("{") + 1, src.lastIndexOf("}"));
+    const wn = new Function("w", "c", "r", "t", "const WW = w.ww, WH = w.wh, WBC = w.wbc, wakeTill = w.wake, WSH = 3, WM = 7; " +
+      "if (c < 0 || c >= WW || r < 0 || r >= WH) return; const k = (r >> WSH) * WBC + (c >> WSH), cm = c & WM, rm = r & WM; wakeTill[k] = t; " +
+      "if (cm === 0) { if (c > 0) wakeTill[k - 1] = t; } else if (cm === WM && c + 1 < WW) wakeTill[k + 1] = t; " +
+      "if (rm === 0) { if (r > 0) wakeTill[k - WBC] = t; } else if (rm === WM && r + 1 < WH) wakeTill[k + WBC] = t;");
+    const f = new Function("w", "wn", "fr", "wt", "sw", "/* jsW */ const wat = w.wat, mat = w.mat, root = w.root, wakeTill = w.wake, PORES = w.pores, FLOW = w.flow, CLING = w.cling, " +
+      "WW = w.ww, WH = w.wh, WBC = w.wbc, wetFrom = w.from, WATER = w, WSH = 3, WM = 7, AIR = 0; const wakeNear = (c, r, t) => wn(w, c, r, t);\n" + body);
+    return (fr, wt, sw) => f(world(), wn, fr, wt, sw);
+  }
   function costs(R = 15, n = 20) {
     const ways = {}; if (ACT) ways.page = waterAct; for (const [k, v] of Object.entries(VARS)) if (k !== "L") ways[k] = passesOf(v);
+    if (Object.keys(VARS).length > 2) ways.jsW = jsFromRecord();
     const keys = Object.keys(ways), out = { rounds: R, steps: n, ways: {} };
-    for (const k of keys) { let d = 0; for (let w = 0; w < 3; w++) { const o = T.waterSameWith(ways[k], n); d += o.waterDiffers + o.wakeDiffers + o.jsDiffers; } out.ways[k] = { name: k === "page" ? "as the page builds it (jitProgram)" : VARS[k].name, differs: d, ms: [], jsMs: [] }; }
+    for (const k of keys) { let d = 0; for (let w = 0; w < 3; w++) { const o = T.waterSameWith(ways[k], n); d += o.waterDiffers + o.wakeDiffers + o.jsDiffers; } out.ways[k] = { name: k === "page" ? "as the page builds it (jitProgram)" : k === "jsW" ? "the all-JS loop, arrays from a record" : VARS[k].name, differs: d, ms: [], jsMs: [] }; }
     for (let r = 0; r < R; r++) for (let q = 0; q < keys.length; q++) { const k = keys[(q + r) % keys.length], o = T.waterSameWith(ways[k], n);
       out.ways[k].ms.push(o.ms); out.ways[k].jsMs.push(o.jsMs); out.ways[k].differs += o.waterDiffers + o.wakeDiffers + o.jsDiffers; }
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
