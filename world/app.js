@@ -6882,6 +6882,9 @@
       // with this one and keeps that (built now, it would hold the game up for seconds)
       if (S.built.saved && typeof S.built.saved === "string" && window.Hazel.build && S.built.saved !== window.Hazel.build)
         keptDo("readwrite", st => st.delete("rules")).catch(() => {});
+      // (0.0.197) the library now loaded: build the parts of the drawing this device keeps in Hazel. With the rules compiled ahead of
+      // time, this is the first moment it can, and they were never built after a reload: the drawing stayed the JavaScript
+      if (S.built.ok) drawPortsBuild();
       return;
     }
     const t0 = performance.now(); let r, threw = "";
@@ -7389,7 +7392,7 @@
     hz: { sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
     layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
               bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer },
-    storminess: () => storminess() };
+    storminess: () => storminess(), build: () => drawPortsBuild() };
   if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
     gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });
   document.body.classList.add("js");

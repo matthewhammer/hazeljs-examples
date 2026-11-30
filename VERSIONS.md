@@ -5,6 +5,7 @@ Each version lists what the apps do as of that version. The newest version is fi
 ## 0.0.197 (2026-11-30)
 
 - **Gnome world: pictures of each part of the drawing in Hazel** (for the tour report, ^report(76)). A test-only hook (`WorldTest.drawParts`) and `node/draw-parts.mjs`, run on GitHub's machines, draw each part ported to Hazel at a view where it shows: the whole frame, and the part alone. The game itself is unchanged.
+- **Fixed: a part of the drawing kept in Hazel was never built after a reload.** With the rules compiled ahead of time (as the page loads by default), the parts chosen in ⚙️ Hazel/JS Balance waited for Hazel's library, and when it came nothing built them, so the drawing stayed the JavaScript until a box was ticked again. Now they are built as the library arrives.
 
 ## 0.0.196 (2026-11-30)
 
