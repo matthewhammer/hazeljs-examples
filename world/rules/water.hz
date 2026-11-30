@@ -1,0 +1,2 @@
+# The water's world, as the page hands it over each step: its arrays, held as themselves (Floats32, Bytes, Ints32), and its sizes: ww tiles across, wh down, wbc blocks across; from, the highest row that can hold water; eps, the least move of a tile that keeps the water round it awake #
+type W = (wat = Floats32, mat = Bytes, root = Bytes, wake = Ints32, pores = Floats32, flow = Floats32, cling = Floats32, ww = Int, wh = Int, wbc = Int, from = Int, eps = Float) in

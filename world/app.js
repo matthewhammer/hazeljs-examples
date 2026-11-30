@@ -35,6 +35,7 @@
   if (window.visualViewport) { const vz = () => { const z = visualViewport.scale; WATCH.zoomMin = Math.min(WATCH.zoomMin, z); WATCH.zoomMax = Math.max(WATCH.zoomMax, z); if (Math.abs(z - 1) > 0.01) WATCH.zoomAt = performance.now(); };
     visualViewport.addEventListener("resize", vz); visualViewport.addEventListener("scroll", vz); }
   const LIB_JIT = "https://build.hazel.org/hazeljs/hazel-lib.js", LIB_NPM = "https://cdn.jsdelivr.net/npm/hazeljs@0.0.15/hazel-lib.js";
+  const WATER_PROGRAM = "water", WATER_TAIL = "(step = WaterAct.step)";   // (0.0.173: the water's action, its own program)
   const PROGRAM = "world", MODULES = ["World", "Fly", "Tail", "Ride", "Boulder", "Pickup", "Wind", "Bunny", "Frog", "Bird", "Jelly", "Water", "Path", "Plan", "Rivers", "Folk"];
   const TAIL = "(plan = World.plan, ground = World.ground, village = World.village, furnish = World.furnish, limbs = World.limbs, styles = World.styles, beaver = World.beaver, water_row = World.water_row, step = World.step, roots = World.roots, threads = World.threads, greet = World.greet, dig_steps = World.dig_steps, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, boulder = Boulder.step, pickup = Pickup.step, wind = Wind.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, jelly = Jelly.step, water_down = Water.down, water_across = Water.across, way = Path.way, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk)";
   const KEY = "hazeljs-examples/world/";
@@ -564,7 +565,9 @@
   // to the bit (WorldTest.waterSame). For profiling and the reports: a call for each block of each row, every step
   // (eps: the least a tile's move that keeps the water round it awake, a thousandth of a tile since 0.0.151; ?wateps= tries another,
   // for measuring (?wateps=0.0001, the water of 0.0.150 and before); Water.hz wakes at a thousandth)
-  const WATER = { hazel: Q.get("water") === "hazel" || (Q.get("water") !== "js" && kept("water", "js") === "hazel"), calls: 0, eps: +(Q.get("wateps") || WAKE_EPS) };
+  // (0.0.173: a third way, "act", WaterAct.hz below; one way at a time, kept on this device as before)
+  const WATER_WAY = Q.get("water") || kept("water", "js");
+  const WATER = { hazel: WATER_WAY === "hazel", act: WATER_WAY === "act", calls: 0, eps: +(Q.get("wateps") || WAKE_EPS), build: null, built: null };
   function waterPassesHazel(h, fr, wt, sw) {
     const W = wat, M = mat, P = PORES, F = FLOW, CL = CLING, RT = root, WK = wakeTill, from = wetFrom;
     for (let r = WH - 2; r >= from; r--) { const base = r * WW, rb = (r >> WSH) * WBC, edge = (r & WM) === WM;
@@ -581,16 +584,27 @@
         const out = h.water_across(cells); WATER.calls++;
         for (let n = 0; n < out.length; n++) { const c = cols[n]; W[base + c] = out[n].w; if (out[n].moved) wakeNear(c, r, wt); } } }
   }
-  // (tests: the three ways of the passes from one state, every tile's water and every block's waking compared to the bit; the
+  // (0.0.173) The water as one Hazel action (rules/WaterAct.hz): its own small program, its preamble rules/water.hz, the type W of
+  // what the page hands over. The page's own arrays are read and written in place by Hazel's arrays, cells and actions (Hazel
+  // pull request 2873): no copy, no answer to write back. ⚙️ Hazel/JS Balance's "💧 the water as one Hazel action", ?water=act, or
+  // the 🧭 tour. Built when first wanted, by the library the page loaded (the hazeljs branch's build has the actions; npm's 0.0.15
+  // does not, and the water then stays the page's). A step is one call, and every tile's water and every block's waking are the
+  // same as waterPasses', to the bit (WorldTest.waterSame)
+  const waterWorld = () => ({ wat, mat, root, wake: wakeTill, pores: PORES, flow: FLOW, cling: CLING, ww: WW, wh: WH, wbc: WBC, from: wetFrom, eps: WATER.eps });
+  function waterActOK() { if (!WATER.built && WATER.build) WATER.build(); return !!(WATER.built && WATER.built.ok); }
+  function waterPassesAct(fr, wt, sw) { WATER.built.fn(waterWorld(), fr, wt, sw); WATER.calls++; }
+  // (tests: the ways of the passes from one state, every tile's water and every block's waking compared to the bit; the
   // state put back after each, and at the end)
   function waterSame(n = 20) {
     const w0 = wat.slice(), k0 = wakeTill.slice(), fr0 = S.frame, sw0 = sweep, h = H(), out = {};
     const run = f => { wat.set(w0); wakeTill.set(k0); S.frame = fr0; let sw = sw0; const t0 = performance.now();
       for (let i = 0; i < n; i++) { S.frame++; sw = -sw; f(S.frame, S.frame + WAKE_FOR, sw); } return { ms: (performance.now() - t0) / n, w: wat.slice(), k: wakeTill.slice() }; };
-    const ref = run(waterPassesRef), js = run(waterPasses), hz = h && h.water_down ? run((fr, wt, sw) => waterPassesHazel(h, fr, wt, sw)) : null;
+    const ref = run(waterPassesRef), js = run(waterPasses), hz = h && h.water_down ? run((fr, wt, sw) => waterPassesHazel(h, fr, wt, sw)) : null, act = waterActOK() ? run(waterPassesAct) : null;
     const diff = (A, B) => { let d = 0; for (let i = 0; i < A.length; i++) if (!Object.is(A[i], B[i])) d++; return d; };
     out.steps = n; out.refMs = +ref.ms.toFixed(3); out.jsMs = +js.ms.toFixed(3); out.jsWaterDiffers = diff(ref.w, js.w); out.jsWakeDiffers = diff(ref.k, js.k);
     if (hz) { out.hazelMs = +hz.ms.toFixed(3); out.hazelWaterDiffers = diff(ref.w, hz.w); out.hazelWakeDiffers = diff(ref.k, hz.k); }
+    if (act) { out.actMs = +act.ms.toFixed(3); out.actWaterDiffers = diff(ref.w, act.w); out.actWakeDiffers = diff(ref.k, act.k); }
+    if (WATER.built) out.act = { ok: WATER.built.ok, compiled: WATER.built.compiled, ms: WATER.built.ms, errors: WATER.built.errors, threw: WATER.built.threw, reason: WATER.built.reason };
     wat.set(w0); wakeTill.set(k0); S.frame = fr0; return out;
   }
   function waterStep() {
@@ -598,7 +612,8 @@
     if (S.frame % 60 === 0 || !wetFrom) { let m = WH; for (let c = 0; c < WW; c++) if (top[c] < m) m = top[c]; wetFrom = Math.max(0, m - 3); }
     const fr = S.frame, wt = fr + WAKE_FOR;
     sweep = -sweep;
-    if (WATER.hazel && H() && H().water_down) waterPassesHazel(H(), fr, wt, sweep); else waterPasses(fr, wt, sweep);
+    if (WATER.act && waterActOK()) waterPassesAct(fr, wt, sweep);
+    else if (WATER.hazel && H() && H().water_down) waterPassesHazel(H(), fr, wt, sweep); else waterPasses(fr, wt, sweep);
     if (riversH()) waterTailHazel(riversH()); else waterTail();
   }
   // (^ticket(907)) the rivers held at their level, the pumps, the rain and the drying: the page's own (the twin), and Hazel's
@@ -6032,6 +6047,19 @@
   }
   let resumed = false;
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
+  // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
+  function waterActBuild() {
+    if (!window.Hazel || !L || typeof window.Hazel.jitProgram !== "function" || Q.has("interpreted")) return;
+    const sp = L.spec(WATER_PROGRAM, WATER_TAIL); if (!sp) return;
+    const t0 = performance.now(); let r, threw = "";
+    try { r = window.Hazel.jitProgram(sp); } catch (e) { threw = String(e && e.message || e); r = { ok: false, errors: [] }; }
+    const fn = r && r.value && typeof r.value.step === "function" ? r.value.step : null, errors = (r.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).slice(0, 5);
+    WATER.built = { ok: !!fn && !errors.length && !threw, fn, compiled: !!r.compiled, reason: r.reason || "", errors, threw, ms: Math.round(performance.now() - t0), lib: S.lib || "" };
+    waterNote();
+  }
+  function waterNote() { const n = $("water-act-note"); if (!n) return; const b = WATER.built;
+    n.textContent = !b ? "WaterAct is built when it is first chosen, by the library the page loaded." : b.ok ? `WaterAct built${b.compiled ? " and compiled by hazel-jit" : ", interpreted"} in ${b.ms} ms.`
+      : `WaterAct did not build (${b.threw || b.errors[0] || b.reason || "no step"}), so the water is the page's JavaScript.`; }
   function buildRulesNow() {
     if (!window.Hazel || !L) return;
     const sp = L.spec(PROGRAM, TAIL), key = JSON.stringify(sp);
@@ -6069,10 +6097,16 @@
     const [pre, ...mods] = await Promise.all([text("rules/preamble.hz"), ...MODULES.map(m => text(`rules/${m}.hz`))]);
     document.querySelector(`pre.hazel[data-program="${PROGRAM}"]:not([data-module])`).textContent = pre;
     MODULES.forEach((m, i) => { document.querySelector(`pre.hazel[data-module="${m}"]`).textContent = mods[i]; });
+    // (0.0.173) the water's action, its own program
+    const [wpre, wmod] = await Promise.all([text("rules/water.hz"), text("rules/WaterAct.hz")]);
+    document.querySelector(`pre.hazel[data-program="${WATER_PROGRAM}"]:not([data-module])`).textContent = wpre;
+    document.querySelector(`pre.hazel[data-program="${WATER_PROGRAM}"][data-module="WaterAct"]`).textContent = wmod;
     window.HazelListingsOptions = { start: "request" };
     await load("../shared/hazel-listings.js?v=0.0.24");
     L = window.HazelListings; L.tail(PROGRAM, TAIL);
     L.onChange(PROGRAM, () => { clearTimeout(timer); timer = setTimeout(() => buildSoon(buildRules), 350); });
+    L.tail(WATER_PROGRAM, WATER_TAIL); L.onChange(WATER_PROGRAM, () => { WATER.built = null; waterNote(); });
+    WATER.build = waterActBuild;
     // (0.0.144) the rules this browser kept, if they are for these rules: the game begins at once; the library still loads, and
     // finding the rules built for this very text, does not build them again
     try { if ((await useAotRules() || await useSavedRules()) && !S.resuming) building(false); } catch (e) { console.warn("Gnome world: the rules compiled ahead of time, or kept:", e); }
@@ -6220,16 +6254,20 @@
   const hzCap = document.createElement("h3"); hzCap.className = "advanced-cap"; hzCap.textContent = "🔬 For measuring: more of the game in Hazel";
   const hzBox = (id, on, words, set) => { const row = document.createElement("label"); row.className = "speed-row rules-row"; const box = document.createElement("input"); box.type = "checkbox"; box.id = id; box.checked = on;
     row.append(box, document.createTextNode(" " + words)); box.addEventListener("change", () => set(box.checked)); return row; };
-  const hzWater = hzBox("water-hazel", WATER.hazel, "💧 the water in Hazel (Water.hz): the same water, about 15 times the JavaScript’s time for it", on => { WATER.hazel = on; keep("water", on ? "hazel" : "js"); });
+  const waterKeep = () => keep("water", WATER.act ? "act" : WATER.hazel ? "hazel" : "js");
+  const hzWater = hzBox("water-hazel", WATER.hazel, "💧 the water in Hazel (Water.hz): the same water, about 15 times the JavaScript’s time for it", on => { WATER.hazel = on; if (on && WATER.act) { WATER.act = false; const x = $("water-act"); if (x) x.checked = false; } waterKeep(); });
+  // (0.0.173) the water as one Hazel action on the page's own arrays (WaterAct.hz); one water way at a time
+  const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
+  const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
   const hzPlan = hzBox("plan-hazel", PLAN.hazel, "🗺️ the speed run's planning in Hazel (Plan.hz): the order of the things, the trees' parts, the nearest gem, the dig's next chunk; with the way, about 5 to 6 times", on => { PLAN.hazel = on; keep("plan", on ? "hazel" : "js"); });
   const hzRivers = hzBox("rivers-hazel", RIVERS.hazel, "🌧️ the rivers held at their level, the pumps, the rain and the drying in Hazel (Rivers.hz): about 12 times", on => { RIVERS.hazel = on; keep("rivers", on ? "hazel" : "js"); });
   const hzFolk = hzBox("folk-hazel", FOLK.hazel, "🐿️ the villagers walking, the squirrels, the insects and the hawks in Hazel (Folk.hz): the villagers and squirrels about 20 times", on => { FOLK.hazel = on; keep("folk", on ? "hazel" : "js"); });
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzRivers, hzFolk, hzWay, hzPlan, hzHint); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzHint); waterNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzRivers, hzFolk, hzWay, hzPlan, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6424,6 +6462,7 @@
     { id: "gem", mod: "World", def: "dig_steps", what: "A gem", say: "each kind of ground takes its own number of steps to dig, for each digger; a gem comes out with its tile" },
     { id: "boulder", mod: "Boulder", def: "step", what: "A boulder falls", say: "a boulder's wobble, its fall and where it lands" },
     { id: "swim", mod: "World", def: "step", what: "Swimming", say: "water in a tunnel: the step swims the gnome, slower, and counts its breath" },
+    { id: "water", mod: "WaterAct", def: "down", what: "Water seeps", say: "the water's two passes, one Hazel action each step, on the page's own arrays: a tile read with let wa <- wat[a] in, written with wat[a] := v, in place" },
     { id: "beaver", mod: "World", def: "beaver", what: "A beaver fells a tree", say: "a beaver's mind: rest, go to a tree, gnaw, drag the log, lay it in the dam; each choice of its next job" },
     { id: "frog", mod: "Frog", def: "step", what: "A frog", say: "a frog's mind: pad to pad, into the water away from the gnome, its tongue out for a bug" },
     { id: "roots", mod: "World", def: "roots", what: "Roots grow", say: "a tree's roots and the threads among them, grown as the view comes near them" },
@@ -6456,6 +6495,11 @@
     tourSay.innerHTML = `<b>🧭 ${tourEsc(st.what)}</b> <code>${st.mod}.${st.def}</code>: ${tourEsc(st.say)} <span class="gw-tour-n">${TOUR.shown.size} of ${TOUR_STOPS.length}</span>`;
     tourSay.hidden = false; tourCode(st.mod, st.def);
   }
+  function waterInView() {
+    const c0 = Math.max(0, Math.floor(S.cam.x)), c1 = Math.min(WW, Math.ceil(S.cam.x + VW)), r0 = Math.max(0, Math.floor(S.cam.y)), r1 = Math.min(WH - 1, Math.ceil(S.cam.y + VH));
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) { if (wakeTill[(r >> WSH) * WBC + (c >> WSH)] < S.frame) continue; const w = wat[r * WW + c]; if (w > 0.02 && w < 0.98) return true; }
+    return false;
+  }
   function tourWatch() {
     const g = S.g; if (!g || !TOUR.on) return;
     const w = TOUR.was, fire = id => { if (!TOUR.shown.has(id) && !TOUR.queue.includes(id)) TOUR.queue.push(id); };
@@ -6476,6 +6520,8 @@
     if (w.found != null && found > w.found) fire("gem");
     if (S.boulders.some(b => b.falling && inView(b.c, b.r))) fire("boulder");
     if (g.swim) fire("swim");
+    // (0.0.173: the tour's water is WaterAct's; its stop when a tile of water in view is moving: awake, neither dry nor full)
+    if (S.frame % 30 === 0 && WATER.act && WATER.built && WATER.built.ok && waterInView()) fire("water");
     if (w.felledIn != null && felledIn > w.felledIn) fire("beaver");
     if (S.frogs && S.frogs.some(f => f.tongue === S.frame && inView(f.x, f.y))) fire("frog");
     if (w.roots != null && roots > w.roots) fire("roots");
@@ -6485,12 +6531,13 @@
   function tourOn(on) {
     TOUR.on = !!on; S.tourWatch = TOUR.on ? tourWatch : null; S.tourSlow = TOUR.on ? 2 : 0;
     for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) { x.setAttribute("aria-pressed", String(TOUR.on)); x.textContent = TOUR.on ? "🧭 Stop the tour" : id === "tour-btn" ? "🧭 Tour" : "🧭 Tour: the speed run, its Hazel beside it"; } }
-    if (TOUR.on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; codeView(true); if (!BOT.on) $("run").click(); }
-    else { tourSay.hidden = true; if (window.CSS && CSS.highlights) CSS.highlights.delete("gw-tour"); }
+    // (0.0.173: the tour's water is WaterAct's, the code it shows; the water's way put back after)
+    if (TOUR.on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; if (!TOUR.water) TOUR.water = { act: WATER.act, hazel: WATER.hazel }; WATER.act = true; WATER.hazel = false; waterActOK(); codeView(true); if (!BOT.on) $("run").click(); }
+    else { tourSay.hidden = true; if (window.CSS && CSS.highlights) CSS.highlights.delete("gw-tour"); if (TOUR.water) { WATER.act = TOUR.water.act; WATER.hazel = TOUR.water.hazel; TOUR.water = null; } }
   }
   for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { tourOn(!TOUR.on); x.blur(); }); }
   { const c = $("code-close"); if (c) c.addEventListener("click", () => { if (TOUR.on) tourOn(false); }); }
-  if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode });
+  if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
   if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("has-touch");

@@ -38,7 +38,7 @@
 </section>
 <section class="oracle-code" aria-label="The rules, in Hazel">
   <div class="gw-code-head"><b>📜 The rules, in Hazel</b><button type="button" id="tour-btn" aria-pressed="false" title="The speed run with its Hazel beside it: as each thing happens on the screen, the code behind it">🧭 Tour</button><button type="button" id="code-close" title="Close the code (the game the whole window again)">✕ Close</button></div>
-  <p class="muted">The rules, in Hazel: its words (<code>preamble.hz</code>), the world (<code>World.hz</code>), the magic carpet's flight (<code>Fly.hz</code>), the cat tail's (<code>Tail.hz</code>), Clover's ride (<code>Ride.hz</code>), the boulders' (<code>Boulder.hz</code>), picking things up (<code>Pickup.hz</code>), the wind (<code>Wind.hz</code>), a wild bunny's mind (<code>Bunny.hz</code>), a frog's (<code>Frog.hz</code>), the birds' (<code>Bird.hz</code>) and the flying jellyfish's pulses (<code>Jelly.hz</code>). <b>Edit in Hazel</b> to change them.</p>
+  <p class="muted">The rules, in Hazel: its words (<code>preamble.hz</code>), the world (<code>World.hz</code>), the magic carpet's flight (<code>Fly.hz</code>), the cat tail's (<code>Tail.hz</code>), Clover's ride (<code>Ride.hz</code>), the boulders' (<code>Boulder.hz</code>), picking things up (<code>Pickup.hz</code>), the wind (<code>Wind.hz</code>), a wild bunny's mind (<code>Bunny.hz</code>), a frog's (<code>Frog.hz</code>), the birds' (<code>Bird.hz</code>), the flying jellyfish's pulses (<code>Jelly.hz</code>), and the water as one action on the page's own arrays (<code>WaterAct.hz</code>). <b>Edit in Hazel</b> to change them.</p>
   <pre class="code hazel" data-program="world">loading preamble.hz…</pre>
   <div class="ed"><div class="ed-head"><b>World</b> <span class="muted">the plan, the ground, the villages, the trees, the beavers, the villagers and the gnome's step</span></div>
   <pre class="code hazel" data-program="world" data-module="World">loading World.hz…</pre></div>
@@ -64,6 +64,9 @@
   <pre class="code hazel" data-program="world" data-module="Jelly">loading Jelly.hz…</pre></div>
   <div class="ed"><div class="ed-head"><b>Water</b> <span class="muted">the water seeping through the ground, a block of tiles at a time: off unless chosen (⚙️ Advanced, 💧), for measuring Hazel against the page's JavaScript, which it matches to the bit (^ticket(904))</span></div>
   <pre class="code hazel" data-program="world" data-module="Water">loading Water.hz…</pre></div>
+  <div class="ed"><div class="ed-head"><b>WaterAct</b> <span class="muted">the water's two passes as one Hazel action, the page's own arrays read and written in place by Hazel's arrays, cells and actions: off unless chosen (⚙️ Hazel/JS Balance, 💧) or touring (🧭), every tile's water the same as the page's JavaScript, to the bit. A program of its own: its preamble (<code>water.hz</code>) is the type of what the page hands it each step</span></div>
+  <pre class="code hazel" data-program="water">loading water.hz…</pre>
+  <pre class="code hazel" data-program="water" data-module="WaterAct">loading WaterAct.hz…</pre></div>
   <div class="ed"><div class="ed-head"><b>Path</b> <span class="muted">the speed run's way to each thing, tree part, gem and tile, by A* over a window of the world round the gnome and its target (^ticket(905))</span></div>
   <pre class="code hazel" data-program="world" data-module="Path">loading Path.hz…</pre></div>
   <div class="ed"><div class="ed-head"><b>Plan</b> <span class="muted">the speed run's planning: the order of the things, the great trees' parts, the nearest gem, the dig's next chunk: off unless chosen (⚙️ Advanced, 🗺️), the same as the page's JavaScript (^ticket(907))</span></div>
@@ -182,6 +185,6 @@
 <script src="../dig/sound.js?v=0.0.147"></script>
 <script src="../shared/volume.js?v=0.0.56"></script>
 <script src="plain.js?v=0.0.133"></script>
-<script src="app.js?v=0.0.172"></script>
+<script src="app.js?v=0.0.173"></script>
 </body>
 </html>

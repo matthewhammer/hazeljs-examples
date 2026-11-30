@@ -83,6 +83,9 @@ try {
   log(`🧭 the way to ${TW.way.n} gems: Path.hz the same as wayJS on ${TW.way.same} (found ${TW.way.found}); Path.hz ${TW.way.hazelMs} ms in all, wayJS ${TW.way.jsMs} ms (and the window's tiles ${TW.way.codesMs} ms), the search of 0.0.149 ${TW.way.oldMs} ms`);
   if (TW.water.jsWaterDiffers || TW.water.jsWakeDiffers) fail.push(`the water's passes: the page's differ from 0.0.149's at ${TW.water.jsWaterDiffers} tiles, ${TW.water.jsWakeDiffers} wakings`);
   if (TW.water.hazelMs == null || TW.water.hazelWaterDiffers || TW.water.hazelWakeDiffers) fail.push(`the water in Hazel: ${TW.water.hazelMs == null ? "not built" : `differs at ${TW.water.hazelWaterDiffers} tiles, ${TW.water.hazelWakeDiffers} wakings`}`);
+  // (0.0.173) WaterAct.hz, the water as one action on the page's own arrays, by the library the page loaded: to the bit as well
+  log(`💧 the water as one Hazel action (WaterAct.hz): ${TW.water.act ? (TW.water.act.ok ? `built${TW.water.act.compiled ? " and compiled" : ""} in ${TW.water.act.ms} ms; ${TW.water.actMs} ms a step (tiles differing ${TW.water.actWaterDiffers}, wakings ${TW.water.actWakeDiffers})` : "did not build: " + JSON.stringify(TW.water.act).slice(0, 400)) : "not built (no library with jitProgram)"}`);
+  if (TW.water.actMs == null || TW.water.actWaterDiffers || TW.water.actWakeDiffers) fail.push(`the water as one Hazel action: ${TW.water.actMs == null ? "not built: " + JSON.stringify(TW.water.act || null).slice(0, 300) : `differs at ${TW.water.actWaterDiffers} tiles, ${TW.water.actWakeDiffers} wakings`}`);
   if (TW.way.same !== TW.way.n) fail.push(`the way in Hazel: the same as wayJS on ${TW.way.same} of ${TW.way.n}${TW.way.firstDiff ? "; first: " + JSON.stringify(TW.way.firstDiff) : ""}`);
   // ---- (^ticket(907)) the speed run's planning by Plan.hz against the page's: the order of all the things, the trees' parts, the gems
   // nearest first, the dig's chunk from several chunks and chances

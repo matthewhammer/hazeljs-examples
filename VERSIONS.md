@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.173 (2026-11-30)
+
+- **Gnome world: the water as one Hazel action, on the page's own arrays** (Matthew, 2026-11-30: "let's include the experimental mutable cell stuff into the npm package, so we can publish gnome world to tour that code"). `world/rules/WaterAct.hz`: the water's two passes, a step, as one action in Hazel's new arrays, cells and actions (hazelgrove/hazel#2873), written with their syntax: a tile read with `let wa <- wat[a] in`, written with `wat[a] := v`. The page hands it its own `Float32Array` of water, its `Uint8Array`s of ground and roots and its `Int32Array` of waking blocks, with no copy, and Hazel writes them in place: every tile's water and every block's waking the same as the page's JavaScript, to the bit. A program of its own (its preamble `water.hz`, the type of what the page hands over), built when first wanted by the library the page loaded, the hazeljs branch's build (npm's 0.0.15 has no actions, and the water then stays the page's).
+- **Chosen in ⚙️ Hazel/JS Balance** ("💧 the water as one Hazel action"), or `?water=act`; one water way at a time.
+- **The 🧭 tour runs the water as WaterAct, and stops at it** ("Water seeps") when a tile of water in view is moving; the water's way is put back after.
+
 ## 0.0.172 (2026-11-30)
 
 - **Gnome world: the view keeps pace with each step** (Matthew, of the carpet three times as fast: "looks jerky --- not smooth, like before"). The camera followed the gnome a share of the way once a frame; a late frame runs two steps, and at the fast carpet's 0.7 of a tile a step the gnome jumped ahead of a view that had moved once, and shuddered against it. Now the page's frames move the camera a share of the way with each step they take, so the gnome and the view take the same steps; in the speed run, which takes many steps a frame, the view keeps closer to the gnome too.

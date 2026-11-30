@@ -1,0 +1,106 @@
+# The water's two passes, a step, as one action on the page's own arrays, written in place: the page's waterPasses (world/app.js), in Hazel's arrays, cells and actions (Hazel pull request 2873). w holds the page's arrays as themselves, with no copy: wat the water (a Float32Array), mat and root (Uint8Arrays), wake (an Int32Array, each block of 8 by 8 tiles awake till that frame), and pores, flow and cling, the grounds' tables, read with peek; and its sizes. fr is the frame, wt the frame the water round a moving tile stays awake till, sw the way the pass across goes. let x <- a[i] in reads a tile and a[i] := v writes one, each in its turn. Every tile's water and every block's waking the same as the page's JavaScript, to the bit #
+# the page's wakeNear: the block of tile (c, r) awake till t, and the one beside, over or under it when the tile is at its edge #
+let wake_near : (W, Int, Int, Int) -> Act(()) = fun (w, c, r, t) ->
+  if c < 0 || c >= w.ww || r < 0 || r >= w.wh then pure(())
+  else (let wake = w.wake in
+    let k = (r / 8) * w.wbc + c / 8 in
+    let cm = c - (c / 8) * 8 in
+    let rm = r - (r / 8) * 8 in
+    wake[k] := t;
+    let _ <- (if cm == 0 then (if c > 0 then wake[k - 1] := t else pure(()))
+              else (if cm == 7 && c + 1 < w.ww then wake[k + 1] := t else pure(()))) in
+    (if rm == 0 then (if r > 0 then wake[k - w.wbc] := t else pure(()))
+     else (if rm == 7 && r + 1 < w.wh then wake[k + w.wbc] := t else pure(()))));
+# down: the rows from the bottom up, each awake block's tiles, each over the tile under it; the world's arrays and sizes held in locals first, as the page's loop holds them #
+let down : (W, Int, Int) -> Act(()) = fun (w, fr, wt) ->
+  let wat = w.wat in let mat = w.mat in let root = w.root in let wake = w.wake in
+  let pores = w.pores in let flow = w.flow in let cling = w.cling in
+  let ww = w.ww in let wh = w.wh in let wbc = w.wbc in let eps = w.eps in
+  each(0, wh - 1 - w.from, fun q ->
+    let r = wh - 2 - q in
+    let base = r * ww in
+    let rb = (r / 8) * wbc in
+    let edge = r - (r / 8) * 8 == 7 in
+    each(0, wbc, fun bc ->
+      let until <- wake[rb + bc] in
+      if until < fr then pure(())
+      else (let c0 = bc * 8 in
+        let c_end = (if c0 + 8 < ww then c0 + 8 else ww) in
+        each(c0, c_end, fun c ->
+          let a = base + c in
+          let wa <- wat[a] in
+          if wa <=. 0.0005 then pure(())
+          else (let ma <- mat[a] in
+            let pa = peek(pores, ma) in
+            if pa ==. 0. then pure(())
+            else (let b = a + ww in
+              let mb <- mat[b] in
+              let pb = peek(pores, mb) in
+              if pb ==. 0. then pure(())
+              else (let free = (wa -. peek(cling, ma)) *. pa in
+                if free <=. 0. then pure(())
+                else (let wb <- wat[b] in
+                  let room = (1. -. wb) *. pb in
+                  if room <=. 0.0001 then pure(())
+                  else (let fa = peek(flow, ma) in
+                    let fb = peek(flow, mb) in
+                    let ra <- root[a] in
+                    let kk = (if fa <. fb then fa else fb) *. (if ra > 0 then 1. +. float_of_int(ra) *. 1.5 else 1.) in
+                    let k = (if kk <. 1. then kk else 1.) in
+                    let fk = free *. k in
+                    let qv = (if fk <. room then fk else room) in
+                    wat[a] := wa -. qv /. pa;
+                    wat[b] := wb +. qv /. pb;
+                    (if qv >. eps
+                     then (let _ <- wake_near(w, c, r, wt) in (if edge then wake_near(w, c, r + 1, wt) else pure(())))
+                     else pure(())))))))))));
+# across: the rows from the top down, the blocks in the pass's way, each giving tile giving to the next tile the way the pass goes, then the one before #
+let across : (W, Int, Int, Int) -> Act(()) = fun (w, fr, wt, sw) ->
+  let wat = w.wat in let mat = w.mat in let root = w.root in let wake = w.wake in
+  let pores = w.pores in let flow = w.flow in
+  let ww = w.ww in let wh = w.wh in let wbc = w.wbc in let eps = w.eps in
+  each(w.from, wh - 1, fun r ->
+    let base = r * ww in
+    let rb = (r / 8) * wbc in
+    each(0, wbc, fun nb ->
+      let bc = (if sw > 0 then nb else wbc - 1 - nb) in
+      let until <- wake[rb + bc] in
+      if until < fr then pure(())
+      else (let ca = bc * 8 in
+        let cb = (if ca + 8 < ww then ca + 8 else ww) in
+        each(0, cb - ca, fun n ->
+          let c = (if sw > 0 then ca + n else cb - 1 - n) in
+          let a = base + c in
+          let wa0 <- wat[a] in
+          if wa0 <=. 0.002 then pure(())
+          else (let ma <- mat[a] in
+            let pa = peek(pores, ma) in
+            if pa ==. 0. then pure(())
+            else (let b = a + ww in
+              let mbb <- mat[b] in
+              let wbb <- wat[b] in
+              if peek(pores, mbb) >. 0. && wbb <. 0.98 then pure(())
+              else (let fa = peek(flow, ma) in
+                let ra <- root[a] in
+                let two = (if ra > 0 then 2. else 1.) in
+                each(0, 2, fun s ->
+                  let c2 = (if s == 0 then c + sw else c - sw) in
+                  if c2 < 0 || c2 >= ww then pure(())
+                  else (let n2 = base + c2 in
+                    let mn <- mat[n2] in
+                    let pn = peek(pores, mn) in
+                    if pn ==. 0. then pure(())
+                    else (let sn <- wat[n2] in
+                      let wa <- wat[a] in
+                      if sn >=. wa -. 0.01 then pure(())
+                      else if mn == 0 && !(ma == 0) && wa <. 0.9 then pure(())
+                      else (let fn = peek(flow, mn) in
+                        let kk = (if fa <. fn then fa else fn) *. 0.5 *. two in
+                        let k = (if kk <. 1. then kk else 1.) in
+                        let qv = (wa -. sn) *. (if pa <. pn then pa else pn) *. 0.5 *. k in
+                        wat[a] := wa -. qv /. pa;
+                        wat[n2] := sn +. qv /. pn;
+                        (if qv >. eps then wake_near(w, c, r, wt) else pure(())))))))))))));
+# a step's two passes, as the page's waterPasses(fr, wt, sw) #
+let step : (W, Int, Int, Int) -> Act(()) = fun (w, fr, wt, sw) ->
+  let _ <- down(w, fr, wt) in across(w, fr, wt, sw)
