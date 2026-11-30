@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.195 (2026-11-30)
+
+- **Gnome world: the magic can be drawn by Hazel** (the fifteenth part of the drawing ported). 🌈 in ⚙️ Hazel/JS Balance: `world/draw/Magic.hz` draws the coins spinning and bobbing (rising and fading when taken), the rainbow clouds (a halo, puffs, the rainbow over them, a shine, twinkles) and the beams of rainbow light when one is taken. Hazel only draws: the page forgets a faded beam itself, as its drawRainbows did while drawing. Checked call for call in Node (`node/magic-check.mjs`) and pixel for pixel in Chrome (`node/magic-frames.mjs`). `?magic=act|js` chooses too.
+
 ## 0.0.194 (2026-11-30)
 
 - **Gnome world: the ladders up the great trees can be drawn by Hazel too**, with the ladders and platforms (🪜 in ⚙️ Hazel/JS Balance): `world/draw/Fixtures.hz` now also draws the ladder up each great tree's trunk, a stretch from the foot to each limb and on to the top, swaying with the tree and a little askew, with its shadow, rungs, rails and rope lashings. Checked call for call in Node (`node/fixtures-check.mjs`) and pixel for pixel in Chrome (`node/fixtures-frames.mjs`, now with views at the ladder trees).
