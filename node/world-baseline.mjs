@@ -25,8 +25,8 @@ import { chrome } from "./cdp.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "js-baseline";
 const STEPS = +(process.env.STEPS || 20000), CHUNK = +(process.env.CHUNK || 1000), INTERP_MS = +(process.env.INTERP_MS || 180000), PROFILE_US = +(process.env.PROFILE_US || 500);
-const TOUR_MAX = +(process.env.TOUR_MAX || 90000), LIBAT = process.env.LIBAT || "trial/915-cells";
-const ONLY = (process.env.MODES || "S2,S3,S2t,S4,S5").split(",").filter(Boolean), INTERP_STEPS = +(process.env.INTERP_STEPS || 60);
+const TOUR_MAX = +(process.env.TOUR_MAX || 90000), LIBAT = process.env.LIBAT || "trial/915-cells", LIBAT_SPEED = process.env.LIBAT_SPEED || "trial/915-cells-speed";
+const ONLY = (process.env.MODES || "S2,S3,S2t,S4,S5,S4s").split(",").filter(Boolean), INTERP_STEPS = +(process.env.INTERP_STEPS || 60);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(path.join(OUT, "profiles"), { recursive: true });
 const logLines = [], log = (...a) => { const s = a.join(" "); console.log(s); logLines.push(s); };
@@ -42,6 +42,9 @@ const MODES = [
   { id: "S2t", name: "S2 on the library of Hazel's trial/915-cells", q: `&libat=${LIBAT}&nosaved`, hz: true },
   { id: "S4", name: "S2t, the water as one action on the page's arrays (WaterAct.hz)", q: `&libat=${LIBAT}&nosaved`, hz: true, wact: true },
   { id: "S5", name: "S4, and the wind as an action on the page's record (WindAct.hz)", q: `&libat=${LIBAT}&nosaved`, hz: true, wact: true, windact: true },
+  // (the action mode of Hazel's trial/915-cells-speed: Int arithmetic on two numbers inline, reads checked by their value, writes
+  // by reading the place, a short each counting no step; the same WaterAct.hz)
+  { id: "S4s", name: "S4 on the library of Hazel's trial/915-cells-speed (its action mode, faster)", q: `&libat=${LIBAT_SPEED}&nosaved`, hz: true, wact: true },
   // (interpreted: every piece Hazel's but the speed run's plan and way, which stay the page's (Plan.order alone took 110 minutes
   // interpreted, ^report(72)); INTERP_STEPS steps at most, INTERP_MS of stepping at most, checked between steps)
   { id: "S1", name: "Hazel, interpreted (the hazeljs branch's library, Hazel.runProgram); the speed run's plan and way the page's", q: "&interpreted", hz: true, interp: true, planJS: true },
@@ -130,6 +133,7 @@ async function openMode(C, m) {
   const t0 = Date.now(); for (;;) { let ok = false; try { ok = await p.eval(READY); } catch (e) { /* navigating */ } if (ok) break; if (Date.now() - t0 > 400000) throw new Error(`${m.id}: the rules not built after 400 s`); await sleep(500); }
   await p.eval(`window.__save = ${JSON.stringify(SAVE)}; true`);
   const info = await p.eval(PREPARE);
+  { const want = (m.q.match(/libat=([^&]+)/) || [])[1]; if (want && !(info.lib || "").includes(want)) throw new Error(`${m.id}: the library of ${want} did not load (${info.lib})`); }
   if (m.wact) info.waterAct = await p.eval("WorldTest.waterActBuild()");
   if (m.windact) info.windAct = await p.eval("WorldTest.windActBuild()");
   return { p, info };
