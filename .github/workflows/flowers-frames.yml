@@ -1,0 +1,33 @@
+# Gnome world's flowers, all JavaScript and in Hazel (node/flowers-check.mjs in Node, call by call; node/flowers-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact flowers-frames has the results.
+name: flowers frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/flowers-check.mjs", "node/flowers-frames.mjs", ".github/workflows/flowers-frames.yml"]
+jobs:
+  flowers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p flowers-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/flowers-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" flowers-frames/flowers-check.json 2>&1 | tee flowers-frames/flowers-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/flowers-frames.mjs http://127.0.0.1:8000/ flowers-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: flowers-frames
+          path: flowers-frames/
