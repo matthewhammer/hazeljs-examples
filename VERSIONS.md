@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.179 (2026-11-30)
+
+- **Gnome world's card and link preview show a scene of its characters** (Matthew: "instead of the RHS text in the thumbnail -- do a collage of the artwork", with a picture of cartoon creatures in a garden: "Like that, but with our artwork"; then "the father gnome's face is obscured. Move him to the foreground?"). The game's own painters draw it (`node/art-scene.mjs`, on GitHub's machines, through a test-only `WorldTest.art`): the father gnome with his lantern in front, a squirrel by a leafy tree, a robin, Clover the rabbit and a frog among the flowers; the girl on the magic carpet, the flying jellyfish, bees, a dragonfly and a butterfly in the air. `world/icons/scene.png` takes the place of the card's four lines (`tools/make-thumbs.py`), on matthewhammer.org/hazel/ and in `og.png`.
+
 ## 0.0.178 (2026-11-30)
 
 - **Gnome world's link preview has a picture** (Matthew, of its link pasted into Slack: "Something wrong with the thumbnail for gnome world?", then "we already have a preview on the list of hazeljs apps ... let's refine that, and use that"). The page had no Open Graph tags, so Slack drew an empty box. Now it has them (title, description, address, picture), and the picture is the card matthewhammer.org/hazel/ lists it with, drawn on white at 1200 by 630 (`world/icons/og.png`, made by `tools/make-thumbs.py`, as the Hazel reports' previews are made).

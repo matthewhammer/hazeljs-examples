@@ -41,6 +41,18 @@ def card(app, dark):
     vb = re.search(r'viewBox="([^"]+)"', icon[:icon.index(">", icon.index("<svg"))]).group(1)  # an icon's own size (most 512, Pinball's 120)
     side = float(vb.split()[2]); rx = round(88 * side / 512, 2)
     text = "\n".join(f'<text class="k" x="164" y="{84 + 22 * i}">{t}</text>' for i, t in enumerate(lines))
+    # (0.0.179; Matthew: "instead of the RHS text in the thumbnail -- do a collage of the artwork", "Like that, but with our
+    # artwork") an app with a scene of its characters (<app>/icons/scene.png, Gnome world's by node/art-scene.mjs) shows it in
+    # place of the lines, rounded as the icon is, a JPEG inside the SVG (an SVG shown as an image loads nothing outside it)
+    scene = ROOT / app / "icons" / "scene.png"
+    if scene.exists():
+        import subprocess, base64
+        jpg = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(scene), "-vf", "scale=600:-2", "-q:v", "4", "-f", "mjpeg", "-"],
+                             capture_output=True, check=True).stdout
+        b64 = base64.b64encode(jpg).decode()
+        text = (f'<clipPath id="scene"><rect x="164" y="56" width="146" height="132" rx="22.7"/></clipPath>'
+                f'<image x="164" y="56" width="146" height="132" preserveAspectRatio="xMidYMid slice" clip-path="url(#scene)" '
+                f'href="data:image/jpeg;base64,{b64}"/>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
 <style>{LIGHT}{chr(10) + DARK if dark else ""}
 </style>
