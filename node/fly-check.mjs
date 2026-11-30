@@ -50,7 +50,7 @@ const fly = built.value.fly;
 const gnome0 = { x: 40500, y: 20000, vx: 0, vy: 0, face: 1, ground: false, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 };
 const N = 20000, pads = [], states = [];
 for (let i = 0; i < N; i++) { const ph = Math.floor(i / (20 + Math.floor(rnd() * 40))) % 9;
-  pads.push({ dx: [1, 1, 0, -1, -1, 0, 1, -1, 0][ph] * (rnd() < 0.9 ? 1 : 0), up: ph === 2 || ph === 5, down: ph === 6 || ph === 8, jump: false, dig: false, dash: false }); }
+  pads.push({ dx: [1, 1, 0, -1, -1, 0, 1, -1, 0][ph] * (rnd() < 0.9 ? 1 : 0), up: ph === 2 || ph === 5, down: ph === 6 || ph === 8, jump: false, dig: false, dash: rnd() < 0.35 }); }   // (0.0.168: the carpet three times as fast with dash)
 const key = f => [f.gnome.x, f.gnome.y, f.gnome.face, f.gnome.air, f.carpet.vx, f.carpet.vy, f.carpet.face].join(",");
 let g = { ...gnome0 }, c = { vx: 0, vy: 0, face: 1 }, same = 0, first = null, moved = 0, stopped = 0;
 for (let i = 0; i < N; i++) { const n = near(g); states.push([g, n, c]);

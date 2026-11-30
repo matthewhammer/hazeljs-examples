@@ -3521,14 +3521,15 @@
       const down = col => { for (let r = r0; r <= rb; r++) if (stops(tile(col, r), r === rb)) return true; return false; };
       return down(c0) || (c1 !== c0 && down(c1)); };
     const ease = (v, t, a) => t - v > a ? v + a : v - t > a ? v - a : t;
-    const dy = (p.down ? 1 : 0) - (p.up ? 1 : 0), vx = ease(c.vx, p.dx * 233, 47), vy = ease(c.vy, dy * 150, 38);
+    const sp = p.dash ? 3 : 1;   // (0.0.168: three times as fast with dash held, the running shoes or not)
+    const dy = (p.down ? 1 : 0) - (p.up ? 1 : 0), vx = ease(c.vx, p.dx * 233 * sp, 47 * sp), vy = ease(c.vy, dy * 150 * sp, 38 * sp);
     const x = vx === 0 || meets(g.x + vx, g.y) ? g.x : g.x + vx, vx2 = x === g.x ? 0 : vx;
     const y = vy === 0 || meets(x, g.y + vy) ? g.y : g.y + vy, vy2 = y === g.y ? 0 : vy;
     const face = p.dx !== 0 ? p.dx : c.face;
     return { gnome: { x, y, vx: 0, vy: 0, face, ground: false, climb: false, swim: false, under: false, air: g.air > 600 ? g.air : 600, gear: g.gear, tool: g.tool, kit: g.kit, dc: -1, dr: -1, dt: 0, ev: 0 }, carpet: { vx: vx2, vy: vy2, face } };
   }
   function carpetStep(h) {
-    const C = S.carpet, k = S.keys, g0 = S.g, pad = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: false, dig: false, dash: false };
+    const C = S.carpet, k = S.keys, g0 = S.g, pad = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: false, dig: false, dash: !!k.dash };
     S.jumpQueued = false;
     const cr = { vx: C.vx | 0, vy: C.vy | 0, face: C.face < 0 ? -1 : 1 }, byHazel = !!(h && h.fly) && !Q.has("jsfly"), t0 = performance.now();
     const f = byHazel ? h.fly(g0, near(g0), pad, cr) : flyJS(g0, near(g0), pad, cr);

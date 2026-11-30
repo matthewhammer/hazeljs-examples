@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.168 (2026-11-30)
+
+- **Gnome world: the magic carpet three times as fast with dash held** (Matthew, 2026-11-30: "let's make the flying carpet be 3x faster when we hold down the dash button (shift on the keyboard), whether or not we have the sneakers"). Shift, or the dash button on a controller (Y, on the screen's too), takes the carpet to three times its speed across and up or down, 42 tiles a second across where it was 14, reaching it as quickly as before; the running shoes play no part. In `Fly.hz` and its JavaScript twin alike, the same at every step (the save check's carpet check now holds dash on a third of its steps).
+
 ## 0.0.167 (2026-11-30)
 
 - **Gnome world: a banner wraps to the view** (Matthew, 2026-11-30: "Those big-text pop ups should line-wrap"). A banner wider than the view, as in the game's narrower column beside the code, or a phone held upright, is drawn in lines that fit, its pill as tall as they are; it had run off both edges.

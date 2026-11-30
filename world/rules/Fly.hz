@@ -1,4 +1,4 @@
-# The magic carpet's flight (0.0.107; ^ticket(861), the first of Gnome world's logic moved from the page's JavaScript into Hazel; N's carpet, 0.0.106): the gnome on it, a step at a time (sixty a second). It floats where it is until an arrow is held; its speed comes up to the arrows' in a few steps and down to a stop as quickly: 233 thousandths of a tile a step across (14 tiles a second), 150 up or down. It goes through open air, a platform or a hatch, not ground, rock, masonry, timber or a boulder, and not down into water (it skims the top). Calls nothing in World: it reads the same window of tiles World.step does #
+# The magic carpet's flight (0.0.107; ^ticket(861), the first of Gnome world's logic moved from the page's JavaScript into Hazel; N's carpet, 0.0.106): the gnome on it, a step at a time (sixty a second). It floats where it is until an arrow is held; its speed comes up to the arrows' in a few steps and down to a stop as quickly: 233 thousandths of a tile a step across (14 tiles a second), 150 up or down; three times as fast while dash is held (0.0.168, Matthew: "let's make the flying carpet be 3x faster when we hold down the dash button (shift on the keyboard), whether or not we have the sneakers"), its speed coming up and down three times as quickly too. It goes through open air, a platform or a hatch, not ground, rock, masonry, timber or a boulder, and not down into water (it skims the top). Calls nothing in World: it reads the same window of tiles World.step does #
 # The carpet under the gnome (c): its speed across and up or down (thousandths of a tile a step), and the way it faces (-1, 1); the answer, the gnome and its carpet after the step. (The record types are written out here, not named in the preamble: Gnome world's program is at the browser's limit for definitions, World.hz's note) #
 let step : (Gnome, Near, Pad, (vx = Int, vy = Int, face = Int)) -> (gnome = Gnome, carpet = (vx = Int, vy = Int, face = Int)) = fun (g, n, p, c) ->
   let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b in
@@ -18,7 +18,8 @@ let step : (Gnome, Near, Pad, (vx = Int, vy = Int, face = Int)) -> (gnome = Gnom
       down(c0, r0) || (c1 != c0 && down(c1, r0))) in
   let ease : (Int, Int, Int) -> Int = fun (v, t, a) -> if t - v > a then v + a else if v - t > a then v - a else t in
   let dy = (if p.down then 1 else 0) - (if p.up then 1 else 0) in
-  let vx = ease(c.vx, p.dx * 233, 47) in let vy = ease(c.vy, dy * 150, 38) in
+  let sp = (if p.dash then 3 else 1) in
+  let vx = ease(c.vx, p.dx * 233 * sp, 47 * sp) in let vy = ease(c.vy, dy * 150 * sp, 38 * sp) in
   let x = (if vx == 0 || meets(g.x + vx, g.y) then g.x else g.x + vx) in
   let vx2 = (if x == g.x then 0 else vx) in
   let y = (if vy == 0 || meets(x, g.y + vy) then g.y else g.y + vy) in
