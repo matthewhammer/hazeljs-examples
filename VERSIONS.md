@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.189 (2026-11-30)
+
+- **Gnome world: the rivers' plants can be drawn by Hazel** (the eleventh part of the drawing ported). 🌿 in ⚙️ Hazel/JS Balance: `world/draw/Plants.hz` draws, under the water, each river's tape grass, pondweed and milfoil swaying in the current, its reeds and bulrushes leaning in the wind, and its lilies' rhizomes, roots and stems, reading the world's own tiles for the bed under each plant; a lotus's place is told back to the page, which draws the bloom over the water. Four more calls in the drawing's buffer: a line's cap, a bezier curve, translate and rotate. Checked call for call in Node (`node/plants-check.mjs`, the page's own plantRiver growing the plants) and pixel for pixel in Chrome (`node/plants-frames.mjs`). `?plants=act|js` chooses too.
+
 ## 0.0.188 (2026-11-30)
 
 - **Gnome world: the village's works can be drawn by Hazel** (the tenth part of the drawing ported). 🏘️ in ⚙️ Hazel/JS Balance: `world/draw/Works.hz` draws each village's porch over its hatch, each duct's cap on the land (a chimney, a light shaft's glass dome, an air shaft's cowl), its pipe through the rooms above its own and a light shaft's beam into its room, and every puff of smoke. Four new calls in the drawing's buffer: an arc, an ellipse, a fill fading down, the smoke's grey at its age. Checked call for call in Node (`node/works-check.mjs`) and pixel for pixel in Chrome (`node/works-frames.mjs`). `?works=act|js` chooses too.

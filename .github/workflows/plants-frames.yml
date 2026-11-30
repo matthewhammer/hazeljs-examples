@@ -1,0 +1,33 @@
+# Gnome world's rivers' plants, all JavaScript and in Hazel (node/plants-check.mjs in Node, call by call; node/plants-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact plants-frames has the results.
+name: plants frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/plants-check.mjs", "node/plants-frames.mjs", ".github/workflows/plants-frames.yml"]
+jobs:
+  plants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p plants-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/plants-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" plants-frames/plants-check.json 2>&1 | tee plants-frames/plants-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/plants-frames.mjs http://127.0.0.1:8000/ plants-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: plants-frames
+          path: plants-frames/

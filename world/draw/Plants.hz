@@ -1,0 +1,228 @@
+# The rivers' plants, drawn in Hazel (^ticket(908), the eleventh component of Gnome world's drawing ported from JavaScript, 0.0.189): under the water's surface, before the water is laid over them, each river's plants on its bed: tape grass (long ribbons swaying in the current), pondweed (a stem of oval leaves), milfoil (a stem in feathery whorls), reeds standing up out of the shallows (some with a bulrush), and the lilies' rhizomes, their roots, a stem up to each pad, and a lotus's stalk. As the page's plantsLayerJS (its drawRiverUnder) draws them. New calls: 32 a line's cap (0 butt, 1 round), 33 a bezier curve, 34 translate, 35 rotate; 36 a lily's lotus is at (fx, fy, lean), 37 a lily has none, both told back to the page (its plant's at), which draws the bloom over the water #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+let w7 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7;
+let bedAt : ([Float], Int) -> Float = fun (xs, k) ->
+  case xs
+  | [] => 0.
+  | y :: rest => (if k == 0 then y else bedAt(rest, k - 1))
+  end;
+# the ground under x, in tiles: the first solid tile down from the water's surface, on a slope its diagonal under x; -1, none within the bed's depth and two more (the page's bedOf) #
+let bedFrom : (PlantView, Bytes, Bytes, Int, Float, Int, Float) -> Act(Float) = fun (v, mat, shape, c, fx, r, lim) ->
+  if (use Float in float_of_int(r) > lim) || r >= v.wh then pure((use Float in 0 - 1))
+  else
+    (let i = r * v.ww + c in
+      let m <- mat[i] in
+      if m == 0 then bedFrom(v, mat, shape, c, fx, r + 1, lim)
+      else (let sh <- shape[i] in
+        pure(if sh == 1 then (use Float in float_of_int(r) + 1 - fx) else if sh == 2 then (use Float in float_of_int(r) + fx) else float_of_int(r))));
+let bedOf : (PlantView, Bytes, Bytes, Stream, Float) -> Act(Float) = fun (v, mat, shape, rv, x) ->
+  let c = int_of_float(floor(x)) in
+  let fx = (use Float in x - float_of_int(c)) in
+  if c < 0 || c >= v.ww then pure((use Float in 0 - 1))
+  else
+    (let k = (let k0 = c - rv.x in if k0 < 0 then 0 else if k0 > rv.w - 1 then rv.w - 1 else k0) in
+      let lim = (use Float in bedAt(rv.bed, k) + 3) in
+      let r0 = int_of_float(float_max(0., rv.level)) in
+      bedFrom(v, mat, shape, c, fx, r0, lim));
+# the water's surface over x, as the water is drawn (the page's waterY) #
+let waterY : (PlantView, Stream, Float) -> Float = fun (v, rv, x) -> use Float in
+  let ww = v.wind in
+  let amp = 0.02 + 0.09 * float_min(1.2, abs_float(ww)) in
+  let ph = v.now / 380 * (if ww >= 0 then 0 - 1 else 1) in
+  rv.level + amp * sin(x * 1.9 + ph) + amp * 0.4 * sin(x * 4.3 + ph * 1.7);
+# the wind's sway (the page's sway) #
+let sway : (PlantView, Float, Float) -> Float = fun (v, seed, k) -> use Float in
+  let w = v.wind in
+  k * (w * 0.05 + (0.012 + 0.03 * abs_float(w)) * sin(v.t / (900 - 380 * float_min(1, abs_float(w))) + seed * 1.7));
+# A tapering ribbon along a quadratic curve from p0 through p1 to p2, its width wa at its foot, wb at its tip, filled: its left edge up, its right edge back down (the page's taper) #
+let tpt : (Float, Float, Float, Float, Float, Float, Float, Float, Int, Float) -> (Float, Float) = fun (x0, y0, x1, y1, x2, y2, wa, wb, i, side) -> use Float in
+  let u = float_of_int(i) / 8 in
+  let x = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * x1 + u * u * x2 in
+  let y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * y1 + u * u * y2 in
+  let dx = 2 * (1 - u) * (x1 - x0) + 2 * u * (x2 - x1) in
+  let dy = 2 * (1 - u) * (y1 - y0) + 2 * u * (y2 - y1) in
+  let d0 = sqrt(dx * dx + dy * dy) in
+  let d = (if d0 == 0 then 1 else d0) in
+  let w = (wa + (wb - wa) * u) / 2 in
+  if side < 0 then (x - dy / d * w, y + dx / d * w) else (x + dy / d * w, y - dx / d * w);
+let taper : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x0, y0, x1, y1, x2, y2, wa, wb, col) ->
+  let _ <- w2(buf, at, 1., col) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- each(0, 9, fun i -> (let (px, py) = tpt(x0, y0, x1, y1, x2, y2, wa, wb, i, (use Float in 0 - 1)) in w3(buf, at, (if i == 0 then 7. else 8.), px, py))) in
+  let _ <- each(0, 9, fun j -> (let (px, py) = tpt(x0, y0, x1, y1, x2, y2, wa, wb, 8 - j, 1.) in w3(buf, at, 8., px, py))) in
+  w2(buf, at, 9., 10.);
+# tape grass: n ribbons, each its own height, swaying in the current #
+let tape : (PlantView, Plant, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, p, x0, y0, depth, cur, buf, at) ->
+  let s = v.s in
+  each(0, p.n, fun i ->
+    (let fi = float_of_int(i) in
+      let sn = sin(use Float in p.seed + fi * 2.1) in
+      let h = (use Float in p.hgt * depth * (0.65 + 0.35 * (sn * sn)) * s) in
+      let sw = (use Float in (0.12 + 0.18 * cur) * sin(v.now / 900 + p.seed + fi * 0.8) + 0.12) in
+      let bx = (use Float in x0 + (fi - float_of_int(p.n) / 2) * 0.05 * s) in
+      let m3 = i - (i / 3) * 3 in
+      taper(buf, at, bx, y0, (use Float in bx + sw * h * 0.35), (use Float in y0 - h * 0.55), (use Float in bx + sw * h * 0.9), (use Float in y0 - h),
+        (use Float in s * 0.06), (use Float in s * 0.015), (if m3 == 0 then 6271818. else if m3 == 1 then 8833370. else 4889918.))));
+# pondweed and milfoil: a stem bending in the current, oval leaves on it by turns, or feathery whorls #
+let weed : (PlantView, Plant, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, p, x0, y0, depth, cur, buf, at) ->
+  let s = v.s in
+  let h = (use Float in p.hgt * depth * s) in
+  let sw = (use Float in (0.08 + 0.1 * cur) * sin(v.now / 1100 + p.seed) + 0.06) in
+  let pond = p.kind == 1 in
+  let _ <- w2(buf, at, 24., (if pond then 9083960. else 6989898.)) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.03))) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w3(buf, at, 7., x0, y0) in
+  let _ <- w5(buf, at, 19., x0, (use Float in y0 - h * 0.5), (use Float in x0 + sw * h * 1 * 1), (use Float in y0 - h * 1)) in
+  let _ <- w1(buf, at, 11.) in
+  let m = p.n + 3 in
+  if pond then
+    each(1, m, fun i ->
+      (let t = (use Float in float_of_int(i) / float_of_int(m)) in
+        let (lx, ly) = (use Float in (x0 + sw * h * t * t, y0 - h * t)) in
+        let side = (if i - (i / 2) * 2 == 1 then 1. else (use Float in 0 - 1)) in
+        let a = (use Float in side * (0.9 - 0.4 * t) - sw) in
+        let _ <- w2(buf, at, 1., (if i - (i / 3) * 3 == 0 then 11715655. else 9680954.)) in
+        let _ <- w1(buf, at, 6.) in
+        let _ <- w8(buf, at, 29., (use Float in lx + side * s * 0.09), ly, (use Float in s * 0.12 * (1 - 0.3 * t)), (use Float in s * 0.045), a, 0., 7.) in
+        w1(buf, at, 10.)))
+  else
+    (let _ <- w2(buf, at, 24., 10213486.) in
+      let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.018))) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- each(1, m, fun i ->
+        (let t = (use Float in float_of_int(i) / float_of_int(m)) in
+          let (lx, ly) = (use Float in (x0 + sw * h * t * t, y0 - h * t)) in
+          let z = (use Float in s * 0.14 * (1 - 0.4 * t)) in
+          each(0, 6, fun a ->
+            (let an = (use Float in float_of_int(a) * v.pi / 3 + float_of_int(i)) in
+              let _ <- w3(buf, at, 7., lx, ly) in
+              w3(buf, at, 8., (use Float in lx + cos(an) * z), (use Float in ly + sin(an) * z * 0.45 - z * 0.15)))))) in
+      w1(buf, at, 11.));
+# reeds standing up out of the water, leaning in the wind; and a bulrush, its stalk and its brown head #
+let reeds : (PlantView, Stream, Plant, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, rv, p, x0, y0, bed, buf, at) ->
+  let s = v.s in
+  let sp = sin(p.seed) in
+  let top = (use Float in rv.level - (0.7 + 0.5 * (sp * sp))) in
+  let lean = sway(v, p.seed, 0.6) in
+  let nh = (use Float in float_of_int(p.n) / 2) in
+  let _ <- each(0, p.n, fun i ->
+    (let fi = float_of_int(i) in
+      let si = sin(use Float in p.seed + fi * 1.7) in
+      let h = (use Float in (bed - top) * s * (0.75 + 0.25 * (si * si))) in
+      let bx = (use Float in x0 + (fi - nh) * 0.06 * s) in
+      let tx = (use Float in bx + lean * h * 0.9 + (fi - nh) * 0.05 * s) in
+      taper(buf, at, bx, y0, (use Float in bx + (tx - bx) * 0.3), (use Float in y0 - h * 0.6), tx, (use Float in y0 - h), (use Float in s * 0.07), (use Float in s * 0.01),
+        (if i - (i / 2) * 2 == 1 then 6130226. else 8036926.)))) in
+  if !p.cat then pure(())
+  else
+    (let h = (use Float in (bed - top + 0.35) * s) in
+      let tx = (use Float in x0 + lean * h * 0.9) in
+      let _ <- w2(buf, at, 24., 6978868.) in
+      let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.035))) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w3(buf, at, 7., x0, y0) in
+      let _ <- w5(buf, at, 19., x0, (use Float in y0 - h * 0.6), tx, (use Float in y0 - h)) in
+      let _ <- w2(buf, at, 11., 14.) in
+      let _ <- w3(buf, at, 34., tx, (use Float in y0 - h)) in
+      let _ <- w2(buf, at, 35., (use Float in lean * 0.9)) in
+      let _ <- w2(buf, at, 1., 7029286.) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w6(buf, at, 27., (use Float in (0 - s) * 0.06), (use Float in s * 0.02), (use Float in s * 0.12), (use Float in s * 0.34), (use Float in s * 0.06)) in
+      let _ <- w1(buf, at, 10.) in
+      let _ <- w5(buf, at, 2., 255., 255., 255., 120.) in
+      let _ <- w5(buf, at, 5., (use Float in (0 - s) * 0.035), (use Float in s * 0.05), (use Float in s * 0.025), (use Float in s * 0.28)) in
+      let _ <- w2(buf, at, 24., 9075280.) in
+      let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.015))) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w3(buf, at, 7., 0., (use Float in s * 0.02)) in
+      let _ <- w3(buf, at, 8., 0., (use Float in (0 - s) * 0.16)) in
+      w2(buf, at, 11., 16.));
+# the lilies: the rhizome along the bed, its roots down into it, a stem up to each pad, and to the lotus #
+let pads : (PlantView, Stream, Plant, Float, Float, [Pad], Floats32, Ints32) -> Act(()) = fun (v, rv, p, x0, y0, ps, buf, at) ->
+  case ps
+  | [] => pure(())
+  | pd :: more =>
+    (let s = v.s in
+      let py = (use Float in waterY(v, rv, pd.x) * s) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w3(buf, at, 7., (use Float in x0 + (pd.x - p.x) * s * 0.25), y0) in
+      let _ <- w7(buf, at, 33., (use Float in x0 + (pd.x - p.x) * s * 0.4), (use Float in y0 - (y0 - py) * 0.4), (use Float in pd.x * s + sin(v.now / 1300 + pd.seed) * s * 0.15), (use Float in py + (y0 - py) * 0.3), (use Float in pd.x * s), (use Float in py + s * 0.03)) in
+      let _ <- w1(buf, at, 11.) in
+      pads(v, rv, p, x0, y0, more, buf, at))
+  end;
+let lily : (PlantView, Stream, Plant, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, rv, p, x0, y0, buf, at) ->
+  let s = v.s in
+  let _ <- w2(buf, at, 24., 5916208.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.07))) in
+  let _ <- w2(buf, at, 32., 1.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w3(buf, at, 7., (use Float in x0 - s * 0.3), y0) in
+  let _ <- w5(buf, at, 19., x0, (use Float in y0 - s * 0.05), (use Float in x0 + s * 0.3), (use Float in y0 + s * 0.02)) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- w5(buf, at, 3., 90., 70., 48., 800.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.015))) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- each(0, 6, fun i ->
+    (let fi = float_of_int(i) in
+      let rx = (use Float in x0 + (fi - 2.5) * s * 0.1) in
+      let sq = sin(use Float in fi + p.seed) in
+      let _ <- w3(buf, at, 7., rx, (use Float in y0 + s * 0.02)) in
+      w5(buf, at, 19., (use Float in rx + sin(p.seed + fi) * s * 0.08), (use Float in y0 + s * 0.2), (use Float in rx + sin(p.seed + fi * 2) * s * 0.12), (use Float in y0 + s * (0.3 + 0.15 * (sq * sq)))))) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- w2(buf, at, 24., 8228666.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.025))) in
+  let _ <- pads(v, rv, p, x0, y0, p.pads, buf, at) in
+  let _ <- (if p.lotus == 0 then w3(buf, at, 37., float_of_int(rv.i), float_of_int(p.j))
+    else
+      (let up = (if p.lotus == 1 then 0.85 else 0.65) in
+        let fy = (use Float in (waterY(v, rv, p.lx) - up) * s) in
+        let lean = sway(v, p.seed, 0.5) in
+        let fx = (use Float in p.lx * s + lean * s * 0.6) in
+        let _ <- w2(buf, at, 24., 7309882.) in
+        let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.035))) in
+        let _ <- w1(buf, at, 6.) in
+        let _ <- w3(buf, at, 7., x0, y0) in
+        let _ <- w7(buf, at, 33., x0, (use Float in y0 - (y0 - fy) * 0.5), (use Float in fx - lean * s * 0.4), (use Float in fy + (y0 - fy) * 0.3), fx, fy) in
+        let _ <- w1(buf, at, 11.) in
+        w6(buf, at, 36., float_of_int(rv.i), float_of_int(p.j), fx, fy, lean))) in
+  w2(buf, at, 32., 0.);
+# a river's plants, each on the bed under it, if there is a bed #
+let plants : (PlantView, Bytes, Bytes, Stream, Float, [Plant], Floats32, Ints32) -> Act(()) = fun (v, mat, shape, rv, cur, ps, buf, at) ->
+  case ps
+  | [] => pure(())
+  | p :: more =>
+    (let bed <- bedOf(v, mat, shape, rv, p.x) in
+      let _ <- (if (use Float in bed < 0) then pure(())
+        else
+          (let s = v.s in
+            let x0 = (use Float in p.x * s) in
+            let y0 = (use Float in bed * s + s * 0.08) in
+            let depth = (use Float in bed - rv.level) in
+            if p.kind == 0 then tape(v, p, x0, y0, depth, cur, buf, at)
+            else if p.kind == 1 || p.kind == 2 then weed(v, p, x0, y0, depth, cur, buf, at)
+            else if p.kind == 3 then reeds(v, rv, p, x0, y0, bed, buf, at)
+            else lily(v, rv, p, x0, y0, buf, at))) in
+      plants(v, mat, shape, rv, cur, more, buf, at))
+  end;
+# A frame's plants: each river with plants in view #
+let paint : (PlantView, Bytes, Bytes, [Stream], Floats32, Ints32) -> Act(()) = fun (v, mat, shape, rs, buf, at) ->
+  case rs
+  | [] => pure(())
+  | rv :: more =>
+    (let _ <- (if rv.x <= v.c1 + 2 && rv.x + rv.w >= v.c0 - 2 then
+          (let cur = (use Float in sin(v.now / 1700 + float_of_int(rv.x)) * 0.5 + 0.5) in plants(v, mat, shape, rv, cur, rv.plants, buf, at))
+        else pure(())) in
+      paint(v, mat, shape, more, buf, at))
+  end
