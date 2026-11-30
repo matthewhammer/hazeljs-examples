@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.172 (2026-11-30)
+
+- **Gnome world: the view keeps pace with each step** (Matthew, of the carpet three times as fast: "looks jerky --- not smooth, like before"). The camera followed the gnome a share of the way once a frame; a late frame runs two steps, and at the fast carpet's 0.7 of a tile a step the gnome jumped ahead of a view that had moved once, and shuddered against it. Now the page's frames move the camera a share of the way with each step they take, so the gnome and the view take the same steps; in the speed run, which takes many steps a frame, the view keeps closer to the gnome too.
+
 ## 0.0.171 (2026-11-30)
 
 - **Gnome world: the menu's tab named Hazel/JS Balance** (Matthew: "instead of 'Hazel or JS' say 'Hazel/JS Balance'").

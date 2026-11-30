@@ -4853,7 +4853,10 @@
     // (the camera: smoothly after the gnome, a little ahead the way it faces, kept inside the world)
     const gx = g.x / 1000, gy = g.y / 1000 - 0.45, tx = gx + g.face * 1.2 - VW / 2, ty = gy - VH / 2;
     if (!S.cam.set) { S.cam.x = tx; S.cam.y = ty; S.cam.set = true; }
-    S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12;
+    // (0.0.172) the page's own frames ease the camera with each step they take (camStep), so the view keeps pace with the gnome
+    // however many steps a frame runs; a draw with no steps before it (a test's, a paused game's) eases it once, as before
+    if (!S.camStepped) { S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12; }
+    S.camStepped = false;
     S.cam.x = Math.max(0, Math.min(WW - VW, S.cam.x)); S.cam.y = Math.max(0, Math.min(WH - VH, S.cam.y));
     if (S.camFix) { S.cam.x = S.camFix.x; S.cam.y = S.camFix.y; }   // (the tests' fixed view)
     const camX = Math.round(S.cam.x * s) / s, camY = Math.round(S.cam.y * s) / s;
@@ -5394,6 +5397,15 @@
   }
   // ---- the loop: a step each sixtieth of a second (several to catch up, at most four a frame), then the picture
   let acc = 0, lastT = 0;
+  // (0.0.172; Matthew, of the carpet three times as fast: "looks jerky --- not smooth, like before") The camera follows the gnome
+  // a share of the way with each step the page's frames take, not once a frame: a late frame runs two steps, and at the carpet's
+  // 0.7 of a tile a step the gnome jumped against a view that moved only once, so it shuddered; now the view takes both steps too
+  function camStep() {
+    const g = S.g; if (!g || S.camFix) return;
+    const tx = g.x / 1000 + g.face * 1.2 - VW / 2, ty = g.y / 1000 - 0.45 - VH / 2;
+    if (!S.cam.set) { S.cam.x = tx; S.cam.y = ty; S.cam.set = true; }
+    S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12; S.camStepped = true;
+  }
   function frame(t) {
     requestAnimationFrame(frame);
     if (PERF.prevT) { PERF.frames.push(t - PERF.prevT); if (PERF.frames.length > 60) PERF.frames.shift(); } PERF.prevT = t;
@@ -5410,7 +5422,7 @@
     // so a frame whose drawing took more than 4.7 ms missed the screen's sixtieth of a second, and on a big screen or a busy
     // laptop the run went at 30 frames a second. Now its steps take what a frame leaves after its drawing (smoothed): 14 ms in
     // all, at least 4 ms of steps and at most 12; the run goes a little slower where drawing costs more, and keeps 60
-    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); n++; } acc = 0; } else while (acc >= 1 && n < 4) { one(h); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
+    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { one(h); camStep(); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
     if (REC) PERF.raw = {};
