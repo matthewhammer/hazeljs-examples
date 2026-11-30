@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.170 (2026-11-30)
+
+- **Gnome world: a heart between Hazel's hazelnut and JavaScript's mark** on the menu's Hazel or JavaScript tab (Matthew: "put a heart emoji between the two logos").
+
 ## 0.0.169 (2026-11-30)
 
 - **Gnome world: Hazel or JavaScript, a tab of its own in ⚙️** (Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu"; "Please use hazel nut and js logos for that settings menu item"). ⚡ the rules in plain JavaScript, and 🔬 the pieces that can be measured in Hazel (the water, the rivers, the folk, the speed run's way and planning), moved from ⚙️ Advanced to their own tab, named with Hazel's hazelnut and JavaScript's mark.

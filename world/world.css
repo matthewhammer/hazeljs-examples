@@ -205,3 +205,4 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 #gw-hazel-js .advanced-cap { margin: 18px 0 6px; }
 /* (0.0.169; Matthew: "Please use hazel nut and js logos for that settings menu item") Hazel's hazelnut and JavaScript's mark, the size of an emoji */
 .gw-logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 3px; }
+.gw-heart { margin-right: 3px; font-size: 0.9em; }
