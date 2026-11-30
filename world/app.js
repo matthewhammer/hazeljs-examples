@@ -5013,9 +5013,9 @@
   const rgbTexts = new Map(), rgbaTexts = new Map();
   const rgbText = k => { let v = rgbTexts.get(k); if (v === undefined) { v = `rgb(${k >> 16},${(k >> 8) & 255},${k & 255})`; rgbTexts.set(k, v); } return v; };
   const rgbaText = (r, g, b, a) => { const k = ((r * 256 + g) * 256 + b) * 1024 + a; let v = rgbaTexts.get(k); if (v === undefined) { v = `rgba(${r},${g},${b},${a / 1000})`; rgbaTexts.set(k, v); } return v; };
-  function replayCalls(b, n) {
-    const P = [new Path2D(), new Path2D(), new Path2D()];
-    for (let i = 0; i < n;) {
+  function replayCalls(b, n, i0 = 0) {   // (0.0.183: from i0, the tunnels' second pass)
+    const P = [new Path2D(), new Path2D(), new Path2D()]; let EG = null;
+    for (let i = i0; i < n;) {
       switch (b[i]) {
         case 1: ctx.fillStyle = rgbText(b[i + 1]); i += 2; break;
         case 5: ctx.fillRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;
@@ -5033,11 +5033,58 @@
         case 14: ctx.save(); i += 1; break;   // (0.0.181, the water's wedges on the slopes: 14 save, 15 clip, 16 restore)
         case 15: ctx.clip(); i += 1; break;
         case 16: ctx.restore(); i += 1; break;
-        case 17: ctx.drawImage(tex(b[i + 1], b[i + 2]), b[i + 3], b[i + 4]); i += 5; break;   // (0.0.182: a kept picture placed, the walls')
+        case 17: ctx.drawImage(tex(b[i + 1], b[i + 2]), b[i + 3], b[i + 4]); i += 5; break;
+        case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
       } }
   }
   // ---- ground: end
+  // ---- tunnels: begin (^ticket(908), 0.0.183: node/tunnels-check.mjs reads the page's tunnels from here to its end, the same code)
+  // The dug tiles, moved here whole from draw(), which calls it (tunnelsLayer) after the walls: the all-JavaScript app's tunnels,
+  // the baseline the tunnels in Hazel (world/draw/Tunnels.hz) are measured against
+  function tunnelsLayerJS(s, c0, c1, r0, r1) {
+      // the dug tiles (Gnome dig's dugLayer): a back wall of darker earth, the roots seen from behind it, the near roots faint and
+      // light, the threads; each edge against the ground shaded, the floor lit a little
+      const dugPath = new Path2D(); let dugN = 0;
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r); if (mat[i] !== AIR || bg[i] !== B_DUG) continue;
+        ctx.fillStyle = backCol(r - surf0[c]); ctx.fillRect(c * s, r * s, s + 0.5, s + 0.5); dugPath.rect(c * s, r * s, s + 0.5, s + 0.5); dugN++; }
+      if (dugN) {
+        drawRootChunks(c0, c1, r0, r1, s, "back");
+        const E = LINE ? null : edges(), open = (cc, rr) => inside(cc, rr) && mat[at(cc, rr)] === AIR;
+        if (E) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r); if (mat[i] !== AIR || bg[i] !== B_DUG) continue;
+          if (!open(c, r - 1)) ctx.drawImage(E.top, c * s, r * s); if (!open(c - 1, r)) ctx.drawImage(E.left, c * s, r * s); if (!open(c + 1, r)) ctx.drawImage(E.right, c * s + s * 0.84, r * s);
+          if (!open(c, r + 1)) { ctx.fillStyle = "rgba(255,228,196,0.07)"; ctx.fillRect(c * s, r * s + s * 0.9, s + 0.5, s * 0.1); } }
+        drawWorks(c0, c1, r0, r1, s); }
+  }
+  // (Matthew: "Yes, next one") The same tunnels in Hazel (world/draw/Tunnels.hz): the back walls (pass one), then where they end
+  // (at[1]), the page's roots seen from behind, then the edges' shading pictures and the floors' light (pass two, call 18), then the
+  // page's works. Chosen in ⚙️ Hazel/JS Balance, or ?tunnels=act|js; kept on this device. The booklet's line pictures (LINE), the page's
+  const TNH = { mode: ["act", "js"].includes(Q.get("tunnels")) ? Q.get("tunnels") : kept("tunnels", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 15), at: new Int32Array(2), cols: new Int32Array(256), surf: new Int32Array(WW), calls: 0, building: false };
+  async function tunnelsBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!TNH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Tunnels.hz?v=" + Date.now())]); TNH.src = { pre, mod }; } }
+    catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: TNH.src.pre, modules: [{ name: "Tunnels", text: TNH.src.mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" }); }
+    catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
+    TNH.ms = TNOW() - t0; TNH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    if (TNH.fn) TNH.fn.colours(TNH.cols);
+    if (!TNH.fn) TNH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!TNH.fn, compiled: !!(J && J.compiled), ms: Math.round(TNH.ms), err: TNH.err };
+  }
+  function tunnelsCall(s, c0, c1, r0, r1) {
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 29 + 8; if (TNH.buf.length < need) TNH.buf = new Float32Array(need * 2);
+    TNH.surf.set(surf0); TNH.at[0] = 0; TNH.at[1] = 0; TNH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, WH, mat, bg, TNH.surf, TNH.cols, TNH.buf, TNH.at); TNH.calls++;
+    return TNH.at[0];
+  }
+  function tunnelsLayer(s, c0, c1, r0, r1, mode = TNH.mode) {
+    if (mode === "js" || !TNH.fn || LINE) { tunnelsLayerJS(s, c0, c1, r0, r1); return; }
+    const n = tunnelsCall(s, c0, c1, r0, r1), split = TNH.at[1];
+    replayCalls(TNH.buf, split);
+    if (split > 0) { drawRootChunks(c0, c1, r0, r1, s, "back"); replayCalls(TNH.buf, n, split); drawWorks(c0, c1, r0, r1, s); }
+  }
+  // ---- tunnels: end
   // ---- walls: begin (^ticket(908), 0.0.182: node/walls-check.mjs reads the page's walls from here to its end, the same code)
   // Masonry and timber, and what is behind each open tile under the land, moved here whole from draw(), which calls it
   // (wallsLayer) after the roots: the all-JavaScript app's walls, the baseline the walls in Hazel (world/draw/Walls.hz) are measured against
@@ -5210,18 +5257,7 @@
     pmark("walls");
     wallsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.182: masonry, timber and the walls behind open tiles, in JavaScript (wallsLayerJS) or in Hazel)
     pmark("tunnels");
-    // the dug tiles (Gnome dig's dugLayer): a back wall of darker earth, the roots seen from behind it, the near roots faint and
-    // light, the threads; each edge against the ground shaded, the floor lit a little
-    const dugPath = new Path2D(); let dugN = 0;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r); if (mat[i] !== AIR || bg[i] !== B_DUG) continue;
-      ctx.fillStyle = backCol(r - surf0[c]); ctx.fillRect(c * s, r * s, s + 0.5, s + 0.5); dugPath.rect(c * s, r * s, s + 0.5, s + 0.5); dugN++; }
-    if (dugN) {
-      drawRootChunks(c0, c1, r0, r1, s, "back");
-      const E = LINE ? null : edges(), open = (cc, rr) => inside(cc, rr) && mat[at(cc, rr)] === AIR;
-      if (E) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = at(c, r); if (mat[i] !== AIR || bg[i] !== B_DUG) continue;
-        if (!open(c, r - 1)) ctx.drawImage(E.top, c * s, r * s); if (!open(c - 1, r)) ctx.drawImage(E.left, c * s, r * s); if (!open(c + 1, r)) ctx.drawImage(E.right, c * s + s * 0.84, r * s);
-        if (!open(c, r + 1)) { ctx.fillStyle = "rgba(255,228,196,0.07)"; ctx.fillRect(c * s, r * s + s * 0.9, s + 0.5, s * 0.1); } }
-      drawWorks(c0, c1, r0, r1, s); }
+    tunnelsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.183: the dug tiles' back walls and edges, in JavaScript (tunnelsLayerJS) or in Hazel; the roots behind and the works between, the page's)
     drawPebbles(false, c0, c1, r0, r1);
     if (!LINE) drawCaves(c0, c1, r0, r1, s, now);   // (0.0.127: the caverns' stalactites, stalagmites, mushrooms, bats and fish)
     pmark("surface");
@@ -6306,12 +6342,13 @@
   function drawPortsBuild() {
     if (!window.Hazel) return;
     if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; skyBuild().then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
+    if (TNH.mode !== "js" && !TNH.fn && !TNH.building) { TNH.building = true; tunnelsBuild().then(r => { TNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the tunnels in Hazel did not build: " + r.err); }); }
     if (WLH.mode !== "js" && !WLH.fn && !WLH.building) { WLH.building = true; wallsBuild().then(r => { WLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the walls in Hazel did not build: " + r.err); }); }
     if (WAH.mode !== "js" && !WAH.fn && !WAH.building) { WAH.building = true; wetBuild().then(r => { WAH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the water in Hazel did not build: " + r.err); }); }
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -6531,6 +6568,7 @@
   const hzSky = hzBox("sky-hazel", SKYH.mode !== "js", "🌤️ the sky drawn by Hazel (draw/Sky.hz): its gradient, sun, clouds and far hills, written by an action as a list of the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(SKYH, "sky", on));
   const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
   const hzWalls = hzBox("walls-hazel", WLH.mode !== "js", "🧱 the walls drawn by Hazel (draw/Walls.hz): masonry, timber, and the rooms’, stair’s and caves’ walls behind open tiles, each a kept picture Hazel places; every pixel the same as the JavaScript’s", on => drawMode(WLH, "walls", on));
+  const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
   const hzDrawNote = document.createElement("p"); hzDrawNote.className = "muted speed-hint"; hzDrawNote.id = "draw-ports-note";
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
@@ -6540,9 +6578,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -6576,7 +6614,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
