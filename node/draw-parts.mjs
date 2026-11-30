@@ -26,7 +26,9 @@ try {
     for (const x of document.querySelectorAll(".gw-pad, .gw-touchpad, .gw-tour-say")) x.style.display = "none";
     dispatchEvent(new Event("resize")); S.asking = false; T.bot(true); return true; })()`);
   await p.eval(`(WorldTest.drawParts.build(), true)`);
-  await p.until(BUILT, "every drawing part built", 300000);
+  try { await p.until(BUILT, "every drawing part built", 120000); }
+  catch (e) { say("not built:", JSON.stringify(await p.eval(`(() => { const H = WorldTest.drawParts.hz, o = { hazel: !!window.Hazel, jit: !!(window.Hazel && window.Hazel.jitProgram), lib: WorldTest.S.lib };
+      for (const k in H) o[k] = { mode: H[k].mode, fn: !!H[k].fn, err: H[k].err, building: H[k].building }; return o; })()`))); if (p.console.length) say("console:", p.console.slice(0, 20).join(" | ")); throw e; }
   result.built = await p.eval(`(() => { const H = WorldTest.drawParts.hz, o = {}; for (const k in H) o[k] = H[k].fn ? { ok: true, ms: Math.round(H[k].ms) } : { ok: false, err: H[k].err }; return o; })()`);
   say("built:", JSON.stringify(result.built));
   for (let k = 0; k < 4000; k += 200) await p.eval(`(WorldTest.tick(200), true)`);
