@@ -1,0 +1,29 @@
+# Gnome world's 🧭 tour, recorded for the tour report (node/world-tour.mjs): headless Chrome on a GitHub runner, never the laptop.
+# The artifact world-tour has result.json (each stop's moment, the calls so far, the rules' text), log.txt and pictures/.
+name: world tour
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["node/world-tour.mjs", ".github/workflows/world-tour.yml"]
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The tour, recorded
+        timeout-minutes: 40
+        run: node node/world-tour.mjs http://127.0.0.1:8000/ world-tour
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: world-tour
+          path: world-tour/
