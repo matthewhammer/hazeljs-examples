@@ -16,7 +16,8 @@ const here = f => new URL("../world/" + f, import.meta.url);
 const app = readFileSync(here("app.js"), "utf8"), html = readFileSync(here("index.html"), "utf8");
 const MODULES = JSON.parse(app.match(/MODULES = (\[[^\]]*\]);/)[1]);
 const TAIL = JSON.parse(app.match(/const TAIL = ("(?:[^"\\]|\\.)*");/)[1]);
-const order = [...html.matchAll(/data-module="(\w+)"/g)].map(m => m[1]);
+// (0.0.173: the world program's modules only; the water's action, WaterAct, is a program of its own the page builds when wanted)
+const order = [...html.matchAll(/data-program="world" data-module="(\w+)"/g)].map(m => m[1]);
 if (order.join() !== MODULES.join()) { console.error(`the page lists the modules ${order.join()}, but MODULES is ${MODULES.join()}`); process.exit(1); }
 const read = f => readFileSync(here("rules/" + f), "utf8").replace(/\s+$/, "");
 const spec = { preamble: read("preamble.hz"), modules: order.map(name => ({ name, text: read(name + ".hz") })), tail: TAIL };
