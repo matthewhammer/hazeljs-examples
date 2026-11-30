@@ -5059,10 +5059,13 @@
         case 33: ctx.bezierCurveTo(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // 34 translate, 35 rotate; 36 a lily's
         case 34: ctx.translate(b[i + 1], b[i + 2]); i += 3; break;   // lotus is at (fx, fy, lean), 37 it has none: told back into the plant's at,
         case 35: ctx.rotate(b[i + 1]); i += 2; break;               // which drawRiverOver reads)
-        case 36: S.rivers[b[i + 1]].plants[b[i + 2]].at = [b[i + 3], b[i + 4], b[i + 5]]; i += 6; break;
+        case 36: S.rivers[b[i + 1]].plants[b[i + 2]].at = [b[i + 3] + b[i + 4], b[i + 5] + b[i + 6], b[i + 7] + b[i + 8]]; i += 9; break;   // (0.0.192: each as two 32-bit floats)
         case 37: S.rivers[b[i + 1]].plants[b[i + 2]].at = null; i += 3; break;
         case 38: ctx.translate(b[i + 1] + b[i + 2], b[i + 3] + b[i + 4]); i += 5; break;   // (0.0.191, the leaves: 38 translate and 39 rotate, each number
         case 39: ctx.rotate(b[i + 1] + b[i + 2]); i += 3; break;                         // two 32-bit floats, its nearest and what is left over)
+        case 40: { const len = b[i + 1] + b[i + 2], n = b[i + 3], gr = ctx.createLinearGradient(0, 0, 0, -len);   // (0.0.192, the lotus: a fill fading from (0, 0)
+          for (let k = 0; k < n; k++) gr.addColorStop(b[i + 4 + 2 * k] / 1000, rgbText(b[i + 5 + 2 * k]));     // up to (0, -len), len as two 32-bit floats, its
+          ctx.fillStyle = gr; i += 4 + 2 * n; break; }                                                              // stops by thousandths and packed colours)
         case 25: { const s = RMH.s; drawThing(b[i + 1], (b[i + 2] + b[i + 4] / 10) * s, (b[i + 3] + 4) * s, b[i + 5] / 10 * s); i += 6; break; }   // (0.0.185: a room's thing, the page's drawThing by number; its place in pixels made here from whole numbers, as roomsLayerJS makes it)   // (0.0.185: a room's thing, the page's drawThing by number)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
@@ -5177,20 +5180,39 @@
     try { if (!PLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Plants.hz?v=" + Date.now())]); PLH.src = { pre, mod }; } }
     catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: preambleFor(PLH.src.pre, PLH.src.mod), modules: [{ name: "Plants", text: PLH.src.mod }], tail: "(paint = Plants.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(PLH.src.pre, PLH.src.mod), modules: [{ name: "Plants", text: PLH.src.mod }], tail: "(paint = Plants.paint, over = Plants.over)" }); }
     catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
-    PLH.ms = TNOW() - t0; PLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    PLH.ms = TNOW() - t0; PLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.over === "function" ? J.value : null;
     if (!PLH.fn) PLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!PLH.fn, compiled: !!(J && J.compiled), ms: Math.round(PLH.ms), err: PLH.err };
   }
-  function plantsCall(s, c0, c1, now) {
+  // (the rivers with plants, as records each frame: their plants' list made once; and, for the lilies over the water, where each
+  // lotus is this frame, from its plant's at)
+  function plantsRivers(blooms) {
     const rs = []; let need = 64;
     S.rivers.forEach((R, i) => { if (!R.plants) return; let ps = PLH.lists.get(R.plants);
-      if (!ps) { ps = R.plants.map((P, j) => ({ kind: PLH.kinds[P.kind], j, x: P.x, n: P.n || 0, hgt: P.hgt || 0, seed: P.seed, cat: !!P.cat, pads: (P.pads || []).map(q => ({ x: q.x, seed: q.seed })),
+      if (!ps) { ps = R.plants.map((P, j) => ({ kind: PLH.kinds[P.kind], j, x: P.x, n: P.n || 0, hgt: P.hgt || 0, seed: P.seed, cat: !!P.cat, pads: (P.pads || []).map(q => ({ x: q.x, seed: q.seed, rx: q.rx, notch: q.notch })),
           lotus: P.lotus === "bloom" ? 1 : P.lotus === "bud" ? 2 : 0, lx: P.lx || 0 })); PLH.lists.set(R.plants, ps); }
-      for (const P of ps) need += 40 + P.n * 64 + P.pads.length * 16 + 120;
-      rs.push({ i, x: R.x, w: R.w, level: R.level, bed: R.bed.slice(0, R.w), plants: ps }); });
+      for (const P of ps) need += 40 + P.n * 64 + P.pads.length * 120 + 1400;
+      const bs = []; if (blooms) R.plants.forEach((P, j) => { if (P.at) bs.push({ j, x: P.at[0], y: P.at[1], lean: P.at[2] }); });
+      rs.push({ i, x: R.x, w: R.w, level: R.level, bed: R.bed.slice(0, R.w), plants: ps, blooms: bs }); });
     if (PLH.buf.length < need) PLH.buf = new Float32Array(need * 2);
+    return rs;
+  }
+  function liliesCall(s, c0, c1, now) {
+    const rs = plantsRivers(true);
+    PLH.at[0] = 0; PLH.fn.over({ s, ww: WW, wh: WH, c0, c1, now, t: performance.now(), wind: S.windNow || 0, pi: Math.PI }, mat, shape, rs, PLH.buf, PLH.at); PLH.calls++;
+    return PLH.at[0];
+  }
+  function liliesLayerJS(s, c0, c1, now) {
+    for (const R of S.rivers) if (R.plants && R.x <= c1 + 2 && R.x + R.w >= c0 - 2) drawRiverOver(R, s, now);
+  }
+  function liliesLayer(s, c0, c1, now, mode = PLH.mode) {
+    if (mode === "js" || !PLH.fn) { liliesLayerJS(s, c0, c1, now); return; }
+    const n = liliesCall(s, c0, c1, now); replayCalls(PLH.buf, n);
+  }
+  function plantsCall(s, c0, c1, now) {
+    const rs = plantsRivers(false);
     PLH.at[0] = 0; PLH.fn.paint({ s, ww: WW, wh: WH, c0, c1, now, t: performance.now(), wind: S.windNow || 0, pi: Math.PI }, mat, shape, rs, PLH.buf, PLH.at); PLH.calls++;
     return PLH.at[0];
   }
@@ -5797,7 +5819,7 @@
     if (dugN) drawRootChunks(c0, c1, r0, r1, s, "front");
     pmark("water");
     waterLayer(s, c0, c1, r0, r1, now);   // (^ticket(908), 0.0.181: the water in the open, in JavaScript (waterLayerJS) or in Hazel)
-    for (const R of S.rivers) if (R.plants && R.x <= c1 + 2 && R.x + R.w >= c0 - 2) drawRiverOver(R, s, now);
+    liliesLayer(s, c0, c1, now);   // (^ticket(908), 0.0.192: the lilies' pads and the lotuses over the water, in JavaScript (liliesLayerJS) or in Hazel, with the plants)
     pmark("wildlife");
     drawWild(s, now, c0, c1, r0, r1);
     // rain, in a shower
@@ -6916,7 +6938,7 @@
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
   const hzWeather = hzBox("weather-hazel", WTH.mode !== "js", "🌧️ the weather drawn by Hazel (draw/Weather.hz): the rain’s streaks in a shower, and the leaves and petals the wind tears off; every pixel the same as the JavaScript’s", on => drawMode(WTH, "weather", on));
   const hzDark = hzBox("dark-hazel", DKH.mode !== "js", "🌑 the dark under the ground worked out by Hazel (draw/Dark.hz): each tile darker the deeper it is, lit by the lantern, the lamps, the gems and the caves’ glow; every pixel the same as the JavaScript’s", on => drawMode(DKH, "dark", on));
-  const hzPlants = hzBox("plants-hazel", PLH.mode !== "js", "🌿 the rivers’ plants drawn by Hazel (draw/Plants.hz): tape grass, pondweed and milfoil swaying in the current, reeds and bulrushes, the lilies’ roots and stems; every pixel the same as the JavaScript’s", on => drawMode(PLH, "plants", on));
+  const hzPlants = hzBox("plants-hazel", PLH.mode !== "js", "🌿 the rivers’ plants drawn by Hazel (draw/Plants.hz): tape grass, pondweed and milfoil swaying in the current, reeds and bulrushes, the lilies’ roots and stems, and over the water their pads and the lotuses; every pixel the same as the JavaScript’s", on => drawMode(PLH, "plants", on));
   const hzWorks = hzBox("works-hazel", WKH.mode !== "js", "🏘️ the village’s works drawn by Hazel (draw/Works.hz): the porches over the hatches, the chimneys, light shafts and air shafts, their pipes and beams, and the smoke; every pixel the same as the JavaScript’s", on => drawMode(WKH, "works", on));
   const hzLodges = hzBox("lodges-hazel", LDH.mode !== "js", "🦫 the beavers’ lodges and dams drawn by Hazel (draw/Lodges.hz): the lodges placed, the dams’ logs stacked to the water and their stakes; every pixel the same as the JavaScript’s", on => drawMode(LDH, "lodges", on));
   const hzWet = hzBox("wet-hazel", WAH.mode !== "js", "🌊 the open water drawn by Hazel (draw/OpenWater.hz): the rivers, the caves’ pools and the flooded tunnels, their waves in the wind, read from the world’s own arrays; every pixel the same as the JavaScript’s", on => drawMode(WAH, "wet", on));
@@ -6964,7 +6986,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

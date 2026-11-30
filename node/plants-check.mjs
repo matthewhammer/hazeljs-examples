@@ -1,4 +1,4 @@
-// node/plants-check.mjs (^ticket(908), 0.0.189): Gnome world's rivers' plants, the page's own code (world/app.js between "plants:
+// node/plants-check.mjs (^ticket(908), 0.0.189; 0.0.192, the lilies over the water too, drawRiverOver and lotus): Gnome world's rivers' plants, the page's own code (world/app.js between "plants:
 // begin" and "plants: end", with its drawRiverUnder, taper, sway, waterY and bedOf, and plantRiver to grow the plants, run here as
 // they are, with the ground's replayCalls), drawn two ways onto a canvas that writes down every call: plantsLayerJS (the
 // all-JavaScript app's) and Hazel's command buffer (Plants.paint, replayed by replayCalls); every drawing call compared, with its
@@ -24,7 +24,7 @@ const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0
 const BACK = [grab(/const F_LADDER = 1[^\n]*\n/)].join("");
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const PLANTS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = \(c, pts, fill\) => [^\n]*\n/), fn("taper"), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/),
-  grab(/const waterY = \(R, x, now\) => [^\n]*\n/), grab(/const bedOf = \(R, x\) => [^\n]*\n[^\n]*\n/), fn("drawRiverUnder"), fn("plantRiver")].join("");
+  grab(/const waterY = \(R, x, now\) => [^\n]*\n/), grab(/const bedOf = \(R, x\) => [^\n]*\n[^\n]*\n/), fn("drawRiverUnder"), fn("drawRiverOver"), fn("lotus"), fn("plantRiver")].join("");
 
 // ---- a canvas that writes down what is drawn: each fill, fillRect and stroke, with its path, colour, opacity and line width
 class Path2DRec { constructor() { this.ops = []; } rect(...args) { this.ops.push(["R", ...args]); } }
@@ -62,7 +62,7 @@ for (let k = 0, x = 4; k < 14 && x < WW - 30; k++) { const w = 4 + Math.floor(rn
   rivers.push({ x, w, level, bed, kind: k % 3, natural: level }); x += w + 4 + Math.floor(rnd() * 12); }
 const S = { rivers, lodges: [], windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { PLH, plantsLayerJS, plantsLayer, plantsCall, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { PLH, plantsLayerJS, plantsLayer, plantsCall, liliesLayer, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 for (const R of rivers) P.plantRiver(R);
 const kinds = {}; for (const R of rivers) for (const p of R.plants) kinds[p.kind] = (kinds[p.kind] || 0) + 1;
@@ -70,7 +70,7 @@ console.log("the plants:", JSON.stringify(kinds), "lotuses", rivers.reduce((n, R
 let LOG = null;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Plants.hz", ROOT), "utf8");
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Plants", text: mod }], tail: "(paint = Plants.paint)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Plants", text: mod }], tail: "(paint = Plants.paint, over = Plants.over)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Plants.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 6).map(e => e.message || String(e)) })); process.exit(1); }
 P.PLH.fn = J.value;
@@ -85,7 +85,7 @@ const f32 = log => JSON.parse(JSON.stringify(log, (k, v) => (typeof v === "numbe
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, tapers: 0, strokes: 0 };
 for (const v of views) {
   const draw = mode => { const r = recorder(); LOG = r.log; P.setCtx(r.g); S.windNow = v.wind; const realNow = performance.now; performance.now = () => v.now * 1.37;
-    try { P.plantsLayer(v.s, v.c0, v.c1, v.now, mode); } finally { performance.now = realNow; }
+    try { P.plantsLayer(v.s, v.c0, v.c1, v.now, mode); r.log.push({ op: "-- over the water --" }); P.liliesLayer(v.s, v.c0, v.c1, v.now, mode); } finally { performance.now = realNow; }
     r.log.push({ op: "lotus", at: rivers.map(R => R.plants.map(p => p.at === undefined ? "-" : p.at)) }); for (const R of rivers) for (const p of R.plants) delete p.at; return r.log; };
   const js = draw("js"), act = draw("act");
   tally.views++; tally.calls += js.length; tally.numbers += P.PLH.at[0]; tally.tapers += js.filter(c => c.op === "fill" && c.path.length === 19).length; tally.strokes += js.filter(c => c.op === "stroke").length;

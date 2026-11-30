@@ -1,6 +1,6 @@
 // node/plants-frames.mjs (^ticket(908), 0.0.189): Gnome world's rivers' plants, all JavaScript (plantsLayerJS) and in Hazel
 // (Plants.paint's buffer, replayed, each lotus told back for drawRiverOver), in the page itself: a view at each river with plants (the
-// ones with lilies first), drawn whole both ways at two winds and clocks, every pixel compared; then the plants alone timed.
+// ones with lilies first), drawn whole both ways at two winds and clocks, every pixel compared; then the plants alone timed (0.0.192: with the lilies over the water).
 // For a GitHub runner, never the laptop: headless Chrome over its DevTools protocol (cdp.mjs).
 //   node node/plants-frames.mjs [base url] [out dir]
 import fs from "node:fs";
@@ -44,9 +44,9 @@ try {
     const c0 = v.x, c1 = v.x + 26, r0 = v.y, r1 = v.y + 15, out = {}; S.windNow = 0.5;
     const flush = () => g.getImageData(0, 0, 1, 1); g.save(); g.translate(-c0 * s, -r0 * s);
     const run = (f, n) => { for (let i = 0; i < 20; i++) f(i); flush(); const t = NOW(); for (let i = 0; i < n; i++) { f(i); } flush(); return (NOW() - t) / n; };
-    for (let round = 0; round < 5; round++) { (out.js = out.js || []).push(run(i => T.plantsLayerJS(s, c0, c1, 31415.9), 200));
-      (out.act = out.act || []).push(run(i => { const n = T.plantsCall(s, c0, c1, 31415.9); T.replayCalls(T.PLH.buf, n); }, 200));
-      (out.compute = out.compute || []).push(run(i => T.plantsCall(s, c0, c1, 31415.9), 200)); }
+    for (let round = 0; round < 5; round++) { (out.js = out.js || []).push(run(i => { T.plantsLayerJS(s, c0, c1, 31415.9); T.liliesLayerJS(s, c0, c1, 31415.9); }, 200));
+      (out.act = out.act || []).push(run(i => { let n = T.plantsCall(s, c0, c1, 31415.9); T.replayCalls(T.PLH.buf, n); n = T.liliesCall(s, c0, c1, 31415.9); T.replayCalls(T.PLH.buf, n); }, 200));
+      (out.compute = out.compute || []).push(run(i => { T.plantsCall(s, c0, c1, 31415.9); T.liliesCall(s, c0, c1, 31415.9); }, 200)); }
     g.restore(); const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
     return { tile: s, js: +med(out.js).toFixed(4), hazel: +med(out.act).toFixed(4), hazelComputing: +med(out.compute).toFixed(4), ratio: +(med(out.act) / med(out.js)).toFixed(3) }; })()`);
   say("the plants alone, ms a frame (median of 5 rounds of 200):", JSON.stringify(result.times));

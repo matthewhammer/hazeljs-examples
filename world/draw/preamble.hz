@@ -35,11 +35,12 @@ type Village = (x0 = Float, top = Float) in
 type Spot = (i = Int, x = Float, y = Float, w = Float) in
 type Duct = (kind = Int, x = Float, y0 = Float, y1 = Float, room = Int, ry = Float) in
 type Smoke = (x = Float, y = Float, r = Float, life = Float) in
-# What a frame of the rivers' plants is drawn from: the tile size (s), the world's size (ww, wh), the columns in view (c0, c1), the page's clock for the water (now) and for the wind's sway (t, the page's performance.now), the wind (wind) and pi (handed in); a lily's pad (where across, in tiles, and its own seed); a plant on a river's bed (its kind: 0 tape grass, 1 pondweed, 2 milfoil, 3 reeds, 4 lilies; its place in the river's list, j; where across; how many blades or leaves, n; its height as a share of the depth, hgt; its seed; a bulrush among the reeds, cat; a lily's pads, and its lotus, 0 none, 1 in bloom, 2 a bud, and the lotus's place across, lx); a river with plants (its place in the page's list, i; its left and width; the water's level; its bed under each column; its plants) #
+# What a frame of the rivers' plants is drawn from: the tile size (s), the world's size (ww, wh), the columns in view (c0, c1), the page's clock for the water (now) and for the wind's sway (t, the page's performance.now), the wind (wind) and pi (handed in); a lily's pad (where across, in tiles, and its own seed); a plant on a river's bed (its kind: 0 tape grass, 1 pondweed, 2 milfoil, 3 reeds, 4 lilies; its place in the river's list, j; where across; how many blades or leaves, n; its height as a share of the depth, hgt; its seed; a bulrush among the reeds, cat; a lily's pads, and its lotus, 0 none, 1 in bloom, 2 a bud, and the lotus's place across, lx); a river with plants (its place in the page's list, i; its left and width; the water's level; its bed under each column; its plants; and, over the water, where each lily's lotus is this frame, by its plant's place in the list, j) #
 type PlantView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, now = Float, t = Float, wind = Float, pi = Float) in
-type Pad = (x = Float, seed = Float) in
+type Pad = (x = Float, seed = Float, rx = Float, notch = Float) in
 type Plant = (kind = Int, j = Int, x = Float, n = Int, hgt = Float, seed = Float, cat = Bool, pads = [Pad], lotus = Int, lx = Float) in
-type Stream = (i = Int, x = Int, w = Int, level = Float, bed = [Float], plants = [Plant]) in
+type Bloom = (j = Int, x = Float, y = Float, lean = Float) in
+type Stream = (i = Int, x = Int, w = Int, level = Float, bed = [Float], plants = [Plant], blooms = [Bloom]) in
 # What a frame of the dark under the ground is drawn from: the tiles in view (c0 to c1, r0 to r1; the picture a tile more each side) and the world's size (ww, wh); a light (the lantern, a room's lamp, a gem not taken, a cave's glowing mushroom or fish): where, in tiles, and how far it reaches #
 type DarkView = (c0 = Int, c1 = Int, r0 = Int, r1 = Int, ww = Int, wh = Int) in
 type Light = (x = Float, y = Float, r = Float) in

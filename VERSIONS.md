@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.192 (2026-11-30)
+
+- **Gnome world: the lilies over the water can be drawn by Hazel too**, with the rivers' plants (🌿 in ⚙️ Hazel/JS Balance): `world/draw/Plants.hz` now also draws each lily's pads floating on the waves (their rims, notches, veins and shine) and each lotus on its stalk, in bloom (its petals fading from white to pink, the seed pod and stamens) or a bud. A turn or place the canvas composes, and a lotus's place told back to the page, now cross as two 32-bit floats each (32 alone moved edge pixels). Checked call for call in Node (`node/plants-check.mjs`) and pixel for pixel in Chrome (`node/plants-frames.mjs`).
+
 ## 0.0.191 (2026-11-30)
 
 - **Gnome world: the weather can be drawn by Hazel** (the thirteenth part of the drawing ported). 🌧️ in ⚙️ Hazel/JS Balance: `world/draw/Weather.hz` draws the rain's streaks in a shower, where the sky is open over them, slanting with the wind, and the leaves and petals the wind tears off, each turned as it falls. Checked call for call in Node (`node/weather-check.mjs`) and pixel for pixel in Chrome (`node/weather-frames.mjs`, in a shower, with leaves and petals scattered over the view). `?weather=act|js` chooses too.
