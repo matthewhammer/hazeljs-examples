@@ -66,9 +66,34 @@
   const FAST = /\(((?:\(typeof [\w$]+ === "number"\) && )*)\(\((t\$\d+) = ([\w$.()-]+ [-+*] [\w$.()-]+(?: \+ 0)?)\) <= 9007199254740991\) && \(\2 >= -9007199254740991\) \? \2 : \$R\.i(?:add|sub|mul)\([^()]*\)\)/g;
   const DIV = /\(\(typeof ([\w$]+) === "number"\) \? (Math\.trunc\(\1 \/ \d+\) \+ 0) : \$R\.idiv\(\1, \d+\)\)/g;
   const fastPlain = s => s.replace(FAST, "($3)").replace(DIV, "($2)");
+  // the pass's locals as a function's parameters: each pass's thunk, (() => { let ...; loops }), reads the arrays and sizes its
+  // function bound before it (wat, mat, ..., eps), so V8 keeps them in the closure's context, a load from memory at each use;
+  // here the thunk calls a function that takes them as parameters, (() => ((wat, ...) => { let ...; loops })(wat, ...)), as the
+  // page's loop holds them in consts
+  function passLocals(s) {
+    let out = s, from = 0;
+    for (;;) {
+      const t = out.indexOf("(() => { let i$", from);
+      if (t < 0) return out;
+      let head = -1, m; const D = /(?:\{ |; )let ([\w$]+(?:, [\w$]+)*);/g;
+      while ((m = D.exec(out)) && m.index < t) head = m.index + m[0].indexOf("let ") + 4;
+      if (head < 0) throw new Error("no enclosing declaration for the thunk at " + t);
+      const names = out.slice(head, out.indexOf(";", head)).split(", ").filter(n => !/^let\$/.test(n));
+      const e = closer(out, t), inner = out.slice(t + 1, e).replace(/^\(\) => /, "");
+      const call = "(() => ((" + names.join(", ") + ") => " + inner + ")(" + names.join(", ") + "))";
+      out = out.slice(0, t) + call + out.slice(e + 1);
+      from = t + call.length;
+    }
+  }
+  // s: and no copies: a let's value, or a read's, assigned to its variable at once, not through a temporary (let$12 = e; x = let$12;)
+  const noCopies = s => s.replace(/(let\$\d+|x\$\d+) = ([^;]+); ([\w$]+) = \1; /g, "$3 = $2; ");
+  // t: and the pass across's held test as the page's: the water under read only when the ground under holds water (WaterAct.hz
+  // reads it first, a difference in the program, not in the compiling)
+  const heldAsPage = s => s.replace(/([\w$]+) = ([\w$]+\[[\w$]+\]); (wbb\$\d+) = \1; if \(\(\(([\w$]+\[[\w$]+\]) > 0\) && \(\3 < /g, "if ((($4 > 0) && ($2 < ")
+    .replace(/(wbb\$\d+) = ([\w$]+\[[\w$]+\]); if \(\(\(([\w$]+\[[\w$]+\]) > 0\) && \(\1 < /g, "if ((($3 > 0) && ($2 < ");
   // n: a write's place tested by reading it, as a read is since d076887f74 (a typed array reads undefined only out of range)
   const writeByValue = s => s.replace(/if \(!\(([\w$]+) >>> 0 < ([\w$]+)\.length\)\) \$R\.oob\(\); /g, "if ($2[$1] === undefined) $R.oob(); ");
-  const noWrites = s => s.replace(WRITE, "");
+  const noWrites = s => s.replace(WRITE, "").replace(/if \(!\(([\w$]+)\[([\w$]+)\] !== undefined\)\) \$R\.oob\(\); /g, "");
   const noSteps = s => s.split(STEP).join("").replace(LOOPSTEP, "");
   const foiInline = s => s.split('($R.b["float_of_int"])(').join("(");
   const recPlain = s => s.replace(REC, '$1["$2"]');
@@ -92,6 +117,7 @@
     a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
     f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
     l: "b e g", m: "Int tests out (since d076887f74)", n: "writes tested by a read", o: "k and m: all of the above out",
+    q: "a, the pass's locals as parameters", r: "o, the pass's locals as parameters", s: "r, no copies", t: "s, the held test as the page's",
     pa: "a, runtime used first", pl: "l, runtime used first", ph: "h, runtime used first", pk: "k, runtime used first",
   };
   // a runtime used first as a page's shared one is by other programs: Int helpers on BigInts and on products past 2^53, run
@@ -109,6 +135,7 @@
     const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
     const out = { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
       i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))), m: fastPlain(js), n: writeByValue(js), o: noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(fastPlain(noWrites(noReads(js))))))))) };
+    out.q = passLocals(js); out.r = passLocals(out.o); out.s = noCopies(out.r); out.t = heldAsPage(out.s);
     out.pa = out.a; out.pl = out.l; out.ph = out.h; out.pk = out.k;
     return out;
   }
