@@ -11,11 +11,11 @@ on:
       rounds:
         description: "rounds of each way, in each scene"
         required: false
-        default: "11"
+        default: "15"
       frames:
         description: "frames a round"
         required: false
-        default: "40"
+        default: "60"
   push:
     branches: ["trial/908-**"]
 jobs:
@@ -34,11 +34,12 @@ jobs:
           mkdir -p sky-frames
           { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee sky-frames/machine.txt
       - name: The sky's calls, the page's JavaScript against Hazel's two ways (Node, Hazel's library)
+        # (the library saved outside the repository as .cjs: inside it, package.json's "type": "module" would load it as a module)
         run: |
-          mkdir -p lib
-          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o lib/hazel-lib.js
-          ls -l lib/hazel-lib.js
-          node --stack-size=8000 node/sky-check.mjs lib/hazel-lib.js sky-frames/sky-check.json | tee sky-frames/sky-check.txt
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          ls -l "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/sky-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" sky-frames/sky-check.json 2>&1 | tee sky-frames/sky-check.txt
       - name: Serve the site
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
@@ -46,8 +47,8 @@ jobs:
       - name: The sky's pixels and times, all JavaScript and the two Hazel ways, from one save
         timeout-minutes: 45
         env:
-          ROUNDS: ${{ github.event.inputs.rounds || '11' }}
-          FRAMES: ${{ github.event.inputs.frames || '40' }}
+          ROUNDS: ${{ github.event.inputs.rounds || '15' }}
+          FRAMES: ${{ github.event.inputs.frames || '60' }}
         run: node node/sky-frames.mjs http://127.0.0.1:8000/ sky-frames
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
