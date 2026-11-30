@@ -1,0 +1,28 @@
+# Pictures of each part of Gnome world's drawing ported to Hazel (node/draw-parts.mjs), for ^report(76): the whole frame and the
+# part alone, at a view where it shows. Headless Chrome on a GitHub runner, never the laptop. The artifact draw-parts has them.
+name: draw parts
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["node/draw-parts.mjs", ".github/workflows/draw-parts.yml"]
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The pictures
+        run: node node/draw-parts.mjs http://127.0.0.1:8000/ draw-parts
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: draw-parts
+          path: draw-parts/

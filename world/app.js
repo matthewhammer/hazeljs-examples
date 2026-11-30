@@ -7383,6 +7383,13 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView, LERP, frameAt: t => frameBody(t), treeMask });
   // (0.0.179; Matthew, of the link preview's picture: "Like that, but with our artwork": a scene of the game's own characters,
   // node/art-scene.mjs) the painters, and those that paint onto the game's canvas lent another, at a tile size given
+  // (0.0.197; Matthew: "please extend [report 76] with code for drawing, and each drawn image") For node/draw-parts.mjs: each part
+  // of the drawing ported to Hazel, its layer function (drawn into a lent canvas, the part alone) and its state (built or not)
+  if (Q.has("test")) window.WorldTest.drawParts = {
+    hz: { sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
+    layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
+              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer },
+    storminess: () => storminess() };
   if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
     gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });
   document.body.classList.add("js");

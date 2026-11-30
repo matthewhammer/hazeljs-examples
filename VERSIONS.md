@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.197 (2026-11-30)
+
+- **Gnome world: pictures of each part of the drawing in Hazel** (for the tour report, ^report(76)). A test-only hook (`WorldTest.drawParts`) and `node/draw-parts.mjs`, run on GitHub's machines, draw each part ported to Hazel at a view where it shows: the whole frame, and the part alone. The game itself is unchanged.
+
 ## 0.0.196 (2026-11-30)
 
 - **Gnome world: the flowers can be drawn by Hazel** (the sixteenth part of the drawing ported). 🌼 in ⚙️ Hazel/JS Balance: `world/draw/Flowers.hz` draws each clump on the land, each flower a stem bending and fluttering in the wind, two leaves and its head (daisies, poppies, bluebells, buttercups, lupines), the petals drawn out downwind in a strong wind. A petal flying off is still the page's dice, rolled where Hazel says a head is. Checked call for call in Node (`node/flowers-check.mjs`) and pixel for pixel in Chrome (`node/flowers-frames.mjs`). `?flowers=act|js` chooses too.
