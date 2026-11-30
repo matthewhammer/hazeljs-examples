@@ -1535,6 +1535,17 @@
     const gust = (r.d < 0.0035 + 0.006 * Math.abs(w.v) ? (0.35 + r.e * 0.45) * (aim >= 0 ? 1 : -1) : w.gust) * 0.975, v = w.v + (aim - w.v) * 0.004;
     return { wind: { v, aim, next, gust }, now: Math.max(-1.4, Math.min(1.4, v + gust)) };
   };
+  function windStep(h) {
+    const W0 = S.wind || (S.wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 });
+    const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
+    if (WINDACT.on && WINDACT.fn) { S.windNow = WINDACT.fn(W0, S.frame, r); WINDACT.calls++; }
+    else { const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
+      W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now; }
+    if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
+      if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
+    for (const l of S.leaves) { l.x += S.windNow * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
+    S.leaves = S.leaves.filter(l => l.life < 400 && l.y < WH);
+  }
   // (^ticket(916), trial) The wind's step as an action on the page's own record (node/WindAct.hz: S.wind, declared Obj(T), its four
   // fields read and written in place, the answer how strong it blows now), compiled in the page by Hazel's trial/915-cells library:
   // ?wind=act, built with windActBuild(); the same wind, to the bit, as windJS and Wind.step
@@ -1548,17 +1559,6 @@
     WINDACT.ms = TNOW() - t0; WINDACT.fn = J && J.ok && J.value && typeof J.value.step === "function" ? J.value.step : null;
     if (!WINDACT.fn) WINDACT.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built";
     return { ok: !!WINDACT.fn, compiled: !!(J && J.compiled), ms: Math.round(WINDACT.ms), err: WINDACT.err };
-  }
-  function windStep(h) {
-    const W0 = S.wind || (S.wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 });
-    const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
-    if (WINDACT.on && WINDACT.fn) { S.windNow = WINDACT.fn(W0, S.frame, r); WINDACT.calls++; }
-    else { const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
-      W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now; }
-    if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
-      if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
-    for (const l of S.leaves) { l.x += S.windNow * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
-    S.leaves = S.leaves.filter(l => l.life < 400 && l.y < WH);
   }
   // (how far a thing standing in the wind leans at its top, in tiles a tile of its height: the wind's lean, and a sway at the
   // thing's own pace, quicker and wider the stronger the wind)

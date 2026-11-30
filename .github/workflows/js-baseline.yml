@@ -11,9 +11,9 @@ on:
       steps:
         description: "steps of the speed run from the save, each way"
         required: false
-        default: "20000"
+        default: "10000"
       modes:
-        description: "the ways to run (S0 always), comma-separated: S1,S2,S2t,S3,S4,S5; empty for all"
+        description: "the ways to run (S0 always), comma-separated: S1,S2,S2t,S3,S4,S5; empty for S2,S3,S2t,S4,S5 (S1, interpreted, only when asked)"
         required: false
         default: ""
   push:
@@ -21,7 +21,7 @@ on:
 jobs:
   baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +36,9 @@ jobs:
           mkdir -p js-baseline
           { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee js-baseline/machine.txt
       - name: Gnome world, all JavaScript and the Hazel ways, from one save
+        timeout-minutes: 85
         env:
-          STEPS: ${{ github.event.inputs.steps || '20000' }}
+          STEPS: ${{ github.event.inputs.steps || '10000' }}
           MODES: ${{ github.event.inputs.modes || '' }}
         run: node node/world-baseline.mjs http://127.0.0.1:8000/ js-baseline
       - uses: actions/upload-artifact@v4

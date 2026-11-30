@@ -26,7 +26,7 @@ import { chrome } from "./cdp.mjs";
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "js-baseline";
 const STEPS = +(process.env.STEPS || 20000), CHUNK = +(process.env.CHUNK || 1000), INTERP_MS = +(process.env.INTERP_MS || 180000), PROFILE_US = +(process.env.PROFILE_US || 500);
 const TOUR_MAX = +(process.env.TOUR_MAX || 90000), LIBAT = process.env.LIBAT || "trial/915-cells";
-const ONLY = (process.env.MODES || "").split(",").filter(Boolean);
+const ONLY = (process.env.MODES || "S2,S3,S2t,S4,S5").split(",").filter(Boolean), INTERP_STEPS = +(process.env.INTERP_STEPS || 60);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(path.join(OUT, "profiles"), { recursive: true });
 const logLines = [], log = (...a) => { const s = a.join(" "); console.log(s); logLines.push(s); };
@@ -42,7 +42,9 @@ const MODES = [
   { id: "S2t", name: "S2 on the library of Hazel's trial/915-cells", q: `&libat=${LIBAT}&nosaved`, hz: true },
   { id: "S4", name: "S2t, the water as one action on the page's arrays (WaterAct.hz)", q: `&libat=${LIBAT}&nosaved`, hz: true, wact: true },
   { id: "S5", name: "S4, and the wind as an action on the page's record (WindAct.hz)", q: `&libat=${LIBAT}&nosaved`, hz: true, wact: true, windact: true },
-  { id: "S1", name: "Hazel, interpreted (the hazeljs branch's library, Hazel.runProgram)", q: "&interpreted", hz: true, interp: true },
+  // (interpreted: every piece Hazel's but the speed run's plan and way, which stay the page's (Plan.order alone took 110 minutes
+  // interpreted, ^report(72)); INTERP_STEPS steps at most, INTERP_MS of stepping at most, checked between steps)
+  { id: "S1", name: "Hazel, interpreted (the hazeljs branch's library, Hazel.runProgram); the speed run's plan and way the page's", q: "&interpreted", hz: true, interp: true, planJS: true },
 ].filter(m => !ONLY.length || ONLY.includes(m.id) || m.id === "S0");
 
 // (the tour's progress, as the save check reads it)
@@ -64,7 +66,7 @@ const PREPARE = `(() => { const T = WorldTest, S = T.S; S.asking = true;
 const START = (m, tp) => `(async () => { const T = WorldTest, S = T.S; S.asking = true; S.still = true;
   await T.loadText(window.__save, "the baseline's save"); S.asking = true; T.settle();
   T.setRules(${JSON.stringify(m.hz ? "hazel" : "plain")}); const hz = ${!!m.hz};
-  T.WATER.hazel = hz; T.RIVERS.hazel = hz; T.PLAN.hazel = hz; T.WAY.hazelOn = hz; T.FOLK.hazel = hz;
+  T.WATER.hazel = hz; T.RIVERS.hazel = hz; T.PLAN.hazel = hz && ${!m.planJS}; T.WAY.hazelOn = hz && ${!m.planJS}; T.FOLK.hazel = hz;
   T.WACT.on = ${!!m.wact}; T.WINDACT.on = ${!!m.windact}; T.settle();
   for (const k of ["calls"]) { T.WATER[k] = 0; T.RIVERS[k] = 0; T.FOLK[k] = 0; T.PLAN[k] = 0; T.WACT[k] = 0; T.WINDACT[k] = 0; } T.WAY.hazel = 0; T.WAY.js = 0;
   S.jumpQueued = false; for (const k in S.keys) S.keys[k] = false;
@@ -149,6 +151,8 @@ async function pass(p, m, kind, cap, limit = STEPS) {
 }
 
 let SAVE = null, C = null, code = 0;
+const save = () => { try { fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(JSON.parse(JSON.stringify(result, (k, v) => (k === "ms" && Array.isArray(v) ? undefined : v))), null, 1));
+  fs.writeFileSync(path.join(OUT, "log.txt"), logLines.join("\n") + "\n"); } catch (e) { console.log("could not save: " + e); } };
 const result = { what: "Gnome world: the all-JavaScript way (the baseline) and the Hazel ways, the speed run from one saved world (^ticket(916))", when: new Date().toISOString(),
   steps: STEPS, chunk: CHUNK, profileUs: PROFILE_US, interpMs: INTERP_MS, libat: LIBAT, modes: {} };
 try {
@@ -190,7 +194,7 @@ try {
     if ((m.wact && !(info.waterAct && info.waterAct.ok)) || (m.windact && !(info.windAct && info.windAct.ok))) log(`${m.id}: an action did NOT build: ${JSON.stringify({ water: info.waterAct, wind: info.windAct })}`);
     const kinds = m.interp ? ["C"] : ["A", "B", "C"];
     for (const kind of kinds) {
-      let x; try { x = await pass(p, m, kind, m.interp ? INTERP_MS : 0); } catch (e) { log(`${m.id} pass ${kind}: FAILED: ${String(e && e.message || e).split("\n")[0]}`); R.passes[kind] = { failed: String(e && e.message || e) }; continue; }
+      let x; try { x = await pass(p, m, kind, m.interp ? INTERP_MS : 0, m.interp ? INTERP_STEPS : STEPS); } catch (e) { log(`${m.id} pass ${kind}: FAILED: ${String(e && e.message || e).split("\n")[0]}`); R.passes[kind] = { failed: String(e && e.message || e) }; continue; }
       if (x.profile) { fs.writeFileSync(path.join(OUT, "profiles", `${m.id}.cpuprofile`), JSON.stringify(x.profile)); x.buckets = bucket(x.profile); delete x.profile; }
       R.passes[kind] = x;
       log(`${m.id} pass ${kind}: ${x.steps} steps${x.capped ? " (stopped at its time limit)" : ""} in ${x.wallS} s; a step: median ${x.stats.medianMs} ms, mean ${x.stats.meanMs}, p90 ${x.stats.p90}; all ${(x.stats.totalMs / 1000).toFixed(2)} s; start ${JSON.stringify(x.start)}; bot ${JSON.stringify(x.bot)}; calls ${JSON.stringify(x.counts)}`);
@@ -202,6 +206,7 @@ try {
     const ks = Object.keys(R.passes).filter(k => R.passes[k].digest);
     for (const k of ks.slice(1)) { const d = differ(R.passes[ks[0]].digest, R.passes[k].digest); if (d.length || R.passes[k].steps !== R.passes[ks[0]].steps) log(`${m.id}: pass ${k} differs from pass ${ks[0]}: steps ${R.passes[k].steps} vs ${R.passes[ks[0]].steps}; ${d.join(", ")}`); }
     if (m.id === "S0") S0page = p; else await p.send("Page.close").catch(() => {});
+    save();   // (what there is so far, in case the job's time runs out)
   }
   // ---- 3. every way's world against the all-JS way's, after the same steps
   const S0 = result.modes.S0, base = S0 && S0.passes.A;
