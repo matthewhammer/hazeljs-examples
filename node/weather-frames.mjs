@@ -24,6 +24,10 @@ try {
   // a shower and a strong wind for 600 steps; views at the gnome and at the trees near it
   await p.eval(`(() => { const S = WorldTest.S; S.rain = 1; S.rainAt = S.frame + 1e9; S.windNow = 1.2; S.windGoal = 1.2; return true; })()`);
   for (let k = 0; k < 3; k++) await p.eval(`(WorldTest.S.rain = 1, WorldTest.tick(200), true)`);
+  // (a strong wind tears leaves off only now and then, so the check scatters 80 over the view as the wind would: leaves and petals,
+  // the colours the page gives them, turned every way)
+  await p.eval(`(() => { const S = WorldTest.S, gx = S.g.x / 1000, gy = S.g.y / 1000, C = ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32", "#fbfbf7", "#d7261e", "#5b6fd6", "#f6c915", "#9b5bd1"];
+    for (let k = 0; k < 80; k++) { const petal = k % 3 === 0; S.leaves.push({ x: gx - 14 + (k * 7.31) % 40, y: gy - 9 + (k * 3.17) % 16, vy: 0.004, a: k * 0.77, life: 0, col: C[petal ? 4 + k % 5 : k % 4], petal: petal || undefined }); } return true; })()`);
   const R = await p.eval(`(() => { const S = WorldTest.S, gx = S.g.x / 1000, gy = S.g.y / 1000, out = [{ x: Math.max(0, Math.round(gx - 12)), y: Math.max(0, Math.round(gy - 8)), n: "the gnome, " + S.leaves.length + " leaves" }];
     for (const t of S.trees.filter(t => t.alive && Math.abs(t.x - gx) < 30).slice(0, 3)) out.push({ x: Math.max(0, Math.round(t.x - 12)), y: Math.max(0, Math.round(S.top ? 0 : 0) + Math.max(0, Math.round(gy - 10))), n: "a tree" });
     return out; })()`);

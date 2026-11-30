@@ -4,7 +4,7 @@ Each version lists what the apps do as of that version. The newest version is fi
 
 ## 0.0.191 (2026-11-30)
 
-- **Gnome world: the weather can be drawn by Hazel** (the thirteenth part of the drawing ported). 🌧️ in ⚙️ Hazel/JS Balance: `world/draw/Weather.hz` draws the rain's streaks in a shower, where the sky is open over them, slanting with the wind, and the leaves and petals the wind tears off, each turned as it falls. Checked call for call in Node (`node/weather-check.mjs`) and pixel for pixel in Chrome (`node/weather-frames.mjs`, in a shower and a strong wind). `?weather=act|js` chooses too.
+- **Gnome world: the weather can be drawn by Hazel** (the thirteenth part of the drawing ported). 🌧️ in ⚙️ Hazel/JS Balance: `world/draw/Weather.hz` draws the rain's streaks in a shower, where the sky is open over them, slanting with the wind, and the leaves and petals the wind tears off, each turned as it falls. Checked call for call in Node (`node/weather-check.mjs`) and pixel for pixel in Chrome (`node/weather-frames.mjs`, in a shower, with leaves and petals scattered over the view). `?weather=act|js` chooses too.
 
 ## 0.0.190 (2026-11-30)
 
