@@ -1,0 +1,102 @@
+# The village's works, drawn in Hazel (^ticket(908), the tenth component of Gnome world's drawing ported from JavaScript, 0.0.188): each village's door on the hill, a porch over its hatch (two posts, a red roof, three white spots); each duct in view, its cap on the land (a chimney, a light shaft's glass dome, an air shaft's cowl), the pipe it makes through each room above its own, and a light shaft's beam into its room; then the smoke, every puff, greyer as it fades. As the page's worksLayerJS draws them. New calls: 28 an arc, 29 an ellipse, 30 a fill fading down from one opacity to another, 31 the smoke's grey at its age #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# a filled disc: a path, an arc all round (to 7, as the page writes it), filled #
+let disc : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, r) ->
+  let _ <- w1(buf, at, 6.) in let _ <- w6(buf, at, 28., x, y, r, 0., 7.) in w1(buf, at, 10.);
+# the villages' porches: two posts, the roof, three spots #
+let villages : (WorksView, [Village], Floats32, Ints32) -> Act(()) = fun (v, vs, buf, at) ->
+  case vs
+  | [] => pure(())
+  | g :: more =>
+    (let s = v.s in
+      let _ <- (if (use Float in g.x0 < float_of_int(v.c0) - 4 || g.x0 > float_of_int(v.c1) + 4) then pure(())
+        else
+          (let x = (use Float in (g.x0 + 1) * s) in let y = (use Float in g.top * s) in
+            let _ <- w2(buf, at, 1., 9341568.) in
+            let _ <- w5(buf, at, 5., (use Float in x - 1.3 * s), (use Float in y - 1.6 * s), (use Float in 0.25 * s), (use Float in 1.6 * s)) in
+            let _ <- w5(buf, at, 5., (use Float in x + 1.05 * s), (use Float in y - 1.6 * s), (use Float in 0.25 * s), (use Float in 1.6 * s)) in
+            let _ <- w2(buf, at, 1., 12131356.) in
+            let _ <- w1(buf, at, 6.) in
+            let _ <- w3(buf, at, 7., (use Float in x - 1.6 * s), (use Float in y - 1.6 * s)) in
+            let _ <- w3(buf, at, 8., x, (use Float in y - 2.6 * s)) in
+            let _ <- w3(buf, at, 8., (use Float in x + 1.6 * s), (use Float in y - 1.6 * s)) in
+            let _ <- w1(buf, at, 10.) in
+            let _ <- w2(buf, at, 1., 16777215.) in
+            let _ <- disc(buf, at, (use Float in x + (0 - 0.6) * s), (use Float in y + (0 - 1.9) * s), (use Float in 0.1 * s)) in
+            let _ <- disc(buf, at, (use Float in x + 0.4 * s), (use Float in y + (0 - 2.2) * s), (use Float in 0.1 * s)) in
+            disc(buf, at, (use Float in x + 0.9 * s), (use Float in y + (0 - 1.8) * s), (use Float in 0.1 * s)))) in
+      villages(v, more, buf, at))
+  end;
+# a duct's pipe through each room above its own that it crosses #
+let pipes : (WorksView, Duct, [Spot], Floats32, Ints32) -> Act(()) = fun (v, d, rs, buf, at) ->
+  case rs
+  | [] => pure(())
+  | r :: more =>
+    (let s = v.s in
+      let _ <- (if r.i != d.room && (use Float in d.x >= r.x && d.x < r.x + r.w && r.y < d.y1) then
+          (let _ <- w2(buf, at, 1., (if d.kind == 3 then 7027242. else 8026746.)) in
+            w5(buf, at, 5., (use Float in d.x * s + 0.3 * s), (use Float in r.y * s), (use Float in 0.4 * s), (use Float in 4 * s)))
+        else pure(())) in
+      pipes(v, d, more, buf, at))
+  end;
+let ducts : (WorksView, [Duct], [Spot], Floats32, Ints32) -> Act(()) = fun (v, ds, rs, buf, at) ->
+  case ds
+  | [] => pure(())
+  | d :: more =>
+    (let s = v.s in
+      let _ <- (if (use Float in d.x < float_of_int(v.c0) - 2 || d.x > float_of_int(v.c1) + 2) then pure(())
+        else
+          (let x = (use Float in d.x * s) in let y0 = (use Float in d.y0 * s) in
+            let _ <- (if d.kind == 3 then
+                (let _ <- w2(buf, at, 1., 9128506.) in
+                  let _ <- w5(buf, at, 5., (use Float in x + 0.2 * s), (use Float in y0 - 2.2 * s), (use Float in 0.6 * s), (use Float in 2.2 * s)) in
+                  let _ <- w2(buf, at, 1., 7027242.) in
+                  w5(buf, at, 5., (use Float in x + 0.12 * s), (use Float in y0 - 2.3 * s), (use Float in 0.76 * s), (use Float in 0.2 * s)))
+              else if d.kind == 1 then
+                (let _ <- w5(buf, at, 2., 200., 235., 255., 850.) in
+                  let _ <- w1(buf, at, 6.) in
+                  let _ <- w6(buf, at, 28., (use Float in x + 0.5 * s), y0, (use Float in 0.55 * s), v.pi, 0.) in
+                  let _ <- w1(buf, at, 10.) in
+                  let _ <- w2(buf, at, 24., 5592405.) in
+                  let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 20))) in
+                  w1(buf, at, 11.))
+              else
+                (let _ <- w2(buf, at, 1., 7041664.) in
+                  let _ <- w5(buf, at, 5., (use Float in x + 0.38 * s), (use Float in y0 - 0.9 * s), (use Float in 0.24 * s), (use Float in 0.9 * s)) in
+                  let _ <- w1(buf, at, 6.) in
+                  let _ <- w8(buf, at, 29., (use Float in x + 0.5 * s), (use Float in y0 - 0.95 * s), (use Float in 0.45 * s), (use Float in 0.18 * s), 0., v.pi, 0.) in
+                  w1(buf, at, 10.))) in
+            let _ <- pipes(v, d, rs, buf, at) in
+            if d.kind == 1 then
+              (let (top, bot) = (use Float in (d.ry * s, (d.ry + 4) * s)) in
+                let _ <- w8(buf, at, 30., top, bot, 255., 240., 180., 450., 0.) in
+                let _ <- w1(buf, at, 6.) in
+                let _ <- w3(buf, at, 7., (use Float in x + 0.2 * s), top) in
+                let _ <- w3(buf, at, 8., (use Float in x + 0.8 * s), top) in
+                let _ <- w3(buf, at, 8., (use Float in x + 1.8 * s), bot) in
+                let _ <- w3(buf, at, 8., (use Float in x - 0.8 * s), bot) in
+                w1(buf, at, 10.))
+            else pure(()))) in
+      ducts(v, more, rs, buf, at))
+  end;
+# every puff of smoke, in view or not, as the page draws it #
+let smoke : (Float, [Smoke], Floats32, Ints32) -> Act(()) = fun (s, ps, buf, at) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let _ <- w2(buf, at, 31., p.life) in let _ <- disc(buf, at, (use Float in p.x * s), (use Float in p.y * s), (use Float in p.r * s)) in smoke(s, more, buf, at))
+  end;
+# A frame's works: the porches, the ducts, the smoke #
+let paint : (WorksView, [Village], [Duct], [Spot], [Smoke], Floats32, Ints32) -> Act(()) = fun (v, vs, ds, rs, ps, buf, at) ->
+  let _ <- villages(v, vs, buf, at) in
+  let _ <- ducts(v, ds, rs, buf, at) in
+  smoke(v.s, ps, buf, at)

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.188 (2026-11-30)
+
+- **Gnome world: the village's works can be drawn by Hazel** (the tenth part of the drawing ported). 🏘️ in ⚙️ Hazel/JS Balance: `world/draw/Works.hz` draws each village's porch over its hatch, each duct's cap on the land (a chimney, a light shaft's glass dome, an air shaft's cowl), its pipe through the rooms above its own and a light shaft's beam into its room, and every puff of smoke. Four new calls in the drawing's buffer: an arc, an ellipse, a fill fading down, the smoke's grey at its age. Checked call for call in Node (`node/works-check.mjs`) and pixel for pixel in Chrome (`node/works-frames.mjs`). `?works=act|js` chooses too.
+
 ## 0.0.187 (2026-11-30)
 
 - **Gnome world: the beavers' lodges and dams can be drawn by Hazel** (the ninth part of the drawing ported; Matthew: "keep going"). 🦫 in ⚙️ Hazel/JS Balance: `world/draw/Lodges.hz` places each lodge in view (the page's own kept picture of it, called by number) and stacks each dam's logs from the river bed up to the water, two browns by turns (a new call in the drawing's buffer, a rounded rectangle), then its stakes. Checked call for call in Node (`node/lodges-check.mjs`: water levels from low to over the dam) and pixel for pixel in Chrome (`node/lodges-frames.mjs`). `?lodges=act|js` chooses too.
