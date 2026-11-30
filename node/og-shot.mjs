@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok)";
 const log = [], say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
-const MOMENTS = [0, 600, 1500, 3000, 5000, 8000, 11000, 14000, 18000, 23000];   // (steps of the speed run before each picture)
+const MOMENTS = [0, 600, 5000, 13000, 13500, 14000, 14500, 15000, 16000, 17000];   // (steps of the speed run before each picture)
 let C = null, code = 0;
 try {
   C = await chrome();
@@ -21,7 +21,7 @@ try {
   await p.until(READY, "the rules built and the world made", 300000);
   // the girl, a fresh world, the speed run on; the page's own frames held, so only the test steps the world
   await p.eval(`(() => { const T = WorldTest, S = T.S; S.asking = true; document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow();
-    S.simFrames = true; T.PERF.on = false; S.map = false; for (const id of ["gw-hud", "gw-menu"]) { const x = document.getElementById(id); if (x) x.style.display = "none"; }
+    S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; for (const id of ["gw-hud", "gw-menu"]) { const x = document.getElementById(id); if (x) x.style.display = "none"; }
     for (const x of document.querySelectorAll(".gw-pad, .gw-touchpad, .gw-tour-say")) x.style.display = "none";
     dispatchEvent(new Event("resize")); S.asking = false; T.bot(true); return true; })()`);
   await sleep(500);

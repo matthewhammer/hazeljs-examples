@@ -5248,7 +5248,7 @@
     if (!LINE && GEMAIM.i >= 0 && gem[GEMAIM.i] && hasFinder()) { const gc = GEMAIM.i % WW; edgePointer(gc + 0.5, (GEMAIM.i - gc) / WW + 0.5, "💎", "#c4b5fd", "rgba(46,16,101,0.78)"); }
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     if (!LINE) { ctx.save(); ctx.translate(-camX * s, -camY * s); drawParty(s, now); ctx.restore(); }   // (in the world, where the gnome is)
-    if (!LINE) hud(now);
+    if (!LINE && !S.noHud) hud(now);   // (0.0.178: S.noHud, for the link preview's picture, node/og-shot.mjs)
   }
   const darkCv = document.createElement("canvas"), darkCtx = darkCv.getContext("2d"); let darkData = null;
   function darkImg(w, h) { if (darkCv.width !== w || darkCv.height !== h || !darkData) { darkCv.width = w; darkCv.height = h; darkData = darkCtx.createImageData(w, h); } return darkData; }
