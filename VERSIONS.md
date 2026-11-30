@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.185 (2026-11-30)
+
+- **Gnome world: the rooms can be drawn by Hazel** (the seventh part of the drawing ported; Matthew: "Yes, keep going"). 🚪 in ⚙️ Hazel/JS Balance: `world/draw/Rooms.hz` reads the page's rooms (the things the rules' `World.furnish` gave each) and places each room's things (the page's own painter, called by number), its hanging lamp, and the doorways' frames. Checked call for call in Node (`node/rooms-check.mjs`) and pixel for pixel in Chrome (`node/rooms-frames.mjs`). `?rooms=act|js` chooses too.
+
 ## 0.0.184 (2026-11-30)
 
 - **Gnome world: the land's top can be drawn by Hazel** (the sixth part of the drawing ported). 🌱 in ⚙️ Hazel/JS Balance: `world/draw/Surface.hz` draws, tile by tile as the page does, the topsoil under the turf and the roots arching out of the slopes, the turf and its grass bending in the wind, damp ground and its glints, gems twinkling, stones, and the cracks of the tile being dug. Checked call for call in Node (`node/surface-check.mjs`: 36 views, every kind of top) and pixel for pixel in Chrome on GitHub's machines (`node/surface-frames.mjs`). `?surface=act|js` chooses too.

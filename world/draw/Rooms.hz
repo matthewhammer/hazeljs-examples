@@ -1,0 +1,58 @@
+# The rooms, drawn in Hazel (^ticket(908), the seventh component of Gnome world's drawing ported from JavaScript, 0.0.185): in each room in view, its things (the page's own painter, drawThing, called by number: call 25, its kind, x, y and width) and a lamp hanging from the ceiling; then the doorways' wooden frames, at the top of each door. As the page's roomsLayerJS draws them. The rooms are the page's list (S.rooms, each with the things the rules' World.furnish gave it), read by Room's labels; the doors from the world's fix array, read in place #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+# a room's things, in order: each the page's drawThing, at its place across the room, on the floor (four tiles under the room's top) #
+let things : (Room, Float, [Thing], Floats32, Ints32) -> Act(()) = fun (rm, s, ts, buf, at) ->
+  case ts
+  | [] => pure(())
+  | t :: more =>
+    (let k = float_of_int(t.kind) in let a = float_of_int(t.at) in let tw = float_of_int(t.w) in
+      let _ <- w5(buf, at, 25., k, (use Float in (rm.x + a / 10) * s), (use Float in (rm.y + 4) * s), (use Float in tw / 10 * s)) in
+      things(rm, s, more, buf, at))
+  end;
+# a room in view: its things, then its lamp, a cord from the ceiling, the lamp's housing and its light #
+let room : (GroundView, Room, Floats32, Ints32) -> Act(()) = fun (v, rm, buf, at) ->
+  let s = v.s in
+  let (c0, c1, r0, r1) = (float_of_int(v.c0), float_of_int(v.c1), float_of_int(v.r0), float_of_int(v.r1)) in
+  if (use Float in rm.x + rm.w < c0 || rm.x > c1 || rm.y + 5 < r0 || rm.y > r1) then pure(())
+  else
+    (let _ <- things(rm, s, rm.things, buf, at) in
+      let (lx, ly) = (use Float in ((rm.x + rm.w / 2) * s, rm.y * s)) in
+      let _ <- w2(buf, at, 24., 3355443.) in
+      let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 24))) in
+      let _ <- w1(buf, at, 6.) in
+      let _ <- w3(buf, at, 7., lx, ly) in
+      let _ <- w3(buf, at, 8., lx, (use Float in ly + 0.45 * s)) in
+      let _ <- w1(buf, at, 11.) in
+      let _ <- w2(buf, at, 1., 3815994.) in
+      let _ <- w5(buf, at, 5., (use Float in lx - 0.12 * s), (use Float in ly + 0.45 * s), (use Float in 0.24 * s), (use Float in 0.32 * s)) in
+      let _ <- w2(buf, at, 1., 16639626.) in
+      w5(buf, at, 5., (use Float in lx - 0.08 * s), (use Float in ly + 0.5 * s), (use Float in 0.16 * s), (use Float in 0.22 * s)));
+let rooms : (GroundView, [Room], Floats32, Ints32) -> Act(()) = fun (v, rs, buf, at) ->
+  case rs
+  | [] => pure(())
+  | rm :: more => (let _ <- room(v, rm, buf, at) in rooms(v, more, buf, at))
+  end;
+# A frame's rooms, then each doorway's frame: a tile that is a door (6) with no door over it, its lintel and two posts three tiles down #
+let paint : (GroundView, [Room], Bytes, Floats32, Ints32) -> Act(()) = fun (v, rs, fx, buf, at) ->
+  let s = v.s in
+  let _ <- rooms(v, rs, buf, at) in
+  each(v.r0, v.r1 + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = r * v.ww + c in
+        let f <- fx[i] in
+        let up <- (if r > 0 then fx[i - v.ww] else pure(0)) in
+        if f != 6 || up == 6 then pure(())
+        else
+          (let (x, y) = (use Float in (float_of_int(c) * s, float_of_int(r) * s)) in
+            let _ <- w2(buf, at, 1., 7031339.) in
+            let _ <- w5(buf, at, 5., x, y, s, (use Float in 0.15 * s)) in
+            let _ <- w5(buf, at, 5., x, y, (use Float in 0.12 * s), (use Float in 3 * s)) in
+            w5(buf, at, 5., (use Float in x + s - 0.12 * s), y, (use Float in 0.12 * s), (use Float in 3 * s))))))
