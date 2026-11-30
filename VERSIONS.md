@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.166 (2026-11-30)
+
+- **Gnome world: the tour shows a beaver's tree, a frog and a boulder only when they are on the screen.** The recorded tour (for its report) stopped at World.beaver when a tree fell far away, with no beaver in sight; a stop's code is for what the screen shows, so those three wait for their event in view.
+
 ## 0.0.165 (2026-11-30)
 
 - **Gnome world: 🧭 the tour** (Matthew, 2026-11-30: "touring the actual Hazel code, side-by-side with doing an automated run through the world, to show each piece of code as it's relevant to what's being shown on screen"). 🧭 Tour (over the code, or ⚙️ → 📜 Code) opens the code beside the world and starts the speed run at a pace to follow, two steps a frame. The first time each kind of thing happens on the screen, a jump, a thing found, a villager's words, the birds, a climb up a great tree, the way to the next thing, a dig, a gem, a boulder, swimming, a beaver's tree, a frog, roots growing, the code goes to the Hazel definition behind it (World.step, Pickup.step, World.greet, World.limbs, Path.way, World.finish, World.beaver, …), lit, with a line over it saying what is happening and what that code does; sixteen stops, each shown 7 s at least. 🧭 Stop the tour, or ✕ Close, ends it.

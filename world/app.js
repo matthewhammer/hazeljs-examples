@@ -6440,7 +6440,9 @@
     const g = S.g; if (!g || !TOUR.on) return;
     const w = TOUR.was, fire = id => { if (!TOUR.shown.has(id) && !TOUR.queue.includes(id)) TOUR.queue.push(id); };
     let items = 0; for (const it of S.items) if (it.taken) items++;
-    let felled = 0; for (const t of S.trees) if (!t.alive) felled++;
+    // (0.0.166: a beaver's tree, a frog, a boulder count only in view, so the code shown is for what is on the screen)
+    const inView = (x, y) => x >= S.cam.x - 1 && x <= S.cam.x + VW + 1 && y >= S.cam.y - 1 && y <= S.cam.y + VH + 1;
+    let felled = 0, felledIn = 0; for (const t of S.trees) if (!t.alive) { felled++; if (inView(t.x, landY(t.x))) felledIn++; }
     const found = S.found || 0, roots = S.rootSets.length, gx = g.x / 1000, gy = g.y / 1000;
     if (g.vx) fire("step");
     if (Math.abs(S.windNow || 0) > 0.3) fire("wind");
@@ -6452,12 +6454,12 @@
     if (w.cur !== undefined && BOT.cur && BOT.cur !== w.cur) fire("way");
     if (g.ev === 1) fire("dig");
     if (w.found != null && found > w.found) fire("gem");
-    if (S.boulders.some(b => b.falling)) fire("boulder");
+    if (S.boulders.some(b => b.falling && inView(b.c, b.r))) fire("boulder");
     if (g.swim) fire("swim");
-    if (w.felled != null && felled > w.felled) fire("beaver");
-    if (S.frogs && S.frogs.some(f => f.tongue === S.frame)) fire("frog");
+    if (w.felledIn != null && felledIn > w.felledIn) fire("beaver");
+    if (S.frogs && S.frogs.some(f => f.tongue === S.frame && inView(f.x, f.y))) fire("frog");
     if (w.roots != null && roots > w.roots) fire("roots");
-    TOUR.was = { items, felled, found, roots, cur: BOT.cur };
+    TOUR.was = { items, felled, felledIn, found, roots, cur: BOT.cur };
     if (TOUR.queue.length && performance.now() - TOUR.at > 7000) tourShow(TOUR.queue.shift());
   }
   function tourOn(on) {
