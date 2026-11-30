@@ -16,6 +16,9 @@
 //   j  no unit values         no x = []; or []; statements (the () an action's set or loop answers, dropped)
 //   k  all at once            b c e f g h i j
 //   l  b e g                  the three that showed on the runner (run 46428496459)
+//   pa pl ph pk               a, l, h and k with a runtime used first as a page's shared one is (the page builds every
+//                             program with one runtime, its rules' too): its Int helpers on BigInts and past 2^53, its run on
+//                             a dozen kinds of thunk; to see whether a cost is the helper's or the helper's shared feedback
 // Each variant's text and its runtime's text start with a comment of their own (its letter), so that no two are the same
 // source: V8 keeps one compiled function for a source it has seen (its compilation cache), and variants of one text, or the
 // page's own build of it, shared their feedback and slowed each other (run 46428496459: a and d, the text as compiled, at
@@ -80,11 +83,25 @@
     a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
     f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
     l: "b e g",
+    pa: "a, runtime used first", pl: "l, runtime used first", ph: "h, runtime used first", pk: "k, runtime used first",
   };
+  // a runtime used first as a page's shared one is by other programs: Int helpers on BigInts and on products past 2^53, run
+  // on thunks of a dozen functions, float_of_int on a BigInt
+  function pollute(R) {
+    const th = []; for (let j = 0; j < 12; j++) th.push(new Function("return " + j));
+    let s = 0;
+    for (let i = 0; i < 20000; i++) {
+      s += Number(R.iadd(2n ** 60n, i)) + Number(R.isub(i, 2n ** 60n)) + Number(R.imul(1103515245, 1103515245 + i)) + Number(R.idiv(2n ** 61n, 3 + i));
+      s += R.iadd(i, 1) + R.isub(i, 2) + R.imul(i, 3) + R.idiv(i, 7) + R.run(th[i % 12]) + R.b["float_of_int"](i % 3 ? i : 2n ** 55n);
+    }
+    return s;
+  }
   function texts(js) {
     const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
-    return { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
+    const out = { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
       i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))) };
+    out.pa = out.a; out.pl = out.l; out.ph = out.h; out.pk = out.k;
+    return out;
   }
   // each variant's step: (w, fr, wt, sw) => (), with a runtime of its own
   function build(js, runtime, opts = {}) {
@@ -94,9 +111,10 @@
       const tag = "/* " + k + (opts.lines ? " lines" : "") + " */ ";
       const R = (0, eval)("(" + tag + runtime + ")"); R.fuel = 1e15; R.deadline = Infinity;
       if (k === "d") { R.iadd = (a, b) => a + b; R.isub = (a, b) => a - b; R.imul = (a, b) => a * b; R.idiv = (a, b) => Math.trunc(a / b) + 0; }
+      if (k[0] === "p") pollute(R);
       const lines = tag + (opts.lines ? text.replace(/; /g, ";\n") : text);
       const prog = new Function("$R", lines)(R), step = prog.step;
-      out[k] = { name: NAMES[k], text: lines, R, f: (w, fr, wt, sw) => step.$d(w, fr, wt, sw)(), changed: k === "a" || k === "d" ? 0 : (text === js ? -1 : 1) };
+      out[k] = { name: NAMES[k], text: lines, R, f: (w, fr, wt, sw) => step.$d(w, fr, wt, sw)(), changed: k === "a" || k === "d" || k === "pa" ? 0 : (text === js ? -1 : 1) };
     }
     return out;
   }
