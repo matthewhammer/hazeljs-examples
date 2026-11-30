@@ -5361,11 +5361,21 @@
         if (mb.textContent !== icon) { mb.textContent = icon; mb.title = which === "carpet" ? "The magic carpet: on or off (R)" : which === "tail" ? "The cat tail: on or off (R)" : which === "jelly" ? "The flying jellyfish: on or off (▼ and R)" : "Ride Clover the rabbit: on or off (R); a carrot first"; }
         if (mb.getAttribute("aria-pressed") !== on) mb.setAttribute("aria-pressed", on); } }
     const line = `${runWord}${hearts}  ${gemWords()}${S.carrots ? "  🥕 " + S.carrots : ""}${S.ride && S.ride.on ? "  🐇" : ""}${S.carpet && S.carpet.have ? (S.carpet.on ? "  🧞 flying" : "  🧞") : ""}${S.tail && S.tail.on ? (S.tail.fly > 0 ? "  🐈 flying" : "  🐈") : ""}${S.jelly && S.jelly.have ? (S.jelly.on ? "  🪼 flying" : "  🪼") : ""}  🍃 ${windWord} ${arrows}  ${where}${g && g.gear ? "  🤿" : ""}${hasFinder() ? "  🧭" : ""}${g && g.climbPack ? "  🧗" : ""}${g && g.tool ? (g.tool >= 3 ? "  ⛏️⚒️" : g.tool >= 2 ? "  ⚒️" : "  ⛏️") : ""}${place ? "  ·  " + place : ""}`;
-    const tw = ctx.measureText(line).width;
+    // (0.0.176; Matthew: "let's line-wrap that status bar, and avoid overlapping behind the overview map") the line in as many lines
+    // as it needs to keep clear of the map in the top right corner, each piece whole (the hearts, the gems, the wind, where), a
+    // piece too long for a line (the speed run's) broken at its dots
+    const mapL = S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W, room = mapL - 40 * k, raw = line.split(/ {2,}/).filter(Boolean), parts = [], sl = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === "·" && i + 1 < raw.length) { parts.push("· " + raw[++i]); continue; }
+      if (ctx.measureText(raw[i]).width > room) parts.push(...raw[i].split(" · ").map((x, j, a) => j < a.length - 1 ? x + " ·" : x)); else parts.push(raw[i]); }
+    for (const p of parts) { const last = sl[sl.length - 1]; if (last !== undefined && ctx.measureText(last + "  " + p).width <= room) sl[sl.length - 1] = last + "  " + p; else sl.push(p); }
+    if (!sl.length) sl.push("");
+    const tw = Math.max(...sl.map(l => ctx.measureText(l).width));
     // (0.0.164: under the buttons over the game where they would cover it, as in a phone's narrow window; S.hudBox, in the canvas's pixels)
     const hb = S.hudBox, y0 = hb && hb.left < 10 * k + tw + 20 * k ? Math.max(10 * k, hb.bottom + 6 * k) : 10 * k;
-    pill(10 * k, y0, tw + 20 * k, 30 * k); ctx.fillStyle = "#fff"; ctx.fillText(line, 20 * k, y0 + 5 * k);
-    let below = y0 + 36 * k;
+    pill(10 * k, y0, tw + 20 * k, (6 + 24 * sl.length) * k); ctx.fillStyle = "#fff"; sl.forEach((l, j) => ctx.fillText(l, 20 * k, y0 + (5 + 24 * j) * k));
+    let below = y0 + (12 + 24 * sl.length) * k;
+    S.hudLayout = { status: { x0: 10 * k, y0, x1: 10 * k + tw + 20 * k, y1: y0 + (6 + 24 * sl.length) * k, lines: sl.length }, map: null };   // (for the save check: no overlap)
     // (the cell's words, as many lines as they need to keep clear of the map in the top right corner)
     { const cw = g ? cellWords(g) : ""; if (cw) { ctx.font = `${Math.round(14 * k)}px sans-serif`;
         const room = (S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W) - 40 * k, lines = [];
@@ -5387,6 +5397,7 @@
       if (S.minimapAt === -1e9 || now - (S.minimapT || 0) > 750 || (S.minimapDirty && now - (S.minimapT || 0) > 250)) { minimap(); S.minimapAt = S.frame; S.minimapT = now; S.minimapDirty = false; }
       const mw = Math.min(W * 0.3, 340 * k), mh = mw * WH / WW, mx = W - mw - 10 * k, my = S.hudBox && mx + mw > S.hudBox.left ? Math.max(10 * k, S.hudBox.bottom + 6 * k) : 10 * k + (document.documentElement.classList.contains("oracle-fs") ? 40 * k : 0);   // (0.0.164: under the buttons over the game, where they are over it)
       ctx.globalAlpha = 0.88; ctx.imageSmoothingEnabled = true; ctx.drawImage(map2Cv, mx, my, mw, mh); ctx.globalAlpha = 1;
+      if (S.hudLayout) S.hudLayout.map = { x0: mx, y0: my, x1: mx + mw, y1: my + mh };
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + S.cam.x / WW * mw, my + S.cam.y / WH * mh, VW / WW * mw, VH / WH * mh);
       // (Matthew: "overview map should show placement of all items on map that can be aquired") each thing still to be found,
       // marked where it is: the diving gear 🤿 and the tree-climbing pack 🧗, on a dark spot, big enough to read; the gems are the

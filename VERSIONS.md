@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.176 (2026-11-30)
+
+- **Gnome world: the status line wraps, clear of the overview map** (Matthew, 2026-11-30: "let's line-wrap that status bar, and avoid overlapping behind the overview map"). Under water, with the carpet, the jellyfish and the wind, the line ran on under the map in the top right corner. Now it takes as many lines as it needs to end left of the map, each piece whole (the hearts, the gems, the wind, where the gnome is). The save check draws it at three sizes, the gnome under water, and fails if the line and the map meet.
+- **The fast carpet, measured after 0.0.175** (Matthew: "jerkiness is gone on latest release"; `node/carpet-frames.mjs` on GitHub's machines, flying right with dash): the carpet held back in none of 300 frames, where it had stopped dead every few steps; at 60 frames a second the view moves 32.15 pixels each frame, where it went 21 to 31 and back. On a screen of 120 frames a second, drawn as the steps left it (0.0.173), the gnome shook 15 pixels back and forth on the screen; drawn between steps (0.0.174), 0.04.
+
 ## 0.0.175 (2026-11-30)
 
 - **Gnome world: the fast carpet no longer stops dead every few steps** (Matthew: "still very jerky"). Measured on GitHub's machines (`node/carpet-frames.mjs`, 0.0.174): flying right with dash, the view's move each frame climbed from 21 to 31 pixels and fell back, over and over, and the gnome jumped 27 pixels on the screen. The carpet's flight sees a window of tiles round the gnome, three columns wide, and takes a tile outside it for masonry. A dash step, 0.7 of a tile, reached past it whenever the gnome stood near a tile's edge, so the carpet hit a wall that was not there, stopped, and sped up again. Its window is now five columns wide, in Hazel's `Fly.hz` and the page's JavaScript alike, so it stops only at what is really there. At the usual speed nothing changes.

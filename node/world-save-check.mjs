@@ -72,6 +72,16 @@ try {
   const CM = await A.eval("(() => { const K = WorldTest.CANVAS; return { ios: WorldTest.IOS, peakMB: Math.round(K.peak * 4 / 1e6), keptMB: Math.round(K.px * 4 / 1e6), made: K.made, freed: K.freed, fails: K.fails, purges: K.purges }; })()");
   log(`canvas memory, as on an iPad (${CM.ios ? "its budgets" : "NOT its budgets"}): peak ${CM.peakMB} MB, kept ${CM.keptMB} MB at the end; made ${CM.made}, let go ${CM.freed}; could not make ${CM.fails}; everything let go ${CM.purges} times`);
   if (!CM.ios || CM.peakMB > 256 || CM.fails || CM.purges) fail.push(`canvas memory as on an iPad: peak ${CM.peakMB} MB (at most 256), ${CM.fails} could not be made, everything let go ${CM.purges} times`);
+  // ---- (0.0.176; Matthew: "let's line-wrap that status bar, and avoid overlapping behind the overview map") the status line and
+  // the map, drawn at this small canvas and at a wide one, the gnome under water (the longest line): their boxes must not meet
+  const HL = await A.eval(`(() => { const T = WorldTest, S = T.S, cv = document.getElementById("world"), keep = [cv.style.width, cv.style.height], g0 = S.g, out = [];
+    const size = (w, h) => { cv.style.width = w; cv.style.height = h; dispatchEvent(new Event("resize")); };
+    S.g = { ...g0, under: true, swim: true }; S.map = true;
+    for (const [w, h] of [[538, 303], [800, 450], [1280, 720]]) { size(w + "px", h + "px"); T.draw(); out.push({ w, h, cw: cv.width, ...S.hudLayout }); }
+    S.g = g0; size(keep[0], keep[1]); T.draw(); return out; })()`);
+  for (const L of HL) { const a = L.status, b = L.map, meet = a && b && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    log(`📋 the status line at ${L.w}x${L.h} (canvas ${L.cw} px across): ${a ? a.lines : "?"} line(s), ${a ? Math.round(a.x0) + "-" + Math.round(a.x1) + " x " + Math.round(a.y0) + "-" + Math.round(a.y1) : "?"}; the map ${b ? Math.round(b.x0) + "-" + Math.round(b.x1) + " x " + Math.round(b.y0) + "-" + Math.round(b.y1) : "not drawn"}${meet ? ": THEY OVERLAP" : ""}`);
+    if (meet) fail.push(`the status line and the map overlap at ${L.w}x${L.h}`); }
   // ---- (^ticket(904), ^ticket(905)) the Hazel twins, from the tour's world: the water's two passes by Water.hz against the page's
   // JavaScript and against the passes of 0.0.149, 20 steps, every tile's water and every block's waking to the bit (the world put
   // back after); and the run's way to 20 gems by Path.hz against wayJS, the same tiles
