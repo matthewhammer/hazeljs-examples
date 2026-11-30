@@ -91,6 +91,9 @@
   // reads it first, a difference in the program, not in the compiling)
   const heldAsPage = s => s.replace(/([\w$]+) = ([\w$]+\[[\w$]+\]); (wbb\$\d+) = \1; if \(\(\(([\w$]+\[[\w$]+\]) > 0\) && \(\3 < /g, "if ((($4 > 0) && ($2 < ")
     .replace(/(wbb\$\d+) = ([\w$]+\[[\w$]+\]); if \(\(\(([\w$]+\[[\w$]+\]) > 0\) && \(\1 < /g, "if ((($3 > 0) && ($2 < ");
+  // u: and wake_near's calls as the page's wakeNear: a function of the record, shifts and masks, called, not wake_near's own
+  // direct form (whose divisions, record reads and function made and called are the compiled ones); $R.wn, set by build
+  const wakeAsPage = s => s.replace(/\(wake_near\$\d+\.\$d\((w\$\d+), ([^,]+), ([^,]+(?:\([^)]*\))?), (wt\$\d+)\)\)/g, "$R.wn($1, $2, $3, $4)");
   // n: a write's place tested by reading it, as a read is since d076887f74 (a typed array reads undefined only out of range)
   const writeByValue = s => s.replace(/if \(!\(([\w$]+) >>> 0 < ([\w$]+)\.length\)\) \$R\.oob\(\); /g, "if ($2[$1] === undefined) $R.oob(); ");
   const noWrites = s => s.replace(WRITE, "").replace(/if \(!\(([\w$]+)\[([\w$]+)\] !== undefined\)\) \$R\.oob\(\); /g, "");
@@ -117,7 +120,7 @@
     a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
     f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
     l: "b e g", m: "Int tests out (since d076887f74)", n: "writes tested by a read", o: "k and m: all of the above out",
-    q: "a, the pass's locals as parameters", r: "o, the pass's locals as parameters", s: "r, no copies", t: "s, the held test as the page's",
+    q: "a, the pass's locals as parameters", r: "o, the pass's locals as parameters", s: "r, no copies", t: "s, the held test as the page's", u: "t, wake_near as the page's wakeNear",
     pa: "a, runtime used first", pl: "l, runtime used first", ph: "h, runtime used first", pk: "k, runtime used first",
   };
   // a runtime used first as a page's shared one is by other programs: Int helpers on BigInts and on products past 2^53, run
@@ -135,7 +138,7 @@
     const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
     const out = { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
       i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))), m: fastPlain(js), n: writeByValue(js), o: noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(fastPlain(noWrites(noReads(js))))))))) };
-    out.q = passLocals(js); out.r = passLocals(out.o); out.s = noCopies(out.r); out.t = heldAsPage(out.s);
+    out.q = passLocals(js); out.r = passLocals(out.o); out.s = noCopies(out.r); out.t = heldAsPage(out.s); out.u = wakeAsPage(out.t);
     out.pa = out.a; out.pl = out.l; out.ph = out.h; out.pk = out.k;
     return out;
   }
@@ -148,6 +151,9 @@
       const R = (0, eval)("(" + tag + runtime + ")"); R.fuel = 1e15; R.deadline = Infinity;
       if (k === "d") { R.iadd = (a, b) => a + b; R.isub = (a, b) => a - b; R.imul = (a, b) => a * b; R.idiv = (a, b) => Math.trunc(a / b) + 0; }
       if (k[0] === "p") pollute(R);
+      R.wn = (w, c, r, t) => { const WW = w.ww, WH = w.wh, WBC = w.wbc, K = w.wake; if (c < 0 || c >= WW || r < 0 || r >= WH) return; const k = (r >> 3) * WBC + (c >> 3), cm = c & 7, rm = r & 7; K[k] = t;
+        if (cm === 0) { if (c > 0) K[k - 1] = t; } else if (cm === 7 && c + 1 < WW) K[k + 1] = t;
+        if (rm === 0) { if (r > 0) K[k - WBC] = t; } else if (rm === 7 && r + 1 < WH) K[k + WBC] = t; };
       const lines = tag + (opts.lines ? text.replace(/; /g, ";\n") : text);
       const prog = new Function("$R", lines)(R), step = prog.step;
       out[k] = { name: NAMES[k], text: lines, R, f: (w, fr, wt, sw) => step.$d(w, fr, wt, sw)(), changed: k === "a" || k === "d" || k === "pa" ? 0 : (text === js ? -1 : 1) };
