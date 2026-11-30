@@ -1,0 +1,33 @@
+# Gnome world's boulders, hearts and flying bits, all JavaScript and in Hazel (node/bits-check.mjs in Node, call by call; node/bits-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact bits-frames has the results.
+name: bits frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/bits-check.mjs", "node/bits-frames.mjs", ".github/workflows/bits-frames.yml"]
+jobs:
+  bits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p bits-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/bits-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" bits-frames/bits-check.json 2>&1 | tee bits-frames/bits-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/bits-frames.mjs http://127.0.0.1:8000/ bits-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: bits-frames
+          path: bits-frames/

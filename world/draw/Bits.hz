@@ -1,0 +1,94 @@
+# The creatures' layer's small shapes, drawn in Hazel (^ticket(908), the fourteenth component of Gnome world's drawing ported from JavaScript, 0.0.193): the boulders (a grey stone and its light side, shaking when about to fall), the hearts in the gnomes' homes (red, bobbing and beating on a soft pink glow, a shine), and, over everything, the bits flying (dirt from a dig, and fire from the cat tail: yellow, then orange, then red as it dies). As the page's bouldersLayerJS and bitsLayerJS draw them. New call: 41 a fill glowing out from a point, its middle and reach as two 32-bit floats each, its stops' colours and opacities in thousandths #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+let w7 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7;
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+# the boulders in view #
+let boulders : (BitsView, [Boulder], Floats32, Ints32) -> Act(()) = fun (v, bs, buf, at) ->
+  case bs
+  | [] => pure(())
+  | b :: more =>
+    (let _ <- (if b.c < v.c0 - 1 || b.c > v.c1 + 1 || b.r < v.r0 - 1 || b.r > v.r1 + 1 then pure(())
+        else
+          (let s = v.s in
+            let sh = (if b.wob then (use Float in sin(v.now / 30) * 0.05 * s) else 0.) in
+            let (cf, rf) = (float_of_int(b.c), float_of_int(b.r)) in
+            let x = (use Float in (cf + 0.5) * s + sh) in
+            let y = (use Float in (rf + b.oy + 0.5) * s) in
+            let _ <- w3(buf, at, 1., 8223608., 6.) in
+            let _ <- w8(buf, at, 29., x, (use Float in y + 0.04 * s), (use Float in 0.47 * s), (use Float in 0.44 * s), 0., 0., 7.) in
+            let _ <- w3(buf, at, 10., 1., 11052448.) in
+            let _ <- w1(buf, at, 6.) in
+            let _ <- w8(buf, at, 29., (use Float in x - 0.12 * s), (use Float in y - 0.12 * s), (use Float in 0.22 * s), (use Float in 0.16 * s), (use Float in 0 - 0.4), 0., 7.) in
+            w1(buf, at, 10.))) in
+      boulders(v, more, buf, at))
+  end;
+# a heart: its glow, its shape (two curves), filled red and outlined, a shine #
+let heart : (BitsView, Heart, Floats32, Ints32) -> Act(()) = fun (v, hh, buf, at) ->
+  let s = v.s in
+  let x = (use Float in hh.x * s) in
+  let y = (use Float in hh.y * s + sin(v.now / 350 + hh.x) * 0.07 * s) in
+  let beat = (use Float in float_max(0, sin(v.now / 160 + hh.x)) ** 6) in
+  let z = (use Float in s * (0.3 + 0.04 * beat)) in
+  let _ <- w1(buf, at, 41.) in
+  let _ <- wp(buf, at, x) in let _ <- wp(buf, at, y) in let _ <- wp(buf, at, (use Float in s * 0.9)) in
+  let _ <- w8(buf, at, 2., 0., 255., 140., 165., 600., 1000., 255.) in
+  let _ <- w4(buf, at, 140., 165., 0., 6.) in
+  let _ <- w6(buf, at, 28., x, y, (use Float in s * 0.9), 0., 7.) in
+  let _ <- w4(buf, at, 10., 6., 7., x) in
+  let _ <- w1(buf, at, (use Float in y + z * 0.95)) in
+  let _ <- w7(buf, at, 33., (use Float in x - z * 1.3), (use Float in y + z * 0.1), (use Float in x - z * 1.05), (use Float in y - z * 1.1), x, (use Float in y - z * 0.45)) in
+  let _ <- w7(buf, at, 33., (use Float in x + z * 1.05), (use Float in y - z * 1.1), (use Float in x + z * 1.3), (use Float in y + z * 0.1), x, (use Float in y + z * 0.95)) in
+  let _ <- w4(buf, at, 9., 1., 14753096., 10.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 24))) in
+  let _ <- w5(buf, at, 3., 90., 10., 30., 850.) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- w5(buf, at, 2., 255., 255., 255., 750.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in x - z * 0.45), (use Float in y - z * 0.38), (use Float in z * 0.2), (use Float in z * 0.12), (use Float in 0 - 0.6), 0., 7.) in
+  w1(buf, at, 10.);
+let hearts : (BitsView, [Heart], Floats32, Ints32) -> Act(()) = fun (v, hs, buf, at) ->
+  case hs
+  | [] => pure(())
+  | hh :: more =>
+    (let _ <- (if (use Float in hh.x < float_of_int(v.c0) - 1 || hh.x > float_of_int(v.c1) + 1 || hh.y < float_of_int(v.r0) - 1 || hh.y > float_of_int(v.r1) + 1) then pure(())
+        else heart(v, hh, buf, at)) in
+      hearts(v, more, buf, at))
+  end;
+# The boulders, then the hearts (the hearts not taken, handed over) #
+let paint : (BitsView, [Boulder], [Heart], Floats32, Ints32) -> Act(()) = fun (v, bs, hs, buf, at) ->
+  let _ <- boulders(v, bs, buf, at) in
+  hearts(v, hs, buf, at);
+# The bits flying, every one: fire a disc, fading through its colours; dirt a square #
+let bits : (Float, [Bit], Floats32, Ints32) -> Act(()) = fun (s, ps, buf, at) ->
+  case ps
+  | [] => pure(())
+  | p :: more =>
+    (let _ <- (if p.fire then
+          (let k = (use Float in float_max(0, p.life / p.life0)) in
+            let col = (use Float in if k > 0.65 then 16638023 else if k > 0.35 then 16486972 else 15680580) in
+            let _ <- w2(buf, at, 1., col) in
+            let _ <- w2(buf, at, 20., (use Float in float_min(1, 0.35 + k))) in
+            let _ <- w1(buf, at, 6.) in
+            let _ <- w6(buf, at, 28., (use Float in p.x * s), (use Float in p.y * s), (use Float in s * (0.04 + 0.1 * k)), 0., 7.) in
+            w3(buf, at, 10., 20., 1.))
+        else
+          (let _ <- w2(buf, at, 1., p.col) in
+            w5(buf, at, 5., (use Float in p.x * s), (use Float in p.y * s), (use Float in s * 0.1), (use Float in s * 0.1)))) in
+      bits(s, more, buf, at))
+  end

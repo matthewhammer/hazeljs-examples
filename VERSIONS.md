@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.193 (2026-11-30)
+
+- **Gnome world: the boulders, the hearts and the bits flying can be drawn by Hazel** (the fourteenth part of the drawing ported). 🪨 in ⚙️ Hazel/JS Balance: `world/draw/Bits.hz` draws the boulders (shaking before they fall), the hearts in the gnomes' homes (beating on a soft pink glow, a new call in the drawing's buffer: a fill glowing out from a point), and the dirt and the cat tail's fire flying over everything. Checked call for call in Node (`node/bits-check.mjs`) and pixel for pixel in Chrome (`node/bits-frames.mjs`). `?bits=act|js` chooses too.
+
 ## 0.0.192 (2026-11-30)
 
 - **Gnome world: the lilies over the water can be drawn by Hazel too**, with the rivers' plants (🌿 in ⚙️ Hazel/JS Balance): `world/draw/Plants.hz` now also draws each lily's pads floating on the waves (their rims, notches, veins and shine) and each lotus on its stalk, in bloom (its petals fading from white to pink, the seed pod and stamens) or a bud. A turn or place the canvas composes, and a lotus's place told back to the page, now cross as two 32-bit floats each (32 alone moved edge pixels). Checked call for call in Node (`node/plants-check.mjs`) and pixel for pixel in Chrome (`node/plants-frames.mjs`).
