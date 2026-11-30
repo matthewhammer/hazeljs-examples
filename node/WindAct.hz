@@ -1,0 +1,18 @@
+# The wind's step (world/rules/Wind.step, and the page's windJS) as an action on the page's own record: ^ticket(916), for a record that can be written (Obj(T), Hazel's trial/915-cells), beside the water's arrays (WaterAct.hz). w is the page's S.wind itself, declared Obj(Wind), so its four fields are read and written in place (compiled, w["v"] of the object itself) instead of a record handed in and a new one handed back; frame the step; r the five chances the page draws each step. The answer, how strong the wind blows this step (now). The same wind, to the bit, as Wind.step's and windJS's #
+let step : (Obj(Wind), Int, Chances) -> Act(Float) = fun (w, frame, r) ->
+  let clamp : (Float, Float) -> Float = fun (x, m) -> (if x <. 0. -. m then 0. -. m else if x >. m then m else x) in
+  bind(get(field(w, "v")), fun v0 ->
+  bind(get(field(w, "aim")), fun aim0 ->
+  bind(get(field(w, "next")), fun next0 ->
+  bind(get(field(w, "gust")), fun gust0 ->
+  let turn = frame >= next0 in
+  let aim = (if turn then clamp((r.b -. 0.38) *. (if r.a <. 0.22 then 2.4 else 1.1), 1.) else aim0) in
+  let next = (if turn then frame + int_of_float(60. *. (6. +. r.c *. 10.)) else next0) in
+  let strength = (if v0 <. 0. then 0. -. v0 else v0) in
+  let gust = (if r.d <. 0.0035 +. 0.006 *. strength then (0.35 +. r.e *. 0.45) *. (if aim >=. 0. then 1. else 0. -. 1.) else gust0) *. 0.975 in
+  let v = v0 +. (aim -. v0) *. 0.004 in
+  bind(set(field(w, "v"), v), fun _ ->
+  bind(set(field(w, "aim"), aim), fun _ ->
+  bind(set(field(w, "next"), next), fun _ ->
+  bind(set(field(w, "gust"), gust), fun _ ->
+  pure(clamp(v +. gust, 1.4))))))))))

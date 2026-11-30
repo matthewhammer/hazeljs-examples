@@ -131,8 +131,33 @@
   // once (the world's plan, its villages and trees); off unless chosen; kept on this device, and in a save made with it on
   let plainView = null, plainOf = null;
   const H = () => { if (!(S.built && S.built.ok)) return null; const v = S.built.value; if (S.rules !== "plain" || !window.WorldPlain) return v;
-    if (plainOf !== v) { plainOf = v; plainView = { ...v, step: window.WorldPlain.step, beaver: window.WorldPlain.beaver, water_row: window.WorldPlain.water_row, fly: undefined, tail: undefined, ride_pre: undefined, ride_post: undefined, boulder: undefined, pickup: undefined, wind: undefined, bunny: undefined, frog: undefined, bird: undefined, swim: undefined, jelly: undefined, water_down: undefined, water_across: undefined, way: undefined, plan_order: undefined, plan_trees: undefined, plan_nearest: undefined, plan_chunk: undefined, rivers_hold: undefined, rivers_pump: undefined, rivers_starts: undefined, rivers_next: undefined, rivers_rain: undefined, rivers_dry: undefined }; }
+    if (plainOf !== v) { plainOf = v; plainView = { ...v, step: window.WorldPlain.step, beaver: window.WorldPlain.beaver, water_row: window.WorldPlain.water_row, fly: undefined, tail: undefined, ride_pre: undefined, ride_post: undefined, boulder: undefined, pickup: undefined, wind: undefined, bunny: undefined, frog: undefined, bird: undefined, swim: undefined, jelly: undefined, water_down: undefined, water_across: undefined, way: undefined, plan_order: undefined, plan_trees: undefined, plan_nearest: undefined, plan_chunk: undefined, rivers_hold: undefined, rivers_pump: undefined, rivers_starts: undefined, rivers_next: undefined, rivers_rain: undefined, rivers_dry: undefined,
+      // (^ticket(916), trial: Gnome world all in JavaScript, the baseline every Hazel way is measured against) the villagers, the
+      // squirrels, the insects and the hawks the page's own too, whatever ⚙️ Advanced's 🐿️ says; and a villager's greeting, World.greet's
+      // twin, its words read from World.hz's own text (greetJS). Left Hazel's: what is done once, as the world is made or loaded (the
+      // plan, the grounds, the villages, the rooms' things, the great trees' limbs, the house styles, the steps to dig), and the roots
+      // and the mushrooms' threads, grown as the view comes near them (drawing)
+      folk_walk: undefined, folk_squirrel: undefined, folk_bug: undefined, folk_hawk: undefined, greet: greetLists() ? greetJS : v.greet }; }
     return plainView; };
+  // (^ticket(916), trial) World.greet in JavaScript: the names and the lines read from World.hz's text as the page loaded it (RULES_TEXT),
+  // so the two say the same words; the choice of line as World.greet makes it, Hazel's Int division truncating as Math.trunc does
+  const RULES_TEXT = {};
+  let greetListsMemo = null;
+  function greetLists() {
+    if (greetListsMemo !== null) return greetListsMemo;
+    const t = RULES_TEXT.World || "", a = t.indexOf("let greet "), b = t.indexOf("let water_row ");
+    if (a < 0 || b < a) return null;   // (not loaded yet: asked again next time)
+    const L = [...t.slice(a, b).matchAll(/\[("[^"]*"(?:\s*,\s*"[^"]*")*)\]/g)].map(m => JSON.parse("[" + m[1] + "]"));
+    greetListsMemo = L.length === 7 ? { names: L.slice(0, 3), here: L.slice(3, 7) } : false; return greetListsMemo;
+  }
+  function greetJS(who, kind, where, n, rank, count) {
+    const G = greetLists(); if (!G) return null;
+    const md = (x, y) => x - Math.trunc(x / y) * y, pick = (xs, i) => (xs.length === 0 ? "" : i <= 0 ? xs[0] : i < xs.length ? xs[i] : "");
+    const names = G.names[kind === 1 ? 0 : kind === 2 ? 1 : 2], here = G.here[where === 0 ? 0 : where === 1 ? 1 : where === 2 ? 2 : 3];
+    const size = here.length, c = count < 1 ? 1 : count, mine = rank < size ? Math.trunc((size - 1 - rank) / c) + 1 : 0;
+    const i = mine > 0 ? rank + c * md(n, mine) : md(rank, size);
+    return { name: pick(names, md(who * 7 + 3, names.length)), line: pick(here, i) };
+  }
   function setRules(r) { S.rules = r === "plain" ? "plain" : "hazel"; keep("rules", S.rules); plainOf = null; const box = document.getElementById("rules-plain"); if (box) box.checked = S.rules === "plain"; if (typeof drawStatus === "function") drawStatus(); }
   let seedRand = 1;
   const rand = () => { seedRand = (seedRand * 1103515245 + 12345) & 0x7fffffff; return seedRand / 0x7fffffff; };
@@ -565,6 +590,21 @@
   // (eps: the least a tile's move that keeps the water round it awake, a thousandth of a tile since 0.0.151; ?wateps= tries another,
   // for measuring (?wateps=0.0001, the water of 0.0.150 and before); Water.hz wakes at a thousandth)
   const WATER = { hazel: Q.get("water") === "hazel" || (Q.get("water") !== "js" && kept("water", "js") === "hazel"), calls: 0, eps: +(Q.get("wateps") || WAKE_EPS) };
+  // (^ticket(916), trial, from ^ticket(915)) The water's two passes as one action on the page's own arrays (node/WaterAct.hz, the
+  // page's loop written in Hazel with arrays, cells and actions), compiled in the page by the library loaded, which must be Hazel's
+  // trial/915-cells (?libat=trial/915-cells): ?water=act, built with waterActBuild() once the rules are; called once a step with a
+  // record of the arrays themselves and the world's sizes. Every tile's water and every block's waking the same as waterPasses's
+  const WACT = { on: Q.get("water") === "act", fn: null, ms: 0, calls: 0, err: "", src: null };
+  const WACT_TYPE = "type W = (wat = Floats32, mat = Bytes, root = Bytes, wake = Ints32, pores = Floats32, flow = Floats32, cling = Floats32, ww = Int, wh = Int, wbc = Int, from = Int, eps = Float) in";
+  async function waterActBuild() {
+    if (!window.Hazel || typeof window.Hazel.jitProgram !== "function") return { ok: false, err: "no library with jitProgram" };
+    try { if (!WACT.src) WACT.src = await text("../node/WaterAct.hz?v=" + Date.now()); } catch (e) { WACT.err = String(e && e.message || e); return { ok: false, err: WACT.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: WACT_TYPE, modules: [{ name: "WaterAct", text: WACT.src }], tail: "(step = WaterAct.step)" }); } catch (e) { WACT.err = String(e && e.message || e); return { ok: false, err: WACT.err }; }
+    WACT.ms = TNOW() - t0; WACT.fn = J && J.ok && J.value && typeof J.value.step === "function" ? J.value.step : null;
+    if (!WACT.fn) WACT.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built";
+    return { ok: !!WACT.fn, compiled: !!(J && J.compiled), ms: Math.round(WACT.ms), err: WACT.err };
+  }
   function waterPassesHazel(h, fr, wt, sw) {
     const W = wat, M = mat, P = PORES, F = FLOW, CL = CLING, RT = root, WK = wakeTill, from = wetFrom;
     for (let r = WH - 2; r >= from; r--) { const base = r * WW, rb = (r >> WSH) * WBC, edge = (r & WM) === WM;
@@ -609,7 +649,9 @@
     if (S.frame % 60 === 0 || !wetFrom) { let m = WH; for (let c = 0; c < WW; c++) if (top[c] < m) m = top[c]; wetFrom = Math.max(0, m - 3); }
     const fr = S.frame, wt = fr + WAKE_FOR;
     sweep = -sweep;
-    if (WATER.hazel && H() && H().water_down) waterPassesHazel(H(), fr, wt, sweep); else waterPasses(fr, wt, sweep);
+    if (WACT.on && WACT.fn) { WACT.fn({ wat, mat, root, wake: wakeTill, pores: PORES, flow: FLOW, cling: CLING, ww: WW, wh: WH, wbc: WBC, from: wetFrom, eps: WATER.eps }, fr, wt, sweep); WACT.calls++; }
+    else if (WATER.hazel && H() && H().water_down) waterPassesHazel(H(), fr, wt, sweep); else waterPasses(fr, wt, sweep);
+    tmark("water");
     if (riversH()) waterTailHazel(riversH()); else waterTail();
   }
   // (^ticket(907)) the rivers held at their level, the pumps, the rain and the drying: the page's own (the twin), and Hazel's
@@ -1493,11 +1535,26 @@
     const gust = (r.d < 0.0035 + 0.006 * Math.abs(w.v) ? (0.35 + r.e * 0.45) * (aim >= 0 ? 1 : -1) : w.gust) * 0.975, v = w.v + (aim - w.v) * 0.004;
     return { wind: { v, aim, next, gust }, now: Math.max(-1.4, Math.min(1.4, v + gust)) };
   };
+  // (^ticket(916), trial) The wind's step as an action on the page's own record (node/WindAct.hz: S.wind, declared Obj(T), its four
+  // fields read and written in place, the answer how strong it blows now), compiled in the page by Hazel's trial/915-cells library:
+  // ?wind=act, built with windActBuild(); the same wind, to the bit, as windJS and Wind.step
+  const WINDACT = { on: Q.get("wind") === "act", fn: null, ms: 0, calls: 0, err: "", src: null };
+  const WINDACT_TYPE = "type Wind = (v = Float, aim = Float, next = Int, gust = Float) in type Chances = (a = Float, b = Float, c = Float, d = Float, e = Float) in";
+  async function windActBuild() {
+    if (!window.Hazel || typeof window.Hazel.jitProgram !== "function") return { ok: false, err: "no library with jitProgram" };
+    try { if (!WINDACT.src) WINDACT.src = await text("../node/WindAct.hz?v=" + Date.now()); } catch (e) { WINDACT.err = String(e && e.message || e); return { ok: false, err: WINDACT.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: WINDACT_TYPE, modules: [{ name: "WindAct", text: WINDACT.src }], tail: "(step = WindAct.step)" }); } catch (e) { WINDACT.err = String(e && e.message || e); return { ok: false, err: WINDACT.err }; }
+    WINDACT.ms = TNOW() - t0; WINDACT.fn = J && J.ok && J.value && typeof J.value.step === "function" ? J.value.step : null;
+    if (!WINDACT.fn) WINDACT.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built";
+    return { ok: !!WINDACT.fn, compiled: !!(J && J.compiled), ms: Math.round(WINDACT.ms), err: WINDACT.err };
+  }
   function windStep(h) {
     const W0 = S.wind || (S.wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 });
     const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
-    const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
-    W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now;
+    if (WINDACT.on && WINDACT.fn) { S.windNow = WINDACT.fn(W0, S.frame, r); WINDACT.calls++; }
+    else { const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
+      W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now; }
     if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
       if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
     for (const l of S.leaves) { l.x += S.windNow * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
@@ -1615,10 +1672,13 @@
       S.confetti.push({ kind: 3, x: x + (Math.random() - 0.5) * w * 0.6, y: y + (Math.random() - 0.5), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 10, col: RAINBOW[i % 7], z: 0.17 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0 }); }
     S.beams.push({ x, y, w, at: performance.now(), spin: Math.random() * 6.3 });
   }
+  // (^ticket(916), trial) ⏱'s parts on the real clock, kept as the page loaded it: a check that ties performance.now to the frame
+  // count, so that what the page times by the clock comes at the same step however fast each way runs, still times them truly
+  const TNOW = performance.now.bind(performance);
   const TP = { on: false, ms: {}, t: 0 };
-  const tmark = k => { if (!TP.on) return; const t = performance.now(); TP.ms[k] = (TP.ms[k] || 0) + t - TP.t; TP.t = t; };
+  const tmark = k => { if (!TP.on) return; const t = TNOW(); TP.ms[k] = (TP.ms[k] || 0) + t - TP.t; TP.t = t; };
   function tick(h) {
-    if (TP.on) TP.t = performance.now();
+    if (TP.on) TP.t = TNOW();
     S.frame++;
     if (S.faintAt && S.ride && S.ride.on) { const M = S.mount; S.ride.on = false; M.x = S.g.x; M.y = S.g.y; M.face = S.g.face; }
     if (S.faintAt && S.carpet && S.carpet.on) S.carpet.on = false;
@@ -1627,7 +1687,7 @@
     if (S.faintAt) { if (performance.now() - S.faintAt > 1800) { S.faintAt = 0; S.hearts = 5; S.g = { ...S.g, x: S.start.x, y: top[Math.floor(S.start.x / 1000)] * 1000, vx: 0, vy: 0, air: 600 }; S.cam.set = false; } }
     else { if (BOT.on) { BOT.frames++; botStep(); tmark("the speed run's way"); } gnomeStep(h); tmark("the gnome"); rainbowsStep(); coinsStep(); vortexStep(); tmark("rainbows, the vortex"); }
     bouldersStep(h); tmark("boulders");
-    waterStep(); tmark("water");
+    waterStep(); tmark("rivers, rain, pumps");   // (^ticket(916): the passes marked "water" in waterStep)
     if (S.frame % 6 === 0) beaversStep(h); tmark("beavers");
     for (const t of S.trees) if (t.alive && t.grow < 1) t.grow = Math.min(1, t.grow + 1 / (60 * 60));
     // (a heart taken comes back once its place has gone out of the view, so that none appears while you look)
@@ -5397,6 +5457,7 @@
   let acc = 0, lastT = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (S.still) return;   // (^ticket(916), trial: a check's page: no steps and no drawing of its own, so the view, the camera and the roots move only when the check says)
     if (PERF.prevT) { PERF.frames.push(t - PERF.prevT); if (PERF.frames.length > 60) PERF.frames.shift(); } PERF.prevT = t;
     const h = H();
     if (!h || !S.g || document.hidden || S.asking || (P && P.paused())) { lastT = t; timedDraw(); return; }
@@ -6040,6 +6101,7 @@
   }
   try {
     const [pre, ...mods] = await Promise.all([text("rules/preamble.hz"), ...MODULES.map(m => text(`rules/${m}.hz`))]);
+    MODULES.forEach((m, i) => { RULES_TEXT[m] = mods[i]; }); plainOf = null;   // (^ticket(916): greetJS reads World.hz's words)
     document.querySelector(`pre.hazel[data-program="${PROGRAM}"]:not([data-module])`).textContent = pre;
     MODULES.forEach((m, i) => { document.querySelector(`pre.hazel[data-module="${m}"]`).textContent = mods[i]; });
     window.HazelListingsOptions = { start: "request" };
@@ -6229,6 +6291,13 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { botItemOrder, timeSpeedRun, TP, wakeTill, wakeAll, waterStep, setRules, H, rideJS, rideStep, boulderJS, bouldersStep, pickupJS, pickups, windJS, windStep, bunnyJS, bunnyStep, bunniesStep, frogJS, frogStep, wildStep, songJS, swimJS, songStep, swimStep, keepWorld });   // (0.0.130: the speed run's order of the things; ⏱)
   // (^ticket(873): the speed run's steps alone, timed, no drawing: up to n, while the run is on and not yet at its dig)
   if (Q.has("test")) Object.assign(window.WorldTest, { steps: (n, any) => { const h = H(); const t0 = performance.now(); let k = 0; for (; k < n && (any || (BOT.on && BOT.phase !== "dig")); k++) tick(h); return { k, ms: performance.now() - t0 }; } });   // (any: steps with or without the speed run)   // (0.0.115: the canvases kept, ^ticket(852))   // (0.0.112: the 🎮 controller, driven by hand where frames do not come)
+  // (^ticket(916), trial) for node/world-baseline.mjs: the speed run's steps, each timed on the real clock into rec from k0 (no drawing;
+  // up to n, while the run is on and not at its dig); what a page carries from its own past that a save does not (the way the
+  // water's pass across goes, the rows it starts from, Clover's look for dry land) set as a fresh page has it; the water and the
+  // wind as actions; greetJS; the counts of calls
+  if (Q.has("test")) Object.assign(window.WorldTest, { TNOW, WACT, WINDACT, waterActBuild, windActBuild, greetJS, greetLists, RULES_TEXT, tickNow: () => tick(H()),
+    run: (n, rec, k0 = 0) => { const h = H(); let k = 0; for (; k < n && BOT.on && BOT.phase !== "dig"; k++) { const t = TNOW(); tick(h); if (rec) rec[k0 + k] = TNOW() - t; } return k; },
+    settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, cam: (x, y) => { S.cam.x = x; S.cam.y = y; S.cam.set = true; return { VW, VH }; } });
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)

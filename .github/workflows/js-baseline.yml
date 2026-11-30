@@ -1,0 +1,47 @@
+# (^ticket(916), for ^report(74)'s revision) Gnome world all in JavaScript, the baseline, and the Hazel ways against it: after the
+# save check's tour, the world saved, then in each way's page (all JS; Hazel compiled in the page; ahead of time; on Hazel's
+# trial/915-cells library; with the water as one action on the page's arrays; and the wind as an action on the page's record;
+# interpreted) the save loaded and the speed run stepped from there, three times (bare; with the page's timing marks; under the
+# CPU profiler), every way's world compared with the all-JS way's (node/world-baseline.mjs). In headless Chrome on a GitHub
+# runner, never on the laptop. The artifact js-baseline has result.json, log.txt, the steps' times, the save and the profiles.
+name: js baseline
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: "steps of the speed run from the save, each way"
+        required: false
+        default: "20000"
+      modes:
+        description: "the ways to run (S0 always), comma-separated: S1,S2,S2t,S3,S4,S5; empty for all"
+        required: false
+        default: ""
+  push:
+    branches: ["trial/916-**"]
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: The machine
+        run: |
+          mkdir -p js-baseline
+          { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee js-baseline/machine.txt
+      - name: Gnome world, all JavaScript and the Hazel ways, from one save
+        env:
+          STEPS: ${{ github.event.inputs.steps || '20000' }}
+          MODES: ${{ github.event.inputs.modes || '' }}
+        run: node node/world-baseline.mjs http://127.0.0.1:8000/ js-baseline
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: js-baseline
+          path: js-baseline/
