@@ -4773,7 +4773,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: SKYH.src.pre, modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -4952,6 +4952,15 @@
         if (f.x > c0 - 2 && f.x < c1 + 2 && f.y > r0 - 2 && f.y < r1 + 2) { drawCaveFish(f, s, now); CAVEFX.lights.push({ x: f.x, y: f.y, r: 1.4 }); } } }   // (bright white: they show in the dark)
   }
   // ---- ground: begin
+  // (0.0.189: the preamble had grown, with each part's types, past what the browser's stack builds: Ground.hz overflowed) Each
+  // module built with only the preamble's types it names, and the types those name, in the preamble's order; its comments left out
+  function preambleFor(pre, mod) {
+    const types = pre.split("\n").filter(l => l.startsWith("type ")).map(l => ({ l, name: l.slice(5).split(/[\s=]/)[0] }));
+    const used = new Set(), names = t => types.filter(u => new RegExp("\\b" + u.name + "\\b").test(t)).map(u => u.name);
+    const add = t => { for (const nm of names(t)) if (!used.has(nm)) { used.add(nm); add(types.find(u => u.name === nm).l.replace(/^type \w+/, "")); } };
+    add(mod);
+    return types.filter(u => used.has(u.name)).map(u => u.l).join("\n") + "\n";
+  }
   // (^ticket(908), trial) The ground's tiles: every tile of ground in view as Gnome dig paints it, each kind flat, darker deeper, a
   // fleck or two, its own faint marks, a slope's tile a triangle with its diagonal drawn faintly; the frame's ground as the page has
   // drawn it, moved here whole from draw(), which calls it (groundLayer) after the great trees and before the roots. All
@@ -4986,7 +4995,7 @@
     try { if (!GRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Ground.hz?v=" + Date.now())]); GRH.src = { pre, mod }; } }
     catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: GRH.src.pre, modules: [{ name: "Ground", text: GRH.src.mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(GRH.src.pre, GRH.src.mod), modules: [{ name: "Ground", text: GRH.src.mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" }); }
     catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
     GRH.ms = TNOW() - t0; GRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!GRH.fn) GRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5076,7 +5085,7 @@
     try { if (!PLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Plants.hz?v=" + Date.now())]); PLH.src = { pre, mod }; } }
     catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: PLH.src.pre, modules: [{ name: "Plants", text: PLH.src.mod }], tail: "(paint = Plants.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(PLH.src.pre, PLH.src.mod), modules: [{ name: "Plants", text: PLH.src.mod }], tail: "(paint = Plants.paint)" }); }
     catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
     PLH.ms = TNOW() - t0; PLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!PLH.fn) PLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5127,7 +5136,7 @@
     try { if (!WKH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Works.hz?v=" + Date.now())]); WKH.src = { pre, mod }; } }
     catch (e) { WKH.err = String(e && e.message || e); return { ok: false, err: WKH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: WKH.src.pre, modules: [{ name: "Works", text: WKH.src.mod }], tail: "(paint = Works.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(WKH.src.pre, WKH.src.mod), modules: [{ name: "Works", text: WKH.src.mod }], tail: "(paint = Works.paint)" }); }
     catch (e) { WKH.err = String(e && e.message || e); return { ok: false, err: WKH.err }; }
     WKH.ms = TNOW() - t0; WKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!WKH.fn) WKH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5168,7 +5177,7 @@
     try { if (!LDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Lodges.hz?v=" + Date.now())]); LDH.src = { pre, mod }; } }
     catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: LDH.src.pre, modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(LDH.src.pre, LDH.src.mod), modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint)" }); }
     catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
     LDH.ms = TNOW() - t0; LDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!LDH.fn) LDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5206,7 +5215,7 @@
     try { if (!FXH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Fixtures.hz?v=" + Date.now())]); FXH.src = { pre, mod }; } }
     catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: FXH.src.pre, modules: [{ name: "Fixtures", text: FXH.src.mod }], tail: "(paint = Fixtures.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(FXH.src.pre, FXH.src.mod), modules: [{ name: "Fixtures", text: FXH.src.mod }], tail: "(paint = Fixtures.paint)" }); }
     catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
     FXH.ms = TNOW() - t0; FXH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!FXH.fn) FXH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5243,7 +5252,7 @@
     try { if (!RMH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rooms.hz?v=" + Date.now())]); RMH.src = { pre, mod }; } }
     catch (e) { RMH.err = String(e && e.message || e); return { ok: false, err: RMH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: RMH.src.pre, modules: [{ name: "Rooms", text: RMH.src.mod }], tail: "(paint = Rooms.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(RMH.src.pre, RMH.src.mod), modules: [{ name: "Rooms", text: RMH.src.mod }], tail: "(paint = Rooms.paint)" }); }
     catch (e) { RMH.err = String(e && e.message || e); return { ok: false, err: RMH.err }; }
     RMH.ms = TNOW() - t0; RMH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!RMH.fn) RMH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5307,7 +5316,7 @@
     try { if (!SFH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Surface.hz?v=" + Date.now())]); SFH.src = { pre, mod }; } }
     catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: SFH.src.pre, modules: [{ name: "Surface", text: SFH.src.mod }], tail: "(paint = Surface.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(SFH.src.pre, SFH.src.mod), modules: [{ name: "Surface", text: SFH.src.mod }], tail: "(paint = Surface.paint)" }); }
     catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
     SFH.ms = TNOW() - t0; SFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!SFH.fn) SFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5359,7 +5368,7 @@
     try { if (!TNH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Tunnels.hz?v=" + Date.now())]); TNH.src = { pre, mod }; } }
     catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: TNH.src.pre, modules: [{ name: "Tunnels", text: TNH.src.mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(TNH.src.pre, TNH.src.mod), modules: [{ name: "Tunnels", text: TNH.src.mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" }); }
     catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
     TNH.ms = TNOW() - t0; TNH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (TNH.fn) TNH.fn.colours(TNH.cols);
@@ -5398,7 +5407,7 @@
     try { if (!WLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Walls.hz?v=" + Date.now())]); WLH.src = { pre, mod }; } }
     catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: WLH.src.pre, modules: [{ name: "Walls", text: WLH.src.mod }], tail: "(paint = Walls.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(WLH.src.pre, WLH.src.mod), modules: [{ name: "Walls", text: WLH.src.mod }], tail: "(paint = Walls.paint)" }); }
     catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
     WLH.ms = TNOW() - t0; WLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!WLH.fn) WLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5446,7 +5455,7 @@
     try { if (!WAH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/OpenWater.hz?v=" + Date.now())]); WAH.src = { pre, mod }; } }
     catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: WAH.src.pre, modules: [{ name: "OpenWater", text: WAH.src.mod }], tail: "(paint = OpenWater.paint)" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(WAH.src.pre, WAH.src.mod), modules: [{ name: "OpenWater", text: WAH.src.mod }], tail: "(paint = OpenWater.paint)" }); }
     catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
     WAH.ms = TNOW() - t0; WAH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
     if (!WAH.fn) WAH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

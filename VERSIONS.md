@@ -4,6 +4,7 @@ Each version lists what the apps do as of that version. The newest version is fi
 
 ## 0.0.189 (2026-11-30)
 
+- **Gnome world: each drawing module built with only the types it uses.** The drawing's shared preamble of types had grown, with each part's, past what the browser's stack builds (Ground.hz overflowed on GitHub's Chrome); now the page hands each module only the preamble's types it names.
 - **Gnome world: the rivers' plants can be drawn by Hazel** (the eleventh part of the drawing ported). 🌿 in ⚙️ Hazel/JS Balance: `world/draw/Plants.hz` draws, under the water, each river's tape grass, pondweed and milfoil swaying in the current, its reeds and bulrushes leaning in the wind, and its lilies' rhizomes, roots and stems, reading the world's own tiles for the bed under each plant; a lotus's place is told back to the page, which draws the bloom over the water. Four more calls in the drawing's buffer: a line's cap, a bezier curve, translate and rotate. Checked call for call in Node (`node/plants-check.mjs`, the page's own plantRiver growing the plants) and pixel for pixel in Chrome (`node/plants-frames.mjs`). `?plants=act|js` chooses too.
 
 ## 0.0.188 (2026-11-30)
