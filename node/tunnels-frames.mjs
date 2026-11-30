@@ -21,9 +21,14 @@ try {
     return await T.tunnelsBuild(); })()`);
   say("Tunnels.hz:", JSON.stringify(result.build));
   if (!result.build.ok) throw new Error("Tunnels.hz did not build");
+  // (a fresh world has few dug tiles: the speed run first, its steps alone, till it has dug its way to the gems, as the save check's tour does)
+  result.dug = await p.eval(`(() => { const T = WorldTest, S = T.S, M = T.mat, B = T.bg; S.asking = false; T.bot(true); S.asking = true; let k = 0, dug = 0;
+    const count = () => { let n = 0; for (let i = 0; i < M.length; i++) if (M[i] === 0 && B[i] === 1) n++; return n; };
+    while (k < 30000) { T.tick(500); k += 500; if (k % 5000 === 0 && (dug = count()) > 800) break; } T.stopBot(); return { steps: k, dug: count(), phase: T.BOT.phase }; })()`);
+  say("the speed run first:", JSON.stringify(result.dug));
   // views with the most dug tiles in sight: the camera at each, its top left; and the clocks and winds each is drawn at
   const R = await p.eval(`(() => { const T = WorldTest, S = T.S, WW = T.WW, WH = T.WH, B = T.bg, M = T.mat, VW = 25, VH = 14, cand = [];
-    for (let y = 0; y + VH < WH; y += 7) for (let x = 0; x + VW < WW; x += 12) { let n = 0; for (let r = y; r < y + VH; r++) for (let c = x; c < x + VW; c++) { const i = r * WW + c; if (M[i] === 0 && B[i] === 1) n++; } if (n > 20) cand.push({ x, y, n }); }
+    for (let y = 0; y + VH < WH; y += 7) for (let x = 0; x + VW < WW; x += 12) { let n = 0; for (let r = y; r < y + VH; r++) for (let c = x; c < x + VW; c++) { const i = r * WW + c; if (M[i] === 0 && B[i] === 1) n++; } if (n > 8) cand.push({ x, y, n }); }
     cand.sort((a, b) => b.n - a.n); const out = []; for (const c of cand) if (out.every(o => Math.abs(o.x - c.x) > 30 || Math.abs(o.y - c.y) > 20)) out.push(c); return out.slice(0, 6); })()`);
   say("views:", JSON.stringify(R));
   for (const v of R) for (const [wind, now] of [[0.2, 1000], [-1.1, 77777.7], [1.3, 31415.9]]) {
@@ -34,7 +39,7 @@ try {
         const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
         return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd }; } finally { performance.now = realNow; S.camFix = null; T.TNH.mode = "js"; } })()`);
-    result.views.push({ ...v, wind, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the tunnels')
+    result.views.push({ ...v, wind, now, ...r }); if (r.differ > r.jsAgain) code = 1; if (!R.length) code = 1;   // (a difference the all-JS frame also has from itself is not the tunnels')
     say(`view ${v.x},${v.y} (${v.n} dug tiles), wind ${wind}, clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}`);
   }
   // the tunnels alone, timed: the JavaScript's drawing, and Hazel's buffer plus its replay, onto the page's canvas (each frame flushed)

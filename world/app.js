@@ -5055,6 +5055,7 @@
           if (!open(c, r - 1)) ctx.drawImage(E.top, c * s, r * s); if (!open(c - 1, r)) ctx.drawImage(E.left, c * s, r * s); if (!open(c + 1, r)) ctx.drawImage(E.right, c * s + s * 0.84, r * s);
           if (!open(c, r + 1)) { ctx.fillStyle = "rgba(255,228,196,0.07)"; ctx.fillRect(c * s, r * s + s * 0.9, s + 0.5, s * 0.1); } }
         drawWorks(c0, c1, r0, r1, s); }
+    return dugN;
   }
   // (Matthew: "Yes, next one") The same tunnels in Hazel (world/draw/Tunnels.hz): the back walls (pass one), then where they end
   // (at[1]), the page's roots seen from behind, then the edges' shading pictures and the floors' light (pass two, call 18), then the
@@ -5079,10 +5080,11 @@
     return TNH.at[0];
   }
   function tunnelsLayer(s, c0, c1, r0, r1, mode = TNH.mode) {
-    if (mode === "js" || !TNH.fn || LINE) { tunnelsLayerJS(s, c0, c1, r0, r1); return; }
+    if (mode === "js" || !TNH.fn || LINE) return tunnelsLayerJS(s, c0, c1, r0, r1);
     const n = tunnelsCall(s, c0, c1, r0, r1), split = TNH.at[1];
     replayCalls(TNH.buf, split);
     if (split > 0) { drawRootChunks(c0, c1, r0, r1, s, "back"); replayCalls(TNH.buf, n, split); drawWorks(c0, c1, r0, r1, s); }
+    return split > 0 ? 1 : 0;   // (whether any tile in view is dug, as dugN says it)
   }
   // ---- tunnels: end
   // ---- walls: begin (^ticket(908), 0.0.182: node/walls-check.mjs reads the page's walls from here to its end, the same code)
@@ -5257,7 +5259,7 @@
     pmark("walls");
     wallsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.182: masonry, timber and the walls behind open tiles, in JavaScript (wallsLayerJS) or in Hazel)
     pmark("tunnels");
-    tunnelsLayer(s, c0, c1, r0, r1);   // (^ticket(908), 0.0.183: the dug tiles' back walls and edges, in JavaScript (tunnelsLayerJS) or in Hazel; the roots behind and the works between, the page's)
+    const dugN = tunnelsLayer(s, c0, c1, r0, r1);   // (the dug tiles in view, for the near roots drawn over the gnome) (^ticket(908), 0.0.183: the dug tiles' back walls and edges, in JavaScript (tunnelsLayerJS) or in Hazel; the roots behind and the works between, the page's)
     drawPebbles(false, c0, c1, r0, r1);
     if (!LINE) drawCaves(c0, c1, r0, r1, s, now);   // (0.0.127: the caverns' stalactites, stalagmites, mushrooms, bats and fish)
     pmark("surface");
