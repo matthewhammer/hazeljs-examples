@@ -1,4 +1,4 @@
-# The rooms, drawn in Hazel (^ticket(908), the seventh component of Gnome world's drawing ported from JavaScript, 0.0.185): in each room in view, its things (the page's own painter, drawThing, called by number: call 25, its kind, x, y and width) and a lamp hanging from the ceiling; then the doorways' wooden frames, at the top of each door. As the page's roomsLayerJS draws them. The rooms are the page's list (S.rooms, each with the things the rules' World.furnish gave it), read by Room's labels; the doors from the world's fix array, read in place #
+# The rooms, drawn in Hazel (^ticket(908), the seventh component of Gnome world's drawing ported from JavaScript, 0.0.185): in each room in view, its things (the page's own painter, drawThing, called by number: call 25, its kind, the room's left and top, the thing's place across it and its width, all whole numbers, which the page makes its place in pixels from as its own drawing does: the painter rounds what it is given, so its numbers must be the page's own, not 32-bit floats) and a lamp hanging from the ceiling; then the doorways' wooden frames, at the top of each door. As the page's roomsLayerJS draws them. The rooms are the page's list (S.rooms, each with the things the rules' World.furnish gave it), read by Room's labels; the doors from the world's fix array, read in place #
 let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
 let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
 let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
@@ -14,7 +14,7 @@ let things : (Room, Float, [Thing], Floats32, Ints32) -> Act(()) = fun (rm, s, t
   | [] => pure(())
   | t :: more =>
     (let k = float_of_int(t.kind) in let a = float_of_int(t.at) in let tw = float_of_int(t.w) in
-      let _ <- w5(buf, at, 25., k, (use Float in (rm.x + a / 10) * s), (use Float in (rm.y + 4) * s), (use Float in tw / 10 * s)) in
+      let _ <- w6(buf, at, 25., k, rm.x, rm.y, a, tw) in
       things(rm, s, more, buf, at))
   end;
 # a room in view: its things, then its lamp, a cord from the ceiling, the lamp's housing and its light #

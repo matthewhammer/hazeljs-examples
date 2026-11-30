@@ -5039,7 +5039,7 @@
         case 21: ctx.drawImage(stoneTile(b[i + 1]), b[i + 2], b[i + 3]); i += 4; break;        // is written with so many decimals (as the page writes
         case 22: ctx.fillStyle = `rgba(${b[i + 1]},${b[i + 2]},${b[i + 3]},${b[i + 4].toFixed(b[i + 5])})`; i += 6; break;   // it), 23 a gem's colour)
         case 23: ctx.fillStyle = GEMS[b[i + 1]]; i += 2; break;
-        case 25: drawThing(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;   // (0.0.185: a room's thing, the page's drawThing by number)
+        case 25: { const s = RMH.s; drawThing(b[i + 1], (b[i + 2] + b[i + 4] / 10) * s, (b[i + 3] + 4) * s, b[i + 5] / 10 * s); i += 6; break; }   // (0.0.185: a room's thing, the page's drawThing by number; its place in pixels made here from whole numbers, as roomsLayerJS makes it)   // (0.0.185: a room's thing, the page's drawThing by number)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
@@ -5060,7 +5060,7 @@
   // (Matthew: "Yes, keep going") The same rooms in Hazel (world/draw/Rooms.hz): S.rooms read by its type, each room's things painted
   // by the page's drawThing called by number (call 25). Chosen in ⚙️ Hazel/JS Balance, or ?rooms=act|js; kept on this device
   const RMH = { mode: ["act", "js"].includes(Q.get("rooms")) ? Q.get("rooms") : kept("rooms", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
-                buf: new Float32Array(1 << 13), at: new Int32Array(1), calls: 0, building: false };
+                buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, calls: 0, building: false };
   async function roomsBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
     try { if (!RMH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rooms.hz?v=" + Date.now())]); RMH.src = { pre, mod }; } }
@@ -5073,13 +5073,13 @@
     return { ok: !!RMH.fn, compiled: !!(J && J.compiled), ms: Math.round(RMH.ms), err: RMH.err };
   }
   function roomsCall(s, c0, c1, r0, r1) {
-    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 16 + S.rooms.reduce((n, R) => n + 30 + 5 * R.things.length, 0) + 8; if (RMH.buf.length < need) RMH.buf = new Float32Array(need * 2);
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 16 + S.rooms.reduce((n, R) => n + 30 + 6 * R.things.length, 0) + 8; if (RMH.buf.length < need) RMH.buf = new Float32Array(need * 2);
     RMH.at[0] = 0; RMH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, S.rooms, fix, RMH.buf, RMH.at); RMH.calls++;
     return RMH.at[0];
   }
   function roomsLayer(s, c0, c1, r0, r1, mode = RMH.mode) {
     if (mode === "js" || !RMH.fn) { roomsLayerJS(s, c0, c1, r0, r1); return; }
-    const n = roomsCall(s, c0, c1, r0, r1); replayCalls(RMH.buf, n);
+    const n = roomsCall(s, c0, c1, r0, r1); RMH.s = s; replayCalls(RMH.buf, n);
   }
   // ---- rooms: end
   // ---- surface: begin (^ticket(908), 0.0.184: node/surface-check.mjs reads the page's surface from here to its end, the same code)
