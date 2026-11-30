@@ -142,6 +142,69 @@ try {
     log("the action's path, self time by place (ms over 160 steps):", totA.toFixed(1), "collector", gcA.toFixed(1));
     for (const [k, v] of Object.entries(result.profileAct.self).slice(0, 25)) log(`  ${v.toFixed(2).padStart(8)}  ${k}`);
   }
+  // ---- 4. ("close the speed gap", 2026-11-30; Matthew: every number against the native JS baseline, Gnome world with
+  // JavaScript everywhere) the all-JS app: this world saved, the page loaded again with the rules in plain JavaScript (⚡, as the
+  // Advanced setting keeps it; the water, rivers, folk and creatures on their JS twins, as they are unless chosen), the save
+  // loaded and the water's arrays and wakings put back as they were here; there, the water's step in the page's own
+  // waterPasses (the all-JS app's) against the action, as the page builds it and as compiled with each cost taken out by hand
+  // (node/act-variants.js), in rounds of their own; and CPU profiles of the action, by function and by line
+  if (LIBAT && result.act && result.act.ok) {
+    const src = JSON.stringify(fs.readFileSync(new URL("./WaterAct.hz", import.meta.url), "utf8"));
+    const save = await A.eval("WorldTest.saveText(WorldTest.snapshot())"), wstate = await A.eval("__WP.waterState()");
+    log(`the save: ${save.length} characters; the water here: frame ${wstate.frame}, wetFrom ${wstate.wetFrom}, rules ${wstate.rules}`);
+    await A.eval("(WorldTest.setRules('plain'), true)");
+    await A.send("Page.navigate", { url: BASE + "world/?test=ios&libat=" + encodeURIComponent(LIBAT).replace(/%2F/g, "/") }); await new Promise(r => setTimeout(r, 1500));
+    await A.until(READY, "the all-JS page: the rules built and the world made");
+    await A.eval("(WorldTest.S.asking = true, true)");
+    await A.eval(fs.readFileSync(new URL("./act-variants.js", import.meta.url), "utf8"));
+    await A.eval(fs.readFileSync(new URL("./water-profile-page.js", import.meta.url), "utf8"));
+    await A.eval(`(async () => { const T = WorldTest; T.S.asking = true; await T.loadText(${JSON.stringify(save)}, "the tour"); T.S.asking = true; return true; })()`);
+    result.allJs = { page: await A.eval("({ href: location.href, rules: WorldTest.S.rules, lib: [...document.scripts].map(s => s.src).filter(s => /hazel-lib/.test(s)) })") };
+    result.allJs.state = await A.eval(`__WP.setWaterState(${JSON.stringify(wstate)})`);
+    log("the all-JS page:", JSON.stringify(result.allJs));
+    result.allJs.act = await A.eval("__WP.actBuild(" + src + ")"); log("WaterAct built there:", JSON.stringify(result.allJs.act));
+    result.allJs.build = await A.eval("__WP.costsBuild(" + src + ")"); log("the variants built:", JSON.stringify(result.allJs.build));
+    if (result.allJs.build.ok) {
+      const R = +(process.env.ROUNDS || 15);
+      result.allJs.costs = await A.eval(`__WP.costs(${R}, 20)`);
+      const C = result.allJs.costs;
+      log(`the all-JS app's water step (waterPasses), median of every call: ${C.jsMedian} ms; each way, ${R} rounds of its own, 20 steps each:`);
+      for (const [k, w] of Object.entries(C.ways)) log(`  ${k.padEnd(4)} ${w.name.padEnd(36)} median ${w.median.toFixed(3)} ms a step (min ${w.min.toFixed(3)}), ${w.ratio}x the all-JS app (its own calls' JS ${w.jsMedian}: ${w.ratioOwn}x); differs ${w.differs}`);
+      // the profiles: by function and by line, of a (a statement a line) and of the action as the page builds it
+      const lineProfile = async (way, label) => {
+        await A.send("Profiler.start");
+        const last = await A.eval(`__WP.profiledWay(${JSON.stringify(way)}, 16)`);
+        const { profile: p } = await A.send("Profiler.stop");
+        fs.writeFileSync(path.join(OUT, `allJs-${way}.cpuprofile`), JSON.stringify(p));
+        const byIdP = new Map(p.nodes.map(n => [n.id, n])), parentP = new Map();
+        for (const n of p.nodes) for (const c of n.children || []) parentP.set(c, n.id);
+        const selfMs = new Map(); let tot = 0, gc = 0;
+        for (let i = 0; i < p.samples.length; i++) { const dt = (p.timeDeltas[i + 1] ?? 0) / 1000, n = byIdP.get(p.samples[i]);
+          if (n.callFrame.functionName === "(garbage collector)") gc += dt;
+          let inside = false; for (let q = n.id; q !== undefined; q = parentP.get(q)) { const nm = byIdP.get(q).callFrame.functionName; if (nm === "waterSameWith") { inside = true; break; } }
+          if (!inside) continue; tot += dt; selfMs.set(n.id, (selfMs.get(n.id) || 0) + dt); }
+        await A.send("Debugger.enable");
+        const srcs = {}; const textOf = async id => { if (srcs[id] === undefined) { try { srcs[id] = (await A.send("Debugger.getScriptSource", { scriptId: id })).scriptSource; } catch (e) { srcs[id] = ""; } } return srcs[id]; };
+        const byFn = {}, byLine = {};
+        for (const [id, ms] of selfMs) { const n = byIdP.get(id), cf = n.callFrame, s = cf.url ? "" : await textOf(cf.scriptId);
+          const where = cf.url ? cf.url.replace(/^.*\//, "") : (s.length ? "eval " + s.length : "native");
+          const fk = `${where} · ${cf.functionName || "(anonymous)"} @${cf.lineNumber + 1}:${cf.columnNumber + 1}`; byFn[fk] = (byFn[fk] || 0) + ms;
+          const pt = n.positionTicks || [], all = pt.reduce((a, t) => a + t.ticks, 0);
+          if (!cf.url && s.length && all) { const L = s.split("\n"); for (const t of pt) { const lk = `${where}:${t.line}`; byLine[lk] = byLine[lk] || { ms: 0, text: (L[t.line - 1] || "").trim().slice(0, 170) }; byLine[lk].ms += ms * t.ticks / all; } } }
+        await A.send("Debugger.disable");
+        const top = o => Object.entries(o).sort((a, b) => (b[1].ms ?? b[1]) - (a[1].ms ?? a[1]));
+        log(`profile of ${label} (16 x 20 steps of waterSameWith; its JS passes in it too): ${tot.toFixed(1)} ms, collector ${gc.toFixed(1)}; the last: ${JSON.stringify(last)}`);
+        for (const [k, v] of top(byFn).slice(0, 14)) log(`  ${v.toFixed(2).padStart(8)}  ${k}`);
+        const lines = top(byLine).slice(0, 40);
+        if (lines.length) { log(`  by line (${label}):`); for (const [k, v] of lines) log(`  ${v.ms.toFixed(2).padStart(8)}  ${k}  ${v.text}`); }
+        return { totalMs: +tot.toFixed(1), collectorMs: +gc.toFixed(1), byFunction: Object.fromEntries(top(byFn).slice(0, 30).map(([k, v]) => [k, +v.toFixed(2)])),
+          byLine: lines.map(([k, v]) => ({ at: k, ms: +v.ms.toFixed(2), text: v.text })) };
+      };
+      await A.send("Profiler.enable"); await A.send("Profiler.setSamplingInterval", { interval: 50 });
+      result.allJs.profileLines = await lineProfile("L", "a, as compiled, a statement a line");
+      result.allJs.profilePage = await lineProfile("page", "the action as the page builds it");
+    }
+  }
   if (A.console.length) log("console:", A.console.slice(0, 10).join(" | "));
   fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));
   log("WATER-PROFILE " + JSON.stringify(result));

@@ -6,6 +6,10 @@
 name: cells profile
 on:
   workflow_dispatch:
+    inputs:
+      libat:
+        description: "the Hazel branch whose build.hazel.org library the page loads"
+        default: "trial/915-cells-speed"
   push:
     branches: ["trial/915-**"]
 jobs:
@@ -26,7 +30,8 @@ jobs:
           mkdir -p water-profile
           { nproc; grep -m1 'model name' /proc/cpuinfo; node --version; google-chrome --version; } | tee water-profile/machine.txt
       - name: The water, four ways, and the profile
-        run: LIBAT=trial/915-cells node node/water-profile.mjs http://127.0.0.1:8000/ water-profile
+        # ("close the speed gap", 2026-11-30) the speed branch's library, or the one a dispatch names (trial/915-cells: before)
+        run: LIBAT=${{ inputs.libat || 'trial/915-cells-speed' }} node node/water-profile.mjs http://127.0.0.1:8000/ water-profile
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:

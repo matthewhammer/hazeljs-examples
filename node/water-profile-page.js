@@ -176,7 +176,56 @@
   // (^ticket(915)) the action's path alone, for its profile
   function profiledAct(R = 8) { let o = null; for (let r = 0; r < R; r++) o = T.waterSameWith(waterAct, 20); return o; }
 
-  window.__WP = { ladder, census, direct, profiled, profiledAct, actBuild, aot: !!(S.built && S.built.aot), compiled: !!(S.built && S.built.compiled),
+  // ("close the speed gap", 2026-11-30) the water's state, to carry from one page to another: its arrays (base64), the frame,
+  // the row it starts at; and put back
+  const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  const unb64 = (s, A) => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return new A(u.buffer); };
+  function waterState() { return { wat: b64(T.wat), mat: b64(T.mat), root: b64(T.root), wake: b64(T.wakeTill), frame: S.frame, wetFrom: T.wetFrom(), rules: S.rules }; }
+  // (in the all-JS page, after the save is loaded: wetFrom made from its tiles by one water step at a frame that is a multiple of
+  // 60, then the water and the wakings put back as the other page had them, and its frame; how many tiles differed first)
+  function setWaterState(o) {
+    const W = unb64(o.wat, Float32Array), M = unb64(o.mat, Uint8Array), Rt = unb64(o.root, Uint8Array), K = unb64(o.wake, Int32Array);
+    const diff = (A, B) => { let d = 0; for (let i = 0; i < A.length; i++) if (!Object.is(A[i], B[i])) d++; return d; };
+    const before = { wat: diff(T.wat, W), mat: diff(T.mat, M), root: diff(T.root, Rt), wake: diff(T.wakeTill, K) };
+    S.frame = Math.ceil((o.frame + 1) / 60) * 60; T.waterStep();
+    T.wat.set(W); T.mat.set(M); T.root.set(Rt); T.wakeTill.set(K); S.frame = o.frame;
+    return { before, wetFrom: T.wetFrom(), wetFromThere: o.wetFrom, frame: S.frame, rules: S.rules, plainRules: !!(window.WorldPlain && T.H() && T.H().step === window.WorldPlain.step),
+      water: T.WATER.hazel ? "hazel" : "js", rivers: T.RIVERS.hazel ? "hazel" : "js" };
+  }
+
+  // ("close the speed gap", step 1) the compiled action's costs, each taken out of its text by hand (node/act-variants.js), on
+  // this state: each variant's passes run by T.waterSameWith (20 steps from one state, every tile and waking compared to the bit
+  // with the passes of 0.0.149), each call a round of its own (no Water.hz between), the variants in a turning order, R rounds;
+  // the page's own waterPasses (the all-JS app's water step, in an all-JS page) timed in every call too. "page" is the action as
+  // the page builds it (Hazel.jitProgram), the rest from Hazel.compileProgram's text
+  let VARS = null;
+  function costsBuild(src, only) {
+    const spec = { preamble: W_TYPE, modules: [{ name: "WaterAct", text: src }], tail: "(step = WaterAct.step)" };
+    const t0 = performance.now(), C = window.Hazel.compileProgram(spec), ms = Math.round(performance.now() - t0);
+    if (!C.ok) return { ok: false, ms, errors: (C.errors || []).map(e => e.message).slice(0, 5) };
+    VARS = window.ActVariants.build(C.js, C.runtime, { only });
+    VARS.L = window.ActVariants.build(C.js, C.runtime, { only: ["a"], lines: true }).a;   // (a, a statement a line, for the profile's lines)
+    VARS.L.name = "as compiled, a statement a line";
+    return { ok: true, ms, js: C.js.length, variants: Object.fromEntries(Object.entries(VARS).map(([k, v]) => [k, { name: v.name, changed: v.changed, len: v.text.length }])) };
+  }
+  const passesOf = v => (fr, wt, sw) => v.f(world(), fr, wt, sw);
+  function costs(R = 15, n = 20) {
+    const ways = {}; if (ACT) ways.page = waterAct; for (const [k, v] of Object.entries(VARS)) if (k !== "L") ways[k] = passesOf(v);
+    const keys = Object.keys(ways), out = { rounds: R, steps: n, ways: {} };
+    for (const k of keys) { let d = 0; for (let w = 0; w < 3; w++) { const o = T.waterSameWith(ways[k], n); d += o.waterDiffers + o.wakeDiffers + o.jsDiffers; } out.ways[k] = { name: k === "page" ? "as the page builds it (jitProgram)" : VARS[k].name, differs: d, ms: [], jsMs: [] }; }
+    for (let r = 0; r < R; r++) for (let q = 0; q < keys.length; q++) { const k = keys[(q + r) % keys.length], o = T.waterSameWith(ways[k], n);
+      out.ways[k].ms.push(o.ms); out.ways[k].jsMs.push(o.jsMs); out.ways[k].differs += o.waterDiffers + o.wakeDiffers + o.jsDiffers; }
+    const med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+    const js = med(keys.flatMap(k => out.ways[k].jsMs));
+    out.jsMedian = js;
+    for (const k of keys) { const w = out.ways[k]; w.median = med(w.ms); w.min = Math.min(...w.ms); w.jsMedian = med(w.jsMs); w.ratio = +(w.median / js).toFixed(2); w.ratioOwn = +(w.median / w.jsMedian).toFixed(2); }
+    return out;
+  }
+  // (for the profile) one way alone, R times 20 steps; "L" is a, a statement a line
+  function profiledWay(k, R = 8) { const f = k === "page" ? waterAct : passesOf(VARS[k]); let o = null; for (let r = 0; r < R; r++) o = T.waterSameWith(f, 20); return o; }
+  const wayText = k => VARS[k].text;
+
+  window.__WP = { ladder, census, direct, profiled, profiledAct, actBuild, waterState, setWaterState, costsBuild, costs, profiledWay, wayText, aot: !!(S.built && S.built.aot), compiled: !!(S.built && S.built.compiled),
     lib: S.built && S.built.aot ? { lib: S.built.aot.lib, build: S.built.aot.build, at: S.built.aot.at } : null };
   return true;
 })()

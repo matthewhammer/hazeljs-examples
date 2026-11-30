@@ -1,0 +1,97 @@
+// node/act-variants.js ("close the speed gap", 2026-11-30, on Hazel's trial/915-cells-speed): the compiled WaterAct's
+// costs, each taken out of its text by hand, to see which matter on the real state. Evaluated in Gnome world's page by
+// node/water-profile.mjs (before water-profile-page.js), and by a Node check on a made-up world; defines ActVariants on the
+// global object. Each variant is the compiled program's text (Hazel.compileProgram's js) with one cost taken out, run with a
+// runtime of its own (its runtime text evaluated), the step limit off (fuel 1e15, no deadline):
+//   a  as compiled
+//   b  reads unchecked        a[i] for (i >>> 0 < a.length ? a[i] : $R.oob()): cell reads and peeks
+//   c  writes unchecked       no if (!(i >>> 0 < a.length)) $R.oob(); before a[i] = v
+//   d  ints patched           $R.iadd/isub/imul/idiv as plain arithmetic, in the runtime (still a call each)
+//   e  ints inline            $R.iadd(x, y) as (x + y), isub (x - y), imul (x * y), idiv (Math.trunc(x / y) + 0), in the text
+//   f  float_of_int inline    ($R.b["float_of_int"])(x) as (x)
+//   g  no steps               no step counted, at a function's start or every 1,024 turns of a loop
+//   h  wake_near in place     its calls not through a thunk: wake_near does its action and returns (), and its callers
+//                             call it, not $R.run(wake_near.$d(...)), by hand
+//   i  record reads plain     w["ww"] for the record read's guard (w !== null && typeof w === "object" && ... : $R.dot(w, "ww"))
+//   j  no unit values         no x = []; or []; statements (the () an action's set or loop answers, dropped)
+//   k  all at once            b c e f g h i j
+(function (G) {
+  const READ = /\(([\w$]+) >>> 0 < ([\w$]+)\.length \? \2\[\1\] : \$R\.oob\(\)\)/g;
+  const WRITE = /if \(!\(([\w$]+) >>> 0 < ([\w$]+)\.length\)\) \$R\.oob\(\); /g;
+  const STEP = "if (--$R.fuel < 0 || (($R.fuel & 16383) === 0 && performance.now() > $R.deadline)) $R.out(); ";
+  const LOOPSTEP = /if \(\(([\w$]+) & 1023\) === 0\) \{ \} /g;
+  const REC = /\(([\w$]+) !== null && typeof \1 === "object" && \1\["(\w+)"\] !== undefined && \1\.\$h === undefined \? \1\["\2"\] : \$R\.dot\(\1, "\2"\)\)/g;
+  // the index of the parenthesis that closes the one at i (strings skipped)
+  function closer(s, i) {
+    let d = 0;
+    for (let j = i; j < s.length; j++) {
+      const c = s[j];
+      if (c === '"') { j++; while (j < s.length && s[j] !== '"') { if (s[j] === "\\") j++; j++; } continue; }
+      if (c === "(") d++; else if (c === ")") { d--; if (d === 0) return j; }
+    }
+    throw new Error("no closing parenthesis for " + i);
+  }
+  // the arguments of the call whose parenthesis opens at i, split at its own commas
+  function args(s, i) {
+    const e = closer(s, i), out = []; let d = 0, from = i + 1;
+    for (let j = i + 1; j < e; j++) {
+      const c = s[j];
+      if (c === '"') { j++; while (j < e && s[j] !== '"') { if (s[j] === "\\") j++; j++; } continue; }
+      if (c === "(" || c === "[" || c === "{") d++; else if (c === ")" || c === "]" || c === "}") d--;
+      else if (c === "," && d === 0) { out.push(s.slice(from, j).trim()); from = j + 1; }
+    }
+    out.push(s.slice(from, e).trim());
+    return { args: out, end: e };
+  }
+  const OPS = { iadd: (x, y) => `(${x} + ${y})`, isub: (x, y) => `(${x} - ${y})`, imul: (x, y) => `(${x} * ${y})`, idiv: (x, y) => `(Math.trunc(${x} / ${y}) + 0)` };
+  function intsInline(s) {
+    const m = /\$R\.(iadd|isub|imul|idiv)\(/.exec(s);
+    if (!m) return s;
+    const open = m.index + m[0].length - 1, { args: [x, y], end } = args(s, open);
+    return s.slice(0, m.index) + OPS[m[1]](intsInline(x), intsInline(y)) + intsInline(s.slice(end + 1));
+  }
+  const noReads = s => s.replace(READ, "$2[$1]");
+  const noWrites = s => s.replace(WRITE, "");
+  const noSteps = s => s.split(STEP).join("").replace(LOOPSTEP, "");
+  const foiInline = s => s.split('($R.b["float_of_int"])(').join("(");
+  const recPlain = s => s.replace(REC, '$1["$2"]');
+  const noUnits = s => s.replace(/([;{}] )[\w$]+ = \[\]; /g, "$1").replace(/([;{}] )\[\]; /g, "$1").replace(/([;{}] )[\w$]+ = \[\]; /g, "$1").replace(/([;{}] )\[\]; /g, "$1");
+  // h: wake_near's value is its action done in place, () when done; its two thunks (the early pure(()) and the rest) become
+  // the () itself and a function called at once; its callers call it as it is
+  function wakeInPlace(s) {
+    const m = /(wake_near\$\d+) = (let\$\d+)/.exec(s);
+    if (!m) throw new Error("wake_near not found");
+    const [, name, lv] = m, start = s.indexOf(lv + " = $R.fn("), stop = s.indexOf(m[0]);
+    if (start < 0 || stop < start) throw new Error("wake_near's definition not found");
+    let r = s.slice(start, stop);
+    r = r.split("? (() => { return []; }) : (").join("? [] : (");
+    const t = r.lastIndexOf("(() => { let ");
+    if (t < 0) throw new Error("wake_near's thunk not found");
+    const e = closer(r, t);
+    r = r.slice(0, e + 1) + "()" + r.slice(e + 1);
+    return (s.slice(0, start) + r + s.slice(stop)).split("$R.run(" + name + ".$d(").join("(" + name + ".$d(");
+  }
+  const NAMES = {
+    a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
+    f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
+  };
+  function texts(js) {
+    const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
+    return { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
+      i: recPlain(js), j: noUnits(js), k: all };
+  }
+  // each variant's step: (w, fr, wt, sw) => (), with a runtime of its own
+  function build(js, runtime, opts = {}) {
+    const T = texts(js), out = {};
+    for (const [k, text] of Object.entries(T)) {
+      if (opts.only && !opts.only.includes(k)) continue;
+      const R = (0, eval)("(" + runtime + ")"); R.fuel = 1e15; R.deadline = Infinity;
+      if (k === "d") { R.iadd = (a, b) => a + b; R.isub = (a, b) => a - b; R.imul = (a, b) => a * b; R.idiv = (a, b) => Math.trunc(a / b) + 0; }
+      const lines = opts.lines ? text.replace(/; /g, ";\n") : text;
+      const prog = new Function("$R", lines)(R), step = prog.step;
+      out[k] = { name: NAMES[k], text: lines, R, f: (w, fr, wt, sw) => step.$d(w, fr, wt, sw)(), changed: k === "a" || k === "d" ? 0 : (text === js ? -1 : 1) };
+    }
+    return out;
+  }
+  G.ActVariants = { texts, build, NAMES, intsInline, wakeInPlace, noSteps };
+})(typeof window !== "undefined" ? window : globalThis);
