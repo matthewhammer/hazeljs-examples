@@ -58,7 +58,14 @@
     const open = m.index + m[0].length - 1, { args: [x, y], end } = args(s, open);
     return s.slice(0, m.index) + OPS[m[1]](intsInline(x), intsInline(y)) + intsInline(s.slice(end + 1));
   }
-  const noReads = s => s.replace(READ, "$2[$1]");
+  // (and the read hazel-jit makes since trial/915-cells-speed d076887f74, its value tested: ((t = (a)[i]) !== undefined ? t : $R.oob()))
+  const READ2 = /\(\((t\$\d+) = \(([\w$]+)\)\[([^\]]+)\]\) !== undefined \? \1 : \$R\.oob\(\)\)/g;
+  const noReads = s => s.replace(READ, "$2[$1]").replace(READ2, "$2[$3]");
+  // m: (since d076887f74) Int arithmetic written out with its tests, the tests taken out where its operands are names or
+  // numbers: ((typeof x === "number") && ((t = x + y) <= 2^53 - 1) && (t >= -(2^53 - 1)) ? t : $R.iadd(x, y)) as (x + y)
+  const FAST = /\(((?:\(typeof [\w$]+ === "number"\) && )*)\(\((t\$\d+) = ([\w$.()-]+ [-+*] [\w$.()-]+(?: \+ 0)?)\) <= 9007199254740991\) && \(\2 >= -9007199254740991\) \? \2 : \$R\.i(?:add|sub|mul)\([^()]*\)\)/g;
+  const DIV = /\(\(typeof ([\w$]+) === "number"\) \? (Math\.trunc\(\1 \/ \d+\) \+ 0) : \$R\.idiv\(\1, \d+\)\)/g;
+  const fastPlain = s => s.replace(FAST, "($3)").replace(DIV, "($2)");
   const noWrites = s => s.replace(WRITE, "");
   const noSteps = s => s.split(STEP).join("").replace(LOOPSTEP, "");
   const foiInline = s => s.split('($R.b["float_of_int"])(').join("(");
@@ -82,7 +89,7 @@
   const NAMES = {
     a: "as compiled", b: "reads unchecked", c: "writes unchecked", d: "ints patched (runtime)", e: "ints inline",
     f: "float_of_int inline", g: "no steps", h: "wake_near in place", i: "record reads plain", j: "no unit values", k: "all at once (b c e f g h i j)",
-    l: "b e g",
+    l: "b e g", m: "Int tests out (since d076887f74)",
     pa: "a, runtime used first", pl: "l, runtime used first", ph: "h, runtime used first", pk: "k, runtime used first",
   };
   // a runtime used first as a page's shared one is by other programs: Int helpers on BigInts and on products past 2^53, run
@@ -99,7 +106,7 @@
   function texts(js) {
     const all = noUnits(recPlain(wakeInPlace(noSteps(foiInline(intsInline(noWrites(noReads(js))))))));
     const out = { a: js, b: noReads(js), c: noWrites(js), d: js, e: intsInline(js), f: foiInline(js), g: noSteps(js), h: wakeInPlace(js),
-      i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))) };
+      i: recPlain(js), j: noUnits(js), k: all, l: noSteps(intsInline(noReads(js))), m: fastPlain(js) };
     out.pa = out.a; out.pl = out.l; out.ph = out.h; out.pk = out.k;
     return out;
   }
