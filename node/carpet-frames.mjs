@@ -1,45 +1,62 @@
-// node/carpet-frames.mjs (0.0.172; Matthew, of the carpet three times as fast with dash: "looks jerky", then, with the camera eased
-// each step, "still very jerky"): the magic carpet flown across the same stretch twice, without dash and with it, the page running its
-// own frames (headless Chrome on a GitHub runner, never the laptop), every frame recorded: its gap, its steps, its drawing and the
-// drawing's costliest parts (the page's PERF.rec), and after it the gnome's place and the camera's, so the view's scroll each frame
-// (pixels) and the gnome's place on the screen can be seen to jump. node node/carpet-frames.mjs [base url] [out dir]
+// node/carpet-frames.mjs (0.0.174; Matthew, of the carpet three times as fast with dash: "looks jerky", then, with the camera eased
+// each step (0.0.172), "still very jerky"): how evenly the picture moves while the magic carpet flies, frame by frame. For a GitHub
+// runner (headless Chrome over its DevTools protocol, cdp.mjs), never the laptop. The page's own frames are held (S.simFrames) and
+// its frame run at a clock this script gives (WorldTest.frameAt(t)): screens of 60 frames a second, steady and with half a
+// millisecond of wobble, of 120 and of 144. The game steps sixty times a second whatever the screen, so a frame draws whatever
+// steps have run: at 120, a step every other frame. Each clock is flown twice from the same place, the picture drawn as the steps
+// left it (LERP off, 0.0.173 and before) and drawn between the last two steps (LERP on, 0.0.174). For each frame: the view's move
+// in pixels (what the eye sees the world do) and the gnome's place on the screen. Even motion is the same move every frame.
+//   node node/carpet-frames.mjs [base url] [out dir]
 import fs from "node:fs";
 import path from "node:path";
 import { chrome } from "./cdp.mjs";
-const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "carpet-frames", SECS = +(process.env.SECS || 6);
+const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "carpet-frames", FRAMES = +(process.env.FRAMES || 360);
 fs.mkdirSync(OUT, { recursive: true });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok)";
 const log = [], say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
-const result = { when: new Date().toISOString(), secs: SECS, ways: {} };
+const result = { when: new Date().toISOString(), frames: FRAMES, runs: [] };
+const CLOCKS = [
+  { name: "60 Hz, steady", ms: 1000 / 60, wobble: 0 },
+  { name: "60 Hz, ±0.5 ms", ms: 1000 / 60, wobble: 0.5 },
+  { name: "120 Hz", ms: 1000 / 120, wobble: 0.25 },
+  { name: "144 Hz", ms: 1000 / 144, wobble: 0.25 },
+];
 let C = null, code = 0;
 try {
   C = await chrome();
   const p = await C.open(BASE + "world/?test=1", "carpet");
   await p.until(READY, "the rules built and the world made", 300000);
-  result.page = await p.eval(`(() => { const T = WorldTest; return { w: innerWidth, h: innerHeight, cv: [T.canvas ? T.canvas.width : 0], tile: T.tile(), version: document.querySelector(".advanced-version") ? document.querySelector(".advanced-version").textContent : "" }; })()`);
-  // the recorder: after each of the page's frames (its loop registered first), the gnome's x and the camera's as drawn, in pixels
-  await p.eval(`(() => { window.__pos = []; const T = WorldTest; const loop = t => { const S = T.S, s = T.tile(); if (window.__on && S.g) __pos.push({ t: +t.toFixed(1), gx: +(S.g.x / 1000 * s).toFixed(1), cx: Math.round(S.cam.x * s) }); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return true; })()`);
-  for (const [way, dash] of [["walk pace, no dash", false], ["dash held", true]]) {
-    await p.eval(`(() => { const T = WorldTest, S = T.S; S.asking = true; document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow();
-      S.carpet.have = true; S.carpet.on = true; S.carpet.vx = 0; S.carpet.vy = 0; S.cam.set = false; for (const k in S.keys) S.keys[k] = false; S.asking = false; return true; })()`);
-    await p.eval(`(WorldTest.S.keys.up = true, true)`); await sleep(1500); await p.eval(`(WorldTest.S.keys.up = false, true)`);   // (up off the ground first)
-    await p.eval(`(() => { const T = WorldTest; T.PERF.rec = []; window.__pos.length = 0; window.__on = true; T.S.keys.right = true; T.S.keys.dash = ${dash}; return true; })()`);
-    await sleep(SECS * 1000);
-    const r = await p.eval(`(() => { const T = WorldTest; window.__on = false; T.S.keys.right = false; T.S.keys.dash = false; const rec = T.PERF.rec; T.PERF.rec = null; return { rec, pos: window.__pos.slice() }; })()`);
-    const gaps = r.rec.map(f => f.gap).filter(x => x > 0).sort((a, b) => a - b), q = f => gaps[Math.min(gaps.length - 1, Math.floor(f * gaps.length))];
-    const steps = {}; for (const f of r.rec) steps[f.n] = (steps[f.n] || 0) + 1;
-    const scroll = r.pos.slice(1).map((x, i) => x.cx - r.pos[i].cx), onScreen = r.pos.map(x => +(x.gx - x.cx).toFixed(1));
-    const dScreen = onScreen.slice(1).map((x, i) => +(x - onScreen[i]).toFixed(1));
-    const slow = r.rec.filter(f => f.gap > 20).slice(0, 12).map(f => ({ gap: f.gap, n: f.n, draw: f.draw, dparts: f.dparts, painted: f.painted }));
+  result.page = await p.eval(`(() => { const T = WorldTest; return { w: innerWidth, h: innerHeight, tile: T.tile(), lerp: !!T.LERP, version: (document.querySelector(".advanced-version") || {}).textContent || "" }; })()`);
+  say("page:", JSON.stringify(result.page));
+  if (!result.page.lerp) throw new Error("this page has no WorldTest.LERP (before 0.0.174)");
+  // the girl, a fresh world, the carpet unrolled in open sky over the next 300 columns, the speed run off; the page's frames held
+  const START = `(() => { const T = WorldTest, S = T.S; S.asking = true; document.querySelector('#heroes button[data-hero="girl"]').click(); T.restartNow(); T.BOT.on = false;
+    const g = S.g, gc = Math.floor(g.x / 1000); let hi = T.WH;
+    for (let c = gc; c < Math.min(T.WW, gc + 300); c++) for (let r = 0; r < T.WH; r++) { const i = T.at(c, r); if (T.mat[i] || T.treeMask[i] || T.fix[i]) { if (r < hi) hi = r; break; } }
+    const y = Math.max(3, hi - 6);
+    S.g = { ...g, y: y * 1000, vx: 0, vy: 0, ground: false, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0, face: 1 };
+    Object.assign(S.carpet, { have: true, on: true, vx: 0, vy: 0, face: 1 }); S.cam.set = false; S.simFrames = true;
+    for (const k in S.keys) S.keys[k] = false; S.keys.right = true; S.keys.dash = true; S.asking = false; return { x: g.x, y }; })()`;
+  for (const clock of CLOCKS) for (const lerp of [false, true]) {
+    const at = await p.eval(START);
+    // a seeded wobble, the same for both ways of drawing
+    const r = await p.eval(`(() => { const T = WorldTest, S = T.S, s = T.tile(); T.LERP.on = ${lerp}; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      let t = 1000; const out = []; T.frameAt(t);
+      for (let i = 0; i < ${FRAMES}; i++) { t += ${clock.ms} + (rnd() - 0.5) * 2 * ${clock.wobble}; const f0 = S.frame; const a = performance.now(); T.frameAt(t);
+        const L = T.LERP.last || {}; out.push({ n: S.frame - f0, cx: +(L.cx * s).toFixed(2), gx: +(L.gx / 1000 * s).toFixed(2), a: L.a, ms: +(performance.now() - a).toFixed(2) }); }
+      S.keys.right = false; S.keys.dash = false; return out; })()`);
+    const moves = r.slice(1).map((x, i) => +(x.cx - r[i].cx).toFixed(2)).slice(60);   // (the first second: the carpet speeding up, the camera catching up)
+    const screen = r.map(x => +(x.gx - x.cx).toFixed(2)), dScreen = screen.slice(1).map((x, i) => +(x - screen[i]).toFixed(2)).slice(60);
     const st = a => { const m = a.reduce((x, y) => x + y, 0) / Math.max(1, a.length); return { mean: +m.toFixed(2), sd: +Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length)).toFixed(2), min: Math.min(...a), max: Math.max(...a) }; };
-    result.ways[way] = { frames: r.rec.length, gap: { median: q(0.5), p90: q(0.9), max: gaps[gaps.length - 1], over20: gaps.filter(g => g > 20).length }, stepsPerFrame: steps,
-      draw: st(r.rec.map(f => f.draw)), scrollPx: st(scroll), screenX: st(onScreen), screenStepPx: st(dScreen), slow, first: r.pos.slice(0, 40), scroll: scroll.slice(0, 120), screen: dScreen.slice(0, 120) };
-    say(`${way}: ${r.rec.length} frames; gap ${JSON.stringify(result.ways[way].gap)}; steps a frame ${JSON.stringify(steps)}; draw ${JSON.stringify(result.ways[way].draw)}; the view's scroll a frame (px) ${JSON.stringify(result.ways[way].scrollPx)}; the gnome's move on the screen a frame (px) ${JSON.stringify(result.ways[way].screenStepPx)}`);
-    say(`  scroll, frame by frame: ${scroll.slice(0, 60).join(" ")}`);
-    say(`  the gnome on the screen, frame by frame: ${dScreen.slice(0, 60).join(" ")}`);
-    if (slow.length) say(`  slow frames: ${JSON.stringify(slow.slice(0, 6))}`);
+    const m = st(moves), held = moves.filter(x => Math.abs(x) < 0.5).length, steps = {}; for (const f of r) steps[f.n] = (steps[f.n] || 0) + 1;
+    const run = { clock: clock.name, lerp, start: at, steps, viewMovePx: m, framesStill: held, frames: moves.length, unevenness: m.mean ? +(m.sd / Math.abs(m.mean)).toFixed(3) : null,
+      gnomeOnScreenMovePx: st(dScreen), drawMs: st(r.map(x => x.ms)), moves: moves.slice(0, 60), screen: dScreen.slice(0, 60) };
+    result.runs.push(run);
+    say(`${clock.name}, ${lerp ? "drawn between steps (0.0.174)" : "drawn as the steps left it"}: steps a frame ${JSON.stringify(steps)}; the view's move a frame ${JSON.stringify(m)} px, still in ${held} of ${moves.length} frames, unevenness (sd/mean) ${run.unevenness}; the gnome on the screen ${JSON.stringify(run.gnomeOnScreenMovePx)} px`);
+    say(`   moves: ${moves.slice(0, 40).join(" ")}`);
   }
+  await p.eval("(WorldTest.S.simFrames = false, true)");
+  if (p.console.length) say("console:", p.console.slice(0, 8).join(" | "));
 } catch (e) { say("FAIL: " + (e && e.stack || e)); code = 1; }
 fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));
 fs.writeFileSync(path.join(OUT, "log.txt"), log.join("\n") + "\n");

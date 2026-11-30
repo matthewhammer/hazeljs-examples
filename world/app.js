@@ -5421,8 +5421,34 @@
     if (!S.cam.set) { S.cam.x = tx; S.cam.y = ty; S.cam.set = true; }
     S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12; S.camStepped = true;
   }
+  // (0.0.174; Matthew, of the carpet three times as fast: "still very jerky", after 0.0.172) The picture between steps. The game
+  // steps sixty times a second and a frame draws whatever steps have run: on a screen of 120 frames a second, a step every other
+  // frame; at 60, now and then a frame with no step and the next with two, as the screen's clock and the steps' drift apart. At
+  // the fast carpet's 0.7 of a tile a step, each frame held and each double step shows as a jump. Now a frame draws the gnome and
+  // the view where they are between the last two steps, by how far the clock has gone toward the next, so the picture moves
+  // evenly, a step (16 ms) behind. Not in the speed run (many steps a frame), nor across a jump of more than two tiles (a faint,
+  // a door, a new level), nor with ?nolerp. (WorldTest.frameAt(t) runs a frame at a clock a test gives, S.simFrames holding the
+  // page's own; node/carpet-frames.mjs)
+  const LERP = { on: !Q.has("nolerp"), g: null, cx: 0, cy: 0, last: null };
+  function lerpKeep() { LERP.g = S.g; LERP.cx = S.cam.x; LERP.cy = S.cam.y; }
+  function lerpOn(a) {
+    const g = S.g, p = LERP.g;
+    if (!LERP.on || !g || !p || S.camFix || !(a >= 0 && a < 1) || Math.abs(g.x - p.x) > 2000 || Math.abs(g.y - p.y) > 2000 || Math.abs(S.cam.x - LERP.cx) > 2 || Math.abs(S.cam.y - LERP.cy) > 2) return null;
+    const keep = { g, cx: S.cam.x, cy: S.cam.y };
+    S.g = { ...g, x: p.x + (g.x - p.x) * a, y: p.y + (g.y - p.y) * a };
+    S.cam.x = LERP.cx + (S.cam.x - LERP.cx) * a; S.cam.y = LERP.cy + (S.cam.y - LERP.cy) * a; S.camStepped = true;
+    return keep;
+  }
+  function lerpOff(k, a) {
+    LERP.last = { cx: S.cam.x, cy: S.cam.y, gx: S.g ? S.g.x : 0, gy: S.g ? S.g.y : 0, a: k ? +a.toFixed(3) : null };   // (what was drawn)
+    if (!k) return; S.g = k.g; S.cam.x = Math.max(0, Math.min(WW - VW, k.cx)); S.cam.y = Math.max(0, Math.min(WH - VH, k.cy));
+  }
   function frame(t) {
     requestAnimationFrame(frame);
+    if (S.simFrames) return;
+    frameBody(t);
+  }
+  function frameBody(t) {
     if (PERF.prevT) { PERF.frames.push(t - PERF.prevT); if (PERF.frames.length > 60) PERF.frames.shift(); } PERF.prevT = t;
     const h = H();
     if (!h || !S.g || document.hidden || S.asking || S.menu || (P && P.paused())) { lastT = t; timedDraw(); return; }
@@ -5437,11 +5463,11 @@
     // so a frame whose drawing took more than 4.7 ms missed the screen's sixtieth of a second, and on a big screen or a busy
     // laptop the run went at 30 frames a second. Now its steps take what a frame leaves after its drawing (smoothed): 14 ms in
     // all, at least 4 ms of steps and at most 12; the run goes a little slower where drawing costs more, and keeps 60
-    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { one(h); camStep(); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
+    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
     if (REC) PERF.raw = {};
-    const d0 = performance.now(); timedDraw();
+    const d0 = performance.now(), a = BOT.on ? 1 : acc, lp = lerpOn(a); try { timedDraw(); } finally { lerpOff(lp, a); }
     if (REC) { REC.push({ t: +t.toFixed(1), gap: PERF.frames.length ? +PERF.frames[PERF.frames.length - 1].toFixed(1) : 0, n, ticks: +tms.toFixed(2), tmax: +tmax.toFixed(2), tpart, draw: +(performance.now() - d0).toFixed(2),
       dparts: Object.fromEntries(Object.entries(PERF.raw).filter(([, v]) => v >= 0.2).map(([k, v]) => [k, +v.toFixed(2)])), phase: BOT.on ? BOT.phase : "", frame: S.frame,
       budget: BOT.on ? +(PERF.stepBudget || 0).toFixed(1) : 0, put: PAINT.put, painted: SPRITES.painted }); PERF.raw = null; }
@@ -6257,7 +6283,7 @@
   const waterKeep = () => keep("water", WATER.act ? "act" : WATER.hazel ? "hazel" : "js");
   const hzWater = hzBox("water-hazel", WATER.hazel, "💧 the water in Hazel (Water.hz): the same water, about 15 times the JavaScript’s time for it", on => { WATER.hazel = on; if (on && WATER.act) { WATER.act = false; const x = $("water-act"); if (x) x.checked = false; } waterKeep(); });
   // (0.0.173) the water as one Hazel action on the page's own arrays (WaterAct.hz); one water way at a time
-  const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
+  const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit, in about 6 times the JavaScript’s time (Water.hz about 20, on GitHub’s machines)", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
   const hzWaterNote = document.createElement("p"); hzWaterNote.className = "muted speed-hint"; hzWaterNote.id = "water-act-note";
   const hzPlan = hzBox("plan-hazel", PLAN.hazel, "🗺️ the speed run's planning in Hazel (Plan.hz): the order of the things, the trees' parts, the nearest gem, the dig's next chunk; with the way, about 5 to 6 times", on => { PLAN.hazel = on; keep("plan", on ? "hazel" : "js"); });
   const hzRivers = hzBox("rivers-hazel", RIVERS.hazel, "🌧️ the rivers held at their level, the pumps, the rain and the drying in Hazel (Rivers.hz): about 12 times", on => { RIVERS.hazel = on; keep("rivers", on ? "hazel" : "js"); });
@@ -6537,7 +6563,7 @@
   }
   for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { tourOn(!TOUR.on); x.blur(); }); }
   { const c = $("code-close"); if (c) c.addEventListener("click", () => { if (TOUR.on) tourOn(false); }); }
-  if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView });
+  if (Q.has("test")) Object.assign(window.WorldTest, { TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView, LERP, frameAt: t => frameBody(t), treeMask });
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
   if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("has-touch");

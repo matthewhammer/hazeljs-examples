@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.174 (2026-11-30)
+
+- **Gnome world: the picture drawn between steps** (Matthew, of the carpet three times as fast with dash: "still very jerky", after 0.0.172). The game steps sixty times a second, and a frame drew whatever steps had run: on a screen of 120 frames a second a step every other frame, and at 60 now and then a frame with no step and the next with two, as the screen's clock and the steps' drift apart. At the fast carpet's 0.7 of a tile a step, each frame held and each double step showed as a jump. Now each frame draws the gnome and the view where they are between the last two steps, by how far the clock has gone toward the next, so the picture moves evenly, a step (16 ms) behind. Not in the speed run, nor across a jump of more than two tiles; `?nolerp` draws as before.
+- **`node/carpet-frames.mjs` measures it on GitHub's machines**: the page's frames run at a clock it gives (60 frames a second, steady and wobbling, 120 and 144), the carpet flown with dash from the same place each way, and each frame's move of the view in pixels.
+- **The water as one Hazel action, measured** (0.0.173's save check, on GitHub's machines): built and compiled in 306 ms; 1.73 ms a step, against the page's JavaScript's 0.28 ms and Water.hz's 5.74 ms; every tile's water and every block's waking the same, to the bit. Its line in ⚙️ Hazel/JS Balance says so.
+
 ## 0.0.173 (2026-11-30)
 
 - **Gnome world: the water as one Hazel action, on the page's own arrays** (Matthew, 2026-11-30: "let's include the experimental mutable cell stuff into the npm package, so we can publish gnome world to tour that code"). `world/rules/WaterAct.hz`: the water's two passes, a step, as one action in Hazel's new arrays, cells and actions (hazelgrove/hazel#2873), written with their syntax: a tile read with `let wa <- wat[a] in`, written with `wat[a] := v`. The page hands it its own `Float32Array` of water, its `Uint8Array`s of ground and roots and its `Int32Array` of waking blocks, with no copy, and Hazel writes them in place: every tile's water and every block's waking the same as the page's JavaScript, to the bit. A program of its own (its preamble `water.hz`, the type of what the page hands over), built when first wanted by the library the page loaded, the hazeljs branch's build (npm's 0.0.15 has no actions, and the water then stays the page's).
