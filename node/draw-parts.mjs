@@ -25,7 +25,7 @@ try {
     S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; for (const id of ["gw-hud", "gw-menu"]) { const x = document.getElementById(id); if (x) x.style.display = "none"; }
     for (const x of document.querySelectorAll(".gw-pad, .gw-touchpad, .gw-tour-say")) x.style.display = "none";
     dispatchEvent(new Event("resize")); S.asking = false; T.bot(true); return true; })()`);
-  await p.eval(`(WorldTest.drawParts.build(), true)`);
+  await p.eval(`(() => { const H = WorldTest.drawParts.hz; for (const k in H) H[k].mode = "act"; WorldTest.drawParts.build(); return true; })()`);
   try { await p.until(BUILT, "every drawing part built", 120000); }
   catch (e) { say("not built:", JSON.stringify(await p.eval(`(() => { const H = WorldTest.drawParts.hz, o = { hazel: !!window.Hazel, jit: !!(window.Hazel && window.Hazel.jitProgram), lib: WorldTest.S.lib };
       for (const k in H) o[k] = { mode: H[k].mode, fn: !!H[k].fn, err: H[k].err, building: H[k].building }; return o; })()`))); if (p.console.length) say("console:", p.console.slice(0, 20).join(" | ")); throw e; }
