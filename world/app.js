@@ -6500,7 +6500,9 @@
   // (^ticket(908), trial) for node/sky-frames.mjs: the sky's parts (the JavaScript, the Hazel ways' calls and their replays) and
   // the drawing context swapped, so a check can draw the sky alone onto a canvas of its own, or time a part of it
   if (Q.has("test")) Object.assign(window.WorldTest, { SKYH, SKYC, skyBuild, skyLayer, skyLayerJS, skyView, skyOfSeed, skyPaintList, skyPaintBuf, storminess, cloudArt,
-    getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF });
+    getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
+    // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
+    settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; } });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
