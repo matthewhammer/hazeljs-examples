@@ -44,7 +44,7 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^
 // ---- the page's sky, run here: the region's code with the page's names it reads
 const S = { seed: 0, rain: 0 }, env = { ctx: null };
 const make = new Function("env", "S", "newCanvas", "dropCanvas", "Q", "text", "TNOW", "WW", "SKY", "TCAP", "T",
-  `let ctx = null; ${HELPERS}\n${app.slice(a, b)}\nreturn { SKYC, SKYH, skyClouds, skyLayerJS, skyPaintList, skyPaintBuf, skyView, skyLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const kept = (k, d) => d;   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nreturn { SKYC, SKYH, skyClouds, skyLayerJS, skyPaintList, skyPaintBuf, skyView, skyLayer, setCtx: g => { ctx = g; } };`);
 const P = make(env, S, newCanvas, () => {}, new URLSearchParams(""), async () => "", () => performance.now(), 896, 80, 56, 32);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const t0 = performance.now();

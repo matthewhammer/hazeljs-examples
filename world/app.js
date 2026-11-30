@@ -4690,6 +4690,7 @@
   // base flat, painted once at the size it is drawn (never scaled up: that cost the iPad). In a storm (the rain) the sky darkens,
   // the clouds turn grey, a deck of storm clouds rolls in, and now and then lightning. And now and then a flight of birds crosses
   // the view up there: geese in a V, or gulls gliding. All of it only drawn: not in the world's state, nor in a save
+  const TNOW = performance.now.bind(performance);   // (the real clock, kept as the page loaded it: a check may tie performance.now to the frame)
   // ---- sky: begin (^ticket(908), trial: node/sky-check.mjs reads the page's sky from here to its end, the same code)
   const SKYC = { list: null, storm: null, seed: -1, drift: 0, at: 0, art: new Map(), flock: null, flockAt: 0, bolt: null };
   const CLOUD_DEPTHS = [{ par: 0.3, n: 190, w: 3.2, a: 0.7 }, { par: 0.5, n: 340, w: 5, a: 0.86 }, { par: 0.72, n: 370, w: 7.5, a: 1 }], CLOUD_SIZES = [0.7, 1, 1.4];   // (each depth's clouds in three sizes; the far ones paler)
@@ -4764,7 +4765,6 @@
   // skyPaintBuf replays it. The clouds are made once from the seed, in Hazel (Sky.clouds), as skyClouds makes them; each
   // cloud's picture is still cloudArt's. Built with skyBuild() once the page has loaded Hazel; until then, and with ?sky=js
   // (the default), the sky is skyLayerJS's
-  const TNOW = performance.now.bind(performance);   // (the real clock, kept as the page loaded it: a check may tie performance.now to the frame)
   // (0.0.180: chosen in ⚙️ Hazel/JS Balance, "act", or ?sky=act|list|js; kept on this device)
   const SKYH = { mode: ["list", "act", "js"].includes(Q.get("sky")) ? Q.get("sky") : kept("sky", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, sky: null, seed: -1,
                  buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0 };
