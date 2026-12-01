@@ -85,6 +85,8 @@ type Bug = (kind = Int, x = Float, y = Float, face = Float, id = Float, col = Fl
 type BirdView = (s = Float, c0 = Int, c1 = Int, r0 = Int, r1 = Int, now = Float, wind = Float, pi = Float) in
 # A kind of bird: its size (l, in tiles), its colours (packed), and its marks: a crest, barred wings, a hooked bill #
 type BirdKind = (l = Float, body = Float, back = Float, belly = Float, head = Float, cap = Float, face = Float, bill = Float, tail = Float, mark = Float, crest = Bool, bars = Bool, hook = Bool) in
+# (^ticket(919)) The page's canvas itself, its methods called with Hazel's call (on trial/908-call), its state set through field cells #
+type Canvas = Obj((fillStyle = String, strokeStyle = String, lineWidth = Float, globalAlpha = Float, lineCap = String)) in
 # A bird: its kind (0 sparrow, 1 robin, 2 jay, 3 hawk, 4 goose, 5 gull, 6 duck, 7 swan); where it is, in tiles (x, y); which way it faces; perched or about (mode 0), flying (1) or soaring (2); its number (id); how far through a hop (hop, from 0 to 1, if it hops); pecking; how much its flight climbs or falls (tilt); a duck's or swan's river's level; a hen; dabbling ; up in the sky (mode 3, 0.0.208), a goose or a gull of a passing flock, where it is in pixels (x, y) and its wings' beat (flap) #
 type Bird = (kind = Int, x = Float, y = Float, face = Float, mode = Int, id = Float, hops = Bool, hop = Float, peck = Bool, tilt = Float, level = Float, hen = Bool, dab = Bool, flap = Float) in
 # What a frame of the squirrels is drawn from (^ticket(908), 0.0.202): a tile's size in pixels (s) and the page's frame count (frame) #

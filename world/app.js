@@ -4231,7 +4231,7 @@
   // (Matthew, of the creatures) The birds in Hazel (world/draw/Birds.hz): drawn between the frogs and the bugs, whichever draws
   // those; handed over each frame as fresh records. Chosen in ⚙️ Hazel/JS Balance, or ?birds=act|js; kept on this device
   const BIRD_KIND = { sparrow: 0, robin: 1, jay: 2, hawk: 3, goose: 4, gull: 5, duck: 6, swan: 7 };
-  const BDH = { mode: ["act", "js"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const BDH = { mode: ["act", "js", "call"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, fnCall: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
   async function birdsBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
@@ -4244,15 +4244,30 @@
     if (!BDH.fn) BDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!BDH.fn, compiled: !!(J && J.compiled), ms: Math.round(BDH.ms), err: BDH.err };
   }
-  function birdsCall(s, now, c0, c1, r0, r1) {
+  // (^ticket(919), trial) the birds drawn by Hazel calling the canvas itself (world/draw/BirdsCall.hz, made from Birds.hz by
+  // world/draw/make_call.py; Hazel's call, on the library ?libat=trial/908-call): ?birds=call; no buffer, no replay
+  async function birdsCallBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    let pre, mod; try { [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/BirdsCall.hz?v=" + Date.now())]); }
+    catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "BirdsCall", text: mod }], tail: "BirdsCall.paint" }); }
+    catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    BDH.fnCall = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
+    return { ok: !!BDH.fnCall, compiled: !!(J && J.compiled), ms: Math.round(TNOW() - t0), err: BDH.fnCall ? "" : ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built" };
+  }
+  function birdsCall(s, now, c0, c1, r0, r1, direct = false) {
     const bs = []; for (const b of S.birds) { const kind = BIRD_KIND[b.kind]; if (kind === undefined) continue; const water = kind >= 6;
       bs.push({ kind, x: b.x, y: water ? 0 : b.y, face: b.face, mode: b.mode === "fly" ? 1 : b.mode === "soar" ? 2 : 0, id: b.id, hops: !!b.hop, hop: b.hop ? b.hop.t : 0, peck: b.peck > 0,
         tilt: b.mode === "fly" ? b.fly.y1 - b.fly.y0 : 0, level: water ? b.R.level : 0, hen: !!b.hen, dab: b.dab > 0, flap: 0 }); }
+    const view = { s, c0, c1, r0, r1, now, wind: S.windNow || 0, pi: Math.PI };
+    if (direct) { BDH.fnCall(view, bs, ctx, BDH.at); BDH.calls++; return 0; }
     const need = 256 + bs.length * 900; if (BDH.buf.length < need) BDH.buf = new Float32Array(need * 2);
-    BDH.at[0] = 0; BDH.fn({ s, c0, c1, r0, r1, now, wind: S.windNow || 0, pi: Math.PI }, bs, BDH.buf, BDH.at); BDH.calls++;
+    BDH.at[0] = 0; BDH.fn(view, bs, BDH.buf, BDH.at); BDH.calls++;
     return BDH.at[0];
   }
   function birdsLayer(s, now, c0, c1, r0, r1, mode = BDH.mode) {
+    if (mode === "call" && BDH.fnCall) { birdsCall(s, now, c0, c1, r0, r1, true); return; }
     if (mode === "js" || !BDH.fn) { birdsLayerJS(s, now, c0, c1, r0, r1); return; }
     const n = birdsCall(s, now, c0, c1, r0, r1); replayCalls(BDH.buf, n);
   }
@@ -4261,8 +4276,10 @@
   function skyBirdsLayerJS(list, kind, s, now) { const K = BIRD[kind], u = s * K.L * 3.2;   // (half the size of the birds by the ground: up there, further off)
     for (const b of list) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.face, 1); birdBody(ctx, u, K, b.flap, false, now, 0); ctx.restore(); } }
   function skyBirdsLayer(list, kind, s, now, mode = BDH.mode) {
-    if (mode === "js" || !BDH.fn) { skyBirdsLayerJS(list, kind, s, now); return; } if (!list.length) return;
+    const direct = mode === "call" && BDH.fnCall;
+    if (!direct && (mode === "js" || !BDH.fn)) { skyBirdsLayerJS(list, kind, s, now); return; } if (!list.length) return;
     const k = BIRD_KIND[kind], bs = list.map(b => ({ kind: k, x: b.x, y: b.y, face: b.face, mode: 3, id: 0, hops: false, hop: 0, peck: false, tilt: 0, level: 0, hen: false, dab: false, flap: b.flap }));
+    if (direct) { BDH.fnCall({ s, c0: 0, c1: 0, r0: 0, r1: 0, now, wind: S.windNow || 0, pi: Math.PI }, bs, ctx, BDH.at); BDH.calls++; return; }
     const need = 256 + bs.length * 900; if (BDH.buf.length < need) BDH.buf = new Float32Array(need * 2);
     BDH.at[0] = 0; BDH.fn({ s, c0: 0, c1: 0, r0: 0, r1: 0, now, wind: S.windNow || 0, pi: Math.PI }, bs, BDH.buf, BDH.at); BDH.calls++;
     replayCalls(BDH.buf, BDH.at[0]);
@@ -7293,6 +7310,7 @@
     if (PRH.mode !== "js" && !PRH.fn && !PRH.building) { PRH.building = true; propsBuild().then(r => { PRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the mushrooms and piles in Hazel did not build: " + r.err); }); }
     if (CVH.mode !== "js" && !CVH.fn && !CVH.building) { CVH.building = true; cavesBuild().then(r => { CVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns in Hazel did not build: " + r.err); }); }
     if (WDH.mode !== "js" && !WDH.fn && !WDH.building) { WDH.building = true; wildBuild().then(r => { WDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs and bugs in Hazel did not build: " + r.err); }); }
+    if (BDH.mode === "call" && !BDH.fnCall && !BDH.buildingCall) { BDH.buildingCall = true; birdsCallBuild().then(r => { if (!r.ok) console.warn("Gnome world: the birds by Hazel's call (trial):", r.err); }); }   // (^ticket(919), trial: never cleared, so a failed build is not retried each frame)
     if (BDH.mode !== "js" && !BDH.fn && !BDH.building) { BDH.building = true; birdsBuild().then(r => { BDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the birds in Hazel did not build: " + r.err); }); }
     if (CRH.mode !== "js" && !CRH.fn && !CRH.building) { CRH.building = true; crittersBuild().then(r => { CRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the squirrels and beavers in Hazel did not build: " + r.err); }); }
     if (RBH.mode !== "js" && !RBH.fn && !RBH.building) { RBH.building = true; rabbitsBuild().then(r => { RBH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rabbits in Hazel did not build: " + r.err); }); }
@@ -7606,7 +7624,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
