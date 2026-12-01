@@ -1,5 +1,5 @@
 // node/rabbits-frames.mjs (^ticket(908), 0.0.203): Gnome world's rabbits, all JavaScript (drawRabbit) and in Hazel (Rabbits.paint's
-// buffer, replayed), in the page itself: views at the wild rabbits (one set hopping, one nibbling) and at Clover waiting, drawn whole
+// buffer, replayed), in the page itself: views at the wild rabbits (one set hopping, one nibbling) and at Clover waiting, and (0.0.208) Clover ridden by each hero, drawn whole
 // both ways, every pixel compared; then timed.
 //   node node/rabbits-frames.mjs [base url] [out dir]
 import fs from "node:fs";
@@ -41,6 +41,37 @@ try {
     result.views.push({ ...v, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the rabbits')
     say(`view ${v.x},${v.y} (${v.n}), clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}; rabbits ${r.bunnies}, Clover ${r.clover}`);
   }
+  // (0.0.208) Clover ridden: each hero on her, sitting and hopping, with the diving kit, the climbing pack, both or neither; the
+  // gnome drawn by the page, the reins over it
+  const RIDES = [{ hero: "dad", g: { face: 1 } }, { hero: "girl", g: { face: -1, gear: true } }, { hero: "boy", g: { face: 1, climbPack: true, vx: 300 } },
+    { hero: "mom", g: { face: -1, gear: true, climbPack: true, ground: false, vy: -150 } }];
+  for (const st of RIDES) for (const now of [1000, 77777.7, 31415.9]) {
+    const r = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), st = ${JSON.stringify(st)}, G = S.g;
+      if (!S.mount) return { none: true };
+      const realNow = performance.now; performance.now = () => ${now};
+      const keepG = { ...G }, keep = { hero: S.hero, ride: S.ride, hurtAt: S.hurtAt };
+      S.camFix = { x: Math.max(0, Math.round(S.mount.x / 1000 - 12)), y: Math.max(0, Math.round(S.mount.y / 1000 - 7)) };
+      const fresh = () => { Object.assign(G, keepG, { x: S.mount.x, y: S.mount.y - (st.g.ground === false ? 600 : 0), vx: 0, vy: 0, ground: true, climb: false, swim: false, under: false, gear: false, climbPack: false }, st.g);
+        S.hero = st.hero; S.hurtAt = -1e9; S.ride = { ...(keep.ride || {}), on: true }; };
+      const shot = mode => { fresh(); let q = 77; Math.random = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; T.RBH.mode = mode; T.draw(); return g.getImageData(0, 0, cv.width, cv.height).data; };
+      const realRandom = Math.random; try { shot("js"); shot("js");
+        const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
+        for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
+        return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, calls: T.RBH.calls }; }
+      finally { Math.random = realRandom; performance.now = realNow; T.RBH.mode = "js"; S.camFix = null; Object.assign(G, keepG); Object.assign(S, keep); } })()`);
+    if (r.none) { say("no Clover in this world"); code = 1; break; }
+    result.views.push({ n: st.hero + " riding Clover", ...st, now, ...r }); if (r.differ > r.jsAgain) code = 1;
+    say(`${st.hero} riding Clover ${JSON.stringify(st.g)}, clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}; Hazel's rabbits drawn ${r.calls} times so far`);
+  }
+  // the rider alone, timed: Clover, a stand-in rider, the reins
+  result.riderTimes = await p.eval(`(() => { const T = WorldTest, cv = T.canvas, g = cv.getContext("2d"), NOW = T.TNOW, s = T.tile(), res = {};
+    const R = { x: 300, y: 200, hx: 310, hy: 160, o: { face: 1, k: 1.15, pose: "hop", t: 0.4, saddle: true, rider: true, kit: true, pack: true, gy: 200, now: 5000 } }, none = () => {};
+    const flush = () => g.getImageData(0, 0, 1, 1); g.save();
+    const run = (f, n) => { for (let i = 0; i < 20; i++) f(i); flush(); const t = NOW(); for (let i = 0; i < n; i++) { f(i); } flush(); return (NOW() - t) / n; };
+    for (let round = 0; round < 5; round++) { (res.js = res.js || []).push(run(i => T.riderLayer(R, none, "js"), 400)); (res.act = res.act || []).push(run(i => T.riderLayer(R, none, "act"), 400)); }
+    g.restore(); const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+    return { tile: s, js: +med(res.js).toFixed(4), hazel: +med(res.act).toFixed(4), ratio: +(med(res.act) / med(res.js)).toFixed(3) }; })()`);
+  say("Clover ridden alone, ms (median of 5 rounds of 400):", JSON.stringify(result.riderTimes));
   // the rabbits alone, timed: every wild rabbit, hopping, nibbling and sitting by turns, and Clover
   result.times = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), NOW = T.TNOW, s = T.tile(), out = [];
     const list = (S.bunnies || []).map((b, k) => ({ x: b.x * s, y: T.surf0[Math.floor(b.x)] * s, o: { face: b.face, k: 0.78, pose: ["sit", "hop", "nibble"][k % 3], t: (k % 5) / 4, fur: b.fur, ear: b.ear, gy: T.surf0[Math.floor(b.x)] * s, now: 5000 } }));

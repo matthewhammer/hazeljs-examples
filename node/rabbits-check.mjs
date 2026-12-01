@@ -2,7 +2,7 @@
 // is, with the region "rabbits: begin" to "rabbits: end" and the ground's replayCalls), drawn two ways onto a canvas that writes down
 // every call, and Hazel's command buffer (Rabbits.paint, replayed); every drawing call compared, for a run of views over rabbits in
 // every pose (sitting, nibbling, hopping all the way through, swimming, climbing), every fur, each way, high over the ground and on
-// it, and Clover in her saddle.
+// it, and Clover in her saddle; and (0.0.208) Clover ridden, with the rider's pack and kit, the reins after the rider.
 // No browser: Node and Hazel's library.
 //   node --stack-size=8000 node/rabbits-check.mjs <hazel-lib.js> [out.json]
 import fs from "node:fs";
@@ -53,7 +53,7 @@ const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k 
 const RAB = [grab(/const RABBIT_FUR = [^\n]*\n/), fnOf("drawRabbit")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${RAB}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RBH, rabbitsLayer, RABBIT_FUR, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${RAB}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RBH, rabbitsLayer, riderLayer, RABBIT_FUR, setCtx: g => { ctx = g; } };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Rabbits.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };
@@ -73,7 +73,12 @@ for (const TILE of [32, 29, 47.5]) {
     const list = Array.from({ length: 14 }, (_, j) => { const x = rnd() * 1200, y = rnd() * 700, pose = POSES[(j + k) % POSES.length];
       return { x, y, o: { face: rnd() < 0.5 ? -1 : 1, k: j % 3 === 0 ? undefined : [0.78, 1.15][j % 2], pose, t: pose === "hop" ? (j % 4) / 3 : pose === "climb" ? rnd() * 20 : j % 5 === 0 ? undefined : 0,
         fur: j % 5 === 4 ? undefined : P.RABBIT_FUR[j % 4], ear: j % 3 === 1 ? rnd() : undefined, gy: j % 4 === 0 ? undefined : y + rnd() * 3 * TILE, saddle: j % 6 === 0, now } }; });
-    const draw = mode => { const r = recorder(); P.setCtx(r.g); P.rabbitsLayer(list, mode); return r.log; };
+    // (0.0.208: and Clover ridden, in every pose, with the rider's pack, kit, both or neither, the rider drawn between (here a stand-in), the reins after)
+    const riders = POSES.slice(0, 5).map((pose, j) => { const x = rnd() * 1200, y = rnd() * 700;
+      return { x, y, hx: x + (rnd() - 0.5) * TILE, hy: y - rnd() * 1.4 * TILE, o: { face: rnd() < 0.5 ? -1 : 1, k: 1.15, pose, t: pose === "hop" ? (j + k) % 4 / 3 : pose === "climb" ? rnd() * 20 : 0,
+        saddle: true, rider: true, kit: (j + k) % 2 ? "diver" : null, pack: (j + k) % 3 === 0, fur: P.RABBIT_FUR[0], gy: y + rnd() * 2 * TILE, now } }; });
+    const draw = mode => { const r = recorder(); P.setCtx(r.g); P.rabbitsLayer(list, mode);
+      for (const R of riders) P.riderLayer(R, () => { r.g.fillStyle = "#123456"; r.g.fillRect(R.x, R.y, 3, 4); }, mode); return r.log; };
     const js = draw("js"), act = draw("act");
     tally.views++; tally.calls += js.length; tally.fills += js.filter(c => c.op === "fill").length; tally.strokes += js.filter(c => c.op === "stroke").length;
     const B = same(js, act), BF = same(f32(js), f32(act));

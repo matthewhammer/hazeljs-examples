@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.208 (2026-12-01)
+
+- **Gnome world: the creatures' leftovers drawn by Hazel: Clover ridden, and the flocks up in the sky** (with these, every creature can be drawn by Hazel). The 🐇 choice now covers Clover with her rider: `world/draw/Rabbits.hz` draws her swimming and climbing as well as sitting and hopping, the rider's climbing pack and diving kit on her, and the reins from the rider's hands to her bit, drawn after the rider (who is the page's gnome, in JavaScript or in Hazel by the 🧙 choice). The 🐦 choice now covers the geese and gulls that pass over up in the sky: `world/draw/Birds.hz` draws them; where the flock is and its wings' beat stay the page's. Checked call for call in Node (`node/rabbits-check.mjs`, riders in every pose; `node/birds-check.mjs`, flocks in every view) and pixel for pixel in Chrome (`node/rabbits-frames.mjs`, each hero riding; `node/birds-frames.mjs`, a V of geese and a line of gulls).
+
 ## 0.0.207 (2026-11-30)
 
 - **Gnome world: the gnome from the side can be drawn by Hazel too** (the twenty-sixth part of the drawing ported, and with it the gnome whole). The same 🧙 choice: `world/draw/GnomeSide.hz` draws him in profile, running, jumping, falling, swimming the crawl, sliding, riding Clover, standing on the flying carpet, as the page's gnomeProfile does. Checked call for call in Node (`node/gnome-check.mjs`, 64 side views more) and pixel for pixel in Chrome (`node/gnome-frames.mjs`, four side states more).

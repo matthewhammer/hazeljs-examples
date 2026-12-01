@@ -52,7 +52,7 @@ const BIRDS = [grab(/const BIRD = \{[\s\S]*?\n  \};\n/), grab(/const mixHex = [^
   "function drawFrog() {}\nfunction drawBug() {}\n"].join("");
 const S = { frame: 5000, frogs: [], bugs: [] };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${BIRDS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BDH, birdsLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${BIRDS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BDH, birdsLayer, skyBirdsLayer, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), S, 300, 100);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Birds.hz", ROOT), "utf8");
 const t0 = performance.now();
@@ -75,7 +75,9 @@ const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, s
 let bad = 0;
 for (let k = 0; k < 20; k++) {
   world(); const v = { s: k % 4 === 3 ? 47.5 : 32, c0: 0, c1: 40 - (k % 3) * 8, r0: 0, r1: 24 - (k % 2) * 6, now: 1000 + k * 1234.5 };
-  const draw = mode => { const r = recorder(); P.setCtx(r.g); P.birdsLayer(v.s, v.now, v.c0, v.c1, v.r0, v.r1, mode); return r.log; };
+  // (0.0.208: and a flock up in the sky, geese or gulls, in the view's pixels, their wings at any beat)
+  const flock = k % 2 ? "goose" : "gull", sky = Array.from({ length: 2 + (k % 8) }, () => ({ x: rnd() * 1280, y: rnd() * 700, face: k % 3 ? 1 : -1, flap: k % 4 === 1 ? 0.3 : rnd() * 400 }));
+  const draw = mode => { const r = recorder(); P.setCtx(r.g); P.birdsLayer(v.s, v.now, v.c0, v.c1, v.r0, v.r1, mode); P.skyBirdsLayer(sky, flock, v.s, v.now, mode); return r.log; };
   const js = draw("js"), act = draw("act");
   tally.views++; tally.calls += js.length; tally.numbers += P.BDH.at[0]; tally.fills += js.filter(c => c.op === "fill").length; tally.strokes += js.filter(c => c.op === "stroke").length;
   const B = same(js, act), BF = same(f32(js), f32(act));

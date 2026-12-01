@@ -1,4 +1,4 @@
-# The rabbits, drawn in Hazel (^ticket(908), the twenty-second component of Gnome world's drawing ported from JavaScript, 0.0.203; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the wild rabbits, sitting, nibbling, hopping, and Clover, waiting where she was left, in her saddle. As the page's drawRabbit draws them, from the side, facing right, 40 units to a tile: her shadow on the ground, smaller and fainter the higher she is; the far ear and far feet, darker; the tail, the haunch, the back, the chest, the neck and the head, her belly; the haunch's line; the near feet; the muzzle, nose, eye and glint, whiskers; the near ear, pink inside; and Clover's tack: her red blanket, its gold tassels, the girth, the saddle, the stirrup, the bridle and its bit, the reins. Hopping, each hind leg from the haunch to the hock and its long foot, pushing off, trailing, swinging forward to land. Where each rabbit is, its pose and how far through a hop, is still the page's; Clover ridden is drawn with the gnome, still the page's. Its calls: the shared ones, the transforms as pairs of 32-bit floats, and 49, a fill colour whose opacity is written with so many decimals (as 22), the opacity as two 32-bit floats, so that its text is the page's #
+# The rabbits, drawn in Hazel (^ticket(908), the twenty-second component of Gnome world's drawing ported from JavaScript, 0.0.203; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the wild rabbits, sitting, nibbling, hopping, and Clover, waiting where she was left, in her saddle. As the page's drawRabbit draws them, from the side, facing right, 40 units to a tile: her shadow on the ground, smaller and fainter the higher she is; the far ear and far feet, darker; the tail, the haunch, the back, the chest, the neck and the head, her belly; the haunch's line; the near feet; the muzzle, nose, eye and glint, whiskers; the near ear, pink inside; and Clover's tack: her red blanket, its gold tassels, the girth, the saddle, the stirrup, the bridle and its bit, the reins. Hopping, each hind leg from the haunch to the hock and its long foot, pushing off, trailing, swinging forward to land. Where each rabbit is, its pose and how far through a hop, is still the page's; Clover ridden (0.0.208): her rider's climbing pack and diving kit on her, no reins looped up, and the reins from the rider's hands to her bit, drawn after the rider (the gnome, drawn between, by the page or by Gnome.hz). Its calls: the shared ones, the transforms as pairs of 32-bit floats, and 49, a fill colour whose opacity is written with so many decimals (as 22), the opacity as two 32-bit floats, so that its text is the page's #
 let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
 let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
 let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
@@ -125,6 +125,23 @@ let bridle : (Floats32, Ints32, RabbitShape, Bool) -> Act(()) = fun (buf, at, h,
   if rider then pure(())
   else (let _ <- w2(buf, at, 24., 4861464.) in let _ <- w3(buf, at, 4., 1., 6.) in
     let _ <- mv(buf, at, (use Float in x + 7.5), (use Float in y + 3.5)) in let _ <- qd(buf, at, (use Float in x - 2), (use Float in y + 12), 8., neg(28)) in w1(buf, at, 11.));
+# ---- the rider's things on her, when the rider has them: the climbing pack, green, its strap and a coil of rope; the diving kit, her little yellow tank and its valve, a mask's strap, its glass over her eye and its rim, and the snorkel, curving up past her ear #
+let pack : (Floats32, Ints32, RabbitShape) -> Act(()) = fun (buf, at, h) ->
+  let x = h.hx in
+  let _ <- w3(buf, at, 1., 4153874., 6.) in let _ <- w6(buf, at, 27., (use Float in x - 6), neg(27), 10., 9., 2.5) in let _ <- w1(buf, at, 10.) in
+  let _ <- w2(buf, at, 1., 6660877.) in let _ <- w5(buf, at, 5., (use Float in x - 5), neg(24), 8., 2.4) in
+  let _ <- w2(buf, at, 24., 14206106.) in let _ <- w3(buf, at, 4., 1.4, 6.) in let _ <- w6(buf, at, 28., (use Float in x - 1), neg(30), 3., 0., 7.) in w1(buf, at, 11.);
+let kit : (Floats32, Ints32, RabbitShape) -> Act(()) = fun (buf, at, h) ->
+  let (x, hx, hy) = (h.hx, h.headX, h.headY) in
+  let _ <- w3(buf, at, 1., 16436245., 6.) in let _ <- w6(buf, at, 27., (use Float in x - 7), neg(29), 6., 11., 3.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w2(buf, at, 1., 10576391.) in let _ <- w5(buf, at, 5., (use Float in x - 5.5), neg(31), 3., 2.4) in
+  let _ <- w2(buf, at, 24., 988970.) in let _ <- w3(buf, at, 4., 1.2, 6.) in
+  let _ <- mv(buf, at, (use Float in hx - 6), (use Float in hy - 3)) in let _ <- ln(buf, at, (use Float in hx + 1), (use Float in hy - 3)) in let _ <- w1(buf, at, 11.) in
+  let _ <- elA(buf, at, (use Float in hx + 2.2), (use Float in hy - 2.2), 3.6, 3.6, (186., 230., 253., 550.), 0.) in
+  let _ <- w2(buf, at, 24., 165063.) in let _ <- w3(buf, at, 4., 1.3, 6.) in let _ <- w6(buf, at, 28., (use Float in hx + 2.2), (use Float in hy - 2.2), 3.6, 0., 7.) in let _ <- w1(buf, at, 11.) in
+  let _ <- w2(buf, at, 24., 16096779.) in let _ <- w2(buf, at, 4., 2.) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- mv(buf, at, (use Float in hx + 7), (use Float in hy + 4)) in let _ <- qd(buf, at, (use Float in hx + 3), (use Float in hy + 6), (use Float in hx - 1), (use Float in hy - 9)) in
+  let _ <- ln(buf, at, (use Float in hx - 1), (use Float in hy - 15)) in let _ <- w1(buf, at, 11.) in w2(buf, at, 32., 0.);
 # ---- her shadow, in the world's pixels: under her on the ground (gy), smaller and fainter the higher she is; its opacity written as the page writes it, to three decimals (call 49) #
 let shadow : (RabbitView, Floats32, Ints32, Rabbit) -> Act(()) = fun (v, buf, at, o) ->
   let s = v.s in
@@ -148,12 +165,32 @@ let rabbit : (RabbitView, Floats32, Ints32, Rabbit) -> Act(()) = fun (v, buf, at
   let _ <- foot(v, buf, at, o, h, 0., o.fur, 0.) in let _ <- paw(v, buf, at, o, h, 2., o.belly) in
   let _ <- face(buf, at, o, h) in
   let _ <- ear(buf, at, h, 0.5, o.fur, h.earA, true) in
-  let _ <- (if o.saddle then (let _ <- blanket(buf, at) in let _ <- saddle(buf, at) in bridle(buf, at, h, false)) else pure(())) in
+  let _ <- (if o.saddle then (let _ <- blanket(buf, at) in let _ <- saddle(buf, at) in bridle(buf, at, h, o.rider)) else pure(())) in
+  let _ <- (if o.pack then pack(buf, at, h) else pure(())) in
+  let _ <- (if o.kit then kit(buf, at, h) else pure(())) in
   w1(buf, at, 16.);
 let rabbitsIn : (RabbitView, Floats32, Ints32, [Rabbit]) -> Act(()) = fun (v, buf, at, os) ->
   case os
   | [] => pure(())
   | o :: more => let _ <- rabbit(v, buf, at, o) in rabbitsIn(v, buf, at, more)
   end;
-# A frame's rabbits, where the page has them, in its pixels: the wild ones, or Clover #
-let paint : (RabbitView, [Rabbit], Floats32, Ints32) -> Act(()) = fun (v, os, buf, at) -> rabbitsIn(v, buf, at, os)
+# ---- the reins, ridden: from the rider's hands (in pixels) to the bit at her mouth, sagging a little; drawn after the rider, over the rider #
+let reins : (RabbitView, Floats32, Ints32, Rabbit) -> Act(()) = fun (v, buf, at, o) ->
+  let s = v.s in
+  let h = shapeOf(v, o) in
+  let f = (use Float in if o.face < 0 then 0 - 1 else 1) in
+  let (mx, my) = (use Float in (o.x + f * (h.headX + 7.5) * s / 40 * o.k, o.y + (h.headY + 3.5) * s / 40 * o.k)) in
+  let (x, y) = (o.handX, o.handY) in
+  let _ <- w2(buf, at, 24., 4861464.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 30)), 6.) in
+  let _ <- mv(buf, at, x, y) in let _ <- qd(buf, at, (use Float in (x + mx) / 2), (use Float in float_max(y, my) + 0.12 * s), mx, my) in w1(buf, at, 11.);
+let reinsIn : (RabbitView, Floats32, Ints32, [Rabbit]) -> Act(()) = fun (v, buf, at, os) ->
+  case os
+  | [] => pure(())
+  | o :: more => let _ <- (if o.rider then reins(v, buf, at, o) else pure(())) in reinsIn(v, buf, at, more)
+  end;
+# A frame's rabbits, where the page has them, in its pixels: the wild ones, or Clover, waiting or ridden; then, after at[1], which the page draws the rider before, the reins #
+let paint : (RabbitView, [Rabbit], Floats32, Ints32) -> Act(()) = fun (v, os, buf, at) ->
+  let _ <- rabbitsIn(v, buf, at, os) in
+  let n <- at[0] in
+  let _ <- (at[1] := n) in
+  reinsIn(v, buf, at, os)

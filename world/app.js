@@ -4174,13 +4174,13 @@
     const pose = g.climb && !onFloor && !wet ? "climb" : wet ? "swim" : (!g.ground && !g.climb) || moving ? "hop" : "sit";
     const t = pose === "climb" ? g.y / 1000 * 9 : !g.ground && !g.climb && !wet ? Math.max(0, Math.min(1, 0.5 + g.vy / 400)) : moving ? 0.95 : 0;
     const low = (() => { const c = Math.floor(gx), r = Math.floor((g.y - 1) / 1000) - 1; return inside(c, r) && mat[at(c, r)] !== AIR; })();
-    const mouth = drawRabbit(ctx, x, y, s, { face: g.face, k: 1.15, pose, t, saddle: true, rider: true, kit: g.gear, pack: g.climbPack || kitHas(g, "climber"), fur: RABBIT_FUR[0], gy: fr * s, now });
+    const o = { face: g.face, k: 1.15, pose, t, saddle: true, rider: true, kit: g.gear, pack: g.climbPack || kitHas(g, "climber"), fur: RABBIT_FUR[0], gy: fr * s, now };
     const climb = pose === "climb", lean = climb ? -Math.PI / 2 : (low ? 0.9 : 0) + (pose === "hop" ? (t - 0.5) * 0.3 : 0);
     const ox = x - g.face * (climb ? 0.76 : 0.05) * s, oy = y - (climb ? 0.46 : low ? 0.78 : 1.08) * s;
     { const a = g.face * lean; HEADTOP.x = (ox + 0.83 * s * Math.sin(a)) / s; HEADTOP.y = Math.min(oy - 0.83 * s * Math.cos(a), oy - 0.4 * s) / s; }   // (0.0.138: the top of the rider, cap or shoulder, for the gem finder)
-    ctx.save(); ctx.translate(ox, oy); ctx.rotate(g.face * lean); gnomeProfile(ctx, 0, 0, s * 0.98, g.face, false, true, 0, now, g.gear, { ride: true }); ctx.restore();
     const ha = g.face * lean, hx0 = 0.24 * s * g.face, hy0 = -0.08 * s, hx = ox + hx0 * Math.cos(ha) - hy0 * Math.sin(ha), hy = oy + hx0 * Math.sin(ha) + hy0 * Math.cos(ha);
-    ctx.strokeStyle = "#4a2e18"; ctx.lineWidth = Math.max(1, s / 30); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + mouth[0]) / 2, Math.max(hy, mouth[1]) + 0.12 * s, mouth[0], mouth[1]); ctx.stroke();
+    // (^ticket(908), 0.0.208: Clover, the rider over her and the reins, in JavaScript or in Hazel (world/draw/Rabbits.hz))
+    riderLayer({ x, y, hx, hy, o }, () => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(g.face * lean); gnomeProfile(ctx, 0, 0, s * 0.98, g.face, false, true, 0, now, g.gear, { ride: true }); ctx.restore(); });
   }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }
   // ---- wild: begin (^ticket(908), 0.0.200: node/wild-check.mjs reads the page's wild from here to its end, with drawFrog and drawBug)
@@ -4247,7 +4247,7 @@
   function birdsCall(s, now, c0, c1, r0, r1) {
     const bs = []; for (const b of S.birds) { const kind = BIRD_KIND[b.kind]; if (kind === undefined) continue; const water = kind >= 6;
       bs.push({ kind, x: b.x, y: water ? 0 : b.y, face: b.face, mode: b.mode === "fly" ? 1 : b.mode === "soar" ? 2 : 0, id: b.id, hops: !!b.hop, hop: b.hop ? b.hop.t : 0, peck: b.peck > 0,
-        tilt: b.mode === "fly" ? b.fly.y1 - b.fly.y0 : 0, level: water ? b.R.level : 0, hen: !!b.hen, dab: b.dab > 0 }); }
+        tilt: b.mode === "fly" ? b.fly.y1 - b.fly.y0 : 0, level: water ? b.R.level : 0, hen: !!b.hen, dab: b.dab > 0, flap: 0 }); }
     const need = 256 + bs.length * 900; if (BDH.buf.length < need) BDH.buf = new Float32Array(need * 2);
     BDH.at[0] = 0; BDH.fn({ s, c0, c1, r0, r1, now, wind: S.windNow || 0, pi: Math.PI }, bs, BDH.buf, BDH.at); BDH.calls++;
     return BDH.at[0];
@@ -4255,6 +4255,17 @@
   function birdsLayer(s, now, c0, c1, r0, r1, mode = BDH.mode) {
     if (mode === "js" || !BDH.fn) { birdsLayerJS(s, now, c0, c1, r0, r1); return; }
     const n = birdsCall(s, now, c0, c1, r0, r1); replayCalls(BDH.buf, n);
+  }
+  // (0.0.208) A flock up in the sky (skyBirds has them, a goose or a gull each, in the view's pixels, with their wings' beat):
+  // in JavaScript, or in Hazel (world/draw/Birds.hz) with the birds
+  function skyBirdsLayerJS(list, kind, s, now) { const K = BIRD[kind], u = s * K.L * 3.2;   // (half the size of the birds by the ground: up there, further off)
+    for (const b of list) { ctx.save(); ctx.translate(b.x, b.y); ctx.scale(b.face, 1); birdBody(ctx, u, K, b.flap, false, now, 0); ctx.restore(); } }
+  function skyBirdsLayer(list, kind, s, now, mode = BDH.mode) {
+    if (mode === "js" || !BDH.fn) { skyBirdsLayerJS(list, kind, s, now); return; } if (!list.length) return;
+    const k = BIRD_KIND[kind], bs = list.map(b => ({ kind: k, x: b.x, y: b.y, face: b.face, mode: 3, id: 0, hops: false, hop: 0, peck: false, tilt: 0, level: 0, hen: false, dab: false, flap: b.flap }));
+    const need = 256 + bs.length * 900; if (BDH.buf.length < need) BDH.buf = new Float32Array(need * 2);
+    BDH.at[0] = 0; BDH.fn({ s, c0: 0, c1: 0, r0: 0, r1: 0, now, wind: S.windNow || 0, pi: Math.PI }, bs, BDH.buf, BDH.at); BDH.calls++;
+    replayCalls(BDH.buf, BDH.at[0]);
   }
   // ---- wild: end
   // a tree house (one of the sixteen styles, World.styles), its floor at y, its middle at x
@@ -4916,10 +4927,11 @@
       for (let i = 0; i < n; i++) birds.push(goose ? { dx: -Math.ceil(i / 2) * 1.5, dy: Math.ceil(i / 2) * 0.85 * (i % 2 ? -1 : 1), ph: Math.random() * 6 } : { dx: -i * (1.8 + Math.random()), dy: (Math.random() - 0.5) * 2.4, ph: Math.random() * 6 });
       F = SKYC.flock = { kind: goose ? "goose" : "gull", birds, x: dir > 0 ? camX - 3 : camX + VWt + 3, y, vx: dir * (goose ? 5 : 4) * (1 + 0.15 * (S.windNow || 0) * dir), face: dir, born: now }; }
     if (F) { F.x += F.vx * dt; if (F.kind === "gull") F.y += Math.sin(now / 900) * dt * 0.4;
-      const K = BIRD[F.kind], u = s * K.L * 3.2;   // (half the size of the birds by the ground: up there, further off)
+      const list = [];
       for (const b of F.birds) { const bx = F.x + b.dx * F.face, by = F.y + b.dy; if (bx < camX - 4 || bx > camX + VWt + 4 || by < camY - 3 || by > camY + VHt + 3) continue;
         const flap = F.kind === "gull" ? (Math.sin(now / 1100 + b.ph) > 0.6 ? now / 80 + b.ph : 0.3) : now / 110 + b.ph;
-        ctx.save(); ctx.translate((bx - camX) * s, (by - camY) * s); ctx.scale(F.face, 1); birdBody(ctx, u, K, flap, false, now, 0); ctx.restore(); }
+        list.push({ x: (bx - camX) * s, y: (by - camY) * s, face: F.face, flap }); }
+      skyBirdsLayer(list, F.kind, s, now);   // (^ticket(908), 0.0.208: in JavaScript or in Hazel, with the birds)
       const gone = F.face > 0 ? F.x - 12 > camX + VWt : F.x + 12 < camX;
       if (gone || now - F.born > 60000 || Math.abs(F.y - (camY + VHt / 2)) > VHt * 2) { SKYC.flock = null; SKYC.flockAt = now + (6000 + Math.random() * 14000); } }
   }
@@ -5189,12 +5201,18 @@
   // The wild rabbits and Clover waiting, where the page has them: the all-JavaScript app's, the baseline the rabbits in Hazel
   // (world/draw/Rabbits.hz) are measured against
   function rabbitsLayerJS(list) { for (const r of list) drawRabbit(ctx, r.x, r.y, T, r.o); }
-  // (Matthew, of the creatures) The same in Hazel (world/draw/Rabbits.hz), handed over each frame as fresh records. Clover ridden,
-  // with her rider, his kit and pack, and the line drawing (LINE), stay the page's. Chosen in ⚙️ Hazel/JS Balance, or
-  // ?rabbits=act|js; kept on this device
+  // (the gnome riding: Clover under it, the rider (gnome(), the page's, in JavaScript or in Hazel) and the reins from its hands
+  // (hx, hy) to her bit)
+  function riderLayerJS(r, gnome) {
+    const s = T, mouth = drawRabbit(ctx, r.x, r.y, s, r.o), hx = r.hx, hy = r.hy; gnome();
+    ctx.strokeStyle = "#4a2e18"; ctx.lineWidth = Math.max(1, s / 30); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + mouth[0]) / 2, Math.max(hy, mouth[1]) + 0.12 * s, mouth[0], mouth[1]); ctx.stroke();
+  }
+  // (Matthew, of the creatures) The same in Hazel (world/draw/Rabbits.hz), handed over each frame as fresh records; and (0.0.208)
+  // Clover ridden, the rider's kit and pack on her, the reins after the rider. The line drawing (LINE) stays the page's. Chosen in
+  // ⚙️ Hazel/JS Balance, or ?rabbits=act|js; kept on this device
   const RABBIT_POSE = { sit: 0, hop: 1, nibble: 2, swim: 3, climb: 4 };
   const RBH = { mode: ["act", "js"].includes(Q.get("rabbits")) ? Q.get("rabbits") : kept("rabbits", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
-                buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
+                buf: new Float32Array(1 << 12), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
   async function rabbitsBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
     try { if (!RBH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rabbits.hz?v=" + Date.now())]); RBH.src = { pre, mod }; } }
@@ -5208,15 +5226,20 @@
   }
   function rabbitsCall(list) {
     const col = c => { let k = RBH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); RBH.cols.set(c, k); } return k; };
-    const rs = list.map(({ x, y, o }) => { const [fur, dark, belly] = o.fur || RABBIT_FUR[0];
-      return { x, y, gy: o.gy ?? y, face: o.face, k: o.k || 1, pose: RABBIT_POSE[o.pose || "sit"] ?? 0, t: o.t || 0, ear: o.ear || 0, fur: col(fur), dark: col(dark), belly: col(belly), saddle: !!o.saddle }; });
+    const rs = list.map(r => { const { x, y, o } = r, [fur, dark, belly] = o.fur || RABBIT_FUR[0];
+      return { x, y, gy: o.gy ?? y, face: o.face, k: o.k || 1, pose: RABBIT_POSE[o.pose || "sit"] ?? 0, t: o.t || 0, ear: o.ear || 0, fur: col(fur), dark: col(dark), belly: col(belly), saddle: !!o.saddle,
+        rider: !!o.rider, pack: !!o.pack, kit: !!o.kit, handX: r.hx ?? 0, handY: r.hy ?? 0 }; });
     const need = 256 + rs.length * 700; if (RBH.buf.length < need) RBH.buf = new Float32Array(need * 2);
     RBH.at[0] = 0; RBH.fn({ s: T, now: list.length ? list[0].o.now : 0, pi: Math.PI }, rs, RBH.buf, RBH.at); RBH.calls++;
     return RBH.at[0];
   }
   function rabbitsLayer(list, mode = RBH.mode) {
-    if (mode === "js" || !RBH.fn || LINE || list.some(r => r.o.rider || r.o.kit || r.o.pack)) { rabbitsLayerJS(list); return; }
+    if (mode === "js" || !RBH.fn || LINE) { rabbitsLayerJS(list); return; }
     const n = rabbitsCall(list); replayCalls(RBH.buf, n);
+  }
+  function riderLayer(r, gnome, mode = RBH.mode) {
+    if (mode === "js" || !RBH.fn || LINE) { riderLayerJS(r, gnome); return; }
+    const n = rabbitsCall([r]), split = RBH.at[1]; replayCalls(RBH.buf, split); gnome(); replayCalls(RBH.buf, n, split);
   }
   // ---- rabbits: end
   // ---- critters: begin (^ticket(908), 0.0.202: node/critters-check.mjs reads the page's critters from here to its end, with squirrelBody and drawBeaver)
@@ -7524,9 +7547,9 @@
   const hzProps = hzBox("props-hazel", PRH.mode !== "js", "🍄 the mushrooms and the piles of logs drawn by Hazel (draw/Props.hz); every pixel the same as the JavaScript’s", on => drawMode(PRH, "props", on));
   const hzCaves = hzBox("caves-hazel", CVH.mode !== "js", "🦇 the caverns drawn by Hazel (draw/Caves.hz): stalactites, stalagmites, glowing mushrooms, the bats and the blind white fish; every pixel the same as the JavaScript’s", on => drawMode(CVH, "caves", on));
   const hzWild = hzBox("wild-hazel", WDH.mode !== "js", "🐸 the frogs and the bugs drawn by Hazel (draw/Wild.hz): frogs sitting, croaking, flicking their tongues and jumping; dragonflies, bumblebees and butterflies; every pixel the same as the JavaScript’s", on => drawMode(WDH, "wild", on));
-  const hzBirds = hzBox("birds-hazel", BDH.mode !== "js", "🐦 the birds drawn by Hazel (draw/Birds.hz): sparrows, robins, jays and hawks perched, hopping, flying and soaring; ducks and swans on the rivers; every pixel the same as the JavaScript’s", on => drawMode(BDH, "birds", on));
+  const hzBirds = hzBox("birds-hazel", BDH.mode !== "js", "🐦 the birds drawn by Hazel (draw/Birds.hz): sparrows, robins, jays and hawks perched, hopping, flying and soaring; ducks and swans on the rivers; geese and gulls passing over, up in the sky; every pixel the same as the JavaScript’s", on => drawMode(BDH, "birds", on));
   const hzCritters = hzBox("critters-hazel", CRH.mode !== "js", "🐿️ the squirrels and the beavers drawn by Hazel (draw/Critters.hz): squirrels running, sitting, scolding; beavers swimming, gnawing, carrying logs; every pixel the same as the JavaScript’s", on => drawMode(CRH, "critters", on));
-  const hzRabbits = hzBox("rabbits-hazel", RBH.mode !== "js", "🐇 the rabbits drawn by Hazel (draw/Rabbits.hz): the wild rabbits sitting, nibbling, hopping, and Clover waiting in her saddle; every pixel the same as the JavaScript’s", on => drawMode(RBH, "rabbits", on));
+  const hzRabbits = hzBox("rabbits-hazel", RBH.mode !== "js", "🐇 the rabbits drawn by Hazel (draw/Rabbits.hz): the wild rabbits sitting, nibbling, hopping, and Clover waiting in her saddle, or ridden, with the rider’s pack and kit and the reins; every pixel the same as the JavaScript’s", on => drawMode(RBH, "rabbits", on));
   const hzVillagers = hzBox("villagers-hazel", VLH.mode !== "js", "🧑‍🌾 the villagers drawn by Hazel (draw/Villagers.hz): standing, walking and busy at their rooms’ work, each with its look; every pixel the same as the JavaScript’s", on => drawMode(VLH, "villagers", on));
   const hzRides = hzBox("rides-hazel", RDH.mode !== "js", "🪼 the magic carpet and the jellyfish drawn by Hazel (draw/Rides.hz): the carpet rippling, its fringe and the wind; the jellyfish beating, its arms trailing, glowing after a rainbow; every pixel the same as the JavaScript’s", on => drawMode(RDH, "rides", on));
   const hzGnome = hzBox("gnome-hazel", GNH.mode !== "js", "🧙 the gnome drawn by Hazel (draw/Gnome.hz facing us, draw/GnomeSide.hz from the side): dad, mom, the girl or the boy, standing, climbing, cheering, running, jumping, swimming, riding, his gear and lantern; every pixel the same as the JavaScript’s", on => drawMode(GNH, "gnome", on));
@@ -7583,7 +7606,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

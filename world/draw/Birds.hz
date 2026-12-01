@@ -1,4 +1,4 @@
-# The birds, drawn in Hazel (^ticket(908), the twentieth component of Gnome world's drawing ported from JavaScript, 0.0.201; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the birds of the land, perched or hopping or pecking, flying with their wings beating, the hawk soaring on still wings; and the ducks and swans on the rivers, bobbing on the waves, dabbling. As the page's drawBird and birdBody draw them: a bird is built as one smooth body, the breast full and the back flat, a tail of four feathers fanned, each pale-edged; a round head, its cap and cheek, an eye with a pale ring and a glint, the bill in two halves; perched, its wing folded along its side and its legs gripping; flying, each wing spread, five primaries fingered at the tip, the far wing darker. Each kind its size, colours and marks (a sparrow's streaks, a robin's eye ring, a jay's crest, necklace and barred wings, a hawk's streaked breast, barred tail and hooked bill). Where each bird is and what it does is still the page's. Its calls: the shared ones, the transforms as pairs of 32-bit floats (38 translate, 39 rotate, 43 scale), and 47, a rectangle added to the path (a duck's clip, so only what is over the water shows) #
+# The birds, drawn in Hazel (^ticket(908), the twentieth component of Gnome world's drawing ported from JavaScript, 0.0.201; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the birds of the land, perched or hopping or pecking, flying with their wings beating, the hawk soaring on still wings; and the ducks and swans on the rivers, bobbing on the waves, dabbling. As the page's drawBird and birdBody draw them: a bird is built as one smooth body, the breast full and the back flat, a tail of four feathers fanned, each pale-edged; a round head, its cap and cheek, an eye with a pale ring and a glint, the bill in two halves; perched, its wing folded along its side and its legs gripping; flying, each wing spread, five primaries fingered at the tip, the far wing darker. Each kind its size, colours and marks (a sparrow's streaks, a robin's eye ring, a jay's crest, necklace and barred wings, a hawk's streaked breast, barred tail and hooked bill). Where each bird is and what it does is still the page's. And (0.0.208) the flocks up in the sky, geese in a V or gulls gliding, crossing the view now and then: where they are and their wings' beat the page's, drawn here. Its calls: the shared ones, the transforms as pairs of 32-bit floats (38 translate, 39 rotate, 43 scale), and 47, a rectangle added to the path (a duck's clip, so only what is over the water shows) #
 let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
 let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
 let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
@@ -284,6 +284,12 @@ let waterBird : (BirdView, Floats32, Ints32, Bird) -> Act(()) = fun (v, buf, at,
   let _ <- w5(buf, at, 3., 230., 245., 255., 550.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 30)), 6.) in
   let _ <- w8(buf, at, 29., x, (use Float in y + 0.02 * s), (use Float in u * 0.5), (use Float in u * 0.05), 0., 0., v.pi) in w1(buf, at, 11.);
 # in view: a tile past the left and two past the right, two above and below (a duck or swan by its river's level) #
+# ---- up in the sky, a goose or a gull of a flock passing over: half the size of the birds by the ground (further off), in the view's pixels, its wings beating as the page has them #
+let skyBird : (BirdView, Floats32, Ints32, Bird) -> Act(()) = fun (v, buf, at, b) ->
+  let kk = kindOf(b.kind) in
+  let u = (use Float in v.s * kk.l * 3.2) in
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, b.x, b.y) in let _ <- scaleBy(buf, at, b.face, 1.) in
+  let _ <- birdBody(buf, at, u, b.kind, b.flap, false) in w1(buf, at, 16.);
 let seen : (BirdView, Float, Float) -> Bool = fun (v, x, y) ->
   let (a0, a1, b0, b1) = (float_of_int(v.c0 - 1), float_of_int(v.c1 + 2), float_of_int(v.r0 - 2), float_of_int(v.r1 + 2)) in
   use Float in x > a0 && x < a1 && y > b0 && y < b1;
@@ -292,7 +298,7 @@ let birds : (BirdView, Floats32, Ints32, [Bird]) -> Act(()) = fun (v, buf, at, b
   | [] => pure(())
   | b :: more =>
     (let water = b.kind >= 6 in
-      let _ <- (if seen(v, b.x, (if water then b.level else b.y)) then (if water then waterBird(v, buf, at, b) else landBird(v, buf, at, b)) else pure(())) in
+      let _ <- (if b.mode == 3 then skyBird(v, buf, at, b) else if seen(v, b.x, (if water then b.level else b.y)) then (if water then waterBird(v, buf, at, b) else landBird(v, buf, at, b)) else pure(())) in
       birds(v, buf, at, more))
   end;
 # A frame's birds #
