@@ -70,15 +70,15 @@ try {
   result.times = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), NOW = T.TNOW, s = T.tile(), c0 = 0, c1 = T.WW, r0 = 0, r1 = T.WH, now = 5000, out = {};
     const flush = () => g.getImageData(0, 0, 1, 1); g.save();
     const run = (f, n) => { for (let i = 0; i < 20; i++) f(i); flush(); const t = NOW(); for (let i = 0; i < n; i++) { f(i); } flush(); return (NOW() - t) / n; };
-    for (let round = 0; round < 5; round++) { (out.js = out.js || []).push(run(i => T.birdsLayerJS(s, now + i, c0, c1, r0, r1), 100));
-      (out.act = out.act || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "act"), 100));
-      (out.compute = out.compute || []).push(run(i => T.birdsCall(s, now + i, c0, c1, r0, r1), 100));
-      (out.call = out.call || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "call"), 100));
-      (out.callh = out.callh || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "callh"), 100)); }
+    // (^ticket(922)) eleven rounds, the four ways in a turning order, so that none always runs first or after another
+    const ways = { js: i => T.birdsLayerJS(s, now + i, c0, c1, r0, r1), act: i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "act"), compute: i => T.birdsCall(s, now + i, c0, c1, r0, r1),
+      call: i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "call"), callh: i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "callh") };
+    const names = Object.keys(ways);
+    for (let round = 0; round < 11; round++) for (let k = 0; k < names.length; k++) { const w = names[(k + round) % names.length]; (out[w] = out[w] || []).push(run(ways[w], 100)); }
     g.restore(); const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
     return { tile: s, birds: S.birds.length, js: +med(out.js).toFixed(4), hazel: +med(out.act).toFixed(4), hazelComputing: +med(out.compute).toFixed(4), ratio: +(med(out.act) / med(out.js)).toFixed(3),
       call: +med(out.call).toFixed(4), callRatio: +(med(out.call) / med(out.js)).toFixed(3), callh: +med(out.callh).toFixed(4), rounds: out }; })()`);
-  say("the birds alone, ms a frame over the whole world (median of 5 rounds of 100): js, hazel = buffer and replay, call = direct calls:", JSON.stringify(result.times));
+  say("the birds alone, ms a frame over the whole world (median of 11 rounds of 100): js, hazel = buffer and replay, call = direct calls:", JSON.stringify(result.times));
 } catch (e) { say("FAIL: " + (e && e.stack || e)); code = 1; }
 fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));
 fs.writeFileSync(path.join(OUT, "log.txt"), log.join("\n") + "\n");
