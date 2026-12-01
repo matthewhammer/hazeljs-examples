@@ -79,8 +79,10 @@ try {
     const where = await p.eval("location.search + ' · ' + (window.Hazel && Hazel.build || '')"); log("  page:", where);
     const setup = await p.eval(SETUP); log("  set up:", JSON.stringify(setup));
     if (way === "js" && setup.rules !== "plain") FAIL(way, "the rules are not the plain JavaScript");
+    // (one drawing after the set-up in both ways, alike: a drawing eases the camera, and the villagers and the creatures, who draw
+    // from the page's dice, step only near it, so one drawing more in one way parted the wind's gusts by step 400, and the water)
+    await p.eval("(() => { WorldTest.draw(); return 1; })()");
     if (way === "hazel") {
-      await p.eval("(() => { WorldTest.draw(); return 1; })()");
       const want = JSON.stringify(HOLDERS);
       try { await p.until(`(() => { const T = WorldTest; return ${want}.every(k => !T[k] || T[k].mode === "js" || T[k].fn || T[k].err); })()`, "every Hazel part built", 240000); } catch (e) { FAIL(way, e.message); }
       const st = await p.eval(`(() => { const T = WorldTest; return ${want}.map(k => T[k] ? [k, T[k].mode, !!T[k].fn, (T[k].err || "").slice(0, 120)] : [k, "missing"]); })()`);
