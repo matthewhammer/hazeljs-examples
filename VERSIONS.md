@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.222 (2026-12-01)
+
+- **Gnome world: the parts' boxes only under 🎛️ Mixture** (Matthew: "these checkboxes we have now on that screen _only_ make sense for 'mixture', right? Otherwise, they are all on or all off?"). Under 🌰 Most Hazel or 🟨 All JavaScript, ⚙️ Hazel/JS Balance shows the switch, what it chose, and how to choose part by part.
+
 ## 0.0.221 (2026-12-01)
 
 - **Gnome world: no ⚡ box for the rules** (Matthew: "why do we still have this checkbox for 'the game's rules in plain JS' ... it's redundant now"). The rules are plain JavaScript under 🟨 All JavaScript (or `?rules=plain`), Hazel's otherwise; the choice is no longer kept on the device, nor turned on by a save. (In 0.0.220 the box still showed: the page's style for these rows overrode its hiding.)
