@@ -1,0 +1,33 @@
+# Gnome world's villagers, all JavaScript and in Hazel (node/villagers-check.mjs in Node, call by call; node/villagers-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact villagers-frames has the results.
+name: villagers frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/villagers-check.mjs", "node/villagers-frames.mjs", ".github/workflows/villagers-frames.yml"]
+jobs:
+  villagers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p villagers-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/villagers-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" villagers-frames/villagers-check.json 2>&1 | tee villagers-frames/villagers-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/villagers-frames.mjs http://127.0.0.1:8000/ villagers-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: villagers-frames
+          path: villagers-frames/

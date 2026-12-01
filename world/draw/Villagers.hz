@@ -1,0 +1,374 @@
+# The villagers, drawn in Hazel (^ticket(908), the twenty-third component of Gnome world's drawing ported from JavaScript, 0.0.204; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the gnomes of the village, the wives and the children, standing (facing us, breathing, blinking now and then, content, holding a pipe, a basket, a staff, a lantern, a mushroom, a book or a watering can), walking (from the side, arms and legs swinging, the cap leaning back), or busy at what their room is for (stirring a pot, sweeping, hammering, reading, knitting, scrubbing, watering, drawing water, carrying, rocking a cradle). As the page's drawVillager, drawVillagerProfile and drawBusy draw them, call for call. Each villager's look (its colours, its size, its nose, its beard's length, its cap's droop, cheeks, a stripe, a patch, what it holds) is the page's, handed over with it, as are where it is and what it does. New call: 50, a rectangle outlined (a cap's patch) #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b;
+# a colour a share t of the way to another, each part rounded: the page's mixHex #
+let toward : (Int, Int, Float) -> Float = fun (v, to, t) -> use Float in floor(float_of_int(v) + (float_of_int(to) - float_of_int(v)) * t + 0.5);
+let mixHex : (Float, Float, Float) -> Float = fun (col, to, t) ->
+  let (k, j) = (int_of_float(col), int_of_float(to)) in
+  let (r, g, b) = (toward(k / 65536, j / 65536, t), toward(md(k / 256, 256), md(j / 256, 256), t), toward(md(k, 256), md(j, 256), t)) in
+  use Float in r * 65536 + g * 256 + b;
+# ---- a place to draw at: its feet (x, y) in pixels, its size (u), which way it faces (f: 1 facing us; the way it goes, seen from the side). A point and an ellipse there, in units of u, mirrored by f, as the page's ell and poly2 #
+let px : (VPlace, Float) -> Float = fun (p, a) -> use Float in p.x + p.f * a * p.u;
+let py : (VPlace, Float) -> Float = fun (p, b) -> use Float in p.y + b * p.u;
+let el : (Floats32, Ints32, VPlace, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, col, ex, ey, rx, ry, a) ->
+  let _ <- w3(buf, at, 1., col, 6.) in
+  let _ <- w8(buf, at, 29., px(p, ex), py(p, ey), (use Float in rx * p.u), (use Float in ry * p.u), (use Float in p.f * a), 0., 7.) in w1(buf, at, 10.);
+let elA : (Floats32, Ints32, VPlace, (Float, Float, Float, Float), Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, rgba, ex, ey, rx, ry, a) ->
+  let (r, g, b, al) = rgba in
+  let _ <- w6(buf, at, 2., r, g, b, al, 6.) in
+  let _ <- w8(buf, at, 29., px(p, ex), py(p, ey), (use Float in rx * p.u), (use Float in ry * p.u), (use Float in p.f * a), 0., 7.) in w1(buf, at, 10.);
+# (a colour whose opacity is written to so many decimals, as the page writes it: call 49, the opacity as a pair) #
+let elF : (Floats32, Ints32, VPlace, (Float, Float, Float), Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, rgb, al, ex, ey, rx, ry) ->
+  let (r, g, b) = rgb in
+  let _ <- w5(buf, at, 49., r, g, b, 2.) in let _ <- wp(buf, at, al) in let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., px(p, ex), py(p, ey), (use Float in rx * p.u), (use Float in ry * p.u), (use Float in p.f * 0), 0., 7.) in w1(buf, at, 10.);
+let polyPts : (Floats32, Ints32, VPlace, [(Float, Float)]) -> Act(()) = fun (buf, at, p, pts) ->
+  case pts
+  | [] => pure(())
+  | (a, b) :: more => let _ <- w3(buf, at, 8., px(p, a), py(p, b)) in polyPts(buf, at, p, more)
+  end;
+let fillPoly : (Floats32, Ints32, VPlace, Float, (Float, Float), [(Float, Float)]) -> Act(()) = fun (buf, at, p, col, first, pts) ->
+  let (a, b) = first in
+  let _ <- w3(buf, at, 1., col, 6.) in let _ <- w3(buf, at, 7., px(p, a), py(p, b)) in
+  let _ <- polyPts(buf, at, p, pts) in w2(buf, at, 9., 10.);
+let fillPolyA : (Floats32, Ints32, VPlace, (Float, Float, Float, Float), (Float, Float), [(Float, Float)]) -> Act(()) = fun (buf, at, p, rgba, first, pts) ->
+  let (r, g, b, al) = rgba in let (a, c) = first in
+  let _ <- w6(buf, at, 2., r, g, b, al, 6.) in let _ <- w3(buf, at, 7., px(p, a), py(p, c)) in
+  let _ <- polyPts(buf, at, p, pts) in w2(buf, at, 9., 10.);
+# a line from (x0, y0) to (x1, y1), w wide, its ends round: the page's limb and line (lw, its width already worked out) #
+let limbW : (Floats32, Ints32, VPlace, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, col, x0, y0, x1, y1, lw) ->
+  let _ <- w2(buf, at, 24., col) in let _ <- w2(buf, at, 4., lw) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- w3(buf, at, 7., px(p, x0), py(p, y0)) in let _ <- w3(buf, at, 8., px(p, x1), py(p, y1)) in w3(buf, at, 11., 32., 0.);
+let rect : (Floats32, Ints32, VPlace, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, col, a, b, w, h) ->
+  let _ <- w2(buf, at, 1., col) in w5(buf, at, 5., (use Float in p.x + a * p.u), (use Float in p.y + b * p.u), (use Float in w * p.u), (use Float in h * p.u));
+let arcS : (Floats32, Ints32, VPlace, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, col, lw, a, b, r, a0, a1) ->
+  let _ <- w2(buf, at, 24., col) in let _ <- w3(buf, at, 4., lw, 6.) in
+  let _ <- w6(buf, at, 28., px(p, a), py(p, b), (use Float in r * p.u), a0, a1) in w1(buf, at, 11.);
+# ---- standing, facing us. Its body: a shadow, its boots, a wife's skirt and apron, or legs, a coat and a belt; its arms and hands #
+let frontBody : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, br) ->
+  let _ <- elA(buf, at, p, (0., 0., 0., 180.), 0., 0., 0.3, 0.05, 0.) in
+  let _ <- el(buf, at, p, 4074010., neg(0.1), neg(0.035), 0.1, 0.05, 0.) in let _ <- el(buf, at, p, 4074010., 0.1, neg(0.035), 0.1, 0.05, 0.) in
+  if v.kind == 1 then
+    (let _ <- fillPoly(buf, at, p, v.coat, (neg(0.27), neg(0.05)), [(0.27, neg(0.05)), (0.19, (use Float in neg(0.46) + br)), (neg(0.19), (use Float in neg(0.46) + br))]) in
+      let _ <- fillPoly(buf, at, p, 15722452., (neg(0.15), neg(0.07)), [(0.15, neg(0.07)), (0.12, neg(0.38)), (neg(0.12), neg(0.38))]) in
+      let _ <- w5(buf, at, 2., 0., 0., 0., 120.) in
+      w5(buf, at, 5., (use Float in p.x - 0.15 * p.u), (use Float in p.y - 0.2 * p.u), (use Float in 0.3 * p.u), (use Float in float_max(1, p.u * 0.012))))
+  else
+    (let _ <- fillPoly(buf, at, p, v.pants, ((use Float in neg(1) * 0.02), neg(0.07)), [((use Float in neg(1) * 0.18), neg(0.07)), ((use Float in neg(1) * 0.16), neg(0.21)), ((use Float in neg(1) * 0.02), neg(0.21))]) in
+      let _ <- fillPoly(buf, at, p, v.pants, (0.02, neg(0.07)), [(0.18, neg(0.07)), (0.16, neg(0.21)), (0.02, neg(0.21))]) in
+      let _ <- fillPoly(buf, at, p, v.coat, (neg(0.24), neg(0.17)), [(0.24, neg(0.17)), (0.19, (use Float in neg(0.47) + br)), (neg(0.19), (use Float in neg(0.47) + br))]) in
+      let _ <- rect(buf, at, p, 4861466., neg(0.23), neg(0.26), 0.46, 0.055) in
+      rect(buf, at, p, 13935914., neg(0.04), neg(0.267), 0.08, 0.068));
+let arm : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, e) ->
+  let _ <- w2(buf, at, 24., v.coat) in let _ <- w2(buf, at, 4., (use Float in 0.09 * p.u)) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- w3(buf, at, 7., (use Float in p.x + e * 0.18 * p.u), (use Float in p.y - 0.42 * p.u)) in
+  let _ <- w3(buf, at, 8., (use Float in p.x + e * 0.26 * p.u), (use Float in p.y - 0.27 * p.u)) in let _ <- w1(buf, at, 11.) in
+  el(buf, at, p, 15845797., (use Float in e * 0.26), neg(0.25), 0.045, 0.045, 0.);
+# its head's sides: a wife's hair falling in two braids, over her ears; else ears, and hair curling out under the cap, a gnome's the colour of his beard, a child's its own #
+let braid : (Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (buf, at, p, v, hy, e) ->
+  let _ <- w2(buf, at, 24., v.hair) in let _ <- w2(buf, at, 4., (use Float in 0.05 * p.u)) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- w3(buf, at, 7., (use Float in p.x + e * 0.11 * p.u), (use Float in p.y + (hy - 0.02) * p.u)) in
+  let _ <- w5(buf, at, 19., (use Float in p.x + e * 0.17 * p.u), (use Float in p.y + (hy + 0.1) * p.u), (use Float in p.x + e * 0.14 * p.u), (use Float in p.y + (hy + 0.24) * p.u)) in
+  let _ <- w1(buf, at, 11.) in let _ <- el(buf, at, p, v.hair, (use Float in e * 0.14), (use Float in hy + 0.26), 0.025, 0.02, 0.) in w2(buf, at, 32., 0.);
+let ear : (Floats32, Ints32, VPlace, Float, Float) -> Act(()) = fun (buf, at, p, hy, e) ->
+  let _ <- el(buf, at, p, 15382931., (use Float in e * 0.15), (use Float in hy + 0.005), 0.034, 0.052, (use Float in e * 0.15)) in
+  el(buf, at, p, 13931636., (use Float in e * 0.155), (use Float in hy + 0.01), 0.016, 0.03, (use Float in e * 0.15));
+let curls : (Floats32, Ints32, VPlace, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, hc, hd, hy, e) ->
+  let _ <- el(buf, at, p, hc, (use Float in e * 0.128), (use Float in hy - 0.075), 0.05, 0.042, 0.) in
+  let _ <- el(buf, at, p, hc, (use Float in e * 0.148), (use Float in hy - 0.035), 0.04, 0.038, 0.) in
+  let _ <- el(buf, at, p, hc, (use Float in e * 0.112), (use Float in hy - 0.098), 0.045, 0.03, 0.) in
+  let _ <- w2(buf, at, 24., hd) in let _ <- w3(buf, at, 4., (use Float in float_max(1, 0.008 * p.u)), 6.) in
+  let _ <- w6(buf, at, 28., (use Float in p.x + e * 0.13 * p.u), (use Float in p.y + (hy - 0.07) * p.u), (use Float in 0.025 * p.u), 0.3, 2.6) in w1(buf, at, 11.);
+let headSides : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, hy) ->
+  let _ <- (if v.kind == 1 then (let _ <- braid(buf, at, p, v, hy, neg(1)) in braid(buf, at, p, v, hy, 1.)) else (let _ <- ear(buf, at, p, hy, neg(1)) in ear(buf, at, p, hy, 1.))) in
+  let _ <- el(buf, at, p, 15845797., 0., hy, 0.145, 0.135, 0.) in
+  if v.kind == 1 then
+    (let _ <- el(buf, at, p, v.hair, (use Float in neg(1) * 0.135), (use Float in hy + 0.01), 0.04, 0.085, (use Float in neg(1) * 0.2)) in
+      el(buf, at, p, v.hair, 0.135, (use Float in hy + 0.01), 0.04, 0.085, 0.2))
+  else
+    (let hc = (if v.kind == 0 then v.beard else v.hair) in
+      let hd = mixHex(hc, 0., 0.18) in
+      let _ <- curls(buf, at, p, hc, hd, hy, neg(1)) in curls(buf, at, p, hc, hd, hy, 1.));
+# its cheeks; a gnome's beard, its strands #
+let strand : (Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (buf, at, p, v, hy, e) ->
+  let _ <- w1(buf, at, 6.) in let _ <- w3(buf, at, 7., (use Float in p.x + e * p.u), (use Float in p.y + (hy + 0.08) * p.u)) in
+  let _ <- w3(buf, at, 8., (use Float in p.x + e * 0.8 * p.u), (use Float in p.y + (hy + 0.05 + v.beardLen) * p.u)) in w1(buf, at, 11.);
+let beard : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, hy) ->
+  let bl = v.beardLen in
+  let _ <- fillPoly(buf, at, p, v.beard, (neg(0.12), (use Float in hy + 0.01)), [(0.12, (use Float in hy + 0.01)), (0.06, (use Float in hy + 0.08 + bl)), (0., (use Float in hy + 0.12 + bl)), (neg(0.06), (use Float in hy + 0.08 + bl))]) in
+  let _ <- el(buf, at, p, v.beard, (use Float in neg(1) * 0.05), (use Float in hy + 0.045), 0.06, 0.028, (use Float in neg(1) * 0.3)) in
+  let _ <- el(buf, at, p, v.beard, 0.05, (use Float in hy + 0.045), 0.06, 0.028, 0.3) in
+  let _ <- w5(buf, at, 3., 0., 0., 0., 120.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, p.u / 60))) in
+  let _ <- strand(buf, at, p, v, hy, neg(0.04)) in let _ <- strand(buf, at, p, v, hy, 0.) in strand(buf, at, p, v, hy, 0.04);
+let cheeksBeard : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, hy) ->
+  let _ <- (if v.cheeks then (let _ <- elA(buf, at, p, (230., 120., 110., 450.), (use Float in neg(1) * 0.075), (use Float in hy + 0.035), 0.035, 0.025, 0.) in
+      elA(buf, at, p, (230., 120., 110., 450.), 0.075, (use Float in hy + 0.035), 0.035, 0.025, 0.)) else pure(())) in
+  if v.kind == 0 then beard(buf, at, p, v, hy) else pure(());
+# an eye: shut in a blink, else its white, its pupil looking the way it faces, a glint; its brow, soft and arched; a smiling crease under it #
+let eye : (VVal, Floats32, Ints32, VPlace, Villager, Float, Float, Bool, Float) -> Act(()) = fun (vv, buf, at, p, v, hy, ex, blink, e) ->
+  let _ <- (if blink then (let _ <- w2(buf, at, 24., 3811866.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, p.u / 40)), 6.) in
+      let _ <- w3(buf, at, 7., (use Float in p.x + (e * 0.052 - 0.02) * p.u), (use Float in p.y + (hy - 0.015) * p.u)) in
+      let _ <- w3(buf, at, 8., (use Float in p.x + (e * 0.052 + 0.02) * p.u), (use Float in p.y + (hy - 0.015) * p.u)) in w1(buf, at, 11.))
+    else (let _ <- el(buf, at, p, 16775920., (use Float in e * 0.052), (use Float in hy - 0.015), 0.027, 0.023, 0.) in
+      let _ <- el(buf, at, p, 2759184., (use Float in e * 0.052 + ex), (use Float in hy - 0.013), 0.015, 0.017, 0.) in
+      el(buf, at, p, 16777215., (use Float in e * 0.052 + ex + 0.006), (use Float in hy - 0.02), 0.005, 0.005, 0.))) in
+  let brow = (if v.kind == 0 then mixHex(v.beard, 5914672., 0.25) else mixHex(v.hair, 5914672., 0.)) in
+  let _ <- w2(buf, at, 24., brow) in let _ <- w3(buf, at, 4., (use Float in float_max(1, 0.018 * p.u)), 32.) in let _ <- w2(buf, at, 1., 6.) in
+  let _ <- w6(buf, at, 28., (use Float in p.x + e * 0.054 * p.u), (use Float in p.y + (hy - 0.035) * p.u), (use Float in 0.034 * p.u), (use Float in vv.pi * 1.2), (use Float in vv.pi * 1.8)) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- (if blink then pure(()) else (let _ <- w5(buf, at, 3., 150., 90., 70., 600.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, 0.01 * p.u)), 6.) in
+      let _ <- w6(buf, at, 28., (use Float in p.x + e * 0.052 * p.u), (use Float in p.y + (hy - 0.022) * p.u), (use Float in 0.03 * p.u), (use Float in vv.pi * 0.25), (use Float in vv.pi * 0.75)) in w1(buf, at, 11.))) in
+  w2(buf, at, 32., 0.);
+# the nose, big and round, its shine; a gnome's moustache under it; a smile #
+let noseMouth : (VVal, Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (vv, buf, at, p, v, hy, ex) ->
+  let _ <- el(buf, at, p, 15245450., (use Float in ex * 1.5), (use Float in hy + 0.025), v.nose, (use Float in v.nose * 0.9), 0.) in
+  let _ <- elA(buf, at, p, (255., 255., 255., 350.), (use Float in ex * 1.5 - 0.015), (use Float in hy + 0.01), (use Float in v.nose * 0.3), (use Float in v.nose * 0.25), 0.) in
+  let nb = (use Float in hy + 0.025 + v.nose * 0.9) in
+  let my = (if v.kind == 0 then (use Float in nb + 0.03) else (use Float in nb + 0.012)) in
+  let _ <- (if v.kind == 0 then (let _ <- el(buf, at, p, v.beard, (use Float in ex * 1.5 + neg(1) * 0.036), (use Float in nb + 0.004), 0.042, 0.018, (use Float in neg(1) * 0.35)) in
+      el(buf, at, p, v.beard, (use Float in ex * 1.5 + 0.036), (use Float in nb + 0.004), 0.042, 0.018, 0.35)) else pure(())) in
+  let _ <- w2(buf, at, 24., 9058866.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, p.u / 40)), 32.) in let _ <- w2(buf, at, 1., 6.) in
+  let _ <- w6(buf, at, 28., (use Float in p.x + ex * 1.5 * p.u), (use Float in p.y + my * p.u), (use Float in 0.03 * p.u), 0.3, (use Float in vv.pi - 0.3)) in
+  w3(buf, at, 11., 32., 0.);
+# its cap, pointed, drooping; a stripe; a patch; its shine; its brim #
+let stripes : (Floats32, Ints32, VPlace, Float, Float, Int) -> Act(()) = fun (buf, at, p, cb, capH, k) ->
+  if k > 3 then pure(())
+  else (let _ <- w5(buf, at, 5., (use Float in p.x - 0.2 * p.u), (use Float in p.y + (cb - float_of_int(k) * capH / 4) * p.u), (use Float in 0.4 * p.u), (use Float in 0.035 * p.u)) in
+    stripes(buf, at, p, cb, capH, k + 1));
+let cap : (Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (buf, at, p, v, hy) ->
+  let capH = (if v.kind == 2 then 0.34 else 0.48) in
+  let tipX = (use Float in (v.droop + v.face * 0.06) * 0.3) in
+  let cb = (use Float in hy - 0.095) in
+  let _ <- fillPoly(buf, at, p, v.cap, (neg(0.155), cb), [(0.155, cb), (tipX, (use Float in cb - capH))]) in
+  let _ <- (if v.stripe then (let _ <- w2(buf, at, 14., 6.) in
+      let _ <- w3(buf, at, 7., (use Float in p.x - 0.155 * p.u), (use Float in p.y + cb * p.u)) in let _ <- w3(buf, at, 8., (use Float in p.x + 0.155 * p.u), (use Float in p.y + cb * p.u)) in
+      let _ <- w3(buf, at, 8., (use Float in p.x + tipX * p.u), (use Float in p.y + (cb - capH) * p.u)) in let _ <- w2(buf, at, 9., 15.) in
+      let _ <- w5(buf, at, 2., 255., 255., 255., 350.) in let _ <- stripes(buf, at, p, cb, capH, 1) in w1(buf, at, 16.)) else pure(())) in
+  let _ <- (if v.patch then (let (a, b, w, h) = (use Float in (p.x + 0.02 * p.u, p.y + (cb - 0.16) * p.u, 0.06 * p.u, 0.06 * p.u)) in
+      let _ <- w2(buf, at, 1., 13148210.) in let _ <- w5(buf, at, 5., a, b, w, h) in
+      let _ <- w5(buf, at, 3., 0., 0., 0., 300.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, p.u / 70))) in w5(buf, at, 50., a, b, w, h)) else pure(())) in
+  let _ <- fillPolyA(buf, at, p, (255., 255., 255., 150.), (0.04, (use Float in cb - 0.01)), [(0.12, (use Float in cb - 0.01)), (tipX, (use Float in cb - capH))]) in
+  el(buf, at, p, mixHex(v.cap, 0., 0.25), 0., cb, 0.16, 0.026, 0.);
+# ---- what it holds, in the hand on the side it faces: 0 a pipe, smoking; 1 a basket of berries; 2 a staff; 3 a lantern, glowing; 4 a mushroom; 5 a book; 6 a watering can #
+let pipe : (VVal, Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (vv, buf, at, p, v, hy) ->
+  let f = v.face in
+  let _ <- w2(buf, at, 24., 5913118.) in let _ <- w3(buf, at, 4., (use Float in 0.025 * p.u), 6.) in
+  let _ <- w3(buf, at, 7., (use Float in p.x + f * 0.03 * p.u), (use Float in p.y + (hy + 0.07) * p.u)) in
+  let _ <- w5(buf, at, 19., (use Float in p.x + f * 0.12 * p.u), (use Float in p.y + (hy + 0.12) * p.u), (use Float in p.x + f * 0.17 * p.u), (use Float in p.y + (hy + 0.06) * p.u)) in
+  let _ <- w1(buf, at, 11.) in let _ <- el(buf, at, p, 5913118., (use Float in f * 0.18), (use Float in hy + 0.04), 0.03, 0.035, 0.) in
+  let sm = (use Float in float_mod(vv.now / 900 + v.id, 1)) in
+  elF(buf, at, p, (220., 220., 220.), (use Float in 0.5 * (1 - sm)), (use Float in f * 0.2 + sm * 0.05), (use Float in hy - 0.04 - sm * 0.25), (use Float in 0.03 + sm * 0.04), (use Float in 0.03 + sm * 0.04));
+let berries : (Floats32, Ints32, VPlace, Float, Float, Int) -> Act(()) = fun (buf, at, p, hx, hy2, k) ->
+  if k > 3 then pure(())
+  else (let col = (if k == 1 then 6953882. else if k == 3 then 1713022. else 12000284.) in
+    let _ <- el(buf, at, p, col, (use Float in hx - 0.06 + float_of_int(k) * 0.04), (use Float in hy2 + 0.035), 0.022, 0.022, 0.) in berries(buf, at, p, hx, hy2, k + 1));
+let lantern : (VVal, Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (vv, buf, at, p, v, hx, hy2) ->
+  let _ <- w2(buf, at, 24., 3355443.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, p.u / 50)), 6.) in
+  let _ <- w3(buf, at, 7., (use Float in p.x + hx * p.u), (use Float in p.y + hy2 * p.u)) in let _ <- w3(buf, at, 8., (use Float in p.x + hx * p.u), (use Float in p.y + (hy2 + 0.06) * p.u)) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- rect(buf, at, p, 2763306., (use Float in hx - 0.045), (use Float in hy2 + 0.06), 0.09, 0.13) in
+  elF(buf, at, p, (255., 214., 120.), (use Float in 0.8 + 0.2 * sin(vv.now / 90 + v.id)), hx, (use Float in hy2 + 0.125), 0.032, 0.045);
+let holding : (VVal, Floats32, Ints32, VPlace, Villager, Float, Int) -> Act(()) = fun (vv, buf, at, p, v, hy, i) ->
+  let f = v.face in
+  let (hx, hy2) = (use Float in (f * 0.26, 0 - 0.25)) in
+  if i == 0 then pipe(vv, buf, at, p, v, hy)
+  else if i == 1 then
+    (let _ <- el(buf, at, p, 10514495., hx, (use Float in hy2 + 0.08), 0.1, 0.07, 0.) in
+      let _ <- arcS(buf, at, p, 8015658., (use Float in 0.02 * p.u), hx, (use Float in hy2 + 0.06), 0.09, vv.pi, 0.) in berries(buf, at, p, hx, hy2, 0))
+  else if i == 2 then
+    (let _ <- w2(buf, at, 24., 7031339.) in let _ <- w3(buf, at, 4., (use Float in 0.035 * p.u), 6.) in
+      let _ <- w3(buf, at, 7., (use Float in p.x + hx * p.u), (use Float in p.y + (hy2 - 0.25) * p.u)) in let _ <- w3(buf, at, 8., (use Float in p.x + (hx + f * 0.04) * p.u), p.y) in w1(buf, at, 11.))
+  else if i == 3 then lantern(vv, buf, at, p, v, hx, hy2)
+  else if i == 4 then
+    (let _ <- el(buf, at, p, 15722452., hx, (use Float in hy2 + 0.05), 0.022, 0.05, 0.) in let _ <- el(buf, at, p, 12986408., hx, hy2, 0.07, 0.04, 0.) in
+      el(buf, at, p, 16777215., (use Float in hx - 0.02), (use Float in hy2 - 0.01), 0.012, 0.01, 0.))
+  else if i == 5 then
+    (let _ <- rect(buf, at, p, 8003359., (use Float in hx - 0.06), (use Float in hy2 - 0.02), 0.12, 0.09) in rect(buf, at, p, 15722452., (use Float in hx - 0.055), (use Float in hy2 - 0.015), 0.11, 0.012))
+  else if i == 6 then
+    (let _ <- el(buf, at, p, 8096399., hx, (use Float in hy2 + 0.06), 0.08, 0.065, 0.) in
+      let _ <- w2(buf, at, 24., 8096399.) in let _ <- w3(buf, at, 4., (use Float in 0.025 * p.u), 6.) in
+      let _ <- w3(buf, at, 7., (use Float in p.x + (hx + f * 0.07) * p.u), (use Float in p.y + (hy2 + 0.05) * p.u)) in
+      let _ <- w3(buf, at, 8., (use Float in p.x + (hx + f * 0.16) * p.u), (use Float in p.y + (hy2 - 0.02) * p.u)) in w1(buf, at, 11.))
+  else pure(());
+let itemOf : Villager -> Int = fun v ->
+  let k = v.item in
+  if v.kind == 2 then (if md(k, 3) == 0 then 4 else 9)
+  else if v.kind == 1 then (if k == 2 then 3 else if k == 3 then 5 else if k == 4 || k == 7 then 6 else if k == 5 || k == 8 then 9 else 1)
+  else (if k == 0 || k == 4 || k == 8 then 0 else if k == 1 || k == 5 then 2 else if k == 2 then 3 else if k == 3 then 5 else if k == 6 then 9 else 6);
+let front : (VVal, Floats32, Ints32, Villager) -> Act(()) = fun (vv, buf, at, v) ->
+  let u = (use Float in vv.s * v.size) in
+  let p = (x = (use Float in v.x * vv.s), y = (use Float in v.y * vv.s), u = u, f = 1.) in
+  let br = (use Float in sin(vv.now / 700 + v.id) * 0.012) in
+  let blink = (use Float in float_mod(floor(vv.now / 140 + v.id * 7), 37) == 0) in
+  let _ <- frontBody(buf, at, p, v, br) in
+  let _ <- arm(buf, at, p, v, neg(1)) in let _ <- arm(buf, at, p, v, 1.) in let _ <- w2(buf, at, 32., 0.) in
+  let hy = (use Float in neg(0.6) + br) in
+  let _ <- headSides(buf, at, p, v, hy) in
+  let _ <- cheeksBeard(buf, at, p, v, hy) in
+  let ex = (use Float in v.face * 0.012) in
+  let _ <- eye(vv, buf, at, p, v, hy, ex, blink, neg(1)) in let _ <- eye(vv, buf, at, p, v, hy, ex, blink, 1.) in
+  let _ <- noseMouth(vv, buf, at, p, v, hy, ex) in
+  let _ <- cap(buf, at, p, v, hy) in
+  if v.mode == 2 then pure(()) else holding(vv, buf, at, p, v, hy, itemOf(v));
+# ---- walking, seen from the side, the way it goes: the far arm and leg, darker, behind; the body and the near leg, an apron or a belt; the braid or the hair behind, the ear, the face, an eye, its brow, the cheek; a gnome's beard or a smile; the nose out in front; the cap leaning back; the near arm swinging #
+let sideBody : (Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (buf, at, p, v, sw, bob) ->
+  let _ <- elA(buf, at, p, (0., 0., 0., 180.), 0., 0., 0.22, 0.045, 0.) in
+  let _ <- limbW(buf, at, p, mixHex(v.coat, 0., 0.25), 0., neg(0.42), (use Float in neg(0.12) * sw), neg(0.26), (use Float in 0.085 * p.u)) in
+  let _ <- el(buf, at, p, 14857358., (use Float in neg(0.12) * sw), neg(0.24), 0.042, 0.042, 0.) in
+  let _ <- (if v.kind != 1 then limbW(buf, at, p, mixHex(v.pants, 0., 0.2), 0., neg(0.2), (use Float in neg(0.1) * sw), neg(0.05), (use Float in 0.11 * p.u)) else pure(())) in
+  let _ <- el(buf, at, p, 3022610., (use Float in neg(0.1) * sw + 0.04), neg(0.03), 0.08, 0.04, 0.) in
+  let _ <- (if v.kind == 1 then fillPoly(buf, at, p, v.coat, (neg(0.17), (use Float in neg(0.05) - bob)), [(0.2, (use Float in neg(0.05) - bob)), (0.13, (use Float in neg(0.46) - bob)), (neg(0.12), (use Float in neg(0.46) - bob))])
+    else (let _ <- limbW(buf, at, p, v.pants, 0., neg(0.2), (use Float in 0.1 * sw), neg(0.05), (use Float in 0.11 * p.u)) in
+      fillPoly(buf, at, p, v.coat, (neg(0.15), (use Float in neg(0.17) - bob)), [(0.17, (use Float in neg(0.17) - bob)), (0.13, (use Float in neg(0.47) - bob)), (neg(0.12), (use Float in neg(0.47) - bob))]))) in
+  let _ <- el(buf, at, p, 4074010., (use Float in 0.1 * sw + 0.04), neg(0.03), 0.085, 0.042, 0.) in
+  if v.kind == 1 then fillPoly(buf, at, p, 15722452., (0.05, (use Float in neg(0.07) - bob)), [(0.2, (use Float in neg(0.07) - bob)), (0.15, (use Float in neg(0.38) - bob)), (0.06, (use Float in neg(0.38) - bob))])
+  else (let _ <- w2(buf, at, 1., 4861466.) in w5(buf, at, 5., (use Float in p.x - 0.16 * p.u), (use Float in p.y - (0.265 + bob) * p.u), (use Float in 0.33 * p.u), (use Float in 0.05 * p.u)));
+let sideHead : (VVal, Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (vv, buf, at, p, v, hy) ->
+  let hc = (if v.kind == 0 then v.beard else v.hair) in
+  let _ <- (if v.kind == 1 then (let _ <- limbW(buf, at, p, v.hair, neg(0.1), hy, neg(0.15), (use Float in hy + 0.24), (use Float in 0.05 * p.u)) in
+      let _ <- el(buf, at, p, v.hair, neg(0.15), (use Float in hy + 0.26), 0.03, 0.025, 0.) in el(buf, at, p, v.hair, neg(0.06), (use Float in hy + 0.01), 0.09, 0.1, 0.))
+    else el(buf, at, p, hc, neg(0.07), (use Float in hy + 0.0), 0.08, 0.09, 0.)) in
+  let _ <- el(buf, at, p, 15845797., 0.01, hy, 0.12, 0.125, 0.) in
+  let _ <- (if v.kind != 1 then (let _ <- el(buf, at, p, 15382931., neg(0.04), (use Float in hy + 0.01), 0.03, 0.05, 0.) in el(buf, at, p, 13931636., neg(0.04), (use Float in hy + 0.015), 0.014, 0.028, 0.)) else pure(())) in
+  let _ <- el(buf, at, p, 2759184., 0.07, (use Float in hy - 0.015), 0.016, 0.019, 0.) in let _ <- el(buf, at, p, 16777215., 0.075, (use Float in hy - 0.022), 0.005, 0.005, 0.) in
+  let _ <- w2(buf, at, 24., hc) in let _ <- w3(buf, at, 4., (use Float in float_max(1, 0.016 * p.u)), 32.) in let _ <- w2(buf, at, 1., 6.) in
+  let _ <- w6(buf, at, 28., px(p, 0.07), (use Float in p.y + (hy - 0.035) * p.u), (use Float in 0.03 * p.u), (use Float in vv.pi * 1.2), (use Float in vv.pi * 1.8)) in
+  let _ <- w3(buf, at, 11., 32., 0.) in
+  if v.cheeks then elA(buf, at, p, (230., 120., 110., 450.), 0.05, (use Float in hy + 0.04), 0.03, 0.022, 0.) else pure(());
+let sideStrand : (Floats32, Ints32, VPlace, Villager, Float, Float) -> Act(()) = fun (buf, at, p, v, hy, k) ->
+  let _ <- w3(buf, at, 7., px(p, k), (use Float in p.y + (hy + 0.06) * p.u)) in
+  w3(buf, at, 8., px(p, (use Float in k + 0.01)), (use Float in p.y + (hy + 0.05 + v.beardLen * 0.8) * p.u));
+let sideMouth : (VVal, Floats32, Ints32, VPlace, Villager, Float) -> Act(()) = fun (vv, buf, at, p, v, hy) ->
+  if v.kind == 0 then
+    (let bl = v.beardLen in
+      let _ <- fillPoly(buf, at, p, v.beard, (0.01, (use Float in hy + 0.03)), [(0.13, (use Float in hy + 0.04)), (0.12, (use Float in hy + 0.12 + bl * 0.6)), (0.05, (use Float in hy + 0.1 + bl)), (neg(0.03), (use Float in hy + 0.08))]) in
+      let _ <- w5(buf, at, 3., 0., 0., 0., 120.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, p.u / 60)), 6.) in
+      let _ <- sideStrand(buf, at, p, v, hy, 0.03) in let _ <- sideStrand(buf, at, p, v, hy, 0.07) in w1(buf, at, 11.))
+  else
+    (let (a0, a1) = (use Float in if p.f > 0 then (0.2, 1.2) else (vv.pi - 1.2, vv.pi - 0.2)) in
+      arcS(buf, at, p, 9058866., (use Float in float_max(1, p.u / 45)), 0.09, (use Float in hy + 0.05), 0.02, a0, a1));
+let side : (VVal, Floats32, Ints32, Villager) -> Act(()) = fun (vv, buf, at, v) ->
+  let f = (use Float in if v.face == 0 then 1 else v.face) in
+  let p = (x = (use Float in v.x * vv.s), y = (use Float in v.y * vv.s), u = (use Float in vv.s * v.size), f = f) in
+  let ph = (use Float in v.step * 0.28) in
+  let sw = (use Float in sin(ph)) in
+  let bob = (use Float in abs_float(cos(ph)) * 0.015) in
+  let _ <- sideBody(buf, at, p, v, sw, bob) in
+  let hy = (use Float in neg(0.6) - bob) in
+  let _ <- sideHead(vv, buf, at, p, v, hy) in
+  let _ <- sideMouth(vv, buf, at, p, v, hy) in
+  let _ <- el(buf, at, p, 15245450., 0.125, (use Float in hy + 0.025), (use Float in v.nose * 0.85), (use Float in v.nose * 0.8), 0.) in
+  let capH = (if v.kind == 2 then 0.34 else 0.48) in
+  let cb = (use Float in hy - 0.09) in
+  let _ <- fillPoly(buf, at, p, v.cap, (neg(0.15), (use Float in cb + 0.01)), [(0.14, (use Float in cb - 0.01)), (neg(0.09), (use Float in cb - capH * 0.97))]) in
+  let _ <- el(buf, at, p, mixHex(v.cap, 0., 0.25), 0., cb, 0.15, 0.025, neg(0.08)) in
+  let _ <- limbW(buf, at, p, v.coat, 0.02, (use Float in neg(0.42) - bob), (use Float in 0.12 * sw), neg(0.26), (use Float in 0.085 * p.u)) in
+  el(buf, at, p, 15845797., (use Float in 0.12 * sw), neg(0.24), 0.042, 0.042, 0.);
+# ---- busy, at what its room is for, with a prop, moving (t, its own clock) #
+let line : (Floats32, Ints32, VPlace, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, p, col, x0, y0, x1, y1, w) ->
+  limbW(buf, at, p, col, x0, y0, x1, y1, (use Float in float_max(1, w * p.u)));
+let steam : (Floats32, Ints32, VPlace, Float, Int) -> Act(()) = fun (buf, at, p, t, j) ->
+  if j > 2 then pure(())
+  else (let fj = float_of_int(j) in
+    let q = (use Float in float_mod(t * 0.6 + fj / 3, 1)) in
+    let _ <- elF(buf, at, p, (235., 235., 235.), (use Float in 0.5 * (1 - q)), (use Float in 0.42 + sin(q * 6 + fj) * 0.04), (use Float in neg(0.25) - q * 0.35), (use Float in 0.03 + q * 0.04), (use Float in 0.03 + q * 0.04)) in
+    steam(buf, at, p, t, j + 1));
+let suds : (Floats32, Ints32, VPlace, Float, Int) -> Act(()) = fun (buf, at, p, t, j) ->
+  if j > 2 then pure(())
+  else (let fj = float_of_int(j) in
+    let _ <- elA(buf, at, p, (255., 255., 255., 800.), (use Float in 0.32 + fj * 0.07), (use Float in neg(0.21) - float_mod(t + fj, 1) * 0.08), 0.018, 0.018, 0.) in suds(buf, at, p, t, j + 1));
+let drops : (Floats32, Ints32, VPlace, Float, Int) -> Act(()) = fun (buf, at, p, t, j) ->
+  if j > 2 then pure(())
+  else (let fj = float_of_int(j) in
+    let _ <- elA(buf, at, p, (140., 190., 240., 800.), (use Float in 0.42 + fj * 0.02), (use Float in neg(0.18) + float_mod(t * 2 + fj / 3, 1) * 0.15), 0.01, 0.018, 0.) in drops(buf, at, p, t, j + 1));
+let stir : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let _ <- el(buf, at, p, 3815994., 0.42, neg(0.12), 0.16, 0.12, 0.) in let _ <- el(buf, at, p, 5921370., 0.42, neg(0.2), 0.17, 0.035, 0.) in
+  let k = (use Float in t * 3) in
+  let _ <- line(buf, at, p, 9132587., 0.26, neg(0.3), (use Float in 0.42 + cos(k) * 0.07), (use Float in neg(0.2) + sin(k) * 0.015), 0.025) in
+  steam(buf, at, p, t, 0);
+let sweep : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in sin(t * 4) * 0.12) in
+  let _ <- line(buf, at, p, 9132587., 0.24, neg(0.34), (use Float in 0.3 + k), 0.0, 0.025) in
+  let _ <- w3(buf, at, 1., 13214282., 6.) in
+  let _ <- w3(buf, at, 7., px(p, (use Float in 0.24 + k)), (use Float in p.y - 0.03 * p.u)) in let _ <- w3(buf, at, 8., px(p, (use Float in 0.38 + k)), (use Float in p.y - 0.03 * p.u)) in
+  let _ <- w3(buf, at, 8., px(p, (use Float in 0.42 + k)), (use Float in p.y + 0.01 * p.u)) in let _ <- w3(buf, at, 8., px(p, (use Float in 0.2 + k)), (use Float in p.y + 0.01 * p.u)) in
+  let _ <- w2(buf, at, 9., 10.) in
+  if (use Float in sin(t * 4) > 0.8) then elA(buf, at, p, (160., 140., 110., 400.), (use Float in 0.45 + k), neg(0.03), 0.05, 0.02, 0.) else pure(());
+let hammer : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in float_max(0, sin(t * 5))) in
+  let _ <- el(buf, at, p, 7039851., 0.4, neg(0.18), 0.12, 0.05, 0.) in
+  let _ <- line(buf, at, p, 9132587., 0.26, neg(0.28), 0.35, (use Float in neg(0.28) - k * 0.2), 0.025) in
+  let _ <- el(buf, at, p, 5592405., 0.37, (use Float in neg(0.3) - k * 0.2), 0.05, 0.025, 0.) in
+  if (use Float in k < 0.08) then el(buf, at, p, 16765286., 0.42, neg(0.25), 0.02, 0.02, 0.) else pure(());
+let read : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in sin(t * 0.7)) in
+  let _ <- rect(buf, at, p, 8003359., neg(0.1), neg(0.36), 0.2, 0.12) in
+  let _ <- rect(buf, at, p, 16117729., neg(0.09), neg(0.355), 0.085, 0.1) in
+  let _ <- w5(buf, at, 5., (use Float in p.x + 0.005 * p.u), (use Float in p.y - 0.355 * p.u), (use Float in 0.085 * p.u), (use Float in 0.1 * p.u)) in
+  if (use Float in k > 0.9) then
+    (let _ <- w3(buf, at, 1., 16775920., 6.) in let _ <- w3(buf, at, 7., p.x, (use Float in p.y - 0.355 * p.u)) in
+      let _ <- w3(buf, at, 8., (use Float in p.x + 0.05 * p.u), (use Float in p.y - 0.4 * p.u)) in let _ <- w3(buf, at, 8., (use Float in p.x + 0.05 * p.u), (use Float in p.y - 0.3 * p.u)) in
+      let _ <- w3(buf, at, 8., p.x, (use Float in p.y - 0.255 * p.u)) in w1(buf, at, 10.))
+  else pure(());
+let knit : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in sin(t * 6) * 0.03) in
+  let _ <- el(buf, at, p, 11549275., 0.0, neg(0.3), 0.07, 0.05, 0.) in
+  let _ <- line(buf, at, p, 13158600., neg(0.12), (use Float in neg(0.32) + k), 0.06, neg(0.26), 0.012) in
+  let _ <- line(buf, at, p, 13158600., 0.12, (use Float in neg(0.32) - k), neg(0.06), neg(0.26), 0.012) in
+  el(buf, at, p, 11549275., 0.3, neg(0.03), 0.06, 0.05, 0.);
+let scrub : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in sin(t * 7) * 0.06) in
+  let _ <- el(buf, at, p, 9132587., 0.4, neg(0.1), 0.18, 0.1, 0.) in let _ <- el(buf, at, p, 13625591., 0.4, neg(0.16), 0.16, 0.03, 0.) in
+  let _ <- el(buf, at, p, 15327696., (use Float in 0.38 + k), neg(0.18), 0.05, 0.025, 0.) in suds(buf, at, p, t, 0);
+let water : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in sin(t * 1.5) * 0.15) in
+  let _ <- w2(buf, at, 14., 38.) in let _ <- wp(buf, at, px(p, 0.3)) in let _ <- wp(buf, at, (use Float in p.y - 0.28 * p.u)) in
+  let _ <- w1(buf, at, 39.) in let _ <- wp(buf, at, (use Float in p.f * (0.3 + k))) in
+  let _ <- w6(buf, at, 1., 8096399., 5., (use Float in neg(0.06) * p.u), (use Float in neg(0.05) * p.u), (use Float in 0.12 * p.u)) in let _ <- w2(buf, at, (use Float in 0.1 * p.u), 16.) in
+  let _ <- drops(buf, at, p, t, 0) in el(buf, at, p, 13149290., 0.45, neg(0.03), 0.06, 0.04, 0.);
+let bucket : (Floats32, Ints32, VPlace, Float) -> Act(()) = fun (buf, at, p, t) ->
+  let k = (use Float in (sin(t * 1.2) + 1) / 2) in
+  let _ <- line(buf, at, p, 14206106., 0.3, neg(0.5), 0.3, (use Float in neg(0.2) + k * 0.15), 0.012) in
+  el(buf, at, p, 8018490., 0.3, (use Float in neg(0.15) + k * 0.15), 0.06, 0.05, 0.);
+let rock : (VVal, Floats32, Ints32, VPlace, Float) -> Act(()) = fun (vv, buf, at, p, t) ->
+  let k = (use Float in sin(t * 2) * 0.1) in
+  let _ <- w2(buf, at, 14., 38.) in let _ <- wp(buf, at, px(p, 0.4)) in let _ <- wp(buf, at, (use Float in p.y - 0.05 * p.u)) in
+  let _ <- w1(buf, at, 39.) in let _ <- wp(buf, at, k) in
+  let _ <- w3(buf, at, 1., 9132587., 6.) in let _ <- w8(buf, at, 29., 0., 0., (use Float in 0.18 * p.u), (use Float in 0.1 * p.u), 0., 0., vv.pi) in let _ <- w1(buf, at, 10.) in
+  let _ <- w6(buf, at, 1., 15981024., 5., (use Float in neg(0.1) * p.u), (use Float in neg(0.08) * p.u), (use Float in 0.2 * p.u)) in w2(buf, at, (use Float in 0.08 * p.u), 16.);
+# what it is busy at: 0 stirring, 1 sweeping, 2 hammering, 3 reading, 4 knitting, 5 scrubbing, 6 watering, 7 drawing water, 8 carrying, 9 rocking a cradle #
+let busy : (VVal, Floats32, Ints32, Villager) -> Act(()) = fun (vv, buf, at, v) ->
+  let f = (use Float in if v.face == 0 then 1 else v.face) in
+  let p = (x = (use Float in v.x * vv.s), y = (use Float in v.y * vv.s), u = (use Float in vv.s * v.size), f = f) in
+  let t = (use Float in vv.now / 1000 + v.id) in
+  let a = v.act in
+  if a == 0 then stir(buf, at, p, t) else if a == 1 then sweep(buf, at, p, t) else if a == 2 then hammer(buf, at, p, t)
+  else if a == 3 then read(buf, at, p, t) else if a == 4 then knit(buf, at, p, t) else if a == 5 then scrub(buf, at, p, t)
+  else if a == 6 then water(buf, at, p, t) else if a == 7 then bucket(buf, at, p, t)
+  else if a == 8 then (let _ <- el(buf, at, p, 13142602., 0., neg(0.3), 0.07, 0.08, 0.) in el(buf, at, p, 15722452., 0., neg(0.38), 0.06, 0.015, 0.))
+  else if a == 9 then rock(vv, buf, at, p, t) else pure(());
+let villager : (VVal, Floats32, Ints32, Villager) -> Act(()) = fun (vv, buf, at, v) ->
+  if v.mode == 1 then side(vv, buf, at, v)
+  else (let _ <- front(vv, buf, at, v) in if v.mode == 2 then busy(vv, buf, at, v) else pure(()));
+let villagersIn : (VVal, Floats32, Ints32, [Villager]) -> Act(()) = fun (vv, buf, at, vs) ->
+  case vs
+  | [] => pure(())
+  | v :: more => let _ <- villager(vv, buf, at, v) in villagersIn(vv, buf, at, more)
+  end;
+# A frame's villagers, those the page has in view, in its order #
+let paint : (VVal, [Villager], Floats32, Ints32) -> Act(()) = fun (vv, vs, buf, at) -> villagersIn(vv, buf, at, vs)
