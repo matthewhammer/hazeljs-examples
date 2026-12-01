@@ -1,0 +1,143 @@
+# The squirrels and the beavers, drawn in Hazel (^ticket(908), the twenty-first component of Gnome world's drawing ported from JavaScript, 0.0.202; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the squirrels in the trees, red or grey, running along the boughs with their bushy tails streaming, or sitting up with an acorn, scolding the gnome; and the beavers, swimming, gnawing, carrying a log to the dam. As the page's squirrelBody and drawBeaver draw them. Where each is, which way it faces and how it is turned is still the page's: a squirrel's turn on its bough is an angle the page works out with Math.atan2, which Hazel has not got, and its tree sways by the page's lean; a beaver's height eases toward the river's or the land's. Two entry points, as the page draws them at two places in a frame: squirrels, then (after the villagers) beavers. New call: 48, a line's dashes (how many numbers, then each) #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w7 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# a number as two 32-bit floats, its nearest and what is left over, which the page adds back #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+let move : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> let _ <- w1(buf, at, 38.) in let _ <- wp(buf, at, x) in wp(buf, at, y);
+let turn : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let _ <- w1(buf, at, 39.) in wp(buf, at, a);
+let scaleBy : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, sx, sy) -> let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, sx) in wp(buf, at, sy);
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+# an ellipse filled, in units of s, turned by a: the page's ell #
+let ell : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, s, col, x, y, rx, ry, a) ->
+  let _ <- w3(buf, at, 1., col, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in x * s), (use Float in y * s), (use Float in rx * s), (use Float in ry * s), a, 0., 7.) in w1(buf, at, 10.);
+# ---- a squirrel, in units of s (twice the tile): red (kind 0) or grey; its fur, the darker, its belly #
+let furOf : Bool -> (Float, Float, Float) = fun grey -> if grey then (9276296., 6710111., 15723750.) else (11883293., 8336400., 15981752.);
+# its tail, w wide, from (a, b) curving by (c, d) and (e, f) to (g, h): a dashed darker shadow, the fur, a lighter streak #
+let tailCurve : (Floats32, Ints32, Float, (Float, Float, Float, Float), (Float, Float, Float, Float)) -> Act(()) = fun (buf, at, s, p, q) ->
+  let (a, b, c, d) = p in
+  let (e, f, g, h) = q in
+  let _ <- w4(buf, at, 6., 7., (use Float in a * s), (use Float in b * s)) in
+  w7(buf, at, 33., (use Float in c * s), (use Float in d * s), (use Float in e * s), (use Float in f * s), (use Float in g * s), (use Float in h * s));
+let tail : (Floats32, Ints32, Float, Bool, (Float, Float, Float), (Float, Float, Float, Float), (Float, Float, Float, Float), Float) -> Act(()) = fun (buf, at, s, grey, fur3, p, q, w) ->
+  let (fur, dark, _) = fur3 in
+  let _ <- w4(buf, at, 32., 1., 24., dark) in let _ <- w2(buf, at, 20., 0.45) in let _ <- w2(buf, at, 4., (use Float in w * 1.3 * s)) in
+  let _ <- w4(buf, at, 48., 2., (use Float in w * 0.18 * s), (use Float in w * 0.12 * s)) in
+  let _ <- tailCurve(buf, at, s, p, q) in let _ <- w1(buf, at, 11.) in
+  let _ <- w2(buf, at, 48., 0.) in let _ <- w2(buf, at, 20., 1.) in
+  let _ <- w2(buf, at, 24., fur) in let _ <- w2(buf, at, 4., (use Float in w * s)) in
+  let _ <- tailCurve(buf, at, s, p, q) in let _ <- w1(buf, at, 11.) in
+  let _ <- (if grey then w5(buf, at, 3., 255., 255., 255., 350.) else w5(buf, at, 3., 255., 214., 160., 400.)) in
+  let _ <- w2(buf, at, 4., (use Float in w * 0.35 * s)) in w3(buf, at, 11., 32., 0.);
+# its head at (hx, hy): the head, its cheek, an ear, the eye and its glint, the nose #
+let head : (Floats32, Ints32, Float, (Float, Float, Float), Float, Float) -> Act(()) = fun (buf, at, s, fur3, hx, hy) ->
+  let (fur, _, belly) = fur3 in
+  let _ <- ell(buf, at, s, fur, hx, hy, 0.075, 0.064, 0.) in let _ <- ell(buf, at, s, belly, (use Float in hx + 0.03), (use Float in hy + 0.025), 0.04, 0.025, 0.) in
+  let _ <- w3(buf, at, 1., fur, 6.) in let _ <- w3(buf, at, 7., (use Float in (hx - 0.04) * s), (use Float in (hy - 0.04) * s)) in
+  let _ <- w3(buf, at, 8., (use Float in (hx - 0.02) * s), (use Float in (hy - 0.12) * s)) in let _ <- w3(buf, at, 8., (use Float in (hx + 0.01) * s), (use Float in (hy - 0.05) * s)) in let _ <- w1(buf, at, 10.) in
+  let _ <- ell(buf, at, s, 1118481., (use Float in hx + 0.03), (use Float in hy - 0.012), 0.014, 0.016, 0.) in
+  let _ <- ell(buf, at, s, 16777215., (use Float in hx + 0.035), (use Float in hy - 0.018), 0.005, 0.005, 0.) in
+  ell(buf, at, s, 3807754., (use Float in hx + 0.075), (use Float in hy + 0.005), 0.012, 0.01, 0.);
+# sitting up: its tail curled up its back, swaying; its haunch, its body upright, its belly, its head; its foot; an acorn in its paws, if it has one #
+let sitting : (SquirrelView, Floats32, Ints32, Float, Squirrel, (Float, Float, Float)) -> Act(()) = fun (v, buf, at, s, q, fur3) ->
+  let (fur, dark, belly) = fur3 in
+  let w = (use Float in sin(v.frame / 9 + q.id) * 0.02) in
+  let _ <- tail(buf, at, s, q.grey, fur3, (neg(0.1), neg(0.06), neg(0.36), neg(0.12)), (neg(0.32), (use Float in neg(0.56) + w), neg(0.1), (use Float in neg(0.56) + w)), 0.15) in
+  let _ <- ell(buf, at, s, fur, neg(0.03), neg(0.1), 0.12, 0.1, 0.) in let _ <- ell(buf, at, s, fur, 0.03, neg(0.25), 0.08, 0.14, neg(0.25)) in
+  let _ <- ell(buf, at, s, belly, 0.07, neg(0.23), 0.045, 0.1, neg(0.25)) in let _ <- head(buf, at, s, fur3, 0.08, neg(0.41)) in
+  let _ <- ell(buf, at, s, dark, 0.06, neg(0.01), 0.07, 0.022, 0.) in
+  let _ <- (if q.acorn then (let _ <- ell(buf, at, s, 9067050., 0.14, neg(0.29), 0.032, 0.038, 0.) in ell(buf, at, s, 5913118., 0.14, neg(0.315), 0.036, 0.018, 0.)) else pure(())) in
+  ell(buf, at, s, fur, 0.12, neg(0.29), 0.03, 0.022, 0.);
+# on all fours, its body stretching and its back lifting as it runs: its tail streaming, the hind foot, the body, the belly, the fore foot, the head #
+let running : (SquirrelView, Floats32, Ints32, Float, Squirrel, (Float, Float, Float)) -> Act(()) = fun (v, buf, at, s, q, fur3) ->
+  let (fur, dark, belly) = fur3 in
+  let t = (use Float in v.frame * (if q.scared then 0.7 else 0.38)) in
+  let ph = (if q.moving then (use Float in sin(t)) else 0.) in
+  let st = (use Float in 1 + 0.18 * ph) in
+  let lift = (if q.moving then (use Float in float_max(0, sin(t)) * 0.05) else 0.) in
+  let _ <- tail(buf, at, s, q.grey, fur3, (neg(0.15), (use Float in neg(0.13) - lift), neg(0.38), (use Float in neg(0.1) + 0.06 * ph)), (neg(0.44), neg(0.4), neg(0.24), (use Float in neg(0.44) + 0.05 * ph)), 0.14) in
+  let _ <- ell(buf, at, s, dark, (use Float in neg(0.1) - 0.05 * ph), neg(0.035), 0.065, 0.032, 0.) in
+  let _ <- ell(buf, at, s, fur, 0., (use Float in neg(0.12) - lift), (use Float in 0.19 * st), 0.095, 0.) in
+  let _ <- ell(buf, at, s, belly, 0.03, (use Float in neg(0.075) - lift), 0.12, 0.035, 0.) in
+  let _ <- ell(buf, at, s, dark, (use Float in 0.13 + 0.05 * ph), neg(0.03), 0.045, 0.024, 0.) in
+  head(buf, at, s, fur3, (use Float in 0.2 + 0.03 * ph), (use Float in neg(0.18) - lift));
+# scolding: two short lines over its head, for 40 frames #
+let scolding : (SquirrelView, Floats32, Ints32, Float, Squirrel) -> Act(()) = fun (v, buf, at, s, q) ->
+  if (use Float in q.scold != 0 && v.frame - q.scold < 40) then
+    (let _ <- w2(buf, at, 24., 2236962.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 30)), 6.) in
+      let _ <- w3(buf, at, 7., (use Float in 0.28 * s), (use Float in neg(0.32) * s)) in let _ <- w3(buf, at, 8., (use Float in 0.33 * s), (use Float in neg(0.42) * s)) in
+      let _ <- w3(buf, at, 7., (use Float in (0.28 + 0.08) * s), (use Float in (neg(0.32) - 0.04) * s)) in let _ <- w3(buf, at, 8., (use Float in (0.33 + 0.08) * s), (use Float in (neg(0.42) - 0.04) * s)) in
+      w1(buf, at, 11.))
+  else pure(());
+let squirrel : (SquirrelView, Floats32, Ints32, Squirrel) -> Act(()) = fun (v, buf, at, q) ->
+  let s = (use Float in v.s * 2) in
+  let fur3 = furOf(q.grey) in
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, (use Float in q.x * v.s), (use Float in q.y * v.s)) in
+  let _ <- scaleBy(buf, at, q.face, 1.) in let _ <- turn(buf, at, q.rot) in let _ <- move(buf, at, 0., (use Float in neg(0.1) * v.s)) in
+  let _ <- (if q.sit then sitting(v, buf, at, s, q, fur3) else running(v, buf, at, s, q, fur3)) in
+  let _ <- scolding(v, buf, at, s, q) in
+  w1(buf, at, 16.);
+let squirrelsIn : (SquirrelView, Floats32, Ints32, [Squirrel]) -> Act(()) = fun (v, buf, at, qs) ->
+  case qs
+  | [] => pure(())
+  | q :: more => let _ <- squirrel(v, buf, at, q) in squirrelsIn(v, buf, at, more)
+  end;
+# A frame's squirrels, where the page has placed and turned them #
+let squirrels : (SquirrelView, [Squirrel], Floats32, Ints32) -> Act(()) = fun (v, qs, buf, at) -> squirrelsIn(v, buf, at, qs);
+# ---- a beaver (in units of the tile, s): its flat tail, its body, its head bobbing as it gnaws or swims, its eye and nose, its teeth, its ear; on land, its feet; carrying a log, the log, its grain and its cut end #
+let log : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, s) ->
+  let _ <- w3(buf, at, 1., 7031339., 6.) in
+  let _ <- w7(buf, at, 27., (use Float in neg(1.05) * s), (use Float in neg(0.56) * s), (use Float in 1.15 * s), (use Float in 0.26 * s), (use Float in 0.12 * s), 10.) in
+  let _ <- w5(buf, at, 3., 0., 0., 0., 250.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 30)), 6.) in
+  let _ <- w3(buf, at, 7., (use Float in neg(0.95) * s), (use Float in neg(0.47) * s)) in let _ <- w3(buf, at, 8., 0., (use Float in neg(0.47) * s)) in
+  let _ <- w3(buf, at, 7., (use Float in neg(0.9) * s), (use Float in neg(0.38) * s)) in let _ <- w3(buf, at, 8., (use Float in neg(0.1) * s), (use Float in neg(0.38) * s)) in let _ <- w1(buf, at, 11.) in
+  let _ <- w3(buf, at, 1., 14268810., 6.) in
+  let _ <- w8(buf, at, 29., (use Float in neg(1.05) * s), (use Float in neg(0.43) * s), (use Float in 0.07 * s), (use Float in 0.13 * s), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w6(buf, at, 3., 120., 80., 40., 600., 6.) in
+  let _ <- w8(buf, at, 29., (use Float in neg(1.05) * s), (use Float in neg(0.43) * s), (use Float in 0.035 * s), (use Float in 0.07 * s), 0., 0., 7.) in w1(buf, at, 11.);
+let beaverHead : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, s, bob) ->
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in 0.38 * s), (use Float in neg(0.42) * s + bob), (use Float in 0.2 * s), (use Float in 0.17 * s), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w3(buf, at, 1., 1708040., 6.) in let _ <- w6(buf, at, 28., (use Float in 0.45 * s), (use Float in neg(0.48) * s + bob), (use Float in 0.035 * s), 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w1(buf, at, 6.) in let _ <- w6(buf, at, 28., (use Float in 0.57 * s), (use Float in neg(0.42) * s + bob), (use Float in 0.04 * s), 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w2(buf, at, 1., 16639626.) in let _ <- w5(buf, at, 5., (use Float in 0.5 * s), (use Float in neg(0.36) * s + bob), (use Float in 0.06 * s), (use Float in 0.08 * s)) in
+  let _ <- w3(buf, at, 1., 5913118., 6.) in let _ <- w6(buf, at, 28., (use Float in 0.28 * s), (use Float in neg(0.58) * s + bob), (use Float in 0.06 * s), 0., 7.) in w1(buf, at, 10.);
+let beaver : (BeaverView, Floats32, Ints32, Beaver) -> Act(()) = fun (v, buf, at, b) ->
+  let s = v.s in
+  if b.job == 0 then pure(())
+  else
+    (let bob = (if b.job == 2 || b.job == 7 then (use Float in sin(v.frame / 3) * 0.05 * s) else 0.) in
+      let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, b.x, b.y) in let _ <- scaleBy(buf, at, b.face, 1.) in
+      let _ <- w3(buf, at, 1., 3877406., 6.) in
+      let _ <- w8(buf, at, 29., (use Float in neg(0.55) * s), (use Float in neg(0.1) * s), (use Float in 0.32 * s), (use Float in 0.11 * s), (use Float in 0 - 0.2), 0., 7.) in let _ <- w1(buf, at, 10.) in
+      let _ <- w3(buf, at, 1., 8014376., 6.) in
+      let _ <- w8(buf, at, 29., 0., (use Float in neg(0.3) * s), (use Float in 0.42 * s), (use Float in 0.28 * s), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+      let _ <- beaverHead(buf, at, s, bob) in
+      let _ <- (if b.swimming then pure(()) else (let _ <- w2(buf, at, 1., 5913118.) in
+          let _ <- w5(buf, at, 5., (use Float in neg(0.2) * s), (use Float in neg(0.1) * s), (use Float in 0.1 * s), (use Float in 0.12 * s)) in
+          w5(buf, at, 5., (use Float in 0.2 * s), (use Float in neg(0.1) * s), (use Float in 0.1 * s), (use Float in 0.12 * s)))) in
+      let _ <- (if b.job == 3 then log(buf, at, s) else pure(())) in
+      w1(buf, at, 16.));
+let beaversIn : (BeaverView, Floats32, Ints32, [Beaver]) -> Act(()) = fun (v, buf, at, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more => let _ <- beaver(v, buf, at, b) in beaversIn(v, buf, at, more)
+  end;
+# A frame's beavers, where the page has them #
+let beavers : (BeaverView, [Beaver], Floats32, Ints32) -> Act(()) = fun (v, bs, buf, at) -> beaversIn(v, buf, at, bs)

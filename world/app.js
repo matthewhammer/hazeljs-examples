@@ -3080,15 +3080,20 @@
       const o = h.folk_squirrel({ at: q.at, to: q.to, prev: q.prev, f: q.f, wait: q.wait, sat: !!q.sat, acorn: !!q.acorn }, G.hz.pts, G.hz.nb, gx, gy, seedRand); FOLK.calls++;
       seedRand = o.s; q.at = o.at; q.to = o.to; q.prev = o.prev; q.f = o.f; q.wait = o.wait; q.sat = o.sat; q.acorn = o.acorn; q.scared = o.scared; if (o.scold) q.scold = S.frame; }
   }
-  function drawSquirrels(c0, c1) {
-    if (!S.squirrels) return; const c = ctx, s = T;
+  // (^ticket(908), 0.0.202: drawSquirrels split in two: squirrelPlaces, where each squirrel in view is on its bough, swaying with its
+  // tree, which way it faces and how it is turned (Math.atan2), the page's; and the drawing, squirrelsLayer, in JavaScript
+  // (squirrelsLayerJS) or in Hazel (world/draw/Critters.hz))
+  function drawSquirrels(c0, c1) { if (!S.squirrels) return; squirrelsLayer(squirrelPlaces(c0, c1)); }
+  function squirrelPlaces(c0, c1) {
+    const out = [];
     for (const q of S.squirrels) { const H = q.H; if (H.tree && !H.tree.alive) continue;
       const P = H.graph.pts, a = P[q.at], b = P[q.to]; let x = a[0] + (b[0] - a[0]) * q.f; const y = a[1] + (b[1] - a[1]) * q.f; if (x < c0 - 2 || x > c1 + 2) continue;
       const v = (H.spOy - (H.oy - y)) / H.spH; x += (1 - v) * (1 - v) * H.lean() * H.spH;   // (swaying with its tree)
       const moving = q.to !== q.at && q.wait <= 0, ang = moving ? Math.atan2(b[1] - a[1], b[0] - a[0]) : (q.ang ?? 0); if (moving) q.ang = ang;
       if (Math.abs(Math.cos(ang)) > 0.2) q.face = Math.cos(ang) > 0 ? 1 : -1;
       const level = Math.abs(Math.sin(ang)) < 0.6; let rot = q.face > 0 ? ang : Math.PI - ang; rot = Math.atan2(Math.sin(rot), Math.cos(rot)); if (!moving && level) rot = 0;
-      c.save(); c.translate(x * s, y * s); c.scale(q.face, 1); c.rotate(rot); c.translate(0, -0.1 * s); squirrelBody(c, s * 2, q, moving, q.sat && level); c.restore(); }   // (0.0.102: twice the size)
+      out.push({ q, x, y, rot, moving, sit: !!(q.sat && level) }); }
+    return out;
   }
   function squirrelBody(c, s, q, run, sit) {
     const fur = q.kind ? "#8d8b88" : "#b5531d", dark = q.kind ? "#66635f" : "#7f3410", belly = q.kind ? "#efece6" : "#f3dcb8", t = S.frame * (q.scared ? 0.7 : 0.38), ph = run ? Math.sin(t) : 0;
@@ -5024,6 +5029,50 @@
       lives.push(L); }
     return lives;
   }
+  // ---- critters: begin (^ticket(908), 0.0.202: node/critters-check.mjs reads the page's critters from here to its end, with squirrelBody and drawBeaver)
+  // The squirrels and the beavers, where the page has placed them: the all-JavaScript app's, the baseline the critters in Hazel
+  // (world/draw/Critters.hz) are measured against
+  function squirrelsLayerJS(places) {
+    const c = ctx, s = T;
+    for (const p of places) { c.save(); c.translate(p.x * s, p.y * s); c.scale(p.q.face, 1); c.rotate(p.rot); c.translate(0, -0.1 * s); squirrelBody(c, s * 2, p.q, p.moving, p.sit); c.restore(); }   // (0.0.102: twice the size)
+  }
+  function beaversLayerJS(bs) { for (const b of bs) drawBeaver(b.B, b.x, b.y, b.swim); }
+  // (Matthew, of the creatures) The same in Hazel (world/draw/Critters.hz), handed over each frame as fresh records. Chosen in
+  // ⚙️ Hazel/JS Balance, or ?critters=act|js; kept on this device
+  const CRH = { mode: ["act", "js"].includes(Q.get("critters")) ? Q.get("critters") : kept("critters", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
+  async function crittersBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!CRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Critters.hz?v=" + Date.now())]); CRH.src = { pre, mod }; } }
+    catch (e) { CRH.err = String(e && e.message || e); return { ok: false, err: CRH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(CRH.src.pre, CRH.src.mod), modules: [{ name: "Critters", text: CRH.src.mod }], tail: "(squirrels = Critters.squirrels, beavers = Critters.beavers)" }); }
+    catch (e) { CRH.err = String(e && e.message || e); return { ok: false, err: CRH.err }; }
+    CRH.ms = TNOW() - t0; CRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.squirrels === "function" && typeof J.value.beavers === "function" ? J.value : null;
+    if (!CRH.fn) CRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!CRH.fn, compiled: !!(J && J.compiled), ms: Math.round(CRH.ms), err: CRH.err };
+  }
+  function squirrelsCall(places) {
+    const qs = places.map(p => ({ x: p.x, y: p.y, face: p.q.face, rot: p.rot, moving: !!p.moving, sit: p.sit, grey: !!p.q.kind, scared: !!p.q.scared, id: p.q.id, acorn: !!p.q.acorn, scold: p.q.scold || 0 }));
+    const need = 256 + qs.length * 400; if (CRH.buf.length < need) CRH.buf = new Float32Array(need * 2);
+    CRH.at[0] = 0; CRH.fn.squirrels({ s: T, frame: S.frame }, qs, CRH.buf, CRH.at); CRH.calls++;
+    return CRH.at[0];
+  }
+  function beaversCall(bs) {
+    const rs = bs.map(b => ({ x: b.x, y: b.y, swimming: b.swim, face: b.B.b.face || 1, job: typeof b.B.b.job === "number" ? b.B.b.job : -1 }));
+    const need = 256 + rs.length * 200; if (CRH.buf.length < need) CRH.buf = new Float32Array(need * 2);
+    CRH.at[0] = 0; CRH.fn.beavers({ s: T, frame: S.frame }, rs, CRH.buf, CRH.at); CRH.calls++;
+    return CRH.at[0];
+  }
+  function squirrelsLayer(places, mode = CRH.mode) {
+    if (mode === "js" || !CRH.fn) { squirrelsLayerJS(places); return; }
+    const n = squirrelsCall(places); replayCalls(CRH.buf, n);
+  }
+  function beaversLayer(bs, mode = CRH.mode) {
+    if (mode === "js" || !CRH.fn) { beaversLayerJS(bs); return; }
+    const n = beaversCall(bs); replayCalls(CRH.buf, n);
+  }
+  // ---- critters: end
   // ---- caves: begin (^ticket(908), 0.0.199: node/caves-check.mjs reads the page's caverns from here to its end, with stalactite,
   // stalagmite, caveShrooms, drawBat and drawCaveFish)
   // The caverns' drawing: the all-JavaScript app's, the baseline the caverns in Hazel (world/draw/Caves.hz) are measured against
@@ -5200,6 +5249,7 @@
           ctx.fillStyle = gr; i += 10 + 2 * n; break; }                                                          // many thousandths with a packed colour; 46 a light for the dark,
         case 46: CAVEFX.lights.push({ x: b[i + 1] + b[i + 2] + b[i + 3], y: b[i + 4] + b[i + 5] + b[i + 6], r: b[i + 7] + b[i + 8] + b[i + 9] }); i += 10; break;   // in tiles, each number as three 32-bit floats, which carry any double exactly; told back into CAVEFX.lights)
         case 47: ctx.rect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;   // (0.0.201, a duck's clip: 47 a rectangle added to the path)
+        case 48: { const n = b[i + 1], d = []; for (let k = 0; k < n; k++) d.push(b[i + 2 + k]); ctx.setLineDash(d); i += 2 + n; break; }   // (0.0.202, a squirrel's tail: 48 a line's dashes)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
@@ -6018,7 +6068,8 @@
     if (S.frogs) for (const f of S.frogs) if (f.mode === "swim" && f.x > c0 - 1 && f.x < c1 + 1) drawFrog(f, s, now);
     pmark("creatures");
     // the beavers, the boulders, the diving gear, the gnome, the dirt flying
-    for (const B of S.beavers) { const c = Math.floor(B.px), R = riverAt(c + 0.5), y = R ? R.level + 0.35 : landY(Math.max(0, Math.min(WW - 1, c))); B.py = B.py ? B.py + (y - B.py) * 0.25 : y; if (c < c0 - 3 || c > c1 + 3) continue; drawBeaver(B, (B.px + 0.5) * s, B.py * s, !!R); }
+    { const bs = []; for (const B of S.beavers) { const c = Math.floor(B.px), R = riverAt(c + 0.5), y = R ? R.level + 0.35 : landY(Math.max(0, Math.min(WW - 1, c))); B.py = B.py ? B.py + (y - B.py) * 0.25 : y; if (c < c0 - 3 || c > c1 + 3) continue; bs.push({ B, x: (B.px + 0.5) * s, y: B.py * s, swim: !!R }); }
+      beaversLayer(bs); }   // (^ticket(908), 0.0.202: where each beaver is, the page's; drawn in JavaScript (beaversLayerJS) or in Hazel (world/draw/Critters.hz))
     bouldersLayer(s, c0, c1, r0, r1, now);   // (^ticket(908), 0.0.193: the boulders and the hearts, in JavaScript (bouldersLayerJS) or in Hazel)
     // (Matthew: "the items themselves need more emph in the game") each thing to be found: on a golden halo, pulsing, sparkles
     // going round it, drawn half again as large, bobbing, a sign over it with its name (and in the dark it glows: the lights,
@@ -7015,6 +7066,7 @@
     if (CVH.mode !== "js" && !CVH.fn && !CVH.building) { CVH.building = true; cavesBuild().then(r => { CVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns in Hazel did not build: " + r.err); }); }
     if (WDH.mode !== "js" && !WDH.fn && !WDH.building) { WDH.building = true; wildBuild().then(r => { WDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs and bugs in Hazel did not build: " + r.err); }); }
     if (BDH.mode !== "js" && !BDH.fn && !BDH.building) { BDH.building = true; birdsBuild().then(r => { BDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the birds in Hazel did not build: " + r.err); }); }
+    if (CRH.mode !== "js" && !CRH.fn && !CRH.building) { CRH.building = true; crittersBuild().then(r => { CRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the squirrels and beavers in Hazel did not build: " + r.err); }); }
     if (FLH.mode !== "js" && !FLH.fn && !FLH.building) { FLH.building = true; flowersBuild().then(r => { FLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the flowers in Hazel did not build: " + r.err); }); }
     if (MGH.mode !== "js" && !MGH.fn && !MGH.building) { MGH.building = true; magicBuild().then(r => { MGH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the magic in Hazel did not build: " + r.err); }); }
     if (BTH.mode !== "js" && !BTH.fn && !BTH.building) { BTH.building = true; bitsBuild().then(r => { BTH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the bits in Hazel did not build: " + r.err); }); }
@@ -7032,7 +7084,7 @@
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -7263,6 +7315,7 @@
   const hzCaves = hzBox("caves-hazel", CVH.mode !== "js", "🦇 the caverns drawn by Hazel (draw/Caves.hz): stalactites, stalagmites, glowing mushrooms, the bats and the blind white fish; every pixel the same as the JavaScript’s", on => drawMode(CVH, "caves", on));
   const hzWild = hzBox("wild-hazel", WDH.mode !== "js", "🐸 the frogs and the bugs drawn by Hazel (draw/Wild.hz): frogs sitting, croaking, flicking their tongues and jumping; dragonflies, bumblebees and butterflies; every pixel the same as the JavaScript’s", on => drawMode(WDH, "wild", on));
   const hzBirds = hzBox("birds-hazel", BDH.mode !== "js", "🐦 the birds drawn by Hazel (draw/Birds.hz): sparrows, robins, jays and hawks perched, hopping, flying and soaring; ducks and swans on the rivers; every pixel the same as the JavaScript’s", on => drawMode(BDH, "birds", on));
+  const hzCritters = hzBox("critters-hazel", CRH.mode !== "js", "🐿️ the squirrels and the beavers drawn by Hazel (draw/Critters.hz): squirrels running, sitting, scolding; beavers swimming, gnawing, carrying logs; every pixel the same as the JavaScript’s", on => drawMode(CRH, "critters", on));
   const hzFlowers = hzBox("flowers-hazel", FLH.mode !== "js", "🌼 the flowers drawn by Hazel (draw/Flowers.hz): daisies, poppies, bluebells, buttercups and lupines bending and fluttering in the wind; every pixel the same as the JavaScript’s", on => drawMode(FLH, "flowers", on));
   const hzMagic = hzBox("magic-hazel", MGH.mode !== "js", "🌈 the magic drawn by Hazel (draw/Magic.hz): the coins spinning, the rainbow clouds and the beams of light when one is taken; every pixel the same as the JavaScript’s", on => drawMode(MGH, "magic", on));
   const hzBits = hzBox("bits-hazel", BTH.mode !== "js", "🪨 the boulders, the hearts and the bits flying drawn by Hazel (draw/Bits.hz): the stones shaking before they fall, the hearts beating on their glow, the dirt and the cat tail’s fire; every pixel the same as the JavaScript’s", on => drawMode(BTH, "bits", on));
@@ -7280,9 +7333,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -7316,7 +7369,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
@@ -7566,9 +7619,9 @@
   // (0.0.197; Matthew: "please extend [report 76] with code for drawing, and each drawn image") For node/draw-parts.mjs: each part
   // of the drawing ported to Hazel, its layer function (drawn into a lent canvas, the part alone) and its state (built or not)
   if (Q.has("test")) window.WorldTest.drawParts = {
-    hz: { birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
+    hz: { critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
     layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
-              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer },
+              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer },
     storminess: () => storminess(), build: () => drawPortsBuild() };
   if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
     gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });

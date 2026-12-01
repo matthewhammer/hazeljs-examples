@@ -87,5 +87,13 @@ type BirdView = (s = Float, c0 = Int, c1 = Int, r0 = Int, r1 = Int, now = Float,
 type BirdKind = (l = Float, body = Float, back = Float, belly = Float, head = Float, cap = Float, face = Float, bill = Float, tail = Float, mark = Float, crest = Bool, bars = Bool, hook = Bool) in
 # A bird: its kind (0 sparrow, 1 robin, 2 jay, 3 hawk, 4 goose, 5 gull, 6 duck, 7 swan); where it is, in tiles (x, y); which way it faces; perched or about (mode 0), flying (1) or soaring (2); its number (id); how far through a hop (hop, from 0 to 1, if it hops); pecking; how much its flight climbs or falls (tilt); a duck's or swan's river's level; a hen; dabbling #
 type Bird = (kind = Int, x = Float, y = Float, face = Float, mode = Int, id = Float, hops = Bool, hop = Float, peck = Bool, tilt = Float, level = Float, hen = Bool, dab = Bool) in
+# What a frame of the squirrels is drawn from (^ticket(908), 0.0.202): a tile's size in pixels (s) and the page's frame count (frame) #
+type SquirrelView = (s = Float, frame = Float) in
+# A squirrel where the page has placed it: in tiles (x, y), swaying with its tree; which way it faces; how it is turned (rot); running (moving); sitting up (sit); grey or red; scared; its number (id); an acorn; the frame it last scolded (scold, 0 if never) #
+type Squirrel = (x = Float, y = Float, face = Float, rot = Float, moving = Bool, sit = Bool, grey = Bool, scared = Bool, id = Float, acorn = Bool, scold = Float) in
+# What a frame of the beavers is drawn from: a tile's size in pixels (s) and the page's frame count (frame) #
+type BeaverView = (s = Float, frame = Float) in
+# A beaver where the page has it, in pixels (x, y); swimming; which way it faces; its job (0 resting in the lodge, 2 and 7 gnawing or working, 3 carrying a log) #
+type Beaver = (x = Float, y = Float, swimming = Bool, face = Float, job = Int) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
