@@ -1863,7 +1863,7 @@
   }
   const tailWag = now => { const T = S.tail; if (!T) return 0; const flap = now - (T.wagAt || -1e9) < 260;
     return flap ? Math.sin(now / 32) * 0.85 : T.fly > 0 ? Math.sin(now / 90) * 0.35 : T.meter >= 50 ? Math.sin(now / 55) * 0.2 : Math.sin(now / 420) * 0.12; };
-  function gnome(c, x, y, u, d, ready, moving, now, diving, loves, lamp = true, cheer = false, pose = null, who = null) {
+  function gnomeJS(c, x, y, u, d, ready, moving, now, diving, loves, lamp = true, cheer = false, pose = null, who = null) {
     if (cheer) { d = 2; moving = false; }
     const L = heroLook(who);
     const back = d === 0, flip = d === 3 ? -1 : 1, side = d === 1 || d === 3, step = moving ? Math.sin(now / 70) : 0;
@@ -5041,6 +5041,45 @@
       lives.push(L); }
     return lives;
   }
+  // ---- gnome: begin (^ticket(908), 0.0.206: node/gnome-check.mjs reads the page's gnome from here to its end, with gnomeJS)
+  // (Matthew, of the creatures) The gnome facing us in Hazel (world/draw/Gnome.hz), on the frame's own canvas: his look (the hero's
+  // colours and marks) and what he wears and does handed over each time he is drawn; the cat tail behind him the page's own, drawn
+  // where Hazel says (call 58). Drawn anywhere else (the hero picker's picture, the line drawing), the page's gnomeJS. Chosen in
+  // ⚙️ Hazel/JS Balance, or ?gnome=act|js; kept on this device
+  const GNH = { mode: ["act", "js"].includes(Q.get("gnome")) ? Q.get("gnome") : kept("gnome", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+                buf: new Float32Array(1 << 13), at: new Int32Array(1), looks: new Map(), calls: 0, building: false };
+  async function gnomeBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!GNH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Gnome.hz?v=" + Date.now())]); GNH.src = { pre, mod }; } }
+    catch (e) { GNH.err = String(e && e.message || e); return { ok: false, err: GNH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(GNH.src.pre, GNH.src.mod), modules: [{ name: "Gnome", text: GNH.src.mod }], tail: "Gnome.gnome" }); }
+    catch (e) { GNH.err = String(e && e.message || e); return { ok: false, err: GNH.err }; }
+    GNH.ms = TNOW() - t0; GNH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
+    if (!GNH.fn) GNH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!GNH.fn, compiled: !!(J && J.compiled), ms: Math.round(GNH.ms), err: GNH.err };
+  }
+  // (a hero's look, as numbers: its colours packed, its marks, made once a hero)
+  function gnomeLook(L) {
+    let k = GNH.looks.get(L); if (k) return k;
+    const col = c => c ? parseInt(c.slice(1), 16) : 0;
+    k = { size: L.size, cap: col(L.cap), capDk: col(L.capDk), brim: col(L.brim), coat: col(L.coat), coatDk: col(L.coatDk), cuff: col(L.cuff), hair: col(L.hair), hair2: col(L.hair2), hairDk: col(L.hairDk),
+      brow: col(L.brow), nose: L.nose, beard: !!L.beard, dress: !!L.dress, apron: col(L.apron), braids: !!L.braids, pigtails: !!L.pigtails, ponytail: !!L.ponytail, fringe: !!L.fringe, lashes: !!L.lashes,
+      freckles: !!L.freckles, striped: !!L.stripe, stripe: col(L.stripe) };
+    GNH.looks.set(L, k); return k;
+  }
+  function gnomeCall(x, y, u, d, ready, moving, now, diving, loves, lamp, cheer, pose, who) {
+    const tail = !!(!who && S.tail && S.tail.on), g = S.g;
+    const args = { x, y, u, d, ready: !!ready, moving: !!moving, now, diving: !!diving, loves: !!loves, lamp: !!lamp, cheer: !!cheer, swim: !!(pose && pose.swim), stroke: !!(pose && pose.swim && pose.stroke),
+      poseT: pose && pose.t || 0, hasPose: !!pose, tail, wag: tail ? tailWag(now) : 0, shod: !who && kitHas(g, "shoes"), finned: !who && kitHas(g, "flippers") && !!g && !!(g.swim || g.under), pi: Math.PI };
+    GNH.at[0] = 0; GNH.fn(args, gnomeLook(heroLook(who)), GNH.buf, GNH.at); GNH.calls++;
+    return GNH.at[0];
+  }
+  function gnome(c, x, y, u, d, ready, moving, now, diving, loves, lamp = true, cheer = false, pose = null, who = null, mode = GNH.mode) {
+    if (mode === "js" || !GNH.fn || c !== ctx || LINE) { gnomeJS(c, x, y, u, d, ready, moving, now, diving, loves, lamp, cheer, pose, who); return; }
+    const n = gnomeCall(x, y, u, d, ready, moving, now, diving, loves, lamp, cheer, pose, who); replayCalls(GNH.buf, n);
+  }
+  // ---- gnome: end
   // ---- rides: begin (^ticket(908), 0.0.205: node/rides-check.mjs reads the page's rides from here to its end, with carpetLayerJS
   // and jellyLayerJS)
   // (Matthew, of the creatures) The carpet and the jellyfish in Hazel (world/draw/Rides.hz): what changes as they are drawn moved
@@ -5389,6 +5428,7 @@
         case 55: ctx.arc(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], !!b[i + 6]); i += 7; break;   // (55 an arc, drawn the other way if so)
         case 56: ctx.strokeStyle = `rgba(${b[i + 1]},${b[i + 2]},${b[i + 3]},${(b[i + 5] + b[i + 6]).toFixed(b[i + 4])})`; i += 7; break;   // (56 as 49, a line's colour)
         case 57: ctx.lineJoin = b[i + 1] ? "round" : "miter"; i += 2; break;   // (57 a line's join)
+        case 58: catTail(ctx, 4, 9, 1, b[i + 1] + b[i + 2]); i += 3; break;   // (0.0.206, the gnome: 58 the page's cat tail, here, its wag as a pair)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
@@ -7209,6 +7249,7 @@
     if (RBH.mode !== "js" && !RBH.fn && !RBH.building) { RBH.building = true; rabbitsBuild().then(r => { RBH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rabbits in Hazel did not build: " + r.err); }); }
     if (VLH.mode !== "js" && !VLH.fn && !VLH.building) { VLH.building = true; villagersBuild().then(r => { VLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the villagers in Hazel did not build: " + r.err); }); }
     if (RDH.mode !== "js" && !RDH.fn && !RDH.building) { RDH.building = true; ridesBuild().then(r => { RDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the carpet and jellyfish in Hazel did not build: " + r.err); }); }
+    if (GNH.mode !== "js" && !GNH.fn && !GNH.building) { GNH.building = true; gnomeBuild().then(r => { GNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the gnome in Hazel did not build: " + r.err); }); }
     if (FLH.mode !== "js" && !FLH.fn && !FLH.building) { FLH.building = true; flowersBuild().then(r => { FLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the flowers in Hazel did not build: " + r.err); }); }
     if (MGH.mode !== "js" && !MGH.fn && !MGH.building) { MGH.building = true; magicBuild().then(r => { MGH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the magic in Hazel did not build: " + r.err); }); }
     if (BTH.mode !== "js" && !BTH.fn && !BTH.building) { BTH.building = true; bitsBuild().then(r => { BTH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the bits in Hazel did not build: " + r.err); }); }
@@ -7226,7 +7267,7 @@
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("Rabbits.hz", RBH) + say("Villagers.hz", VLH) + say("Rides.hz", RDH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("Rabbits.hz", RBH) + say("Villagers.hz", VLH) + say("Rides.hz", RDH) + say("Gnome.hz", GNH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -7461,6 +7502,7 @@
   const hzRabbits = hzBox("rabbits-hazel", RBH.mode !== "js", "🐇 the rabbits drawn by Hazel (draw/Rabbits.hz): the wild rabbits sitting, nibbling, hopping, and Clover waiting in her saddle; every pixel the same as the JavaScript’s", on => drawMode(RBH, "rabbits", on));
   const hzVillagers = hzBox("villagers-hazel", VLH.mode !== "js", "🧑‍🌾 the villagers drawn by Hazel (draw/Villagers.hz): standing, walking and busy at their rooms’ work, each with its look; every pixel the same as the JavaScript’s", on => drawMode(VLH, "villagers", on));
   const hzRides = hzBox("rides-hazel", RDH.mode !== "js", "🪼 the magic carpet and the jellyfish drawn by Hazel (draw/Rides.hz): the carpet rippling, its fringe and the wind; the jellyfish beating, its arms trailing, glowing after a rainbow; every pixel the same as the JavaScript’s", on => drawMode(RDH, "rides", on));
+  const hzGnome = hzBox("gnome-hazel", GNH.mode !== "js", "🧙 the gnome facing us drawn by Hazel (draw/Gnome.hz): dad, mom, the girl or the boy, standing, climbing or cheering, his gear and lantern; every pixel the same as the JavaScript’s", on => drawMode(GNH, "gnome", on));
   const hzFlowers = hzBox("flowers-hazel", FLH.mode !== "js", "🌼 the flowers drawn by Hazel (draw/Flowers.hz): daisies, poppies, bluebells, buttercups and lupines bending and fluttering in the wind; every pixel the same as the JavaScript’s", on => drawMode(FLH, "flowers", on));
   const hzMagic = hzBox("magic-hazel", MGH.mode !== "js", "🌈 the magic drawn by Hazel (draw/Magic.hz): the coins spinning, the rainbow clouds and the beams of light when one is taken; every pixel the same as the JavaScript’s", on => drawMode(MGH, "magic", on));
   const hzBits = hzBox("bits-hazel", BTH.mode !== "js", "🪨 the boulders, the hearts and the bits flying drawn by Hazel (draw/Bits.hz): the stones shaking before they fall, the hearts beating on their glow, the dirt and the cat tail’s fire; every pixel the same as the JavaScript’s", on => drawMode(BTH, "bits", on));
@@ -7478,9 +7520,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -7514,7 +7556,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
@@ -7764,7 +7806,7 @@
   // (0.0.197; Matthew: "please extend [report 76] with code for drawing, and each drawn image") For node/draw-parts.mjs: each part
   // of the drawing ported to Hazel, its layer function (drawn into a lent canvas, the part alone) and its state (built or not)
   if (Q.has("test")) window.WorldTest.drawParts = {
-    hz: { rides: RDH, villagers: VLH, rabbits: RBH, critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
+    hz: { gnome: GNH, rides: RDH, villagers: VLH, rabbits: RBH, critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
     layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
               bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer, rabbitsLayer, villagersLayer, carpetLayer, jellyLayer },
     storminess: () => storminess(), build: () => drawPortsBuild() };

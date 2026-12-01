@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.206 (2026-11-30)
+
+- **Gnome world: the gnome facing us can be drawn by Hazel** (the twenty-fifth part of the drawing ported). 🧙 in ⚙️ Hazel/JS Balance: `world/draw/Gnome.hz` draws the hero (dad, mom, the girl or the boy) facing us, with his back to us or turned a little: standing, climbing, cheering, treading water; his boots or running shoes, flippers, diving tank and mask, tunic or dress and apron, arms and hands, the lantern, the hair, braids, pigtails or ponytail, face, beard, cap. In profile (walking, running, jumping) he is still the page's. Checked call for call in Node (`node/gnome-check.mjs`) and pixel for pixel in Chrome (`node/gnome-frames.mjs`).
+
 ## 0.0.205 (2026-11-30)
 
 - **Gnome world: the magic carpet and the jellyfish can be drawn by Hazel** (the twenty-fourth part of the drawing ported). 🪼 in ⚙️ Hazel/JS Balance: `world/draw/Rides.hz` draws the carpet (its top's strips rippling, its fringe, the wind's curls) and the gnome as the jellyfish (its rings, its arms, its bell, its eyes, its cap, glowing after a rainbow). What changes as they are drawn moved into `carpetStep` and `jellyStep`, the page's. Checked call for call in Node (`node/rides-check.mjs`) and pixel for pixel in Chrome (`node/rides-frames.mjs`).
