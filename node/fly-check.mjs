@@ -122,7 +122,7 @@ console.log(`a step of her ride (pre and post): the page's JavaScript ${rjs.toFi
 result.ride = { steps: N, same: rSame, first: rFirst, seen: rseen, jsUs: rjs, hazelUs: rhz };
 // (0.0.135) the boulders, piece 3: Hazel's Boulder.step against the page's boulderJS, on 20,000 made-up boulders (still or falling,
 // wobbling or not, dry or wet, the tiles under them open or not, the gnome near or not), and each one's time a call
-const bsrc = app.slice(app.indexOf("  const boulderJS = (b, s) => {"), app.indexOf("  function bouldersStep(h) {"));
+const b0 = app.indexOf("  const boulderJS = (b, s) => {"), bsrc = app.slice(b0, app.indexOf("\n  };\n", b0) + 5);   // (boulderJS alone, to its closing)
 const boulderJS = new Function(bsrc + "; return boulderJS;")(), boulderH = built.value.boulder;
 const bin = []; let bSame = 0, bFirst = null; const bseen = { wobble: 0, fell: 0, landed: 0, hit: 0 };
 for (let i = 0; i < N; i++) {
