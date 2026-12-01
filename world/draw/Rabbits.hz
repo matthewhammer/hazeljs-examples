@@ -1,0 +1,159 @@
+# The rabbits, drawn in Hazel (^ticket(908), the twenty-second component of Gnome world's drawing ported from JavaScript, 0.0.203; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the wild rabbits, sitting, nibbling, hopping, and Clover, waiting where she was left, in her saddle. As the page's drawRabbit draws them, from the side, facing right, 40 units to a tile: her shadow on the ground, smaller and fainter the higher she is; the far ear and far feet, darker; the tail, the haunch, the back, the chest, the neck and the head, her belly; the haunch's line; the near feet; the muzzle, nose, eye and glint, whiskers; the near ear, pink inside; and Clover's tack: her red blanket, its gold tassels, the girth, the saddle, the stirrup, the bridle and its bit, the reins. Hopping, each hind leg from the haunch to the hock and its long foot, pushing off, trailing, swinging forward to land. Where each rabbit is, its pose and how far through a hop, is still the page's; Clover ridden is drawn with the gnome, still the page's. Its calls: the shared ones, the transforms as pairs of 32-bit floats, and 49, a fill colour whose opacity is written with so many decimals (as 22), the opacity as two 32-bit floats, so that its text is the page's #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# a number as two 32-bit floats, its nearest and what is left over, which the page adds back #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+let move : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> let _ <- w1(buf, at, 38.) in let _ <- wp(buf, at, x) in wp(buf, at, y);
+let turn : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let _ <- w1(buf, at, 39.) in wp(buf, at, a);
+let scaleBy : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, sx, sy) -> let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, sx) in wp(buf, at, sy);
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+let mv : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 7., x, y);
+let ln : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 8., x, y);
+let qd : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, x, y) -> w5(buf, at, 19., a, b, x, y);
+# an ellipse filled, in the rabbit's units: the page's E; with a packed colour, or a colour and an opacity in thousandths #
+let el : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, cx, cy, rx, ry, col, rot) ->
+  let _ <- w3(buf, at, 1., col, 6.) in let _ <- w8(buf, at, 29., cx, cy, rx, ry, rot, 0., 7.) in w1(buf, at, 10.);
+let elA : (Floats32, Ints32, Float, Float, Float, Float, (Float, Float, Float, Float), Float) -> Act(()) = fun (buf, at, cx, cy, rx, ry, rgba, rot) ->
+  let (r, g, b, al) = rgba in
+  let _ <- w6(buf, at, 2., r, g, b, al, 6.) in let _ <- w8(buf, at, 29., cx, cy, rx, ry, rot, 0., 7.) in w1(buf, at, 10.);
+# ---- her shape, by her pose (0 sitting, 1 hopping, 2 nibbling, 3 swimming, 4 climbing) and how far through it (t): how far up in a hop (st), her lean, where her head is, her haunch, the angle of her ears #
+let shapeOf : (RabbitView, Rabbit) -> RabbitShape = fun (v, o) ->
+  let hop = o.pose == 1 in
+  let st = (if hop then (use Float in sin(v.pi * o.t)) else 0.) in
+  let lean = (if hop then (use Float in neg(0.32) * cos(v.pi * o.t)) else if o.pose == 3 then 0.08 else 0.) in
+  let nib = o.pose == 2 in
+  let headX = (if nib then 21. else (use Float in 18 + 4 * st)) in
+  let headY = (if nib then (use Float in 0 - 11) else (use Float in neg(25) + 3 * st)) in
+  let earA = (if hop then (use Float in neg(1.05) + 0.25 * (1 - st)) else if o.pose == 3 then neg(1.25) else if nib then neg(0.6) else (use Float in neg(0.3) + o.ear * 0.6)) in
+  (st = st, lean = lean, headX = headX, headY = headY, hx = (use Float in neg(9) - 4 * st), earA = earA);
+# an ear, from the top of her head, at angle a; the near one pink inside #
+let ear : (Floats32, Ints32, RabbitShape, Float, Float, Float, Bool) -> Act(()) = fun (buf, at, h, dx, col, a, inner) ->
+  let (bx, by) = (use Float in (h.headX - 3 + dx, h.headY - 5)) in
+  let (cx, cy) = (use Float in (bx + sin(a) * 10, by - cos(a) * 10)) in
+  let _ <- el(buf, at, cx, cy, 3.4, 11., col, a) in
+  if inner then el(buf, at, (use Float in cx + sin(a) * 0.6), (use Float in cy + 0.6), 1.5, 8., 15115420., a) else pure(());
+# a hind foot: in a hop, the leg from the haunch to the hock, and the long foot from it, by how far through the hop (with ph, a little ahead for the far one); swimming, kicking; climbing, on the wall; else resting flat #
+let hopFoot : (RabbitView, Floats32, Ints32, Rabbit, RabbitShape, Float, Float, Float) -> Act(()) = fun (v, buf, at, o, h, dx, col, ph) ->
+  let tt = (use Float in float_max(0, float_min(1, o.t + ph))) in
+  let th = (use Float in (if tt < 0.6 then 150 + 30 * tt / 0.6 else 180 - (tt - 0.6) / 0.4 * 165) * v.pi / 180) in
+  let kx = (use Float in h.hx - 4 + dx + (if tt > 0.6 then 14 * (tt - 0.6) / 0.4 else 0)) in
+  let ky = (use Float in neg(5) + (if tt > 0.6 then neg(2) * (tt - 0.6) / 0.4 else 0)) in
+  let _ <- w2(buf, at, 24., col) in let _ <- w2(buf, at, 4., 6.5) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- mv(buf, at, (use Float in h.hx + 1 + dx), neg(11)) in let _ <- ln(buf, at, kx, ky) in let _ <- w3(buf, at, 11., 32., 0.) in
+  let _ <- el(buf, at, (use Float in kx + cos(th) * 6.5), (use Float in ky + sin(th) * 6.5), 7.5, 2.9, col, th) in
+  el(buf, at, (use Float in kx + cos(th) * 12.5), (use Float in ky + sin(th) * 12.5), 2.4, 2.2, col, 0.);
+let foot : (RabbitView, Floats32, Ints32, Rabbit, RabbitShape, Float, Float, Float) -> Act(()) = fun (v, buf, at, o, h, dx, col, ph) ->
+  if o.pose == 1 then hopFoot(v, buf, at, o, h, dx, col, ph)
+  else if o.pose == 3 then
+    (let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, (use Float in h.hx + dx), neg(6)) in let _ <- turn(buf, at, (use Float in 0.6 + 0.4 * sin(v.now / 120))) in
+      let _ <- el(buf, at, neg(9), 0., 10., 3., col, 0.) in w1(buf, at, 16.))
+  else if o.pose == 4 then
+    (let side = (use Float in if dx != 0 then 0 else v.pi) in
+      el(buf, at, (use Float in h.hx + 3 + dx + 3.5 * sin(o.t + side)), 0.5, 9., 3., col, 0.1))
+  else el(buf, at, (use Float in h.hx + 3 + dx), neg(2.6), 10., 3., col, 0.);
+# a front paw: in a hop, reaching out and coming down; climbing, gripping the wall, its claws pale; swimming, paddling; else on the ground #
+let paw : (RabbitView, Floats32, Ints32, Rabbit, RabbitShape, Float, Float) -> Act(()) = fun (v, buf, at, o, h, dx, col) ->
+  let t = o.t in
+  if o.pose == 1 then
+    (let (px, py, a) = (use Float in if t < 0.35 then (12, 0 - 7, 0.5) else if t < 0.7 then (24, 0 - 10, 0 - 0.4) else (22, 0 - 2.5, 0.1)) in
+      el(buf, at, (use Float in px + dx), py, 5., 2.4, col, a))
+  else if o.pose == 4 then
+    (let r = (use Float in sin(t + (if dx > 0 then v.pi else 0))) in
+      let _ <- el(buf, at, (use Float in 19 + dx * 0.6 + 4.5 * r), (use Float in neg(3) + dx * 0.4), 5.2, 2.4, col, neg(0.15)) in
+      el(buf, at, (use Float in 23 + dx * 0.6 + 4.5 * r), (use Float in neg(1.2) + dx * 0.4), 1.2, 1., 16117732., 0.))
+  else if o.pose == 3 then el(buf, at, (use Float in 17 + dx), (use Float in neg(5) + 2 * sin(v.now / 120 + dx)), 4.5, 2.2, col, 0.4)
+  else el(buf, at, (use Float in 14 + dx), neg(2), 4., 2.4, col, 0.);
+# ---- the body: the tail, the haunch, the back, the chest, a sheen on the haunch, the belly; the haunch's line #
+let body : (Floats32, Ints32, Rabbit, RabbitShape) -> Act(()) = fun (buf, at, o, h) ->
+  let st = h.st in
+  let _ <- el(buf, at, (use Float in h.hx - 13.5 + 2 * st), neg(15), 5.6, 5.2, 16513782., 0.) in
+  let _ <- el(buf, at, h.hx, neg(12), 15., 12., o.fur, 0.) in
+  let _ <- el(buf, at, 2., neg(15), 18., 11., o.fur, (use Float in neg(0.12) - 0.1 * st)) in
+  let _ <- el(buf, at, (use Float in 12 + 3 * st), neg(17), 9., 10., o.fur, 0.) in
+  let _ <- elA(buf, at, (use Float in h.hx + 2), neg(16), 9., 6., (255., 255., 255., 80.), neg(0.3)) in
+  let _ <- el(buf, at, 4., neg(7.5), 13., 4.6, o.belly, neg(0.05)) in
+  let _ <- w5(buf, at, 3., 60., 40., 25., 250.) in let _ <- w3(buf, at, 4., 0.8, 6.) in
+  let _ <- w6(buf, at, 28., (use Float in h.hx + 2), neg(11), 9., neg(2.2), neg(0.6)) in w1(buf, at, 11.);
+# the head: the neck, the head (tipped down to nibble), the muzzle, the nose, the eye and its glint; the whiskers #
+let face : (Floats32, Ints32, Rabbit, RabbitShape) -> Act(()) = fun (buf, at, o, h) ->
+  let (x, y) = (h.headX, h.headY) in
+  let _ <- el(buf, at, (use Float in x - 4), (use Float in y + 4), 7., 7., o.fur, 0.) in
+  let _ <- el(buf, at, x, y, 9.5, 8., o.fur, (if o.pose == 2 then 0.5 else neg(0.15))) in
+  let _ <- el(buf, at, (use Float in x + 6), (use Float in y + 3), 4.5, 3.6, o.belly, 0.) in
+  let _ <- el(buf, at, (use Float in x + 9.4), (use Float in y + 1.6), 1.4, 1.1, 14121606., 0.) in
+  let _ <- el(buf, at, (use Float in x + 2), (use Float in y - 2), 2.3, 2.5, 1774092., 0.) in
+  let _ <- el(buf, at, (use Float in x + 2.7), (use Float in y - 2.8), 0.8, 0.8, 16777215., 0.) in
+  let _ <- w5(buf, at, 3., 70., 50., 35., 550.) in let _ <- w3(buf, at, 4., 0.45, 6.) in
+  let _ <- mv(buf, at, (use Float in x + 8), (use Float in y + 3)) in let _ <- ln(buf, at, (use Float in x + 8 + cos(neg(0.25)) * 9), (use Float in y + 3 + sin(neg(0.25)) * 6)) in
+  let _ <- mv(buf, at, (use Float in x + 8), (use Float in y + 3)) in let _ <- ln(buf, at, (use Float in x + 8 + cos(0) * 9), (use Float in y + 3 + sin(0) * 6)) in
+  let _ <- mv(buf, at, (use Float in x + 8), (use Float in y + 3)) in let _ <- ln(buf, at, (use Float in x + 8 + cos(0.25) * 9), (use Float in y + 3 + sin(0.25) * 6)) in
+  w1(buf, at, 11.);
+# ---- Clover's tack: her red blanket, its gold tassels, the girth, the saddle (its cantle and pommel), a shine on it, the stirrup, the bridle and its bit; the reins, looped up to the saddle, when no one rides her #
+let tassels : (Floats32, Ints32, Int) -> Act(()) = fun (buf, at, i) ->
+  if i >= 6 then pure(())
+  else (let fi = float_of_int(i) in
+    let _ <- w5(buf, at, 5., (use Float in neg(10) + fi * 3.8), (use Float in neg(17.5) + abs_float(fi - 2.5) * 0.3), 1.6, 2.4) in tassels(buf, at, i + 1));
+let blanket : (Floats32, Ints32) -> Act(()) = fun (buf, at) ->
+  let _ <- w3(buf, at, 1., 12131356., 6.) in let _ <- mv(buf, at, neg(12), neg(24)) in let _ <- qd(buf, at, 0., neg(30), 11., neg(25)) in
+  let _ <- ln(buf, at, 10., neg(17)) in let _ <- qd(buf, at, 0., neg(19), neg(11), neg(16)) in let _ <- w2(buf, at, 9., 10.) in
+  let _ <- w2(buf, at, 1., 16436245.) in let _ <- tassels(buf, at, 0) in
+  let _ <- w2(buf, at, 24., 4861464.) in let _ <- w3(buf, at, 4., 2.2, 6.) in let _ <- mv(buf, at, 1., neg(22)) in let _ <- ln(buf, at, 2., neg(4)) in w1(buf, at, 11.);
+let saddle : (Floats32, Ints32) -> Act(()) = fun (buf, at) ->
+  let _ <- w3(buf, at, 1., 8014374., 6.) in let _ <- mv(buf, at, neg(9), neg(27)) in let _ <- qd(buf, at, neg(10), neg(32), neg(6.5), neg(32)) in
+  let _ <- qd(buf, at, 0., neg(27.5), 6., neg(29.5)) in let _ <- qd(buf, at, 9.5, neg(33), 10., neg(28)) in let _ <- qd(buf, at, 1., neg(22.5), neg(9), neg(27)) in let _ <- w1(buf, at, 10.) in
+  let _ <- elA(buf, at, neg(1), neg(28.5), 5., 1.2, (255., 230., 190., 250.), neg(0.05)) in
+  let _ <- w2(buf, at, 24., 3810324.) in let _ <- w3(buf, at, 4., 1., 6.) in let _ <- mv(buf, at, neg(2), neg(25)) in let _ <- ln(buf, at, neg(2.5), neg(13)) in let _ <- w1(buf, at, 11.) in
+  let _ <- w3(buf, at, 4., 1.4, 6.) in let _ <- mv(buf, at, neg(5.5), neg(12.5)) in let _ <- ln(buf, at, 0.5, neg(12.5)) in w1(buf, at, 11.);
+let bridle : (Floats32, Ints32, RabbitShape, Bool) -> Act(()) = fun (buf, at, h, rider) ->
+  let (x, y) = (h.headX, h.headY) in
+  let _ <- w2(buf, at, 24., 4861464.) in let _ <- w3(buf, at, 4., 1.1, 6.) in
+  let _ <- mv(buf, at, (use Float in x + 7.5), (use Float in y + 3.5)) in let _ <- ln(buf, at, (use Float in x - 2), (use Float in y - 5)) in
+  let _ <- mv(buf, at, (use Float in x + 7.5), (use Float in y + 3.5)) in let _ <- ln(buf, at, (use Float in x - 4), (use Float in y + 5)) in let _ <- w1(buf, at, 11.) in
+  let _ <- el(buf, at, (use Float in x + 7.5), (use Float in y + 3.5), 1.3, 1.3, 13751771., 0.) in
+  if rider then pure(())
+  else (let _ <- w2(buf, at, 24., 4861464.) in let _ <- w3(buf, at, 4., 1., 6.) in
+    let _ <- mv(buf, at, (use Float in x + 7.5), (use Float in y + 3.5)) in let _ <- qd(buf, at, (use Float in x - 2), (use Float in y + 12), 8., neg(28)) in w1(buf, at, 11.));
+# ---- her shadow, in the world's pixels: under her on the ground (gy), smaller and fainter the higher she is; its opacity written as the page writes it, to three decimals (call 49) #
+let shadow : (RabbitView, Floats32, Ints32, Rabbit) -> Act(()) = fun (v, buf, at, o) ->
+  let s = v.s in
+  let up = (use Float in float_max(0, (o.gy - o.y) / s)) in
+  let q = (use Float in float_max(0.25, 1 - up / 4)) in
+  let st = (if o.pose == 1 then (use Float in sin(v.pi * o.t)) else 0.) in
+  let _ <- w5(buf, at, 49., 0., 0., 0., 3.) in let _ <- wp(buf, at, (use Float in 0.2 * q)) in let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., o.x, (use Float in o.gy + 0.5 * s / 40 * o.k), (use Float in (20 + 4 * st) * q * s / 40 * o.k), (use Float in 3 * q * s / 40 * o.k), 0., 0., 7.) in
+  w1(buf, at, 10.);
+let rabbit : (RabbitView, Floats32, Ints32, Rabbit) -> Act(()) = fun (v, buf, at, o) ->
+  let s = v.s in
+  let h = shapeOf(v, o) in
+  let f = (use Float in if o.face < 0 then 0 - 1 else 1) in
+  let _ <- (if o.pose == 3 || o.pose == 4 then pure(()) else shadow(v, buf, at, o)) in
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, o.x, o.y) in let _ <- scaleBy(buf, at, (use Float in f * s / 40 * o.k), (use Float in s / 40 * o.k)) in
+  let _ <- (if o.pose == 4 then (let _ <- move(buf, at, 0., neg(16)) in let _ <- turn(buf, at, (use Float in neg(v.pi) / 2)) in move(buf, at, 0., 16.)) else pure(())) in
+  let _ <- turn(buf, at, h.lean) in
+  let _ <- ear(buf, at, h, neg(2.5), o.dark, (use Float in h.earA - 0.2), false) in
+  let _ <- foot(v, buf, at, o, h, 3., o.dark, 0.06) in let _ <- paw(v, buf, at, o, h, neg(2), o.dark) in
+  let _ <- body(buf, at, o, h) in
+  let _ <- foot(v, buf, at, o, h, 0., o.fur, 0.) in let _ <- paw(v, buf, at, o, h, 2., o.belly) in
+  let _ <- face(buf, at, o, h) in
+  let _ <- ear(buf, at, h, 0.5, o.fur, h.earA, true) in
+  let _ <- (if o.saddle then (let _ <- blanket(buf, at) in let _ <- saddle(buf, at) in bridle(buf, at, h, false)) else pure(())) in
+  w1(buf, at, 16.);
+let rabbitsIn : (RabbitView, Floats32, Ints32, [Rabbit]) -> Act(()) = fun (v, buf, at, os) ->
+  case os
+  | [] => pure(())
+  | o :: more => let _ <- rabbit(v, buf, at, o) in rabbitsIn(v, buf, at, more)
+  end;
+# A frame's rabbits, where the page has them, in its pixels: the wild ones, or Clover #
+let paint : (RabbitView, [Rabbit], Floats32, Ints32) -> Act(()) = fun (v, os, buf, at) -> rabbitsIn(v, buf, at, os)

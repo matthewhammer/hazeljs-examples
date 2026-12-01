@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.203 (2026-11-30)
+
+- **Gnome world: the rabbits can be drawn by Hazel** (the twenty-second part of the drawing ported). 🐇 in ⚙️ Hazel/JS Balance: `world/draw/Rabbits.hz` draws the wild rabbits (sitting, nibbling, hopping, their hind feet pushing off and swinging forward) and Clover waiting in her saddle, blanket and bridle. Clover ridden, with the gnome, is still the page's. Checked call for call in Node (`node/rabbits-check.mjs`) and pixel for pixel in Chrome (`node/rabbits-frames.mjs`).
+
 ## 0.0.202 (2026-11-30)
 
 - **Gnome world: the squirrels and the beavers can be drawn by Hazel** (the twenty-first part of the drawing ported). 🐿️ in ⚙️ Hazel/JS Balance: `world/draw/Critters.hz` draws the squirrels (red and grey, running with their tails streaming, sitting up with an acorn, scolding) and the beavers (swimming, gnawing, carrying a log). Where each is and how a squirrel is turned on its bough is still the page's (`squirrelPlaces`, by Math.atan2 and its tree's sway). Checked call for call in Node (`node/critters-check.mjs`) and pixel for pixel in Chrome (`node/critters-frames.mjs`).
