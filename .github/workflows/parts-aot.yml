@@ -1,0 +1,49 @@
+# Gnome world's Hazel parts compiled ahead of time (2026-12-01; Matthew: "let's pre-JIT the 'most Hazel' option to speed up my
+# reloads. It's worth the investment. Let's keep that going forward too"): node/parts-aot.mjs takes each part's program from the
+# page under 🌰 Most Hazel (headless Chrome, never on the laptop), compiles each once with a library that saves the program as
+# text, and this job commits world/parts-aot.json when a part (or the library) changed. The page uses a part from it when its
+# program is that very text, and compiles it in the browser otherwise.
+name: parts aot
+on:
+  push:
+    branches: [main]
+    paths: ["world/draw/**", "world/step/**", "world/app.js", "world/index.html", "node/parts-aot.mjs", "node/cdp.mjs", ".github/workflows/parts-aot.yml"]
+  workflow_dispatch:
+    inputs:
+      lib:
+        description: "the library to compile with: a URL to a hazel-lib.js that has Hazel.jitProgramSaved"
+        required: false
+        default: "https://build.hazel.org/hazeljs/hazel-lib.js"
+permissions:
+  contents: write
+concurrency:
+  group: parts-aot
+  cancel-in-progress: false
+jobs:
+  aot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Compile Gnome world's Hazel parts ahead of time
+        env:
+          LIB: ${{ inputs.lib || 'https://build.hazel.org/hazeljs/hazel-lib.js' }}
+        run: |
+          curl -sfL -A "Mozilla/5.0" "$LIB" -o "$RUNNER_TEMP/hazel-lib.js"
+          node --stack-size=8000 node/parts-aot.mjs http://127.0.0.1:8000/ "$RUNNER_TEMP/hazel-lib.js" world/parts-aot.json "$LIB"
+      - name: Commit it, if it changed
+        run: |
+          git add world/parts-aot.json
+          if git diff --cached --quiet; then echo "parts-aot.json unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "world/parts-aot.json: Gnome world's Hazel parts compiled ahead of time, for ${GITHUB_SHA::7}"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1

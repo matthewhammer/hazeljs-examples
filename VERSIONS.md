@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.227 (2026-12-01)
+
+- **Gnome world: every Hazel part compiled ahead of time** (Matthew: "let's pre-JIT the 'most Hazel' option to speed up my reloads. It's worth the investment. Let's keep that going forward too"). A new job, parts aot (node/parts-aot.mjs), opens the page under 🌰 Most Hazel, takes each part's program as the page builds it, compiles each once with hazel-jit and commits world/parts-aot.json, on every change to a part. The page makes each part from that file in milliseconds, as the rules already were (rules-aot.json), with no library needed; a part changed since the job last ran compiles in the browser as before. `?noaot` compiles them all in the browser.
+- **Gnome world: a warning when more than one tab is open** (Matthew: "Is there a way for Gnome World to warn about multiple tabs without violating the user's privacy?" ... "bright pink background, black text, says 'more than one tab: N tabs open now'"). His laptop's Firefox went from 9 to 54 frames a second on closing two other Gnome world tabs: a site's tabs share one process, taking turns. The tabs count each other on a BroadcastChannel, inside this browser only: nothing leaves the computer, nothing is kept, no permission asked.
+
 ## 0.0.226 (2026-12-01)
 
 - **Gnome world: ⏱ the drawing timed part by part** (Matthew: "not sure what's going on -- my fps went from 60 to 9"). Advanced → ⏱ time the speed run now also says, for each part of the drawing in Hazel, what it costs over its JavaScript on this computer: the drawing timed with that part turned back to its JavaScript, the median of 15 draws. In Chrome on the laptop a frame under 🌰 Most Hazel takes about 10 ms, so this finds what costs more in another browser.
