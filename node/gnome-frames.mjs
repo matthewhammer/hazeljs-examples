@@ -17,14 +17,16 @@ try {
   await p.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 450, deviceScaleFactor: 1, mobile: false });
   await p.until(READY, "the rules built and the world made", 300000);
   result.build = await p.eval(`(async () => { const T = WorldTest, S = T.S; S.asking = true; S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; dispatchEvent(new Event("resize"));
-    return await T.gnomeBuild(); })()`);
+    const a = await T.gnomeBuild(), b = await T.gnomeSideBuild(); return { ok: a.ok && b.ok, front: a, side: b }; })()`);
   say("Gnome.hz:", JSON.stringify(result.build));
   if (!result.build.ok) throw new Error("Gnome.hz did not build");
   // the gnome where he is, in a run of states
   const STATES = [
     { n: "dad standing, facing right", hero: "dad", g: { face: 1 } }, { n: "mom standing, facing left", hero: "mom", g: { face: -1 } },
     { n: "the girl climbing, her back to us", hero: "girl", g: { face: 1, climb: true, ground: false } }, { n: "the boy cheering", hero: "boy", g: { face: 1 }, party: true },
-    { n: "dad diving, running shoes, the cat tail", hero: "dad", g: { face: -1, gear: true, kit: 1 }, tail: true }, { n: "the girl treading water", hero: "girl", g: { face: 1, swim: true } } ];
+    { n: "dad diving, running shoes, the cat tail", hero: "dad", g: { face: -1, gear: true, kit: 1 }, tail: true }, { n: "the girl treading water", hero: "girl", g: { face: 1, swim: true } },
+    { n: "dad running right (side)", hero: "dad", g: { face: 1, vx: 220 } }, { n: "the girl jumping left (side)", hero: "girl", g: { face: -1, vx: -150, ground: false, vy: -300 } },
+    { n: "the boy falling, running shoes (side)", hero: "boy", g: { face: 1, vx: 120, ground: false, vy: 300, kit: 1 } }, { n: "mom swimming the crawl (side)", hero: "mom", g: { face: -1, vx: -150, swim: true } } ];
   for (const st of STATES) for (const now of [1000, 77777.7, 31415.9]) {
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), st = ${JSON.stringify(st)}, G = S.g;
       const realNow = performance.now; performance.now = () => ${now};
@@ -37,7 +39,7 @@ try {
       const realRandom = Math.random; try { shot("js"); shot("js");
         const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
-        return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, calls: T.GNH.calls }; }
+        return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, calls: T.GNH.calls + T.GSH.calls }; }
       finally { Math.random = realRandom; performance.now = realNow; T.GNH.mode = "js"; S.camFix = null; Object.assign(G, keepG); Object.assign(S, keep); } })()`);
     result.views.push({ n: st.n, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the gnome's)
     say(`${st.n}, clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}; Hazel's gnome drawn ${r.calls} times so far`);

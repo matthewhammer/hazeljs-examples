@@ -2020,7 +2020,7 @@
   // ahead; his boots in a stride, a step every fifth of a second or so, his body bobbing; in the air, his legs tucked, the far
   // one back, the near one forward; with the diving gear, its tank on his back and its mask over his eye; swimming along, lying
   // forward into the stroke, his arms windmilling, his feet kicking
-  function gnomeProfile(c, x, y, u, face, moving, ground, vy, now, diving, pose, who = null) {
+  function gnomeProfileJS(c, x, y, u, face, moving, ground, vy, now, diving, pose, who = null) {
     const L = heroLook(who);
     const swim = pose && pose.swim, stroke = swim && pose.stroke, p = now / 85, ride = !!(pose && pose.ride);
     const run = moving && ground && !swim, bob = run ? -Math.abs(Math.sin(p)) * 1.6 : 0;
@@ -5063,7 +5063,7 @@
   function gnomeLook(L) {
     let k = GNH.looks.get(L); if (k) return k;
     const col = c => c ? parseInt(c.slice(1), 16) : 0;
-    k = { size: L.size, cap: col(L.cap), capDk: col(L.capDk), brim: col(L.brim), coat: col(L.coat), coatDk: col(L.coatDk), cuff: col(L.cuff), hair: col(L.hair), hair2: col(L.hair2), hairDk: col(L.hairDk),
+    k = { size: L.size, cap: col(L.cap), capDk: col(L.capDk), brim: col(L.brim), coat: col(L.coat), coatDk: col(L.coatDk), cuff: col(L.cuff), legFar: col(L.legFar), hair: col(L.hair), hair2: col(L.hair2), hairDk: col(L.hairDk),
       brow: col(L.brow), nose: L.nose, beard: !!L.beard, dress: !!L.dress, apron: col(L.apron), braids: !!L.braids, pigtails: !!L.pigtails, ponytail: !!L.ponytail, fringe: !!L.fringe, lashes: !!L.lashes,
       freckles: !!L.freckles, striped: !!L.stripe, stripe: col(L.stripe) };
     GNH.looks.set(L, k); return k;
@@ -5078,6 +5078,31 @@
   function gnome(c, x, y, u, d, ready, moving, now, diving, loves, lamp = true, cheer = false, pose = null, who = null, mode = GNH.mode) {
     if (mode === "js" || !GNH.fn || c !== ctx || LINE) { gnomeJS(c, x, y, u, d, ready, moving, now, diving, loves, lamp, cheer, pose, who); return; }
     const n = gnomeCall(x, y, u, d, ready, moving, now, diving, loves, lamp, cheer, pose, who); replayCalls(GNH.buf, n);
+  }
+  // (0.0.207) The gnome from the side in Hazel (world/draw/GnomeSide.hz): the same, as gnomeProfile draws him; its cat tail the
+  // page's (call 59). Chosen with the gnome facing us, or ?gnome=act|js
+  const GSH = { fn: null, ms: 0, err: "", src: null, buf: new Float32Array(1 << 13), at: new Int32Array(1), calls: 0, building: false };
+  async function gnomeSideBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    try { if (!GSH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/GnomeSide.hz?v=" + Date.now())]); GSH.src = { pre, mod }; } }
+    catch (e) { GSH.err = String(e && e.message || e); return { ok: false, err: GSH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(GSH.src.pre, GSH.src.mod), modules: [{ name: "GnomeSide", text: GSH.src.mod }], tail: "GnomeSide.profile" }); }
+    catch (e) { GSH.err = String(e && e.message || e); return { ok: false, err: GSH.err }; }
+    GSH.ms = TNOW() - t0; GSH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
+    if (!GSH.fn) GSH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!GSH.fn, compiled: !!(J && J.compiled), ms: Math.round(GSH.ms), err: GSH.err };
+  }
+  function gnomeSideCall(x, y, u, face, moving, ground, vy, now, diving, pose, who) {
+    const ride = !!(pose && pose.ride), tail = !!(!who && S.tail && S.tail.on && !ride), g = S.g, swim = !!(pose && pose.swim);
+    const args = { x, y, u, face, moving: !!moving, ground: !!ground, vy, now, diving: !!diving, swim, stroke: !!(swim && pose.stroke), ride, tail, wag: tail ? tailWag(now) : 0,
+      shod: !who && kitHas(g, "shoes"), finned: !who && kitHas(g, "flippers") && !!g && !!(g.swim || g.under), pi: Math.PI };
+    GSH.at[0] = 0; GSH.fn(args, gnomeLook(heroLook(who)), GSH.buf, GSH.at); GSH.calls++;
+    return GSH.at[0];
+  }
+  function gnomeProfile(c, x, y, u, face, moving, ground, vy, now, diving, pose, who = null, mode = GNH.mode) {
+    if (mode === "js" || !GSH.fn || c !== ctx || LINE) { gnomeProfileJS(c, x, y, u, face, moving, ground, vy, now, diving, pose, who); return; }
+    const n = gnomeSideCall(x, y, u, face, moving, ground, vy, now, diving, pose, who); replayCalls(GSH.buf, n);
   }
   // ---- gnome: end
   // ---- rides: begin (^ticket(908), 0.0.205: node/rides-check.mjs reads the page's rides from here to its end, with carpetLayerJS
@@ -5429,6 +5454,7 @@
         case 56: ctx.strokeStyle = `rgba(${b[i + 1]},${b[i + 2]},${b[i + 3]},${(b[i + 5] + b[i + 6]).toFixed(b[i + 4])})`; i += 7; break;   // (56 as 49, a line's colour)
         case 57: ctx.lineJoin = b[i + 1] ? "round" : "miter"; i += 2; break;   // (57 a line's join)
         case 58: catTail(ctx, 4, 9, 1, b[i + 1] + b[i + 2]); i += 3; break;   // (0.0.206, the gnome: 58 the page's cat tail, here, its wag as a pair)
+        case 59: catTail(ctx, -5, 7, -1, b[i + 1] + b[i + 2]); i += 3; break;   // (0.0.207, the gnome from the side: 59 his cat tail, out behind)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;
@@ -7250,6 +7276,7 @@
     if (VLH.mode !== "js" && !VLH.fn && !VLH.building) { VLH.building = true; villagersBuild().then(r => { VLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the villagers in Hazel did not build: " + r.err); }); }
     if (RDH.mode !== "js" && !RDH.fn && !RDH.building) { RDH.building = true; ridesBuild().then(r => { RDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the carpet and jellyfish in Hazel did not build: " + r.err); }); }
     if (GNH.mode !== "js" && !GNH.fn && !GNH.building) { GNH.building = true; gnomeBuild().then(r => { GNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the gnome in Hazel did not build: " + r.err); }); }
+    if (GNH.mode !== "js" && !GSH.fn && !GSH.building) { GSH.building = true; gnomeSideBuild().then(r => { GSH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the gnome from the side in Hazel did not build: " + r.err); }); }
     if (FLH.mode !== "js" && !FLH.fn && !FLH.building) { FLH.building = true; flowersBuild().then(r => { FLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the flowers in Hazel did not build: " + r.err); }); }
     if (MGH.mode !== "js" && !MGH.fn && !MGH.building) { MGH.building = true; magicBuild().then(r => { MGH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the magic in Hazel did not build: " + r.err); }); }
     if (BTH.mode !== "js" && !BTH.fn && !BTH.building) { BTH.building = true; bitsBuild().then(r => { BTH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the bits in Hazel did not build: " + r.err); }); }
@@ -7267,7 +7294,7 @@
     if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; groundBuild().then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
-    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("Rabbits.hz", RBH) + say("Villagers.hz", VLH) + say("Rides.hz", RDH) + say("Gnome.hz", GNH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
+    n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("Rabbits.hz", RBH) + say("Villagers.hz", VLH) + say("Rides.hz", RDH) + say("Gnome.hz", GNH) + say("GnomeSide.hz", GSH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }
   function buildRules() { try { buildRulesNow(); } finally { if (!S.resuming) building(false); } }
   // (0.0.173) the water's action built by the library loaded (not yet loaded: tried again at the next step that wants it)
   function waterActBuild() {
@@ -7502,7 +7529,7 @@
   const hzRabbits = hzBox("rabbits-hazel", RBH.mode !== "js", "🐇 the rabbits drawn by Hazel (draw/Rabbits.hz): the wild rabbits sitting, nibbling, hopping, and Clover waiting in her saddle; every pixel the same as the JavaScript’s", on => drawMode(RBH, "rabbits", on));
   const hzVillagers = hzBox("villagers-hazel", VLH.mode !== "js", "🧑‍🌾 the villagers drawn by Hazel (draw/Villagers.hz): standing, walking and busy at their rooms’ work, each with its look; every pixel the same as the JavaScript’s", on => drawMode(VLH, "villagers", on));
   const hzRides = hzBox("rides-hazel", RDH.mode !== "js", "🪼 the magic carpet and the jellyfish drawn by Hazel (draw/Rides.hz): the carpet rippling, its fringe and the wind; the jellyfish beating, its arms trailing, glowing after a rainbow; every pixel the same as the JavaScript’s", on => drawMode(RDH, "rides", on));
-  const hzGnome = hzBox("gnome-hazel", GNH.mode !== "js", "🧙 the gnome facing us drawn by Hazel (draw/Gnome.hz): dad, mom, the girl or the boy, standing, climbing or cheering, his gear and lantern; every pixel the same as the JavaScript’s", on => drawMode(GNH, "gnome", on));
+  const hzGnome = hzBox("gnome-hazel", GNH.mode !== "js", "🧙 the gnome drawn by Hazel (draw/Gnome.hz facing us, draw/GnomeSide.hz from the side): dad, mom, the girl or the boy, standing, climbing, cheering, running, jumping, swimming, riding, his gear and lantern; every pixel the same as the JavaScript’s", on => drawMode(GNH, "gnome", on));
   const hzFlowers = hzBox("flowers-hazel", FLH.mode !== "js", "🌼 the flowers drawn by Hazel (draw/Flowers.hz): daisies, poppies, bluebells, buttercups and lupines bending and fluttering in the wind; every pixel the same as the JavaScript’s", on => drawMode(FLH, "flowers", on));
   const hzMagic = hzBox("magic-hazel", MGH.mode !== "js", "🌈 the magic drawn by Hazel (draw/Magic.hz): the coins spinning, the rainbow clouds and the beams of light when one is taken; every pixel the same as the JavaScript’s", on => drawMode(MGH, "magic", on));
   const hzBits = hzBox("bits-hazel", BTH.mode !== "js", "🪨 the boulders, the hearts and the bits flying drawn by Hazel (draw/Bits.hz): the stones shaking before they fall, the hearts beating on their glow, the dirt and the cat tail’s fire; every pixel the same as the JavaScript’s", on => drawMode(BTH, "bits", on));
@@ -7556,7 +7583,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsLayer, birdsLayerJS, birdsCall, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

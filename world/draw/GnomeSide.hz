@@ -1,0 +1,208 @@
+# The gnome from the side, drawn in Hazel (^ticket(908), the twenty-sixth component of Gnome world's drawing ported from JavaScript, 0.0.207; Matthew, 2026-11-30, of the creatures): the hero going the way he goes, running, jumping, falling, swimming, sliding, riding Clover: his tall cap leaning back, its tip trailing; his round nose out in front, one eye under a brow; the moustache and beard, or a smile; the tunic and belt or the dress and apron; the far arm swinging behind him, the near one holding the lantern out ahead, glowing; his boots in a stride (running shoes, flippers in the water); in the air his legs tucked; swimming, lying forward into the stroke, arms windmilling, feet kicking; riding, astride the saddle, the reins held out. As the page's gnomeProfile draws him, in its cell of 40 units, call for call. Its look and what he wears and does are the page's, handed over with him; the cat tail behind him is the page's own, drawn where Hazel says (call 59) #
+# the buffer's writers (as one binding: a module's top-level definitions nest, and Chrome's stack builds about 70 of them; bundled, the helpers count as two): a number at a time; a number as two 32-bit floats, its nearest and what is left over; negation #
+let (w1, w2, w3, w5, w6, w7, w8, wp, neg) : ((Floats32, Ints32, Float) -> Act(()), (Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float) -> Act(()), Float -> Float) =
+  ((fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1),
+  (fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2),
+  (fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3),
+  (fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5),
+  (fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6),
+  (fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7),
+  (fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8),
+  (fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2),
+  (fun x -> use Float in 0 - x));
+# the shapes and transforms the gnome is drawn with, and an ellipse filled (the page's E), packed or with an opacity #
+let (move, turn, scaleBy, mv, ln, qd, arcTo, fill, rr, rect, line, lineA, el, elA) : ((Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, Float) -> Act(()), (Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float) -> Act(()), (Floats32, Ints32, (Float, Float, Float, Float), Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()), (Floats32, Ints32, Float, Float, Float, Float, (Float, Float, Float, Float), Float) -> Act(())) =
+  ((fun (buf, at, x, y) -> let _ <- w1(buf, at, 38.) in let _ <- wp(buf, at, x) in wp(buf, at, y)),
+  (fun (buf, at, a) -> let _ <- w1(buf, at, 39.) in wp(buf, at, a)),
+  (fun (buf, at, sx, sy) -> let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, sx) in wp(buf, at, sy)),
+  (fun (buf, at, x, y) -> w3(buf, at, 7., x, y)),
+  (fun (buf, at, x, y) -> w3(buf, at, 8., x, y)),
+  (fun (buf, at, a, b, x, y) -> w5(buf, at, 19., a, b, x, y)),
+  (fun (buf, at, x, y, r, a0, a1) -> w6(buf, at, 28., x, y, r, a0, a1)),
+  (fun (buf, at, col) -> w3(buf, at, 1., col, 6.)),
+  (fun (buf, at, x, y, w, h, r) -> w6(buf, at, 27., x, y, w, h, r)),
+  (fun (buf, at, x, y, w, h) -> w5(buf, at, 5., x, y, w, h)),
+  (fun (buf, at, col, lw) -> let _ <- w2(buf, at, 24., col) in w3(buf, at, 4., lw, 6.)),
+  (fun (buf, at, rgba, lw) -> let (r, g, b, a) = rgba in let _ <- w5(buf, at, 3., r, g, b, a) in w3(buf, at, 4., lw, 6.)),
+  (fun (buf, at, cx, cy, rx, ry, col, rot) ->
+  let _ <- fill(buf, at, col) in let _ <- w8(buf, at, 29., cx, cy, rx, ry, rot, 0., 7.) in w1(buf, at, 10.)),
+  (fun (buf, at, cx, cy, rx, ry, rgba, rot) ->
+  let (r, g, b, a) = rgba in
+  let _ <- w6(buf, at, 2., r, g, b, a, 6.) in let _ <- w8(buf, at, 29., cx, cy, rx, ry, rot, 0., 7.) in w1(buf, at, 10.)));
+# ---- a leg, at angle a from the hip: the near one, or the far one, darker; its boot (running shoes, red, white-soled, a stripe), and in the water its flipper #
+let flipper : (Floats32, Ints32, Float, Float, Bool) -> Act(()) = fun (buf, at, fx, fy, near) ->
+  let _ <- fill(buf, at, (if near then 1357990. else 1013358.)) in let _ <- mv(buf, at, (use Float in fx + 1), (use Float in fy - 2)) in
+  let _ <- ln(buf, at, (use Float in fx + 15), (use Float in fy - 4)) in let _ <- qd(buf, at, (use Float in fx + 18), (use Float in fy + 1), (use Float in fx + 15), (use Float in fy + 6)) in
+  let _ <- ln(buf, at, (use Float in fx + 1), (use Float in fy + 3.5)) in let _ <- w2(buf, at, 9., 10.) in
+  let _ <- lineA(buf, at, (255., 255., 255., 500.), 0.7) in
+  let _ <- mv(buf, at, (use Float in fx + 3), (use Float in fy + 0.6)) in let _ <- ln(buf, at, (use Float in fx + 15), (use Float in fy + neg(2.5))) in
+  let _ <- mv(buf, at, (use Float in fx + 3), (use Float in fy + 0.6)) in let _ <- ln(buf, at, (use Float in fx + 15), (use Float in fy + 0.5)) in
+  let _ <- mv(buf, at, (use Float in fx + 3), (use Float in fy + 0.6)) in let _ <- ln(buf, at, (use Float in fx + 15), (use Float in fy + 3.5)) in w1(buf, at, 11.);
+let leg : (Floats32, Ints32, SideArgs, Look, Float, Bool) -> Act(()) = fun (buf, at, g, l, a, near) ->
+  let hx = (if near then 1.5 else neg(1.5)) in
+  let (fx, fy) = (use Float in (hx + sin(a) * 8, 10 + cos(a) * 8)) in
+  let _ <- w2(buf, at, 24., (if near then l.coatDk else l.legFar)) in let _ <- w5(buf, at, 4., 5., 32., 1., 6.) in
+  let _ <- mv(buf, at, hx, 10.) in let _ <- ln(buf, at, fx, fy) in let _ <- w1(buf, at, 11.) in
+  let _ <- fill(buf, at, (if g.shod then (if near then 14427686. else 10033947.) else if near then 5913122. else 4665372.)) in
+  let _ <- rr(buf, at, (use Float in fx - 3.2), (use Float in fy - 1.5), 9., 5., 2.4) in let _ <- w1(buf, at, 10.) in
+  let _ <- fill(buf, at, (if g.shod then (if near then 16317180. else 13358561.) else if near then 8017462. else 6571564.)) in
+  let _ <- rr(buf, at, (use Float in fx - 3), (use Float in fy - 2.8), 6., 2.6, 1.2) in let _ <- w1(buf, at, 10.) in
+  let _ <- (if g.shod then (let _ <- w1(buf, at, 6.) in let _ <- rr(buf, at, (use Float in fx - 3.4), (use Float in fy + 2.4), 9.6, 1.8, 0.9) in let _ <- w1(buf, at, 10.) in
+      rect(buf, at, (use Float in fx - 0.6), (use Float in fy + 0.4), 4.4, 0.9)) else pure(())) in
+  if g.finned then flipper(buf, at, fx, fy, near) else pure(());
+# an arm from the shoulder at angle a: where its hand is #
+let armAt : Float -> (Float, Float) = fun a -> use Float in (0 + sin(a) * 10, neg(1.5) + cos(a) * 10);
+# ---- the tunic, its back shaded; the belt and the buckle in front; or the dress, the apron, its strings tied at the back #
+let tunic : (Floats32, Ints32, Look) -> Act(()) = fun (buf, at, l) ->
+  let (hem, fl) = (if l.dress then (16., 1.5) else (13., 0.)) in
+  let _ <- fill(buf, at, l.coat) in let _ <- mv(buf, at, neg(6), neg(3)) in let _ <- ln(buf, at, 5.5, neg(3)) in
+  let _ <- qd(buf, at, 9., 4., (use Float in 10 + fl), hem) in let _ <- qd(buf, at, 0., (use Float in hem + 2), (use Float in neg(9.5) - fl), hem) in
+  let _ <- qd(buf, at, neg(8), 4., neg(6), neg(3)) in let _ <- w1(buf, at, 10.) in
+  let _ <- fill(buf, at, l.coatDk) in let _ <- mv(buf, at, neg(6), neg(3)) in let _ <- ln(buf, at, neg(2), neg(3)) in let _ <- ln(buf, at, neg(3), (use Float in hem + 1)) in
+  let _ <- qd(buf, at, neg(7), (use Float in hem + 0.8), (use Float in neg(9.5) - fl), hem) in let _ <- qd(buf, at, neg(8), 4., neg(6), neg(3)) in let _ <- w1(buf, at, 10.) in
+  if !l.dress then
+    (let _ <- w2(buf, at, 1., 6044186.) in let _ <- rect(buf, at, neg(9.2), 4.6, 19.2, 5.) in let _ <- fill(buf, at, 14264634.) in
+      let _ <- rr(buf, at, 5.6, 3.9, 5., 6.4, 1.2) in let _ <- w3(buf, at, 10., 1., 6044186.) in rect(buf, at, 7., 5.6, 2.2, 3.))
+  else (let _ <- fill(buf, at, l.apron) in let _ <- mv(buf, at, 2.5, 3.) in let _ <- ln(buf, at, 8., 3.) in
+    let _ <- qd(buf, at, 10.8, 9., 11.2, (use Float in hem - 0.5)) in let _ <- qd(buf, at, 6., (use Float in hem + 0.8), 2., hem) in
+    let _ <- qd(buf, at, 3., 9., 2.5, 3.) in let _ <- w1(buf, at, 10.) in let _ <- rect(buf, at, neg(8.6), 2.4, 17., 2.2) in
+    let _ <- el(buf, at, neg(8.6), 3.5, 1.6, 1.3, l.apron, 0.) in el(buf, at, neg(9.6), 6., 0.9, 2.3, l.apron, 0.4));
+# ---- the hair behind: her braid down her back, the boy's ponytail, her pigtail out behind; the hair at the back of the head #
+let lumps : (Floats32, Ints32, Look, Int, Int, Float, Float, Float, Float, Float, Int) -> Act(()) = fun (buf, at, l, n, den, x0, dx, y0, dy, r0, i) ->
+  if i >= n then pure(())
+  else (let (fi, fd) = (float_of_int(i), float_of_int(den)) in
+    let t = (use Float in fi / fd) in
+    let r = (use Float in r0 * (1 - 0.3 * t)) in
+    let _ <- el(buf, at, (use Float in x0 - t * dx), (use Float in y0 + t * dy), r, (use Float in r * 0.8), (if i - (i / 2) * 2 == 1 then l.hair2 else l.hair), 0.) in
+    lumps(buf, at, l, n, den, x0, dx, y0, dy, r0, i + 1));
+let hairBack : (Floats32, Ints32, SideArgs, Look, Bool, Float) -> Act(()) = fun (buf, at, g, l, run, p) ->
+  let _ <- (if l.braids then (let _ <- fill(buf, at, l.hair2) in let _ <- mv(buf, at, neg(3), neg(15)) in let _ <- qd(buf, at, neg(8.5), neg(10), neg(7), neg(3)) in
+      let _ <- ln(buf, at, neg(2), neg(4)) in let _ <- w2(buf, at, 9., 10.) in
+      let _ <- lumps(buf, at, l, 6, 5, neg(6), 1.5, neg(4), 10., 2., 0) in el(buf, at, neg(7.6), 7.2, 1.5, 1., l.capDk, 0.)) else pure(())) in
+  let _ <- (if l.ponytail then (let sw = (if run then (use Float in sin(p * 2) * 1.6) else if g.stroke then 1.5 else (use Float in sin(g.now / 400) * 0.4)) in
+      let _ <- fill(buf, at, l.hair2) in let _ <- mv(buf, at, neg(6.6), neg(10)) in let _ <- qd(buf, at, (use Float in neg(11) - sw), neg(4), (use Float in neg(9.5) - sw * 1.4), 3.) in
+      let _ <- qd(buf, at, (use Float in neg(7.5) - sw), neg(3), neg(3.6), neg(8)) in let _ <- w2(buf, at, 9., 10.) in
+      let _ <- line(buf, at, l.hairDk, 0.5) in let _ <- mv(buf, at, neg(5.5), neg(9.4)) in let _ <- qd(buf, at, (use Float in neg(9.6) - sw), neg(3.5), (use Float in neg(9.2) - sw * 1.4), 2.) in let _ <- w1(buf, at, 11.) in
+      el(buf, at, neg(5.6), neg(9.4), 1.4, 1.7, l.capDk, 0.4)) else pure(())) in
+  let _ <- (if l.pigtails then (let _ <- lumps(buf, at, l, 4, 3, neg(7), 4.5, neg(12), 6., 2.2, 0) in
+      let _ <- el(buf, at, neg(12.3), neg(5), 1.3, 2., l.hair, 0.5) in el(buf, at, neg(7.4), neg(11.4), 1.5, 1., l.cap, 0.)) else pure(())) in
+  el(buf, at, neg(4.6), neg(9.5), 3.4, (if l.braids || l.pigtails then 6.2 else 5.4), l.hair2, 0.);
+# ---- the head from the side: the face, the jaw; the sideburn, or the boy's short hair; the ear, or her hair over it; a rosy cheek, freckles #
+let headSide : (Floats32, Ints32, Look) -> Act(()) = fun (buf, at, l) ->
+  let _ <- el(buf, at, 2., neg(10.5), 6.6, 6.4, 15911328., 0.) in
+  let _ <- (if !l.beard then el(buf, at, 4.6, neg(6.4), 4.1, 2.7, 15911328., 0.) else pure(())) in
+  let _ <- (if l.beard then (let _ <- fill(buf, at, l.hair) in let _ <- mv(buf, at, neg(4), neg(14)) in let _ <- qd(buf, at, 0.8, neg(13.6), 1.2, neg(9.5)) in
+      let _ <- qd(buf, at, 1.6, neg(6.4), neg(0.2), neg(4.6)) in let _ <- ln(buf, at, neg(3.8), neg(6.2)) in let _ <- qd(buf, at, neg(3.2), neg(10), neg(4), neg(14)) in w1(buf, at, 10.))
+    else if l.fringe then (let _ <- fill(buf, at, l.hair) in let _ <- mv(buf, at, neg(4), neg(14.5)) in let _ <- qd(buf, at, 0., neg(14), 0.6, neg(11)) in
+      let _ <- ln(buf, at, neg(2), neg(11.5)) in w2(buf, at, 9., 10.)) else pure(())) in
+  let _ <- (if !l.braids && !l.pigtails then el(buf, at, neg(1.8), neg(10), 1.6, 2.2, 14726282., 0.)
+    else (let _ <- fill(buf, at, l.hair) in let _ <- mv(buf, at, neg(4.5), neg(14.5)) in let _ <- qd(buf, at, 1.5, neg(14.2), 1., neg(10)) in
+      let _ <- qd(buf, at, 0.2, neg(7), neg(3.5), neg(5.5)) in let _ <- qd(buf, at, neg(5), neg(10), neg(4.5), neg(14.5)) in w1(buf, at, 10.))) in
+  let _ <- elA(buf, at, 4.5, neg(8), 2.2, 1.6, (244., 114., 114., 450.), 0.) in
+  if l.freckles then
+    (let dot : (Float, Float) -> Act(()) = fun (x, y) -> let _ <- w1(buf, at, 6.) in let _ <- arcTo(buf, at, x, y, 0.42, 0., 7.) in w1(buf, at, 10.) in
+      let _ <- w5(buf, at, 2., 150., 85., 45., 550.) in let _ <- dot(3.6, neg(8.6)) in let _ <- dot(5., neg(7.8)) in dot(4., neg(7.2)))
+  else pure(());
+# the beard, its strands, his mouth under the moustache, the moustache; or a smile #
+let beardSide : (Floats32, Ints32, Look) -> Act(()) = fun (buf, at, l) ->
+  if l.beard then
+    (let _ <- fill(buf, at, 16317180.) in let _ <- mv(buf, at, neg(2.5), neg(8)) in let _ <- qd(buf, at, neg(4), 3., 3.5, 12.) in
+      let _ <- qd(buf, at, 10.5, 3., 9.5, neg(6.5)) in let _ <- qd(buf, at, 3., neg(3), neg(2.5), neg(8)) in let _ <- w1(buf, at, 10.) in
+      let _ <- line(buf, at, 13358561., 0.8) in
+      let _ <- mv(buf, at, 0.5, neg(4)) in let _ <- qd(buf, at, (use Float in 0.5 * 0.75), 3., (use Float in 0.5 * 0.5 + 2), 9.) in
+      let _ <- mv(buf, at, 3., neg(4)) in let _ <- qd(buf, at, (use Float in 3 * 0.75), 3., (use Float in 3 * 0.5 + 2), 9.) in
+      let _ <- mv(buf, at, 5.5, neg(4)) in let _ <- qd(buf, at, (use Float in 5.5 * 0.75), 3., (use Float in 5.5 * 0.5 + 2), 9.) in
+      let _ <- mv(buf, at, 8., neg(4)) in let _ <- qd(buf, at, (use Float in 8 * 0.75), 3., (use Float in 8 * 0.5 + 2), 9.) in let _ <- w1(buf, at, 11.) in
+      let _ <- el(buf, at, 7.6, neg(4.2), 1.6, 0.95, 9120298., 0.) in let _ <- el(buf, at, 7.9, neg(3.7), 1.3, 0.5, 15043199., 0.) in
+      el(buf, at, 6.5, neg(6.3), 4.6, 2., l.hair, neg(0.25)))
+  else (let _ <- el(buf, at, 7.3, neg(5.2), 1.2, 0.55, 14251882., 0.) in let _ <- w2(buf, at, 24., 9120298.) in let _ <- w5(buf, at, 4., 0.7, 32., 1., 6.) in
+    let _ <- mv(buf, at, 6.2, neg(5.9)) in let _ <- qd(buf, at, 7.4, neg(5), 8.4, neg(5.9)) in w3(buf, at, 11., 32., 0.));
+# the nose, the eye and its glint, the brow, a lash; the diving mask #
+let eyeSide : (Floats32, Ints32, SideArgs, Look) -> Act(()) = fun (buf, at, g, l) ->
+  let nz = (use Float in l.nose / 2.9) in
+  let _ <- el(buf, at, (use Float in 9.2 - (1 - nz) * 1.2), neg(8.8), (use Float in 3.2 * nz), (use Float in 2.8 * nz), 15767933., 0.) in
+  let _ <- elA(buf, at, (use Float in 8.6 - (1 - nz) * 1.2), neg(9.7), (use Float in 0.9 * nz), (use Float in 0.7 * nz), (255., 255., 255., 600.), 0.) in
+  let _ <- el(buf, at, 5.4, neg(11.4), 1.3, 1.6, 2042167., 0.) in let _ <- el(buf, at, 5.8, neg(12), 0.45, 0.45, 16777215., 0.) in
+  let _ <- (if l.beard then (let _ <- fill(buf, at, l.brow) in let _ <- w8(buf, at, 29., 5.2, neg(13.5), 3., 1.3, neg(0.2), 0., 7.) in w1(buf, at, 10.))
+    else (let _ <- w2(buf, at, 24., l.brow) in let _ <- w5(buf, at, 4., 0.75, 32., 1., 6.) in
+      let _ <- arcTo(buf, at, 5.4, neg(11.2), 2.4, (use Float in g.pi * 1.25), (use Float in g.pi * 1.8)) in let _ <- w1(buf, at, 11.) in
+      let _ <- (if l.lashes then (let _ <- line(buf, at, 2042167., 0.45) in let _ <- mv(buf, at, 6.4, neg(12.6)) in let _ <- ln(buf, at, 7.4, neg(13.4)) in
+          let _ <- mv(buf, at, 6.8, neg(12)) in let _ <- ln(buf, at, 7.9, neg(12.5)) in w1(buf, at, 11.)) else pure(())) in
+      w2(buf, at, 32., 0.))) in
+  if g.diving then
+    (let _ <- fill(buf, at, 165063.) in let _ <- rr(buf, at, 2.5, neg(15), 7.5, 7., 2.6) in let _ <- w1(buf, at, 10.) in
+      let _ <- w6(buf, at, 2., 224., 242., 254., 620., 6.) in let _ <- rr(buf, at, 3.6, neg(14), 5.4, 5., 2.) in let _ <- w1(buf, at, 10.) in
+      let _ <- line(buf, at, 988970., 1.3) in let _ <- mv(buf, at, 2.5, neg(11.5)) in let _ <- ln(buf, at, neg(6), neg(11)) in w1(buf, at, 11.))
+  else pure(());
+# ---- the cap: its brim over the brow, the cone leaning back, the tip bending down behind him; the girl's stripes and brim; its darker back, a shine #
+let capPath : (Floats32, Ints32) -> Act(()) = fun (buf, at) ->
+  let _ <- mv(buf, at, 9.5, neg(13.6)) in let _ <- qd(buf, at, 6., neg(24), neg(1), neg(30)) in let _ <- qd(buf, at, neg(6), neg(34.5), neg(11.5), neg(31.5)) in
+  let _ <- qd(buf, at, neg(8.5), neg(29.5), neg(8), neg(25)) in let _ <- qd(buf, at, neg(8.5), neg(18), neg(8.5), neg(12)) in qd(buf, at, 0., neg(15.4), 9.5, neg(13.6));
+let stripesSide : (Floats32, Ints32, Int) -> Act(()) = fun (buf, at, k) ->
+  if k >= 4 then pure(())
+  else (let fk = float_of_int(k) in
+    let y0 = (use Float in neg(17.5) - fk * 4.2) in
+    let _ <- mv(buf, at, neg(10), (use Float in y0 + 1 + fk * 0.6)) in let _ <- qd(buf, at, 0., (use Float in y0 - 1), 10., (use Float in y0 - 3 + fk * 0.8)) in stripesSide(buf, at, k + 1));
+let capSide : (Floats32, Ints32, Look) -> Act(()) = fun (buf, at, l) ->
+  let _ <- fill(buf, at, l.cap) in let _ <- capPath(buf, at) in let _ <- w1(buf, at, 10.) in
+  let _ <- (if l.striped then (let _ <- w2(buf, at, 14., 6.) in let _ <- capPath(buf, at) in let _ <- w1(buf, at, 15.) in
+      let _ <- line(buf, at, l.stripe, 2.4) in let _ <- stripesSide(buf, at, 0) in let _ <- w2(buf, at, 11., 16.) in
+      let _ <- w2(buf, at, 24., l.brim) in let _ <- w5(buf, at, 4., 2., 32., 1., 6.) in
+      let _ <- mv(buf, at, neg(8.3), neg(12.4)) in let _ <- qd(buf, at, 0., neg(15.2), 9.3, neg(13.8)) in w3(buf, at, 11., 32., 0.)) else pure(())) in
+  let _ <- fill(buf, at, l.capDk) in let _ <- mv(buf, at, neg(8.5), neg(12)) in let _ <- qd(buf, at, neg(8.5), neg(18), neg(8), neg(25)) in
+  let _ <- qd(buf, at, neg(8.5), neg(29.5), neg(11.5), neg(31.5)) in let _ <- qd(buf, at, neg(5), neg(26), neg(4.5), neg(13.2)) in let _ <- w1(buf, at, 10.) in
+  let _ <- lineA(buf, at, (255., 255., 255., 250.), 1.) in let _ <- mv(buf, at, 6., neg(16.5)) in let _ <- qd(buf, at, 3., neg(24), neg(2), neg(28.5)) in w1(buf, at, 11.);
+# ---- the near arm, the lantern held out ahead, glowing #
+let nearArm : (Floats32, Ints32, SideArgs, Look, Float, Bool, Float) -> Act(()) = fun (buf, at, g, l, nearA, run, p) ->
+  let (hx, hy) = armAt(nearA) in
+  let lx = (use Float in hx + 1.5) in
+  let ly = (use Float in hy - 1 + (if run then sin(p * 2) * 0.8 else 0)) in
+  let _ <- w2(buf, at, 24., l.coat) in let _ <- w5(buf, at, 4., 4.5, 32., 1., 6.) in
+  let _ <- mv(buf, at, 1.5, neg(1)) in let _ <- ln(buf, at, hx, hy) in let _ <- w1(buf, at, 11.) in let _ <- el(buf, at, hx, hy, 2.4, 2.4, 15911328., 0.) in
+  let _ <- w1(buf, at, 41.) in let _ <- wp(buf, at, (use Float in lx + 1)) in let _ <- wp(buf, at, (use Float in ly + 7)) in let _ <- wp(buf, at, 12.) in
+  let _ <- w6(buf, at, 2., 0., 254., 240., 138., 750.) in let _ <- w6(buf, at, 1000., 254., 240., 138., 0., 6.) in
+  let _ <- arcTo(buf, at, (use Float in lx + 1), (use Float in ly + 7), 12., 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- line(buf, at, 2042167., 1.2) in let _ <- arcTo(buf, at, (use Float in lx + 1), (use Float in ly + 2.5), 2.2, g.pi, 0.) in let _ <- w1(buf, at, 11.) in
+  let _ <- fill(buf, at, 2042167.) in let _ <- rr(buf, at, (use Float in lx - 2.5), (use Float in ly + 2.5), 7., 9., 1.5) in let _ <- w1(buf, at, 10.) in
+  let _ <- fill(buf, at, 16707722.) in let _ <- rr(buf, at, (use Float in lx - 1.3), (use Float in ly + 4), 4.6, 6., 1.) in w1(buf, at, 10.);
+# ---- the gnome from the side, in his cell of 40 units: placed, sized, bobbing as he runs; leaning into the stroke, the jump or the run; his shadow; the cat tail; the far arm; the far leg; the tunic; the near leg; his hair behind; his head; the beard; the eye; the cap; the near arm and the lantern #
+let profileBody : (Floats32, Ints32, SideArgs, Look, Bool, Float) -> Act(()) = fun (buf, at, g, l, run, p) ->
+  let kick = (if g.stroke then (use Float in sin(p * 2.2) * 0.45) else 0.) in
+  let aNear = (if g.ride then 0.6 else if g.swim then kick else if !g.ground then 0.75 else if run then (use Float in sin(p) * 1.0) else 0.) in
+  let aFar = (if g.ride then 0.4 else if g.swim then neg(kick) else if !g.ground then neg(0.55) else if run then (use Float in neg(sin(p)) * 1.0) else 0.) in
+  let farA = (if g.ride then 1.55 else if g.stroke then (use Float in p * 1.2 + g.pi) else if run then (use Float in neg(aNear) * 0.9) else if !g.ground then neg(2.3) else 0.3) in
+  let nearA = (if g.ride then 1.8 else if g.stroke then (use Float in p * 1.2) else if run then (use Float in 0.9 + aNear * 0.25) else if !g.ground then 2.2 else 1.1) in
+  let _ <- (if g.diving then (let _ <- fill(buf, at, 16436245.) in let _ <- rr(buf, at, neg(13), neg(7), 7., 17., 3.5) in let _ <- w3(buf, at, 10., 1., 10576391.) in rect(buf, at, neg(11), neg(9.5), 3., 3.)) else pure(())) in
+  let (fhx, fhy) = armAt(farA) in
+  let _ <- w2(buf, at, 24., l.coatDk) in let _ <- w5(buf, at, 4., 4.5, 32., 1., 6.) in let _ <- mv(buf, at, neg(1), neg(1)) in let _ <- ln(buf, at, (use Float in fhx - 1), fhy) in let _ <- w1(buf, at, 11.) in
+  let _ <- el(buf, at, (use Float in fhx - 1), fhy, 2.3, 2.3, 14726282., 0.) in
+  let _ <- leg(buf, at, g, l, aFar, false) in
+  let _ <- tunic(buf, at, l) in
+  let _ <- leg(buf, at, g, l, aNear, true) in
+  let _ <- hairBack(buf, at, g, l, run, p) in
+  let _ <- headSide(buf, at, l) in let _ <- beardSide(buf, at, l) in let _ <- eyeSide(buf, at, g, l) in
+  let _ <- capSide(buf, at, l) in
+  nearArm(buf, at, g, l, nearA, run, p);
+let profile : (SideArgs, Look, Floats32, Ints32) -> Act(()) = fun (g, l, buf, at) ->
+  let p = (use Float in g.now / 85) in
+  let run = g.moving && g.ground && !g.swim in
+  let bob = (if run then (use Float in neg(abs_float(sin(p))) * 1.6) else 0.) in
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, g.x, g.y) in
+  let _ <- scaleBy(buf, at, (use Float in (if g.face < 0 then 0 - 1 else 1) * g.u / 40), (use Float in g.u / 40)) in let _ <- move(buf, at, 0., bob) in
+  let _ <- (if (use Float in l.size != 1) then (let _ <- move(buf, at, 0., 19.) in let _ <- scaleBy(buf, at, l.size, l.size) in move(buf, at, 0., neg(19))) else pure(())) in
+  let _ <- (if g.stroke then (let _ <- move(buf, at, 0., 6.) in let _ <- turn(buf, at, 1.05) in move(buf, at, 0., neg(6)))
+    else if !g.ground && !g.swim then turn(buf, at, (if (use Float in g.vy < 0) then neg(0.08) else 0.06))
+    else if run then (let _ <- move(buf, at, 0., 18.) in let _ <- turn(buf, at, 0.08) in move(buf, at, 0., neg(18))) else pure(())) in
+  let _ <- (if !g.swim && g.ground && !g.ride then elA(buf, at, 0., (use Float in 19 - bob), 12., 3.2, (0., 0., 0., 300.), 0.) else pure(())) in
+  let _ <- (if g.tail && !g.ride then (let _ <- w1(buf, at, 59.) in wp(buf, at, g.wag)) else pure(())) in
+  let _ <- profileBody(buf, at, g, l, run, p) in
+  w1(buf, at, 16.)

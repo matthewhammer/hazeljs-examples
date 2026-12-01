@@ -52,10 +52,10 @@ function recorder() {
 let seed = 2121; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const GN = [grab(/const KIT = [^\n]*\n/), grab(/  const HEROES = \{[\s\S]*?\n  \};\n/), grab(/const heroLook = [^\n]*\n/), grab(/const loverAt = [^\n]*\n/), grab(/const TAIL_BANDS = [^\n]*\n/),
-  grab(/const tailWag = [^\n]*\n[^\n]*\n/), fnOf("catTail"), fnOf("gnomeJS")].join("");
+  grab(/const tailWag = [^\n]*\n[^\n]*\n/), fnOf("catTail"), fnOf("gnomeJS"), fnOf("gnomeProfileJS")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; let LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${GN}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, GNH, gnome, setCtx: g => { ctx = g; }, ctxOf: () => ctx };`);
+  `let ctx = null; let LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${GN}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, GNH, gnome, GSH, gnomeProfile, setCtx: g => { ctx = g; }, ctxOf: () => ctx };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Gnome.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };
@@ -82,6 +82,24 @@ for (let k = 0; k < 64; k++) {
   if (!BF) { bad++; const firstDiff = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) if (!same(f32([x[i]]), f32([y[i]]))) return { i, js: x[i], other: y[i], before: x[i - 1] }; return null; };
     if (bad <= 3) console.log("DIFFER", k, hero, d, JSON.stringify(firstDiff(js, act)).slice(0, 1400)); }
   result.views.push({ k, hero, d, calls: js.length, buffer: B ? "same" : BF ? "same as 32-bit floats" : "DIFFERS" }); }
+// ---- the gnome from the side (GnomeSide.profile): running, jumping up and down, swimming the crawl, treading, riding, every hero
+const modS = fs.readFileSync(new URL("draw/GnomeSide.hz", ROOT), "utf8");
+const JS2 = Hazel.jitProgram({ preamble: P.preambleFor(pre, modS), modules: [{ name: "GnomeSide", text: modS }], tail: "GnomeSide.profile" });
+if (!(JS2 && JS2.ok && JS2.compiled)) { console.log("GnomeSide.hz did not build:", JSON.stringify({ ok: JS2 && JS2.ok, compiled: JS2 && JS2.compiled, reason: JS2 && JS2.reason, errors: ((JS2 && JS2.errors) || []).slice(0, 6).map(e => e.message || String(e)) })); process.exit(1); }
+P.GSH.fn = JS2.value; console.log("GnomeSide.hz built and compiled");
+for (let k = 0; k < 64; k++) {
+  const hero = HEROS[k % 4], now = 1000 + rnd() * 90000;
+  S.hero = hero; S.g = { kit: [0, 1, 2, 3][Math.floor(k / 16) % 4], swim: k % 5 === 0, under: k % 7 === 0 }; S.tail = k % 3 === 0 ? { on: true, fly: k % 2, meter: 60, wagAt: -1e9 } : null;
+  const pose = k % 8 === 2 ? { swim: true, stroke: true, t: now } : k % 8 === 5 ? { swim: true, stroke: false, t: now } : k % 8 === 7 ? { ride: true } : null;
+  const args = [100 + rnd() * 600, 100 + rnd() * 400, 20 + rnd() * 40, rnd() < 0.5 ? -1 : 1, k % 3 !== 1, k % 4 !== 3, (rnd() - 0.5) * 400, now, k % 5 === 1, pose, k % 13 === 6 ? HEROS[(k + 1) % 4] : null];
+  const draw = mode => { const r = recorder(); P.setCtx(r.g); P.gnomeProfile(P.ctxOf(), ...args, mode); return r.log; };
+  const js = draw("js"), act = draw("act");
+  tally.views++; tally.calls += js.length; tally.fills += js.filter(c => c.op === "fill").length; tally.strokes += js.filter(c => c.op === "stroke").length;
+  const B = same(js, act), BF = same(f32(js), f32(act));
+  tally.same += B; tally.sameF32 += BF;
+  if (!BF) { bad++; const firstDiff = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) if (!same(f32([x[i]]), f32([y[i]]))) return { i, js: x[i], other: y[i], before: x[i - 1] }; return null; };
+    if (bad <= 3) console.log("DIFFER (side)", k, hero, JSON.stringify(firstDiff(js, act)).slice(0, 1400)); }
+  result.views.push({ k, hero, side: true, calls: js.length, buffer: B ? "same" : BF ? "same as 32-bit floats" : "DIFFERS" }); }
 result.tally = tally;
 console.log(`${tally.views} gnomes, ${tally.calls} calls in all (${tally.fills} fills, ${tally.strokes} strokes): the same call for call in ${tally.same} (as 32-bit floats ${tally.sameF32})`);
 if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
