@@ -5129,7 +5129,7 @@
         case 45: { const gr = ctx.createLinearGradient(b[i + 1] + b[i + 2], b[i + 3] + b[i + 4], b[i + 5] + b[i + 6], b[i + 7] + b[i + 8]), n = b[i + 9];   // (0.0.199, the caverns: 45 a fill fading
           for (let k = 0; k < n; k++) gr.addColorStop(b[i + 10 + 2 * k] / 1000, rgbText(b[i + 11 + 2 * k]));   // along a line, its ends as two 32-bit floats each, its stops at so
           ctx.fillStyle = gr; i += 10 + 2 * n; break; }                                                          // many thousandths with a packed colour; 46 a light for the dark,
-        case 46: CAVEFX.lights.push({ x: b[i + 1] + b[i + 2], y: b[i + 3] + b[i + 4], r: b[i + 5] + b[i + 6] }); i += 7; break;   // in tiles, told back into CAVEFX.lights)
+        case 46: CAVEFX.lights.push({ x: b[i + 1] + b[i + 2] + b[i + 3], y: b[i + 4] + b[i + 5] + b[i + 6], r: b[i + 7] + b[i + 8] + b[i + 9] }); i += 10; break;   // in tiles, each number as three 32-bit floats, which carry any double exactly; told back into CAVEFX.lights)
         case 24: ctx.strokeStyle = rgbText(b[i + 1]); i += 2; break;
         case 18: { EG = EG || edges(); const k = b[i + 1]; ctx.drawImage(k === 0 ? EG.top : k === 1 ? EG.left : EG.right, b[i + 2], b[i + 3]); i += 4; break; }   // (0.0.183: a tunnel edge's shading)   // (0.0.182: a kept picture placed, the walls')
         default: i = n;

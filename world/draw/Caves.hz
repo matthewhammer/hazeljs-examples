@@ -1,4 +1,4 @@
-# The caverns, drawn in Hazel (^ticket(908), the eighteenth component of Gnome world's drawing ported from JavaScript, and its first creatures, 0.0.199; Matthew, 2026-11-30: "Let's do this next, within our limits for 5 hour and week", of the creatures): tile by tile as they come into view, each cavern tile's own by the world's chance, the same each time: stalactites hanging where there is rock over it, a drop now and then falling from a tip; stalagmites rising from its dry floor; clusters of cave mushrooms, their caps glowing cyan, mint or violet. And each cavern's life near the view: its bats, hanging from the ceiling or flitting, and its blind white fish swimming in its pond. As the page's stalactite, stalagmite, caveShrooms, drawBat and drawCaveFish draw them. Where the bats and fish are, and where they go, is still the page's (its cavesStep, which rolls its own dice); this draws them where they are. The world's chance is the page's caveHash, a 32-bit hash built of exclusive-or, shifts and a 32-bit multiply: Hazel has none of those, so here they are made of whole-number sums, an exclusive-or of two bytes looked up in a table of 65,536 that this module fills once (xors). New calls: 45, a fill fading along a line, its ends as two 32-bit floats each, its stops each at so many thousandths with a packed colour; 46, a light for the dark (x and y in tiles and its reach, as two 32-bit floats each), told back into the page's CAVEFX.lights, as the page's caveShrooms and drawCaves push them #
+# The caverns, drawn in Hazel (^ticket(908), the eighteenth component of Gnome world's drawing ported from JavaScript, and its first creatures, 0.0.199; Matthew, 2026-11-30: "Let's do this next, within our limits for 5 hour and week", of the creatures): tile by tile as they come into view, each cavern tile's own by the world's chance, the same each time: stalactites hanging where there is rock over it, a drop now and then falling from a tip; stalagmites rising from its dry floor; clusters of cave mushrooms, their caps glowing cyan, mint or violet. And each cavern's life near the view: its bats, hanging from the ceiling or flitting, and its blind white fish swimming in its pond. As the page's stalactite, stalagmite, caveShrooms, drawBat and drawCaveFish draw them. Where the bats and fish are, and where they go, is still the page's (its cavesStep, which rolls its own dice); this draws them where they are. The world's chance is the page's caveHash, a 32-bit hash built of exclusive-or, shifts and a 32-bit multiply: Hazel has none of those, so here they are made of whole-number sums, an exclusive-or of two bytes looked up in a table of 65,536 that this module fills once (xors). New calls: 45, a fill fading along a line, its ends as two 32-bit floats each, its stops each at so many thousandths with a packed colour; 46, a light for the dark (x and y in tiles and its reach, as three 32-bit floats each, which carry any double exactly), told back into the page's CAVEFX.lights, as the page's caveShrooms and drawCaves push them #
 let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
 let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
 let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
@@ -48,9 +48,18 @@ let rockAt : (CaveView, Bytes, Int) -> Act(Bool) = fun (v, mat, i) ->
 let fade3 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x0, x1, ca, mid, cb, cc, y) ->
   let _ <- w1(buf, at, 45.) in let _ <- wp(buf, at, x0) in let _ <- wp(buf, at, y) in let _ <- wp(buf, at, x1) in let _ <- wp(buf, at, y) in
   let _ <- w3(buf, at, 3., 0., ca) in w4(buf, at, mid, cb, 1000., cc);
-# a light for the dark, x and y in tiles, its reach, each as two 32-bit floats (call 46) #
+# a number as three 32-bit floats, which carry any double exactly: the dark works out its shading from the lights, and a light a pair carries only nearly (3.2 as 3.1999999999999993) shaded it a level differently here and there #
+let wp3 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  let m <- buf[n + 1] in
+  let _ <- (buf[n + 2] := (use Float in x - h - m)) in
+  at[0] := n + 3;
+# a light for the dark, x and y in tiles, its reach, each as three 32-bit floats (call 46) #
 let light : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, reach) ->
-  let _ <- w1(buf, at, 46.) in let _ <- wp(buf, at, x) in let _ <- wp(buf, at, y) in wp(buf, at, reach);
+  let _ <- w1(buf, at, 46.) in let _ <- wp3(buf, at, x) in let _ <- wp3(buf, at, y) in wp3(buf, at, reach);
 # ---- a stalactite: tapering down from the rock, lit on its left; a drop now and then falling from its tip #
 let drop : (CaveView, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (v, buf, at, cx, top, len, t) ->
   let s = v.s in

@@ -90,6 +90,7 @@ for (const v of views) {
   const js = draw("js"), act = draw("act");
   tally.views++; tally.calls += js.length; tally.numbers += P.CVH.at[0]; tally.fills += js.filter(c => c.op === "fill").length; tally.strokes += js.filter(c => c.op === "stroke").length;
   tally.lights += P.CAVEFX.lights.length; tally.bats += js.filter(c => c.op === "save").length;
+  const LJ = JSON.stringify(js[js.length - 1]), LA = JSON.stringify(act[act.length - 1]); if (LJ !== LA) { bad++; console.log("LIGHTS DIFFER", JSON.stringify(v), LJ.slice(0, 300), "|", LA.slice(0, 300)); }   // (the lights exactly, not as 32-bit floats)
   const B = same(js, act), BF = same(f32(js), f32(act));
   tally.same += B; tally.sameF32 += BF;
   if (!BF) { bad++; const firstDiff = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) if (!same(f32([x[i]]), f32([y[i]]))) return { i, js: x[i], other: y[i] }; return null; };
