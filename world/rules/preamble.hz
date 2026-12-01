@@ -34,3 +34,11 @@ type Talk = (name = String, line = String) in
 # ---- Roots and mycelium (as Gnome dig's scene grows them, dig/rules/Scene.hz) ---- #
 # A line of a root or a thread of mycelium: from x0, y0 to x1, y1, and its width, all in hundredths of a tile (x across the whole world, y down from the top of the sky) #
 type Line = (x0 = Int, y0 = Int, x1 = Int, y1 = Int, w = Int) in
+# The beavers' step's types (^ticket(920), 0.0.212; Beavers.hz): the page's trees, each with its pile of logs and what is left of it lying (logs, logsMax, pileSeed, cut, pieces); a beaver as the page keeps it (its mind b); a dam on a river, and the river it holds back, whose dam's logs set its level; the page's clock (the frame, and when the dams last lost a log) #
+type Tree = (x = Int, alive = Bool, grow = Float, keep = Bool, fallAt = Int, fallDir = Int, regrow = Int, logs = Int, logsMax = Int, pileSeed = Int, cut = Int, pieces = Int) in
+type BeaverAt = (b = Beaver) in
+type DamLogs = (logs = Int) in
+type Riv = (natural = Int, bank = Int, level = Int, dam = Obj(DamLogs)) in
+type Dam = (at = Int, logs = Int, river = Obj(Riv)) in
+type Clock = (frame = Int, damAt = Int) in
+type NearBy = (standing = [Int], piles = [Int], lying = [Int]) in

@@ -1,11 +1,11 @@
-# Gnome world's beavers, the page's JavaScript against world/step/Beavers.hz with rules/World.hz (^ticket(920)): node/beavers-check.mjs, every tree, beaver, dam and river
+# Gnome world's beavers, the page's JavaScript against world/rules/Beavers.hz with World.hz (^ticket(920)): node/beavers-check.mjs, every tree, beaver, dam and river
 # the same after every step, on the library the page loads. Node only.
 name: beavers check
 on:
   workflow_dispatch:
   push:
     branches: ["main", "trial/908-**"]
-    paths: ["world/step/**", "world/rules/World.hz", "world/rules/preamble.hz", "world/app.js", "node/beavers-check.mjs", ".github/workflows/beavers-check.yml"]
+    paths: ["world/rules/**", "world/app.js", "node/beavers-check.mjs", ".github/workflows/beavers-check.yml"]
 jobs:
   beavers:
     runs-on: ubuntu-latest

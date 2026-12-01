@@ -1,6 +1,6 @@
 // node/beavers-check.mjs (^ticket(920), 0.0.212): Gnome world's beavers, the page's own beaversStepJS (with lying, setLevel, run
 // here as they are; World.beaver and World.water_row compiled from rules/World.hz, as the page has them) against
-// world/step/Beavers.hz compiled with World.hz, which writes the page's trees, beavers, dams and rivers in place; made-up valleys
+// rules/Beavers.hz compiled with World.hz (as in the rules' program), which writes the page's trees, beavers, dams and rivers in place; made-up valleys
 // of trees round two or three lodges, each with its dam on a river, stepped from the same start, every tree's, beaver's, dam's and
 // river's every field compared exactly after every step, long enough for trees to fall, be cut up, carried off and grow again.
 //   node --stack-size=984 node/beavers-check.mjs <hazel-lib.js>
@@ -14,7 +14,7 @@ const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k 
 const SRC = [grab(/  const lying = [^\n]*\n/), fnOf("setLevel"), fnOf("beaversStepJS")].join("");
 const pre = rd("rules/preamble.hz"), world = rd("rules/World.hz");
 const R = Hazel.jitProgram({ preamble: pre, modules: [{ name: "World", text: world }], tail: "(beaver = World.beaver, water_row = World.water_row)" });
-const J = Hazel.jitProgram({ preamble: pre + "\n" + rd("step/beavers.hz"), modules: [{ name: "World", text: world }, { name: "Beavers", text: rd("step/Beavers.hz") }], tail: "Beavers.step" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "World", text: world }, { name: "Beavers", text: rd("rules/Beavers.hz") }], tail: "Beavers.step" });
 for (const [n, X] of [["World", R], ["Beavers.hz", J]]) if (!(X && X.ok && X.compiled)) { console.log(n, "did not build:", JSON.stringify(((X && X.errors) || []).slice(0, 5).map(e => (e.message || String(e)).slice(0, 300))), X && X.reason); process.exit(1); }
 const h = R.value;
 let q = 3; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
