@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.216 (2026-12-01)
+
+- **Gnome world: 🌰 Most Hazel takes the rest**: the rivers (Rivers.hz), the speed run's planning (Plan.hz) and its way (Path.hz) are now among the choices the balance sets at a stroke (and `?all=`), as they had been left as ticked. (Its first push, 89fc1b6, broke the page for some minutes: a comment ran to the end of its line.)
+
 ## 0.0.215 (2026-12-01)
 
 - **Gnome world: the balance at a stroke** (Matthew: "I'd like a simple way to toggle between: mixture, all JS, maximum Hazel (eventually 100%, but for now, whatever the max is)"). At the top of ⚙️ Hazel/JS Balance, three ways: 🎛️ Mixture (each choice as ticked below), 🟨 All JavaScript, 🌰 Most Hazel (every part Hazel can take today). Kept on this device; choosing one loads the page again, the world as it is kept. Ticking a box by hand makes it a mixture again from the next load. `?all=js|hazel|mix` in the address goes over it.
