@@ -93,9 +93,12 @@ try {
         T.draw();
         const frame = cv.toDataURL("image/png");
         // the part alone: its layer, in Hazel, into a canvas of its own, with the camera's transform as draw() sets it
+        // (^ticket(921)) the creatures alone, drawn 2.5 times closer about the middle of the view, so they are not a few pixels high
+        const Z = ["props", "caves", "wild", "birds", "critters", "rabbits", "villagers", "rides", "gnome"].includes(key) ? 2.5 : 1, cxT = v.x + (W / s) / 2, cyT = v.y + (Hh / s) / 2;
+        const alone = (s => {
         const c2 = document.createElement("canvas"); c2.width = W; c2.height = Hh; const g2 = c2.getContext("2d");
         for (let y = 0; y < Hh; y += 16) for (let x = 0; x < W; x += 16) { g2.fillStyle = ((x + y) / 16) % 2 ? "#ecebe8" : "#f6f5f2"; g2.fillRect(x, y, 16, 16); }
-        const VW = W / s, VH = Hh / s, camX = Math.round(v.x * s) / s, camY = Math.round(v.y * s) / s;
+        const VW = W / s, VH = Hh / s, camX = Math.round((cxT - VW / 2) * s) / s, camY = Math.round((cyT - VH / 2) * s) / s;
         const c0 = Math.max(0, Math.floor(camX) - 1), c1 = Math.min(T.WW - 1, Math.ceil(camX + VW) + 1), r0 = Math.max(0, Math.floor(camY) - 1), r1 = Math.min(T.WH - 1, Math.ceil(camY + VH) + 1);
         const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.45;
         const was = P.hz[key].mode; P.hz[key].mode = "act";
@@ -121,10 +124,11 @@ try {
           else A[key]();
           g2.restore(); });
         P.hz[key].mode = was;
-        return { frame, alone: c2.toDataURL("image/png"), view: v, tile: s, c: [c0, c1], r: [r0, r1], calls: P.hz[key].at ? P.hz[key].at[0] : null };
+        return { c2, c0, c1, r0, r1 }; })(s * Z);
+        return { frame, alone: alone.c2.toDataURL("image/png"), view: v, tile: s, zoom: Z, c: [alone.c0, alone.c1], r: [alone.r0, alone.r1], calls: P.hz[key].at ? P.hz[key].at[0] : null };
       } finally { performance.now = realNow; Math.random = realRandom; S.camFix = null; Object.assign(S.carpet, carpetWas); Object.assign(S, { rain: keep.rain, windNow: keep.windNow, coins: keep.coins, rainbows: keep.rainbows, beams: keep.beams, leaves: keep.leaves, parts: keep.parts }); } })()`);
     for (const which of ["frame", "alone"]) fs.writeFileSync(path.join(OUT, `${which}-${key}.png`), Buffer.from(r[which].split(",")[1], "base64"));
-    result.parts.push({ key, view: r.view, tile: r.tile, c: r.c, r: r.r, numbers: r.calls });
+    result.parts.push({ key, view: r.view, tile: r.tile, zoom: r.zoom, c: r.c, r: r.r, numbers: r.calls });
     say(`${key}: view ${r.view.x},${r.view.y} (${r.view.why}); the buffer's last call ${r.calls} numbers`);
   }
   if (p.console.length) say("console:", p.console.slice(0, 12).join(" | "));
