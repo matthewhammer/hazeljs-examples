@@ -32,6 +32,10 @@ const SETUP = `(() => {
   // step at step 11,000 on 0.0.215. A hidden page runs no loop, which is why the browser pane's run matched)
   S.simFrames = true;
   const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32; dispatchEvent(new Event("resize")); T.draw();
+  // (the frame set to 0 BEFORE the world is made: making it wakes the water's blocks till S.frame + 300, and set after, the
+  // blocks stayed awake till however many steps the page had run before, plus 300; the slower page's water woke differently,
+  // and the two ways parted at step 301. A save loaded sets its frame first, as the game should)
+  S.frame = 0;
   T.restartNow(); S.asking = true;
   Object.assign(S, { frame: 0, damAt: 0, rain: 0, rainAt: 0, windNow: 0.2, leaves: [] }); S.wind = undefined; Object.assign(S.cam, { x: 0, y: 0, set: false });
   window.__realNow = performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);

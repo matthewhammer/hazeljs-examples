@@ -34,6 +34,7 @@ const SETUP = way => `(() => {
   // (the view the same size in every page, 25 tiles by 14: the villagers and the creatures step only near the view, taking the
   // world's chances as they do, so pages whose canvases came out a few pixels apart parted for good; the third run's did)
   const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32; dispatchEvent(new Event("resize")); T.draw();
+  S.frame = 0;   // (2026-12-01: before the world is made, which wakes the water till S.frame + 300; see node/world-run.mjs)
   T.restartNow(); S.asking = true;
   // (as a page fresh from loading: restarting makes the world again from its seed, but the frame count, the next rain, the
   // dam's next washing away, the wind and the falling leaves go on from the frames this page ran before the run was set up,
