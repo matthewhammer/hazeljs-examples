@@ -1,4 +1,4 @@
-# Gnome world's cavelife, the page's JavaScript against world/step/caves' life.hz (^ticket(920)): node/cavelife-check.mjs, every bat and fish
+# Gnome world's caverns' bats and fish, the page's JavaScript against world/step/Caves.hz (^ticket(920)): node/cavelife-check.mjs, every bat and fish
 # the same after every step, on the library the page loads. Node only.
 name: cavelife check
 on:
