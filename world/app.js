@@ -151,7 +151,10 @@
   const H = () => { if (!(S.built && S.built.ok)) return null; const v = S.built.value; if (S.rules !== "plain" || !window.WorldPlain) return v;
     if (plainOf !== v) { plainOf = v; plainView = { ...v, step: window.WorldPlain.step, beaver: window.WorldPlain.beaver, water_row: window.WorldPlain.water_row, fly: undefined, tail: undefined, ride_pre: undefined, ride_post: undefined, boulder: undefined, pickup: undefined, wind: undefined, bunny: undefined, frog: undefined, bird: undefined, swim: undefined, jelly: undefined, water_down: undefined, water_across: undefined, way: undefined, plan_order: undefined, plan_trees: undefined, plan_nearest: undefined, plan_chunk: undefined, rivers_hold: undefined, rivers_pump: undefined, rivers_starts: undefined, rivers_next: undefined, rivers_rain: undefined, rivers_dry: undefined }; }
     return plainView; };
-  function setRules(r) { S.rules = r === "plain" ? "plain" : "hazel"; keep("rules", S.rules); plainOf = null; const box = document.getElementById("rules-plain"); if (box) box.checked = S.rules === "plain"; if (typeof drawStatus === "function") drawStatus(); }
+  // (2026-12-01; Matthew: "I selected 'most hazel' after that --- it should undo that check, or we should just remove it since it's
+  // now redundant and thus confusing") Under 🌰 Most Hazel or 🟨 All JavaScript the switch decides the rules, whatever a save made
+  // with ⚡ on says, and the choice is not kept (🎛️ Mixture keeps its own)
+  function setRules(r) { if (ALL) r = ALL === "js" ? "plain" : "hazel"; S.rules = r === "plain" ? "plain" : "hazel"; if (!ALL) keep("rules", S.rules); plainOf = null; const box = document.getElementById("rules-plain"); if (box) box.checked = S.rules === "plain"; if (typeof drawStatus === "function") drawStatus(); }
   let seedRand = 1;
   const rand = () => { seedRand = (seedRand * 1103515245 + 12345) & 0x7fffffff; return seedRand / 0x7fffffff; };
 
@@ -7740,12 +7743,13 @@
     b.className = "balance-way" + (v === balNow ? " on" : ""); b.addEventListener("click", () => { if (v === balNow) return; keep("balance", v);
       const u = new URL(location.href); u.searchParams.delete("all"); location.href = u.toString(); }); balRow.append(b); }
   const balNote = document.createElement("p"); balNote.className = "muted rules-note";
-  balNote.textContent = (balWays.find(w => w[0] === balNow) || balWays[0])[2] + (Q.get("all") ? " (as the address says: ?all=" + Q.get("all") + ")" : "") + ". Choosing another loads the page again; the world goes on as it is kept.";
+  balNote.textContent = (balWays.find(w => w[0] === balNow) || balWays[0])[2] + (ALL ? (ALL === "js" ? "; the rules plain JavaScript (⚡), whatever a save says" : "; the rules Hazel’s, compiled by hazel-jit, whatever a save says") : "") + (Q.get("all") ? " (as the address says: ?all=" + Q.get("all") + ")" : "") + ". Choosing another loads the page again; the world goes on as it is kept.";
   const rlCap = document.createElement("h3"); rlCap.className = "advanced-cap"; rlCap.textContent = "⚡ Fastest: the rules in plain JavaScript";
   const rlRow = document.createElement("label"); rlRow.className = "speed-row rules-row"; const rlBox = document.createElement("input"); rlBox.type = "checkbox"; rlBox.id = "rules-plain"; rlBox.checked = S.rules === "plain";
   rlRow.append(rlBox, document.createTextNode(" the game's rules in plain JavaScript, not Hazel's"));
   rlBox.addEventListener("change", () => setRules(rlBox.checked ? "plain" : "hazel"));
   const rlHint = document.createElement("p"); rlHint.className = "muted speed-hint"; rlHint.textContent = "For a slow computer. The rules the game calls as it plays (the gnome's step, the beavers', the rivers', the magic carpet's and the cat tail's flight) in JavaScript written by hand, the same rules: the world still planned by Hazel. Kept on this computer, and in every world you 💾 save while it is on; a world loaded from such a save turns it on. Off: Hazel's rules, compiled by hazel-jit.";
+  if (ALL) { rlCap.hidden = true; rlRow.hidden = true; rlHint.hidden = true; }   // (2026-12-01: under the switch, it decides the rules; the box only under 🎛️ Mixture)
   // (^ticket(904), ^ticket(905)) the water and the speed run's way in Hazel, for measuring: off by default, kept on this computer
   const hzCap = document.createElement("h3"); hzCap.className = "advanced-cap"; hzCap.textContent = "🔬 For measuring: more of the game in Hazel";
   const hzBox = (id, on, words, set) => { const row = document.createElement("label"); row.className = "speed-row rules-row"; const box = document.createElement("input"); box.type = "checkbox"; box.id = id; box.checked = on;

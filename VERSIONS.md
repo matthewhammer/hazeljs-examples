@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.220 (2026-12-01)
+
+- **Gnome world: the balance switch decides the rules** (Matthew: "I selected 'most hazel' after that --- it should undo that check, or we should just remove it since it's now redundant and thus confusing"). Under 🌰 Most Hazel the rules are Hazel's, under 🟨 All JavaScript the plain JavaScript (⚡), whatever a loaded or resumed save made with ⚡ says, and the ⚡ box is hidden; under 🎛️ Mixture it is there as before.
+
 ## 0.0.219 (2026-12-01)
 
 - **Gnome world: what is working behind the game, in the HUD** (Matthew: "If we are doing background work, let's show that in the HUD for Gnome World ... just add another line, below everything else, with a timer for how that's been happening"). A last line under the HUD while anything runs behind the game, each with its time so far: loading the Hazel library, JIT-compiling the rules, JIT-compiling the Hazel parts (which one, and how many of how many).
