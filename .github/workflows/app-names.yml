@@ -1,0 +1,20 @@
+# Gnome world's app.js: no two top-level functions of one name (2026-12-01: the carpet's drawing had a function named carpetStep,
+# as the flight's was, and took its place, so from 0.0.205 the carpet would not fly nor the jellyfish swim; Matthew: "carpet
+# doesn't work now -- I'm stuck"). A second declaration of a name silently replaces the first, so this fails on any.
+name: app names
+on:
+  push:
+    branches: ["main", "trial/908-**"]
+    paths: ["world/app.js", ".github/workflows/app-names.yml"]
+  workflow_dispatch:
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No name declared twice
+        run: |
+          d=$(grep -o '^  \(async \)\?function [A-Za-z0-9_$]*(' world/app.js | sed 's/.*function //' | sort | uniq -d)
+          if [ -n "$d" ]; then echo "declared twice in world/app.js: $d"; exit 1; fi
+          echo "every top-level function of world/app.js has its own name"

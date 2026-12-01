@@ -3721,10 +3721,10 @@
   // breath while it hovers; under it, six thin arms from its rim and two frilled ones from its middle, each swaying on its own,
   // a wave running down it, all of them drifting with the breeze, trailing behind as it goes, stretched long as it shoots up and
   // gathered short as it sinks; the rings of its pulses spreading below it
-  // (^ticket(908), 0.0.205: drawJelly split in two: jellyStep, its pulses' rings forgotten as they fade, the page's; and the drawing,
+  // (^ticket(908), 0.0.205: drawJelly split in two: jellyRings, its pulses' rings forgotten as they fade, the page's; and the drawing,
   // jellyLayer, in JavaScript (jellyLayerJS) or in Hazel (world/draw/Rides.hz))
-  function drawJelly(g, now, s) { jellyStep(now); jellyLayer(g, now, s); }
-  function jellyStep(now) { const J = S.jelly; J.rings = (J.rings || []).filter(R => { const age = (now - R.at) / 500; return !(age >= 1 || age < 0); }); }
+  function drawJelly(g, now, s) { jellyRings(now); jellyLayer(g, now, s); }
+  function jellyRings(now) { const J = S.jelly; J.rings = (J.rings || []).filter(R => { const age = (now - R.at) / 500; return !(age >= 1 || age < 0); }); }
   function jellyLayerJS(g, now, s) {
     const J = S.jelly, c = ctx, b = J.beat | 0, vx = J.vx | 0, vy = J.vy | 0, sp = Math.min(1, Math.hypot(vx, vy) / 150), glow = jellyGlow(), look = heroLook();
     const squeeze = b >= 1 && b <= 8 ? b / 8 : b > 8 ? (1 - (b - 8) / 32) ** 2 : 0;
@@ -3933,10 +3933,12 @@
   // filtering: one sprite copied in pieces), a ripple running back along it from the leading end and growing toward the trailing
   // end, as a flag streams; its edge under it; gold tassels at both ends, the trailing ones streaming; and the wind, curls of it
   // rolling back over the top and under the cloth
-  // (^ticket(908), 0.0.205: drawCarpet split in two: carpetStep, the ripple's phase and the wind's curls moving (by the page's
+  // (^ticket(908), 0.0.205: drawCarpet split in two: carpetRipple, the ripple's phase and the wind's curls moving (by the page's
   // dice), the page's; and the drawing, carpetLayer, in JavaScript (carpetLayerJS) or in Hazel (world/draw/Rides.hz))
-  function drawCarpet(g, now, s) { carpetStep(s); carpetLayer(g, now, s); }
-  function carpetStep(s) {
+  // (2026-12-01: named carpetRipple, as it had been named carpetStep, the flight's own name, and so took the flight's place: from
+  // 0.0.205 the carpet would not fly, nor the jellyfish swim, jellyRings likewise. Matthew: "carpet doesn't work now -- I'm stuck")
+  function drawCarpet(g, now, s) { carpetRipple(s); carpetLayer(g, now, s); }
+  function carpetRipple(s) {
     const C = S.carpet, sp = Math.min(1, Math.hypot(C.vx || 0, C.vy || 0) / CARPET.fast);
     C.ph = (C.ph || 0) + 0.12 + 0.35 * sp;
     if (LINE || sp < 0.12) return;
@@ -5232,7 +5234,7 @@
   // ---- rides: begin (^ticket(908), 0.0.205: node/rides-check.mjs reads the page's rides from here to its end, with carpetLayerJS
   // and jellyLayerJS)
   // (Matthew, of the creatures) The carpet and the jellyfish in Hazel (world/draw/Rides.hz): what changes as they are drawn moved
-  // to carpetStep and jellyStep, the page's; their speeds and the jellyfish's lean worked out here (Math.hypot, Math.atan2), and the
+  // to carpetRipple and jellyRings, the page's; their speeds and the jellyfish's lean worked out here (Math.hypot, Math.atan2), and the
   // carpet's top the page's kept picture. Chosen in ⚙️ Hazel/JS Balance, or ?rides=act|js; kept on this device
   const RDH = { mode: ["act", "js"].includes(Q.get("rides")) ? Q.get("rides") : kept("rides", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
@@ -7065,7 +7067,7 @@
       gnome: plain(S.g), hearts: S.hearts, found: S.found || 0, gemTotal: S.gemTotal || 0,
       weather: plain({ wind: S.wind || null, windNow: S.windNow, rain: S.rain, rainAt: S.rainAt, leaves: S.leaves }),
       works: [...S.works], items: S.items.map(it => it.taken ? 1 : 0), heartItems: (S.heartItems || []).map(hh => hh.taken ? 1 : 0),
-      trees: S.trees.map(t => plain({ alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir ?? null, regrow: t.regrow })),
+      trees: S.trees.map(t => plain({ alive: t.alive, grow: t.grow, fallAt: t.fallAt, fallDir: t.fallDir || null, regrow: t.regrow })),
       fallen: S.fallen.map(f => ({ tree: S.trees.indexOf(f.t), k: f.k })), piles: plain(S.piles), dams: S.dams.map(d => d.logs),
       beavers: S.beavers.map(B => plain({ b: B.b, px: B.px, py: B.py })), boulders: plain(S.boulders), pebbles: plain(S.pebbles),
       villagers: S.villagers.map(v => ({ n: v.n, nextAt: v.nextAt })), roots: S.rootPlan.flatMap((t, k) => t.done ? [k] : []),
@@ -7313,7 +7315,7 @@
       ground: arr(mat), back: arr(bg), built: arr(fix), gems: arr(gem), stones: arr(stone), slopes: arr(shape), roots: arr(root), tops: arr(top), water: arr(wat),
       surface: arr(surf0), treeMask: arr(treeMask), gnome: js(S.g), weather: js({ wind: S.wind || null, windNow: S.windNow, rain: S.rain, rainAt: S.rainAt, leaves: S.leaves }),
       rivers: js(S.rivers.map(R => R.level)), dams: js(S.dams.map(d => d.logs)), works: js([...S.works]), things: js(S.items.map(it => [it.kind, it.x, it.y, !!it.taken])), heartItems: js((S.heartItems || []).map(hh => [hh.x, hh.y, !!hh.taken])),
-      trees: js(S.trees.map(t => [t.x, t.alive, t.grow, t.fallAt, t.fallDir ?? null, t.regrow])), fallen: js(S.fallen.map(f => [f.x, S.trees.indexOf(f.t), f.k, f.F.trunk, [...f.F.gone]])),
+      trees: js(S.trees.map(t => [t.x, t.alive, t.grow, t.fallAt, t.fallDir || null, t.regrow])), fallen: js(S.fallen.map(f => [f.x, S.trees.indexOf(f.t), f.k, f.F.trunk, [...f.F.gone]])),
       piles: js(S.piles), beavers: js(S.beavers.map(B => [B.b, B.px, B.py])), boulders: js(S.boulders), pebbles: js(S.pebbles),
       villagers: js(S.villagers.map(v => [v.id, v.n, v.nextAt])),
       level: js({ level: S.level, points: S.points | 0, vortex: S.vortex ? [S.vortex.x, S.vortex.y, S.vortex.to] : null, rainbows: (S.rainbows || []).map(R => [R.x, R.y, !!R.gone, R.back | 0]), ...(S.coins && S.coins.length ? { coins: S.coins.map(C => (C.taken ? 1 : 0)).join("") } : {}),
@@ -7747,7 +7749,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BVH, beaversStep, beaversStepJS, fellView, treePieces, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetRipple, jellyLayer, jellyLayerJS, jellyCall, jellyRings, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BVH, beaversStep, beaversStepJS, fellView, treePieces, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.
