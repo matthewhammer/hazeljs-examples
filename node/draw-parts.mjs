@@ -43,9 +43,9 @@ try {
     V.sky = at(gx - 12, land(gx) - 11, "the land's top, by where the run began");
     V.surface = at(30, land(42) - 8, "the land's top");
     // (underground: the first level is mostly not for digging, and 8,000 steps dig a dozen tiles; so the script digs a tunnel as the
-    // gnome would, two rows under the land, 16 tiles long, then a room of it, and looks there)
-    const x0 = V.surface.x + 4; for (let c = x0 + 4; c < x0 + 20; c++) for (const dr of [2, 3]) { const i = (land(c) + dr) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; }
-    for (let c = x0 + 9; c < x0 + 14; c++) { const i = (land(c) + 4) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; }
+    // gnome would, two rows under the land, 16 tiles long, a dip in its floor, dry, and looks there)
+    const x0 = V.surface.x + 4; for (let c = x0 + 4; c < x0 + 20; c++) for (const dr of [2, 3]) { const i = (land(c) + dr) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; T.wat[i] = 0; }
+    for (let c = x0 + 9; c < x0 + 14; c++) { const i = (land(c) + 4) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; T.wat[i] = 0; }
     V.ground = at(x0, land(x0 + 12) - 5, "a tunnel the script dug, two rows under the land"); V.tunnels = V.ground; V.dark = V.ground;
     V.walls = Rm ? at(Rm.x - 10, Rm.y - 5, "a room") : V.ground; V.rooms = V.walls;
     V.fixtures = G ? at(G.x - 12, G.foot - 10, "a great tree with a ladder up its trunk") : V.walls;
