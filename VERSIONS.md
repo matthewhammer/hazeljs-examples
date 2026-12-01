@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.218 (2026-12-01)
+
+- **Gnome world: 🌰 Most Hazel starts at once** (Matthew: "when I chose 'most hazel' it says 'building the rules' for a long time --- why not use the JIT version until this is ready?"). The rules were ready in a fraction of a second (compiled ahead of time); what held the page was the 29 Hazel parts, all compiled in the browser at once as the library came, back to back. Now they build one at a time behind the game, each part its JavaScript until its Hazel is built, with a line under the status saying how many are built; the banner goes as soon as the rules are ready.
+
 ## 0.0.217 (2026-12-01)
 
 - **Gnome world: the same world however it is drawn.** The trees' roots (which speed the water through the soil, and which the gnome climbs underground) grew as the view came to them, three trees a drawn frame; so a world depended on how often and how widely it was drawn: a slower computer, drawing fewer frames, grew them later. They now grow in the step, as the gnome comes within 60 columns of a tree, three a step at most. The new CI run found it: its two ways parted because one of them drew the world once more. The run also stops the page's own loop while it steps (`S.simFrames`).
