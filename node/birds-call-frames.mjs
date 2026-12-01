@@ -23,7 +23,7 @@ try {
   await p.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 450, deviceScaleFactor: 1, mobile: false });
   await p.until(READY, "the rules built and the world made", 300000);
   result.build = await p.eval(`(async () => { const T = WorldTest, S = T.S; S.asking = true; S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; dispatchEvent(new Event("resize"));
-    const a = await T.birdsBuild(), b = await T.birdsCallBuild(); return { ok: a.ok && b.ok, buffer: a, call: b, lib: S.lib, build: window.Hazel && window.Hazel.build, search: location.search,
+    const a = await T.birdsBuild(), b = await T.birdsCallBuild(), h = await T.birdsCallBuild("BirdsCallH"); return { ok: a.ok && b.ok && h.ok, buffer: a, call: b, callh: h, lib: S.lib, build: window.Hazel && window.Hazel.build, search: location.search,
       fieldWriteReads: (() => { const J = window.Hazel.jitProgram({ preamble: "type C = (fillStyle = String) in\\n", modules: [{ name: "M", text: 'let f : (Obj(C), String) -> Act(()) = fun (c, s) -> field(c, "fillStyle") := s' }], tail: "M.f" });
         let n = 0; const o = Object.create({ get fillStyle() { n++; return ""; }, set fillStyle(v) {} }); J.value(o, "red"); return n; })() }; })()`);   // (the library's own build stamp can be stale: a field write that reads its getter is the library before c0a08efa93)
   if (p.console && p.console.length) say("console:", p.console.slice(0, 12).join(" | "));
@@ -41,10 +41,10 @@ try {
       const realNow = performance.now; performance.now = () => ${now};
       const shot = mode => { let q = 77; Math.random = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; T.BDH.mode = mode; T.draw(); return g.getImageData(0, 0, cv.width, cv.height).data; };
       const realRandom = Math.random; try { shot("js"); shot("js");
-        const a = shot("js"), b = shot("call"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
+        const a = shot("js"), b = shot("call"), c2 = shot("js"), h = shot("callh"); let d = 0, dd = 0, mx = 0, dh = 0; for (let i = 0; i < a.length; i++) if (a[i] !== h[i]) dh++;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
         const near = S.birds.filter(b => Math.abs(b.x - ${v.x} - 12) < 16).map(b => b.kind + ":" + b.mode).join(" ");
-        return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, near }; }
+        return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, near, hostColoursDiffer: dh }; }
       finally { Math.random = realRandom; performance.now = realNow; S.camFix = null; T.BDH.mode = "js"; } })()`);
     result.views.push({ ...v, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the birds')
     say(`view ${v.x},${v.y} (${v.n}), clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}; birds near: ${r.near}`);
@@ -73,10 +73,11 @@ try {
     for (let round = 0; round < 5; round++) { (out.js = out.js || []).push(run(i => T.birdsLayerJS(s, now + i, c0, c1, r0, r1), 100));
       (out.act = out.act || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "act"), 100));
       (out.compute = out.compute || []).push(run(i => T.birdsCall(s, now + i, c0, c1, r0, r1), 100));
-      (out.call = out.call || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "call"), 100)); }
+      (out.call = out.call || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "call"), 100));
+      (out.callh = out.callh || []).push(run(i => T.birdsLayer(s, now + i, c0, c1, r0, r1, "callh"), 100)); }
     g.restore(); const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
     return { tile: s, birds: S.birds.length, js: +med(out.js).toFixed(4), hazel: +med(out.act).toFixed(4), hazelComputing: +med(out.compute).toFixed(4), ratio: +(med(out.act) / med(out.js)).toFixed(3),
-      call: +med(out.call).toFixed(4), callRatio: +(med(out.call) / med(out.js)).toFixed(3), rounds: out }; })()`);
+      call: +med(out.call).toFixed(4), callRatio: +(med(out.call) / med(out.js)).toFixed(3), callh: +med(out.callh).toFixed(4), rounds: out }; })()`);
   say("the birds alone, ms a frame over the whole world (median of 5 rounds of 100): js, hazel = buffer and replay, call = direct calls:", JSON.stringify(result.times));
 } catch (e) { say("FAIL: " + (e && e.stack || e)); code = 1; }
 fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1));

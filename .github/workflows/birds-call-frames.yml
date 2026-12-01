@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["trial/908-**"]
-    paths: ["world/draw/BirdsCall.hz", "world/draw/Birds.hz", "world/draw/preamble.hz", "world/app.js", "node/birds-call-check.mjs", "node/birds-call-frames.mjs", ".github/workflows/birds-call-frames.yml"]
+    paths: ["world/draw/BirdsCall.hz", "world/draw/BirdsCallH.hz", "world/draw/Birds.hz", "world/draw/preamble.hz", "world/app.js", "node/birds-call-check.mjs", "node/birds-call-frames.mjs", ".github/workflows/birds-call-frames.yml"]
 jobs:
   birds-call:
     runs-on: ubuntu-latest

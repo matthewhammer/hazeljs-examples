@@ -1,0 +1,296 @@
+# BirdsCallH.hz: made by world/draw/make_call.py from Birds.hz (^ticket(919)), the same drawing with the canvas's own methods called directly (Hazel's call, on trial/908-call), not a buffer the page replays. Do not edit: edit Birds.hz and make it again. #
+# (^ticket(919)) the transforms as the canvas's own calls, each number as it is; a colour as the text the page's replay sets #
+let move : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> call(buf, "translate", (x, y));
+let turn : (Canvas, Ints32, Float) -> Act(()) = fun (buf, at, a) -> call(buf, "rotate", a);
+let scaleBy : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, sx, sy) -> call(buf, "scale", (sx, sy));
+let (rgbS, rgbaS) : (Float -> String, (Float, Float, Float, Float) -> String) =
+  ((fun c -> let k = int_of_float(c) in "rgb(" ++ string_of_int(k / 65536) ++ "," ++ string_of_int(k / 256 - (k / 65536) * 256) ++ "," ++ string_of_int(k - (k / 256) * 256) ++ ")"),
+   (fun (r, g, b, a) ->
+     let n = int_of_float(a) in let w = n / 1000 in let f = n - w * 1000 in
+     let frac = (if f == 0 then "" else if f - (f / 100) * 100 == 0 then "." ++ string_of_int(f / 100)
+       else if f - (f / 10) * 10 == 0 then "." ++ (if f < 100 then "0" else "") ++ string_of_int(f / 10)
+       else "." ++ (if f < 10 then "00" else if f < 100 then "0" else "") ++ string_of_int(f)) in
+     "rgba(" ++ string_of_int(int_of_float(r)) ++ "," ++ string_of_int(int_of_float(g)) ++ "," ++ string_of_int(int_of_float(b)) ++ "," ++ string_of_int(w) ++ frac ++ ")"));
+# the path's points, in units of u #
+let mv : (Canvas, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, u, x, y) -> call(buf, "moveTo", ((use Float in x * u), (use Float in y * u)));
+let ln : (Canvas, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, u, x, y) -> call(buf, "lineTo", ((use Float in x * u), (use Float in y * u)));
+let qd : (Canvas, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, a, b, x, y) -> call(buf, "quadraticCurveTo", ((use Float in a * u), (use Float in b * u), (use Float in x * u), (use Float in y * u)));
+let bz : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, a, b, c, d, x, y) ->
+  call(buf, "bezierCurveTo", ((use Float in a * u), (use Float in b * u), (use Float in c * u), (use Float in d * u), (use Float in x * u), (use Float in y * u)));
+# an ellipse filled, in units of u, turned by a: the page's E; with a packed colour, or a colour and an opacity in thousandths #
+let el : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, col, ex, ey, rx, ry, a) ->
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", col) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in
+  let _ <- call(buf, "ellipse", ((use Float in ex * u), (use Float in ey * u), (use Float in rx * u), (use Float in ry * u), a, 0., 7.)) in call(buf, "fill", ());
+let elA : (Canvas, Ints32, Float, (Float, Float, Float, Float), Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, rgba, ex, ey, rx, ry, a) ->
+  let (r, g, b, al) = rgba in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgba", (r, g, b, al)) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in
+  let _ <- call(buf, "ellipse", ((use Float in ex * u), (use Float in ey * u), (use Float in rx * u), (use Float in ry * u), a, 0., 7.)) in call(buf, "fill", ());
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+# a colour a share t of the way to black or white, each part rounded: the page's mixHex #
+let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b;
+let toward : (Int, Float, Float) -> Float = fun (v, to, t) -> use Float in floor(float_of_int(v) + (to - float_of_int(v)) * t + 0.5);
+let mixHex : (Float, Float, Float) -> Float = fun (col, to, t) ->
+  let k = int_of_float(col) in
+  let (r, g, b) = (toward(k / 65536, to, t), toward(md(k / 256, 256), to, t), toward(md(k, 256), to, t)) in
+  use Float in r * 65536 + g * 256 + b;
+# ---- the kinds: their size (l, in tiles), colours, and marks: 0 sparrow, 1 robin, 2 jay, 3 hawk, 4 goose, 5 gull #
+let kindOf : Int -> BirdKind = fun k ->
+  if k == 0 then (l = 0.24, body = 10119738., back = 8015400., belly = 14536888., head = 9067058., cap = 7236194., face = 13157044., bill = 4866104., tail = 6964260., mark = 2760728., crest = false, bars = false, hook = false) else
+  if k == 1 then (l = 0.3, body = 7234134., back = 6181448., belly = 14706218., head = 3814448., cap = 3814448., face = 3814448., bill = 14725168., tail = 3814448., mark = 16777215., crest = false, bars = false, hook = false) else
+  if k == 2 then (l = 0.34, body = 4884184., back = 3830468., belly = 15659252., head = 4884184., cap = 3830468., face = 16054008., bill = 1710618., tail = 3105464., mark = 1710618., crest = true, bars = true, hook = false) else
+  if k == 3 then (l = 0.62, body = 8015402., back = 6175262., belly = 15786956., head = 6964262., cap = 6175262., face = 15721160., bill = 2763306., tail = 11883818., mark = 4861464., crest = false, bars = false, hook = true) else
+  if k == 4 then (l = 0.5, body = 9076076., back = 6970960., belly = 15525594., head = 1973790., cap = 1973790., face = 16052972., bill = 1710618., tail = 2762274., mark = 3814188., crest = false, bars = false, hook = false) else
+  (l = 0.42, body = 16054008., back = 11121856., belly = 16777215., head = 16316923., cap = 15659508., face = 16777215., bill = 15909946., tail = 15133422., mark = 2763306., crest = false, bars = false, hook = false);
+# ---- a wing spread (flying): near, the wing nearer, its back's colour; else the far wing, darker, a little shorter. up, how far it is beating up (the sine of the flap). Its leading edge from the shoulder, bent at the wrist (w), to the tip (t); five primaries fingered from the tip back to (r); the secondaries scalloped back to the body #
+let primaries : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Int) -> Act(()) = fun (buf, at, u, tx, ty, rx, ry, sg, f) ->
+  if f > 5 then pure(())
+  else (let t = (use Float in float_of_int(f) / 5) in
+    let (bx, by) = (use Float in (tx + (rx - tx) * t, ty + (ry - ty) * t)) in
+    let _ <- ln(buf, at, u, (use Float in bx + 0.05), (use Float in by - 0.03 * sg)) in let _ <- ln(buf, at, u, bx, by) in
+    primaries(buf, at, u, tx, ty, rx, ry, sg, f + 1));
+let secondaries : (Canvas, Ints32, Float, Float, Float, Float, Int) -> Act(()) = fun (buf, at, u, ox, rx, ry, f) ->
+  if f > 4 then pure(())
+  else (let t = (use Float in float_of_int(f) / 4) in
+    let (x, y) = (use Float in (rx + (ox - 0.14 - rx) * t, ry + (0.02 - ry) * t)) in
+    let _ <- qd(buf, at, u, (use Float in x - 0.04), (use Float in y + 0.05), x, y) in
+    secondaries(buf, at, u, ox, rx, ry, f + 1));
+let quills : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Float, Int) -> Act(()) = fun (buf, at, u, wx, wy, tx, ty, rx, ry, f) ->
+  if f > 4 then pure(())
+  else (let t = (use Float in float_of_int(f) / 5) in
+    let _ <- mv(buf, at, u, (use Float in wx - 0.04), (use Float in wy + 0.03)) in
+    let _ <- ln(buf, at, u, (use Float in tx + (rx - tx) * t + 0.03), (use Float in ty + (ry - ty) * t)) in
+    quills(buf, at, u, wx, wy, tx, ty, rx, ry, f + 1));
+let bars : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Float, Int) -> Act(()) = fun (buf, at, u, wx, wy, tx, ty, rx, ry, f) ->
+  if f > 2 then pure(())
+  else (let t = (use Float in 0.35 + float_of_int(f) * 0.2) in
+    let _ <- mv(buf, at, u, (use Float in wx + (rx - wx) * t), (use Float in wy + (ry - wy) * t)) in
+    let _ <- ln(buf, at, u, (use Float in wx + (tx - wx) * t), (use Float in wy + (ty - wy) * t)) in
+    bars(buf, at, u, wx, wy, tx, ty, rx, ry, f + 1));
+let wingShape : (Canvas, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, col, ox, wx, wy, tx, ty, rx, ry, sg) ->
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", col) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, (use Float in ox + 0.1), (use Float in 0 - 0.04)) in
+  let _ <- qd(buf, at, u, (use Float in ox + 0.02), (use Float in wy * 0.55 - 0.05), wx, wy) in let _ <- ln(buf, at, u, tx, ty) in
+  let _ <- primaries(buf, at, u, tx, ty, rx, ry, sg, 1) in let _ <- secondaries(buf, at, u, ox, rx, ry, 1) in
+  (let _ <- call(buf, "closePath", ()) in call(buf, "fill", ()));
+let wingCoverts : (Canvas, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, col, ox, wx, wy, ty) ->
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", col) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, (use Float in ox + 0.1), (use Float in 0 - 0.04)) in
+  let _ <- qd(buf, at, u, (use Float in ox + 0.02), (use Float in wy * 0.55 - 0.05), wx, wy) in
+  let _ <- ln(buf, at, u, (use Float in wx - 0.12), (use Float in wy + (ty - wy) * 0.3)) in
+  let _ <- qd(buf, at, u, (use Float in ox - 0.08), (use Float in wy * 0.4), (use Float in ox - 0.02), 0.02) in
+  let _ <- call(buf, "closePath", ()) in let _ <- (field(buf, "globalAlpha") := 0.55) in let _ <- call(buf, "fill", ()) in (field(buf, "globalAlpha") := 1.);
+let wing : (Canvas, Ints32, Float, BirdKind, Float, Float, Float, Float, Bool) -> Act(()) = fun (buf, at, u, kk, dk, pale, lw, up, near) ->
+  let (ox, k) = (if near then (0.06, 1.) else (use Float in (0 - 0.03, 0.86))) in
+  let (wx, wy, tx) = (use Float in (ox - 0.1, neg(0.46) * up * k - 0.03, ox - 0.44)) in
+  let (ty, rx, ry) = (use Float in (neg(0.9) * up * k - 0.02, ox - 0.34, neg(0.42) * up * k + 0.05)) in
+  let sg = (use Float in if up == 0 then 1 else if up > 0 then 1 else 0 - 1) in
+  let _ <- wingShape(buf, at, u, (if near then kk.back else dk), ox, wx, wy, tx, ty, rx, ry, sg) in
+  let _ <- wingCoverts(buf, at, u, (if near then pale else kk.back), ox, wx, wy, ty) in
+  let _ <- (let t <- call(buf, "hzRgba", (0., 0., 0., 280.)) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := lw) in call(buf, "beginPath", ())) in
+  let _ <- quills(buf, at, u, wx, wy, tx, ty, rx, ry, 1) in let _ <- call(buf, "stroke", ()) in
+  if kk.bars && near then
+    (let _ <- (let t <- call(buf, "hzRgb", kk.mark) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in lw * 1.5)) in call(buf, "beginPath", ())) in
+      let _ <- bars(buf, at, u, wx, wy, tx, ty, rx, ry, 0) in call(buf, "stroke", ()))
+  else pure(());
+# ---- the tail: four feathers fanned, alternately darker, each with a pale edge; a hawk's barred #
+let feather : (Canvas, Ints32, Float, BirdKind, Float, Bool, Int) -> Act(()) = fun (buf, at, u, kk, lw, perched, i) ->
+  let _ <- call(buf, "save", ()) in let _ <- turn(buf, at, (use Float in (float_of_int(i) - 1.5) * (if perched then 0.06 else 0.11))) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", (if md(i, 2) == 1 then kk.tail else mixHex(kk.tail, 0., 0.15))) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in
+  let _ <- mv(buf, at, u, 0., (use Float in 0 - 0.045)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.3), (use Float in 0 - 0.042)) in
+  let _ <- qd(buf, at, u, (use Float in 0 - 0.36), 0., (use Float in 0 - 0.3), 0.042) in let _ <- ln(buf, at, u, 0., 0.045) in let _ <- call(buf, "fill", ()) in
+  let _ <- (let t <- call(buf, "hzRgba", (255., 255., 255., 220.)) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := lw) in call(buf, "beginPath", ())) in
+  let _ <- mv(buf, at, u, (use Float in 0 - 0.05), 0.04) in let _ <- ln(buf, at, u, (use Float in 0 - 0.3), 0.04) in (let _ <- call(buf, "stroke", ()) in call(buf, "restore", ()));
+let tailBars : (Canvas, Ints32, Float, BirdKind, Float) -> Act(()) = fun (buf, at, u, kk, lw) ->
+  let _ <- (let t <- call(buf, "hzRgb", kk.mark) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in lw * 1.6)) in call(buf, "beginPath", ())) in
+  let _ <- mv(buf, at, u, (use Float in 0 - 0.12), (use Float in 0 - 0.06)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.12), 0.06) in
+  let _ <- mv(buf, at, u, (use Float in 0 - 0.2), (use Float in 0 - 0.06)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.2), 0.06) in
+  let _ <- mv(buf, at, u, (use Float in 0 - 0.27), (use Float in 0 - 0.06)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.27), 0.06) in call(buf, "stroke", ());
+let tail : (Canvas, Ints32, Float, BirdKind, Float, Bool) -> Act(()) = fun (buf, at, u, kk, lw, perched) ->
+  let _ <- call(buf, "save", ()) in let _ <- move(buf, at, (use Float in neg(0.28) * u), (if perched then (use Float in 0.02 * u) else (use Float in neg(0.01) * u))) in
+  let _ <- turn(buf, at, (if perched then 0.42 else 0.03)) in
+  let _ <- feather(buf, at, u, kk, lw, perched, 0) in let _ <- feather(buf, at, u, kk, lw, perched, 1) in
+  let _ <- feather(buf, at, u, kk, lw, perched, 2) in let _ <- feather(buf, at, u, kk, lw, perched, 3) in
+  let _ <- (if kk.hook then tailBars(buf, at, u, kk, lw) else pure(())) in
+  call(buf, "restore", ());
+# ---- the body: one smooth shape, the breast full and the back flat; within it, the belly, the back, and the kind's marks #
+let bodyPath : (Canvas, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- call(buf, "beginPath", ()) in let _ <- mv(buf, at, u, 0.3, (use Float in 0 - 0.12)) in
+  let _ <- bz(buf, at, u, 0.43, 0.02, 0.3, 0.2, 0.04, 0.2) in let _ <- bz(buf, at, u, (use Float in 0 - 0.16), 0.2, (use Float in 0 - 0.28), 0.1, (use Float in 0 - 0.36), 0.04) in
+  let _ <- ln(buf, at, u, (use Float in 0 - 0.36), (use Float in 0 - 0.04)) in
+  let _ <- bz(buf, at, u, (use Float in 0 - 0.2), (use Float in 0 - 0.16), 0.08, (use Float in 0 - 0.21), 0.3, (use Float in 0 - 0.12)) in call(buf, "closePath", ());
+let streaks : (Canvas, Ints32, Float, BirdKind, Int) -> Act(()) = fun (buf, at, u, kk, i) ->
+  if i >= 6 then pure(())
+  else (let m = float_of_int(md(i, 2)) in
+    let _ <- el(buf, at, u, kk.mark, (use Float in neg(0.22) + float_of_int(i) * 0.07), (use Float in neg(0.11) + m * 0.02), 0.04, 0.012, (use Float in 0 - 0.2)) in streaks(buf, at, u, kk, i + 1));
+let flecks : (Canvas, Ints32, Float, Int) -> Act(()) = fun (buf, at, u, i) ->
+  if i >= 5 then pure(())
+  else (let m = float_of_int(md(i, 2)) in
+    let _ <- elA(buf, at, u, (120., 90., 60., 500.), (use Float in 0.02 + float_of_int(i) * 0.05), (use Float in 0.1 + m * 0.03), 0.02, 0.008, 0.3) in flecks(buf, at, u, i + 1));
+let spots : (Canvas, Ints32, Float, BirdKind, Int) -> Act(()) = fun (buf, at, u, kk, i) ->
+  if i >= 9 then pure(())
+  else (let (a, b) = (float_of_int(md(i, 3)), float_of_int(i / 3)) in
+    let _ <- el(buf, at, u, kk.mark, (use Float in neg(0.05) + a * 0.09 + b * 0.03), (use Float in 0.06 + b * 0.04), 0.016, 0.024, 0.) in spots(buf, at, u, kk, i + 1));
+let body : (Canvas, Ints32, Float, BirdKind, Int, Float, Bool) -> Act(()) = fun (buf, at, u, kk, kind, lw, perched) ->
+  let _ <- call(buf, "save", ()) in let _ <- turn(buf, at, (if perched then (use Float in 0 - 0.15) else 0.)) in
+  let _ <- (let t <- call(buf, "hzRgb", kk.body) in field(buf, "fillStyle") := t) in let _ <- bodyPath(buf, at, u) in let _ <- call(buf, "fill", ()) in
+  let _ <- call(buf, "save", ()) in let _ <- bodyPath(buf, at, u) in let _ <- call(buf, "clip", ()) in
+  let _ <- el(buf, at, u, kk.belly, 0.1, 0.14, 0.32, 0.13, 0.) in let _ <- el(buf, at, u, kk.back, (use Float in 0 - 0.08), (use Float in 0 - 0.17), 0.34, 0.08, 0.) in
+  let _ <- (if kind == 0 then (let _ <- streaks(buf, at, u, kk, 0) in flecks(buf, at, u, 0)) else pure(())) in
+  let _ <- (if kk.hook then spots(buf, at, u, kk, 0) else pure(())) in
+  let _ <- (if kind == 2 then (let _ <- (let t <- call(buf, "hzRgb", kk.mark) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in lw * 1.8)) in call(buf, "beginPath", ())) in
+      let _ <- call(buf, "arc", ((use Float in 0.3 * u), (use Float in neg(0.04) * u), (use Float in 0.14 * u), 0.3, 2.3)) in call(buf, "stroke", ())) else pure(())) in
+  (let _ <- call(buf, "restore", ()) in call(buf, "restore", ()));
+# ---- the head: the neck, the head, its cap and cheek; a jay's crest; the bill in two halves (a hawk's hooked, its base yellow); the eye, its pale ring and glint; a sparrow's bib #
+let crest : (Canvas, Ints32, Float, BirdKind, Float) -> Act(()) = fun (buf, at, u, kk, hy) ->
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", kk.cap) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.26, (use Float in hy - 0.08)) in
+  let _ <- qd(buf, at, u, 0.14, (use Float in hy - 0.2), 0.12, (use Float in hy - 0.3)) in
+  let _ <- qd(buf, at, u, 0.25, (use Float in hy - 0.22), 0.37, (use Float in hy - 0.11)) in call(buf, "fill", ());
+let bill : (Canvas, Ints32, Float, BirdKind, Float) -> Act(()) = fun (buf, at, u, kk, hy) ->
+  let hk = kk.hook in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", kk.bill) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.45, (use Float in hy - 0.035)) in
+  let _ <- qd(buf, at, u, (if hk then 0.56 else 0.54), (use Float in hy - 0.02), (if hk then 0.55 else 0.6), (use Float in hy + (if hk then 0.05 else 0.005))) in
+  let _ <- ln(buf, at, u, 0.45, (use Float in hy + 0.005)) in let _ <- call(buf, "fill", ()) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", mixHex(kk.bill, 0., 0.3)) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.45, (use Float in hy + 0.008)) in
+  let _ <- ln(buf, at, u, (if hk then 0.52 else 0.57), (use Float in hy + 0.012)) in let _ <- ln(buf, at, u, 0.45, (use Float in hy + 0.035)) in call(buf, "fill", ());
+let head : (Canvas, Ints32, Float, BirdKind, Int, Float) -> Act(()) = fun (buf, at, u, kk, kind, hy) ->
+  let _ <- el(buf, at, u, kk.body, 0.3, (use Float in hy + 0.06), 0.13, 0.11, 0.) in
+  let _ <- el(buf, at, u, kk.head, 0.33, hy, 0.15, 0.13, 0.) in let _ <- el(buf, at, u, kk.cap, 0.31, (use Float in hy - 0.07), 0.12, 0.065, 0.) in
+  let _ <- el(buf, at, u, kk.face, 0.38, (use Float in hy + 0.03), 0.08, 0.055, 0.) in
+  let _ <- (if kk.crest then crest(buf, at, u, kk, hy) else pure(())) in
+  let _ <- bill(buf, at, u, kk, hy) in
+  let _ <- (if kk.hook then el(buf, at, u, 15909946., 0.445, (use Float in hy - 0.01), 0.03, 0.026, 0.) else pure(())) in
+  let _ <- (if kind == 1 then el(buf, at, u, 16052454., 0.37, (use Float in hy - 0.025), 0.04, 0.036, 0.) else elA(buf, at, u, (255., 255., 255., 550.), 0.37, (use Float in hy - 0.025), 0.04, 0.036, 0.)) in
+  let _ <- el(buf, at, u, 1118481., 0.37, (use Float in hy - 0.025), 0.027, 0.027, 0.) in let _ <- el(buf, at, u, 16777215., 0.38, (use Float in hy - 0.035), 0.009, 0.009, 0.) in
+  if kind == 0 then el(buf, at, u, kk.mark, 0.41, (use Float in hy + 0.08), 0.05, 0.035, 0.) else pure(());
+# ---- perched: the wing folded along its side, the coverts, then the flight feathers stacked to their tips, each edged; a sparrow's wing bars, a jay's barring; the legs gripping, three toes forward and one back #
+let folded : (Canvas, Ints32, Float, BirdKind, Float, Float, Int) -> Act(()) = fun (buf, at, u, kk, dk, lw, f) ->
+  if f >= 4 then pure(())
+  else (let (x0, y0) = (use Float in (neg(0.12) - float_of_int(f) * 0.08, 0.07 - float_of_int(f) * 0.012)) in
+    let _ <- (let _ <- (let t <- call(buf, "hzRgb", (if md(f, 2) == 1 then kk.back else dk)) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, (use Float in x0 + 0.08), (use Float in y0 - 0.06)) in
+    let _ <- qd(buf, at, u, (use Float in x0 - 0.12), (use Float in y0 - 0.04), (use Float in x0 - 0.14), y0) in let _ <- ln(buf, at, u, (use Float in x0 + 0.06), (use Float in y0 + 0.01)) in
+    let _ <- call(buf, "fill", ()) in let _ <- (let t <- call(buf, "hzRgba", (255., 255., 255., 250.)) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := lw) in call(buf, "beginPath", ())) in
+    let _ <- mv(buf, at, u, (use Float in x0 + 0.05), (use Float in y0 + 0.005)) in let _ <- ln(buf, at, u, (use Float in x0 - 0.12), y0) in let _ <- call(buf, "stroke", ()) in
+    folded(buf, at, u, kk, dk, lw, f + 1));
+let jayBars : (Canvas, Ints32, Float, Int) -> Act(()) = fun (buf, at, u, f) ->
+  if f >= 4 then pure(())
+  else (let x = (use Float in neg(0.06) - float_of_int(f) * 0.08) in
+    let _ <- mv(buf, at, u, x, (use Float in 0 - 0.04)) in let _ <- ln(buf, at, u, (use Float in x - 0.03), 0.07) in jayBars(buf, at, u, f + 1));
+let wingMarks : (Canvas, Ints32, Float, BirdKind, Int, Float) -> Act(()) = fun (buf, at, u, kk, kind, lw) ->
+  let _ <- (if kind == 0 then (let _ <- (let t <- call(buf, "hzRgb", 15920352.) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in lw * 1.4)) in call(buf, "beginPath", ())) in
+      let _ <- mv(buf, at, u, 0.1, (use Float in 0 - 0.03)) in let _ <- call(buf, "lineTo", ((use Float in neg(0.08) * u), 0.)) in
+      let _ <- mv(buf, at, u, 0.06, 0.02) in let _ <- ln(buf, at, u, (use Float in 0 - 0.12), 0.05) in call(buf, "stroke", ())) else pure(())) in
+  if kk.bars then
+    (let _ <- (let t <- call(buf, "hzRgb", kk.mark) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in lw * 1.4)) in call(buf, "beginPath", ())) in let _ <- jayBars(buf, at, u, 0) in let _ <- call(buf, "stroke", ()) in
+      let _ <- (let _ <- (let t <- call(buf, "hzRgb", 16777215.) in field(buf, "strokeStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.02, (use Float in 0 - 0.05)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.02), 0.06) in call(buf, "stroke", ()))
+  else pure(());
+let foldedWing : (Canvas, Ints32, Float, BirdKind, Int, Float, Float, Float) -> Act(()) = fun (buf, at, u, kk, kind, dk, pale, lw) ->
+  let _ <- call(buf, "save", ()) in let _ <- turn(buf, at, (use Float in 0 - 0.15)) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", kk.back) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.16, (use Float in 0 - 0.1)) in
+  let _ <- qd(buf, at, u, 0.05, 0.1, (use Float in 0 - 0.2), 0.08) in let _ <- ln(buf, at, u, (use Float in 0 - 0.44), 0.04) in
+  let _ <- qd(buf, at, u, (use Float in 0 - 0.2), (use Float in 0 - 0.08), 0.16, (use Float in 0 - 0.1)) in let _ <- call(buf, "fill", ()) in
+  let _ <- folded(buf, at, u, kk, dk, lw, 0) in
+  let _ <- (let t <- call(buf, "hzRgb", pale) in field(buf, "fillStyle") := t) in let _ <- (let _ <- (field(buf, "globalAlpha") := 0.6) in call(buf, "beginPath", ())) in
+  let _ <- call(buf, "ellipse", ((use Float in 0.04 * u), (use Float in neg(0.06) * u), (use Float in 0.13 * u), (use Float in 0.045 * u), (use Float in 0 - 0.1), 0., 7.)) in
+  let _ <- (let _ <- call(buf, "fill", ()) in (field(buf, "globalAlpha") := 1.)) in
+  let _ <- wingMarks(buf, at, u, kk, kind, lw) in call(buf, "restore", ());
+let foot : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, lx) ->
+  let _ <- mv(buf, at, u, lx, 0.15) in let _ <- ln(buf, at, u, (use Float in lx - 0.01), 0.29) in let _ <- ln(buf, at, u, (use Float in lx + 0.08), 0.3) in
+  let _ <- mv(buf, at, u, (use Float in lx - 0.01), 0.29) in let _ <- ln(buf, at, u, (use Float in lx + 0.05), 0.32) in
+  let _ <- mv(buf, at, u, (use Float in lx - 0.01), 0.29) in ln(buf, at, u, (use Float in lx - 0.07), 0.3);
+let legs : (Canvas, Ints32, Float, BirdKind) -> Act(()) = fun (buf, at, u, kk) ->
+  let _ <- (let t <- call(buf, "hzRgb", (if kk.hook then 15251504. else 5917242.)) in field(buf, "strokeStyle") := t) in let _ <- (field(buf, "lineWidth") := (use Float in float_max(1, 0.028 * u))) in
+  let _ <- (let _ <- (field(buf, "lineCap") := "round") in call(buf, "beginPath", ())) in
+  let _ <- foot(buf, at, u, (use Float in 0 - 0.03)) in let _ <- foot(buf, at, u, 0.06) in (let _ <- call(buf, "stroke", ()) in (field(buf, "lineCap") := "butt"));
+# ---- a bird, in units of u: the far wing (flying), the tail, the body, the head, then the folded wing and legs (perched) or the near wing #
+let birdBody : (Canvas, Ints32, Float, Int, Float, Bool) -> Act(()) = fun (buf, at, u, kind, flap, perched) ->
+  let kk = kindOf(kind) in
+  let lw = (use Float in float_max(1, 0.02 * u)) in
+  let (dk, pale) = (mixHex(kk.back, 0., 0.3), mixHex(kk.back, 255., 0.35)) in
+  let up = (if perched then 0. else (use Float in sin(flap))) in
+  let hy = (use Float in if perched then 0 - 0.17 else 0 - 0.07) in
+  let _ <- (if perched then pure(()) else wing(buf, at, u, kk, dk, pale, lw, up, false)) in
+  let _ <- tail(buf, at, u, kk, lw, perched) in
+  let _ <- body(buf, at, u, kk, kind, lw, perched) in
+  let _ <- head(buf, at, u, kk, kind, hy) in
+  if perched then (let _ <- foldedWing(buf, at, u, kk, kind, dk, pale, lw) in legs(buf, at, u, kk))
+  else wing(buf, at, u, kk, dk, pale, lw, up, true);
+let landBird : (BirdView, Canvas, Ints32, Bird) -> Act(()) = fun (v, buf, at, b) ->
+  let s = v.s in
+  let kk = kindOf(b.kind) in
+  let u = (use Float in s * kk.l * 6) in
+  let flying = b.mode != 0 in
+  let per = (if b.kind == 3 then 90. else 45.) in
+  let flap = (if b.mode == 2 then (use Float in if sin(v.now / 900 + b.id) > 0.85 then v.now / 70 else 0.35)
+    else if flying then (use Float in v.now / per + b.id) else 0.) in
+  let hopY = (if b.hops then (use Float in neg(sin(v.pi * b.hop)) * 0.12) else 0.) in
+  let _ <- call(buf, "save", ()) in
+  let _ <- move(buf, at, (use Float in b.x * s), (use Float in (b.y + hopY) * s - (if flying then 0 else 0.3 * u))) in
+  let _ <- scaleBy(buf, at, b.face, 1.) in
+  let _ <- (if b.peck then turn(buf, at, 0.5) else if b.mode == 1 then turn(buf, at, (use Float in float_max(0 - 0.4, float_min(0.4, b.tilt * 0.1)))) else pure(())) in
+  let _ <- birdBody(buf, at, u, b.kind, flap, !flying) in
+  call(buf, "restore", ());
+# ---- a duck (a drake, or a hen, brown) or a swan, on the water: bobbing on its waves, only what is over the water seen; the body, the tail up; a drake's curl, chestnut breast and blue speculum; dabbling, tipped up; else the head: a swan's long neck, orange bill; a duck's head, a drake's green with a white collar #
+let duckHead : (Canvas, Ints32, Float, Bool) -> Act(()) = fun (buf, at, u, hen) ->
+  let _ <- el(buf, at, u, (if hen then 9071173. else 2059834.), 0.33, (use Float in 0 - 0.3), 0.11, 0.09, 0.) in
+  let _ <- (if hen then pure(()) else (let _ <- elA(buf, at, u, (120., 220., 160., 350.), 0.3, (use Float in 0 - 0.33), 0.06, 0.03, 0.) in
+      let _ <- (let t <- call(buf, "hzRgb", 16777215.) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in float_max(1, 0.025 * u))) in call(buf, "beginPath", ())) in
+      let _ <- call(buf, "arc", ((use Float in 0.3 * u), (use Float in neg(0.2) * u), (use Float in 0.06 * u), 0.6, 2.8)) in call(buf, "stroke", ()))) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", (if hen then 13138474. else 15254586.)) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.42, (use Float in 0 - 0.31)) in
+  let _ <- qd(buf, at, u, 0.56, (use Float in 0 - 0.29), 0.55, (use Float in 0 - 0.25)) in let _ <- ln(buf, at, u, 0.41, (use Float in 0 - 0.26)) in let _ <- call(buf, "fill", ()) in
+  el(buf, at, u, 1118481., 0.37, (use Float in 0 - 0.33), 0.018, 0.018, 0.);
+let swanHead : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, col) ->
+  let _ <- (let t <- call(buf, "hzRgb", col) in field(buf, "strokeStyle") := t) in let _ <- (field(buf, "lineWidth") := (use Float in 0.09 * u)) in let _ <- (let _ <- (field(buf, "lineCap") := "round") in call(buf, "beginPath", ())) in
+  let _ <- mv(buf, at, u, 0.25, (use Float in 0 - 0.12)) in let _ <- bz(buf, at, u, 0.45, (use Float in 0 - 0.3), 0.15, (use Float in 0 - 0.5), 0.32, (use Float in 0 - 0.72)) in
+  let _ <- (let _ <- call(buf, "stroke", ()) in (field(buf, "lineCap") := "butt")) in
+  let _ <- el(buf, at, u, col, 0.36, (use Float in 0 - 0.74), 0.08, 0.06, 0.) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", 15233578.) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in let _ <- mv(buf, at, u, 0.4, (use Float in 0 - 0.77)) in
+  let _ <- ln(buf, at, u, 0.56, (use Float in 0 - 0.7)) in let _ <- ln(buf, at, u, 0.42, (use Float in 0 - 0.69)) in let _ <- call(buf, "fill", ()) in
+  let _ <- el(buf, at, u, 1710618., 0.41, (use Float in 0 - 0.75), 0.035, 0.03, 0.) in el(buf, at, u, 1118481., 0.36, (use Float in 0 - 0.76), 0.014, 0.014, 0.);
+let duckBody : (Canvas, Ints32, Float, Bool, Bool) -> Act(()) = fun (buf, at, u, sw, hen) ->
+  let col = (if sw then 16514039. else if hen then 10123861. else 12105904.) in
+  let back = (if sw then 15527142. else if hen then 8018488. else 9079426.) in
+  let _ <- el(buf, at, u, col, 0., (use Float in 0 - 0.08), 0.42, 0.18, 0.) in let _ <- el(buf, at, u, back, (use Float in 0 - 0.08), (use Float in 0 - 0.14), 0.3, 0.08, 0.) in
+  let _ <- (let _ <- (let t <- call(buf, "hzRgb", (if sw then 15527142. else if hen then 6965802. else 1710618.)) in field(buf, "fillStyle") := t) in call(buf, "beginPath", ())) in
+  let _ <- mv(buf, at, u, (use Float in 0 - 0.36), (use Float in 0 - 0.12)) in let _ <- ln(buf, at, u, (use Float in 0 - 0.5), (use Float in 0 - 0.24)) in
+  let _ <- ln(buf, at, u, (use Float in 0 - 0.4), (use Float in 0 - 0.06)) in let _ <- call(buf, "fill", ()) in
+  if !sw && !hen then
+    (let _ <- (let t <- call(buf, "hzRgb", 1710618.) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in float_max(1, 0.03 * u))) in call(buf, "beginPath", ())) in
+      let _ <- call(buf, "arc", ((use Float in neg(0.42) * u), (use Float in neg(0.27) * u), (use Float in 0.04 * u), 0.5, 4.)) in let _ <- call(buf, "stroke", ()) in
+      let _ <- el(buf, at, u, 7027242., 0.25, (use Float in 0 - 0.1), 0.13, 0.1, 0.) in el(buf, at, u, 3825320., (use Float in 0 - 0.08), (use Float in 0 - 0.14), 0.07, 0.03, 0.))
+  else pure(());
+let waterY : (BirdView, Float, Float) -> Float = fun (v, level, x) -> use Float in
+  let ww = v.wind in
+  let amp = 0.02 + 0.09 * float_min(1.2, abs_float(ww)) in
+  let ph = v.now / 380 * (if ww >= 0 then 0 - 1 else 1) in
+  level + amp * sin(x * 1.9 + ph) + amp * 0.4 * sin(x * 4.3 + ph * 1.7);
+let waterBird : (BirdView, Canvas, Ints32, Bird) -> Act(()) = fun (v, buf, at, b) ->
+  let s = v.s in
+  let sw = b.kind == 7 in
+  let (x, y) = (use Float in (b.x * s, waterY(v, b.level, b.x) * s)) in
+  let u = (use Float in s * (if sw then 2.8 else 1.9)) in
+  let _ <- call(buf, "save", ()) in let _ <- move(buf, at, x, y) in let _ <- scaleBy(buf, at, b.face, 1.) in
+  let _ <- (let _ <- call(buf, "beginPath", ()) in call(buf, "rect", (neg(u), (use Float in neg(2) * u), (use Float in 2 * u), (use Float in 2 * u + 0.04 * u)))) in let _ <- call(buf, "clip", ()) in
+  let _ <- (if b.dab then turn(buf, at, 0.9) else pure(())) in
+  let _ <- duckBody(buf, at, u, sw, b.hen) in
+  let _ <- (if b.dab then pure(()) else if sw then swanHead(buf, at, u, 16514039.) else duckHead(buf, at, u, b.hen)) in
+  let _ <- call(buf, "restore", ()) in
+  let _ <- (let t <- call(buf, "hzRgba", (230., 245., 255., 550.)) in field(buf, "strokeStyle") := t) in let _ <- (let _ <- (field(buf, "lineWidth") := (use Float in float_max(1, s / 30))) in call(buf, "beginPath", ())) in
+  let _ <- call(buf, "ellipse", (x, (use Float in y + 0.02 * s), (use Float in u * 0.5), (use Float in u * 0.05), 0., 0., v.pi)) in call(buf, "stroke", ());
+# in view: a tile past the left and two past the right, two above and below (a duck or swan by its river's level) #
+# ---- up in the sky, a goose or a gull of a flock passing over: half the size of the birds by the ground (further off), in the view's pixels, its wings beating as the page has them #
+let skyBird : (BirdView, Canvas, Ints32, Bird) -> Act(()) = fun (v, buf, at, b) ->
+  let kk = kindOf(b.kind) in
+  let u = (use Float in v.s * kk.l * 3.2) in
+  let _ <- call(buf, "save", ()) in let _ <- move(buf, at, b.x, b.y) in let _ <- scaleBy(buf, at, b.face, 1.) in
+  let _ <- birdBody(buf, at, u, b.kind, b.flap, false) in call(buf, "restore", ());
+let seen : (BirdView, Float, Float) -> Bool = fun (v, x, y) ->
+  let (a0, a1, b0, b1) = (float_of_int(v.c0 - 1), float_of_int(v.c1 + 2), float_of_int(v.r0 - 2), float_of_int(v.r1 + 2)) in
+  use Float in x > a0 && x < a1 && y > b0 && y < b1;
+let birds : (BirdView, Canvas, Ints32, [Bird]) -> Act(()) = fun (v, buf, at, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more =>
+    (let water = b.kind >= 6 in
+      let _ <- (if b.mode == 3 then skyBird(v, buf, at, b) else if seen(v, b.x, (if water then b.level else b.y)) then (if water then waterBird(v, buf, at, b) else landBird(v, buf, at, b)) else pure(())) in
+      birds(v, buf, at, more))
+  end;
+# A frame's birds #
+let paint : (BirdView, [Bird], Canvas, Ints32) -> Act(()) = fun (v, bs, buf, at) -> birds(v, buf, at, bs)

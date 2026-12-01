@@ -4237,7 +4237,7 @@
   // (Matthew, of the creatures) The birds in Hazel (world/draw/Birds.hz): drawn between the frogs and the bugs, whichever draws
   // those; handed over each frame as fresh records. Chosen in ⚙️ Hazel/JS Balance, or ?birds=act|js; kept on this device
   const BIRD_KIND = { sparrow: 0, robin: 1, jay: 2, hawk: 3, goose: 4, gull: 5, duck: 6, swan: 7 };
-  const BDH = { mode: ["act", "js", "call"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, fnCall: null, ms: 0, err: "", src: null,
+  const BDH = { mode: ["act", "js", "call", "callh"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, fnCall: null, fnCallH: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
   async function birdsBuild() {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
@@ -4252,21 +4252,23 @@
   }
   // (^ticket(919), trial) the birds drawn by Hazel calling the canvas itself (world/draw/BirdsCall.hz, made from Birds.hz by
   // world/draw/make_call.py; Hazel's call, on the library ?libat=trial/908-call): ?birds=call; no buffer, no replay
-  async function birdsCallBuild() {
+  async function birdsCallBuild(mod0 = "BirdsCall") {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/BirdsCall.hz?v=" + Date.now())]); }
+    let pre, mod; try { [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text(`draw/${mod0}.hz?v=` + Date.now())]); }
     catch (e) { return { ok: false, err: String(e && e.message || e) }; }
     const t0 = TNOW(); let J;
-    try { J = window.Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "BirdsCall", text: mod }], tail: "BirdsCall.paint" }); }
+    try { J = window.Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: mod0, text: mod }], tail: mod0 + ".paint" }); }
     catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    BDH.fnCall = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    return { ok: !!BDH.fnCall, compiled: !!(J && J.compiled), ms: Math.round(TNOW() - t0), err: BDH.fnCall ? "" : ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built" };
+    const fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
+    if (mod0 === "BirdsCallH") BDH.fnCallH = fn; else BDH.fnCall = fn;
+    return { ok: !!fn, compiled: !!(J && J.compiled), ms: Math.round(TNOW() - t0), err: fn ? "" : ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built" };
   }
   function birdsCall(s, now, c0, c1, r0, r1, direct = false) {
     const bs = []; for (const b of S.birds) { const kind = BIRD_KIND[b.kind]; if (kind === undefined) continue; const water = kind >= 6;
       bs.push({ kind, x: b.x, y: water ? 0 : b.y, face: b.face, mode: b.mode === "fly" ? 1 : b.mode === "soar" ? 2 : 0, id: b.id, hops: !!b.hop, hop: b.hop ? b.hop.t : 0, peck: b.peck > 0,
         tilt: b.mode === "fly" ? b.fly.y1 - b.fly.y0 : 0, level: water ? b.R.level : 0, hen: !!b.hen, dab: b.dab > 0, flap: 0 }); }
     const view = { s, c0, c1, r0, r1, now, wind: S.windNow || 0, pi: Math.PI };
+    if (direct === "h") { ctx.hzRgb = rgbText; ctx.hzRgba = rgbaText; BDH.fnCallH(view, bs, ctx, BDH.at); BDH.calls++; return 0; }   // (^ticket(922), an experiment: the colour's text the replay's own)
     if (direct) { BDH.fnCall(view, bs, ctx, BDH.at); BDH.calls++; return 0; }
     const need = 256 + bs.length * 900; if (BDH.buf.length < need) BDH.buf = new Float32Array(need * 2);
     BDH.at[0] = 0; BDH.fn(view, bs, BDH.buf, BDH.at); BDH.calls++;
@@ -4274,6 +4276,7 @@
   }
   function birdsLayer(s, now, c0, c1, r0, r1, mode = BDH.mode) {
     if (mode === "call" && BDH.fnCall) { birdsCall(s, now, c0, c1, r0, r1, true); return; }
+    if (mode === "callh" && BDH.fnCallH) { birdsCall(s, now, c0, c1, r0, r1, "h"); return; }
     if (mode === "js" || !BDH.fn) { birdsLayerJS(s, now, c0, c1, r0, r1); return; }
     const n = birdsCall(s, now, c0, c1, r0, r1); replayCalls(BDH.buf, n);
   }

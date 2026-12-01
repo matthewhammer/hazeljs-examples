@@ -13,22 +13,27 @@ import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 name = sys.argv[1]
+# (^ticket(922), an experiment) --host-colours: a colour's text asked of the page's table, through call (the page's rgbText), not built
+# by Hazel at each write; writes {name}CallH.hz
+HOST = "--host-colours" in sys.argv
+SUFFIX = "CallH" if HOST else "Call"
 src = open(os.path.join(HERE, f"{name}.hz")).read()
 
 # a call's number: (its argument count, how it is made)
 SET = lambda prop, val: f'(field(buf, "{prop}") := {val})'
+HSET = lambda prop, m, args: f'(let t <- {CALL(m, args)} in field(buf, "{prop}") := t)'
 CALL = lambda m, args: f'call(buf, "{m}", ({", ".join(args)}))' if len(args) != 1 else f'call(buf, "{m}", {args[0]})'
 OPS = {
-    1: (1, lambda a: SET("fillStyle", f"rgbS({a[0]})")),
-    2: (4, lambda a: SET("fillStyle", f"rgbaS({a[0]}, {a[1]}, {a[2]}, {a[3]})")),
-    3: (4, lambda a: SET("strokeStyle", f"rgbaS({a[0]}, {a[1]}, {a[2]}, {a[3]})")),
+    1: (1, lambda a: HSET("fillStyle", "hzRgb", [a[0]]) if HOST else SET("fillStyle", f"rgbS({a[0]})")),
+    2: (4, lambda a: HSET("fillStyle", "hzRgba", a) if HOST else SET("fillStyle", f"rgbaS({a[0]}, {a[1]}, {a[2]}, {a[3]})")),
+    3: (4, lambda a: HSET("strokeStyle", "hzRgba", a) if HOST else SET("strokeStyle", f"rgbaS({a[0]}, {a[1]}, {a[2]}, {a[3]})")),
     4: (1, lambda a: SET("lineWidth", a[0])),
     5: (4, lambda a: CALL("fillRect", a)),
     6: (0, lambda a: CALL("beginPath", [])), 7: (2, lambda a: CALL("moveTo", a)), 8: (2, lambda a: CALL("lineTo", a)),
     9: (0, lambda a: CALL("closePath", [])), 10: (0, lambda a: CALL("fill", [])), 11: (0, lambda a: CALL("stroke", [])),
     14: (0, lambda a: CALL("save", [])), 15: (0, lambda a: CALL("clip", [])), 16: (0, lambda a: CALL("restore", [])),
     19: (4, lambda a: CALL("quadraticCurveTo", a)), 20: (1, lambda a: SET("globalAlpha", a[0])),
-    24: (1, lambda a: SET("strokeStyle", f"rgbS({a[0]})")),
+    24: (1, lambda a: HSET("strokeStyle", "hzRgb", [a[0]]) if HOST else SET("strokeStyle", f"rgbS({a[0]})")),
     28: (5, lambda a: CALL("arc", a)), 29: (7, lambda a: CALL("ellipse", a)),
     32: (1, lambda a: SET("lineCap", '"round"' if float(a[0]) else '"butt"')),
     33: (6, lambda a: CALL("bezierCurveTo", a)), 47: (4, lambda a: CALL("rect", a)),
@@ -87,8 +92,8 @@ for m in re.finditer(r"\bw[1-8]\(buf, at, ", src):
 src = out + src[i:]
 assert not re.search(r"\bw[1-8p]\(", src), "a write left"
 src = src.replace("Floats32", "Canvas")
-head = (f"# {name}Call.hz: made by world/draw/make_call.py from {name}.hz (^ticket(919)), the same drawing with the canvas's own "
+head = (f"# {name}{SUFFIX}.hz: made by world/draw/make_call.py from {name}.hz (^ticket(919)), the same drawing with the canvas's own "
         "methods called directly (Hazel's call, on trial/908-call), not a buffer the page replays. Do not edit: edit "
         f"{name}.hz and make it again. #\n")
-open(os.path.join(HERE, f"{name}Call.hz"), "w").write(head + src.split("\n", 1)[1] if src.startswith("#") else head + src)
-print(f"wrote {name}Call.hz: {len(re.findall(r'call[(]buf', src))} calls, {len(re.findall(r'field[(]buf', src))} property sets written")
+open(os.path.join(HERE, f"{name}{SUFFIX}.hz"), "w").write(head + src.split("\n", 1)[1] if src.startswith("#") else head + src)
+print(f"wrote {name}{SUFFIX}.hz: {len(re.findall(r'call[(]buf', src))} calls, {len(re.findall(r'field[(]buf', src))} property sets written")
