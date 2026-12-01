@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.211 (2026-12-01)
+
+- **Gnome world: the caverns' bats and fish moved by Hazel** (the third piece of the update around the rules in Hazel). 🦇 "the caverns’ bats and fish moved by Hazel" in ⚙️ Hazel/JS Balance, or `?cavelife=act`: `world/step/Caves.hz` moves the bats of the caverns near the view (taking flight as the gnome comes near, flitting off the rock, going home to hang) and their fish (to and fro, turning at the pond's end), writing the page's own bat and fish objects in place. Both ways now draw their dice from one ring of 1024 numbers the page fills again behind them, and take distances by `Math.sqrt` (it had been `Math.hypot`, which can differ in the last bit), so the two are the same to the bit; all the near caverns' bats move first, then their fish. Checked in Node (`node/cavelife-check.mjs`, every bat's and fish's every field the same after every step on the same dice: 9,000 steps over six caverns, 157 take-offs, 121 bats home again, 139 fish turns).
+
 ## 0.0.210 (2026-12-01)
 
 - **Gnome world: the boulders stepped by Hazel** (the second piece of the update around the rules in Hazel, toward Gnome world as 100% Hazel). 🪨 in ⚙️ Hazel/JS Balance, or `?boulders=act`: `world/step/Boulders.hz` steps every boulder in the page's order: one lying still with ground under it stays so; with open air under it, it wobbles for 45 frames, then falls, slower in water, landing where it can fall no further; falling on the gnome, a hurt. It writes the page's own boulder objects in place through field cells and answers how many wobbled, landed and hit, which the page plays as sounds and hurts. Checked in Node (`node/boulders-check.mjs`, every boulder's every field the same after every step, and the same sounds and hurts each step: 3,000 steps over six worlds, 17 landings, 187 hits).

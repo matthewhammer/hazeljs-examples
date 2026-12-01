@@ -1,0 +1,104 @@
+# The caverns' life in Hazel (^ticket(920), the update around the rules; Matthew, 2026-12-01: "Yes, do that", to the caves drawing their dice from one buffer shared with the JavaScript, and its distances by sqrt): the page's cavesStep, the bats and the fish of each cavern near the view. A bat hanging takes flight as the gnome comes near, flits about, bouncing off the rock, and goes home to hang when its time is up and the gnome has gone; a fish swims to and fro, turning at the pond's end, or now and then for no reason. The page's own bat and fish objects are written in place through field cells; the dice are the page's, read in turn from a ring of 1024 (dice, at cur[0]), which the page fills again behind them. Numbers in Float, as code meant to run as JavaScript's own #
+let inside : (StepView, Int, Int) -> Bool = fun (v, c, r) -> c >= 0 && c < v.ww && r >= 0 && r < v.wh;
+let idx : (StepView, Int, Int) -> Int = fun (v, c, r) -> r * v.ww + c;
+# the next die from the ring #
+let roll : (Floats32, Ints32) -> Act(Float) = fun (dice, cur) ->
+  let n <- cur[0] in
+  let d <- dice[n] in
+  let _ <- (cur[0] := (if n + 1 >= 1024 then 0 else n + 1)) in
+  pure(d);
+# open air for a bat: inside, and not rock #
+let openAt : (StepView, Bytes, Float, Float) -> Act(Bool) = fun (v, mat, x, y) ->
+  let c = int_of_float((use Float in floor(x))) in
+  let r = int_of_float((use Float in floor(y))) in
+  if inside(v, c, r) then (let m <- mat[idx(v, c, r)] in pure(m == 0)) else pure(false);
+let neg : Float -> Float = fun a -> (use Float in a * (0 - 1));
+# ---- a bat in flight: buffeted at random, held to five tiles a second, turned back by rock; home when its time is up and the gnome is away #
+let fly : (StepView, Bytes, Floats32, Ints32, Bool, Float, Obj(Bat), Float, Float, Float, Float, Float) -> Act(()) = fun (v, mat, dice, cur, near, dt, b, x, y, t1, vx1, vy1) ->
+  let ra <- roll(dice, cur) in
+  let rb <- roll(dice, cur) in
+  let t2 = (use Float in t1 - dt) in
+  let vxa = (use Float in vx1 + (ra - 0.5) * 30 * dt) in
+  let vya = (use Float in vy1 + (rb - 0.5) * 30 * dt) in
+  let sp = (use Float in sqrt(vxa * vxa + vya * vya)) in
+  let vxb = (use Float in if sp > 5 then vxa * (5 / sp) else vxa) in
+  let vyb = (use Float in if sp > 5 then vya * (5 / sp) else vya) in
+  let home = (use Float in t2 <= 0) && near == false in
+  let nx = (use Float in x + vxb * dt) in
+  let ny = (use Float in y + vyb * dt) in
+  let o1 <- openAt(v, mat, nx, y) in
+  let x2 = (if o1 then nx else x) in
+  let vxc = (if o1 then vxb else neg(vxb)) in
+  let o2 <- openAt(v, mat, x2, ny) in
+  let y2 = (if o2 then ny else y) in
+  let vyc = (if o2 then vyb else neg(vyb)) in
+  let _ <- (field(b, "t") := t2) in
+  let _ <- (field(b, "vx") := vxc) in
+  let _ <- (field(b, "vy") := vyc) in
+  let _ <- (field(b, "x") := x2) in
+  let _ <- (field(b, "y") := y2) in
+  field(b, "mode") := (if home then "home" else "fly");
+# ---- a bat going home: to its roost, weaving; hanging once there; off again if the gnome comes near #
+let goHome : (Bool, Float, Float, Obj(Bat), Float, Float) -> Act(()) = fun (near, dt, now, b, x, y) ->
+  let hx <- get(field(b, "hx")) in
+  let hy <- get(field(b, "hy")) in
+  let ph <- get(field(b, "ph")) in
+  let dx = (use Float in hx - x) in
+  let dy = (use Float in hy - y) in
+  let d = (use Float in sqrt(dx * dx + dy * dy)) in
+  if (use Float in d < 0.15) then (let _ <- (field(b, "mode") := "hang") in let _ <- (field(b, "x") := hx) in field(b, "y") := hy)
+  else (let sp = (use Float in float_min(4, d * 3)) in
+    let vx = (use Float in dx / d * sp + sin(now / 90 + ph) * 0.8) in
+    let vy = (use Float in dy / d * sp) in
+    let _ <- (field(b, "vx") := vx) in
+    let _ <- (field(b, "vy") := vy) in
+    let _ <- (field(b, "x") := (use Float in x + vx * dt)) in
+    let _ <- (field(b, "y") := (use Float in y + vy * dt)) in
+    if near then (let _ <- (field(b, "mode") := "fly") in field(b, "t") := 4.) else pure(()));
+# ---- a bat: taking flight from its roost as the gnome comes near (three dice), then in flight or going home #
+let bat : (StepView, Bytes, Floats32, Ints32, Float, Float, Float, Float, Obj(Bat)) -> Act(()) = fun (v, mat, dice, cur, gx, gy, dt, now, b) ->
+  let x <- get(field(b, "x")) in
+  let y <- get(field(b, "y")) in
+  let mode <- get(field(b, "mode")) in
+  let near = (use Float in sqrt((x - gx) * (x - gx) + (y - gy) * (y - gy)) < 6) in
+  if mode == "hang" && near then
+    (let r1 <- roll(dice, cur) in
+      let r2 <- roll(dice, cur) in
+      let r3 <- roll(dice, cur) in
+      fly(v, mat, dice, cur, near, dt, b, x, y, (use Float in 6 + r1 * 5), (use Float in (r2 - 0.5) * 6), (use Float in 2 + r3 * 2)))
+  else if mode == "fly" then
+    (let t <- get(field(b, "t")) in
+      let vx <- get(field(b, "vx")) in
+      let vy <- get(field(b, "vy")) in
+      fly(v, mat, dice, cur, near, dt, b, x, y, t, vx, vy))
+  else if mode == "home" then goHome(near, dt, now, b, x, y)
+  else pure(());
+# ---- a fish: on, unless the next tile ahead is not the pond's water, or a die says turn #
+let fish : (StepView, Bytes, Floats32, Floats32, Ints32, Float, Obj(Fish)) -> Act(()) = fun (v, mat, wat, dice, cur, dt, f) ->
+  let x <- get(field(f, "x")) in
+  let y <- get(field(f, "y")) in
+  let vx <- get(field(f, "vx")) in
+  let nx = (use Float in x + vx * dt) in
+  let ahead = (use Float in if vx > 0 then 0.35 else if vx < 0 then 0 - 0.35 else 0) in
+  let c = int_of_float((use Float in floor(nx + ahead))) in
+  let r = int_of_float((use Float in floor(y))) in
+  let turn = field(f, "vx") := neg(vx) in
+  if inside(v, c, r) == false then turn
+  else (let m <- mat[idx(v, c, r)] in
+    if m != 0 then turn
+    else (let w <- wat[idx(v, c, r)] in
+      if (use Float in w < 0.5) then turn
+      else (let d <- roll(dice, cur) in if (use Float in d < 0.002) then turn else field(f, "x") := nx)));
+let bats : (StepView, Bytes, Floats32, Ints32, Float, Float, Float, Float, [Obj(Bat)]) -> Act(()) = fun (v, mat, dice, cur, gx, gy, dt, now, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more => let _ <- bat(v, mat, dice, cur, gx, gy, dt, now, b) in bats(v, mat, dice, cur, gx, gy, dt, now, more)
+  end;
+let fishes : (StepView, Bytes, Floats32, Floats32, Ints32, Float, [Obj(Fish)]) -> Act(()) = fun (v, mat, wat, dice, cur, dt, fs) ->
+  case fs
+  | [] => pure(())
+  | f :: more => let _ <- fish(v, mat, wat, dice, cur, dt, f) in fishes(v, mat, wat, dice, cur, dt, more)
+  end;
+# A step of the caverns near the view: their bats, then their fish, in the page's order; the gnome at (gx, gy) in tiles, dt seconds since the last, now in ms #
+let step : (StepView, Bytes, Floats32, Floats32, Ints32, [Obj(Bat)], [Obj(Fish)], Float, Float, Float, Float) -> Act(()) = fun (v, mat, wat, dice, cur, bs, fs, gx, gy, dt, now) ->
+  let _ <- bats(v, mat, dice, cur, gx, gy, dt, now, bs) in fishes(v, mat, wat, dice, cur, dt, fs)

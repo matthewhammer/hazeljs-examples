@@ -6,3 +6,6 @@ type Boulder = (c = Float, r = Float, oy = Float, wob = Float, falling = Bool) i
 type Thuds = (wobbles = Int, lands = Int, hits = Int) in
 # where a falling stone lands: the top it lands on, and the stone under it, if any (its x and its floor) #
 type Landing = (land = Float, ux = Float, ufloor = Float, found = Bool) in
+# a cavern's bat (mode "hang", "fly" or "home"; its roost hx, hy) and fish, the page's, written in place #
+type Bat = (x = Float, y = Float, vx = Float, vy = Float, t = Float, mode = String, hx = Float, hy = Float, ph = Float) in
+type Fish = (x = Float, y = Float, vx = Float) in
