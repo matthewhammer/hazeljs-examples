@@ -5,7 +5,7 @@ name: app names
 on:
   push:
     branches: ["main", "trial/908-**"]
-    paths: ["world/app.js", ".github/workflows/app-names.yml"]
+    paths: ["world/**", "node/**", ".github/workflows/app-names.yml"]
   workflow_dispatch:
 jobs:
   names:
@@ -13,6 +13,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The page's scripts parse (2026-12-01: 89fc1b6 went out with a comment that took a brace, and the page did not load)
+        run: for f in world/app.js world/plain.js node/*.mjs; do node --check "$f" || exit 1; done
       - name: No name declared twice
         run: |
           d=$(grep -o '^  \(async \)\?function [A-Za-z0-9_$]*(' world/app.js | sed 's/.*function //' | sort | uniq -d)
