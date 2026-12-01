@@ -141,7 +141,7 @@
   const S = { built: null, lib: "", libFailed: false, plan: null, seed: kept("seed", (levelOf("1") || {}).seed || 7), level: "1", away: {}, points: 0, rivers: [], dams: [], lodges: [], beavers: [], rooms: [], villages: [],
     greats: [], trees: [], bushes: [], shrooms: [], flowers: [], rootSets: [], threadSets: [], rootPlan: [], boulders: [], ducts: [], lamps: [], items: [], houses: [], bridges: [], smoke: [], parts: [], drops: [], rain: 0, rainAt: 0,
     styles: [], dry: [], works: new Map(), windNow: 0.2, leaves: [], g: null, hero: kept("hero", "dad"), hearts: 5, gems: kept("gems", 0), hurtAt: -1e9, faintAt: 0, start: { x: 12500, y: 0 }, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false },
-    jumpQueued: false, cam: { x: 0, y: 0, set: false }, frame: 0, rules: ["plain", "hazel"].includes(Q.get("rules")) ? Q.get("rules") : kept("rules", "hazel"), map: kept("map", true), use: kept("use", "clover"), banner: null, places: [], stepMs: [], beaverAt: 0, damAt: 0, minimapAt: -1e9, dirty: true };
+    jumpQueued: false, cam: { x: 0, y: 0, set: false }, frame: 0, rules: Q.get("rules") === "plain" ? "plain" : "hazel",   /* (2026-12-01: the rules plain JavaScript only under 🟨 All JavaScript, ?all=js, or ?rules=plain; no longer kept, nor set by a save) */ map: kept("map", true), use: kept("use", "clover"), banner: null, places: [], stepMs: [], beaverAt: 0, damAt: 0, minimapAt: -1e9, dirty: true };
   // (0.0.133; Matthew: "on the kids' machines, I'd like a mode under advanced that uses plain JS for everything, to give them the
   // best possible performance when it's challenged. I don't want that to be the default, but I want it to be saved in the .json
   // save files once they enable it.") ⚡: the rules the game calls as it plays in plain JavaScript (plain.js: the gnome's step,
@@ -7137,7 +7137,7 @@
     S.away = d.away || {}; S.points = d.points | 0; digButton();
     if (Array.isArray(d.rainbows)) d.rainbows.forEach(([gone, back], k) => { const R = S.rainbows[k]; if (R) { R.gone = !!gone; R.back = back | 0; } });
     if (typeof d.coins === "string" && d.coins.length === (S.coins || []).length) S.coins.forEach((C, k) => { C.taken = d.coins[k] === "1"; });   // (0.0.147)
-    if (d.rules === "plain") setRules("plain");   // (0.0.133: a save made with ⚡ on turns it on)
+    // (0.0.133 to 0.0.220 a save made with ⚡ on turned the plain rules on; since 0.0.221 the balance switch alone decides them)
     // (0.0.123: a save from before, v 6 or less, has the garden's three carrots, one after another, the first of Clover's things:
     // the one carrot now in the first one's place, the other two dropped)
     if ((d.v | 0) < 7 && Array.isArray(d.items)) { const k0 = S.items.findIndex(it => it.kind === "carrot");
@@ -7193,7 +7193,6 @@
   const savedTiles = u8 => { const o = {}; let off = 0; TILES.forEach((A, k) => { o[TILE_NAMES[k]] = new A.constructor(u8.slice(off, off + A.byteLength).buffer); off += A.byteLength; }); return o; };
   function mergeSave(h, d) {
     S.frame = 0; S.seed = d.seed; S.level = levelOf(d.level) ? String(d.level) : "1"; build(h, S.seed); S.away = {}; digButton();   // (0.0.140: the level the save was in)
-    if (d.rules === "plain") setRules("plain");
     if ((d.v | 0) < 7 && Array.isArray(d.items)) { const k0 = S.items.findIndex(it => it.kind === "carrot");
       if (k0 >= 0) d = { ...d, items: [...d.items.slice(0, k0 + 1), ...d.items.slice(k0 + 3)] }; }
     const O = savedTiles(d.tiles); let dug = 0, found = 0;
@@ -7735,9 +7734,10 @@
   const tpRow = document.createElement("div"); tpRow.className = "speed-row"; tpRow.append(tpBtn, tpCopy, tpPad);
   const tpHint = document.createElement("p"); tpHint.className = "muted speed-hint"; tpHint.textContent = "Half a minute: the speed run from a fresh world, twice, once with Hazel's rules and once with ⚡ plain JavaScript: each time its steps alone (each part of a step timed), then as the game plays it; and a frame's drawing. Your world, and your choice of rules, are kept aside and put back after. Then copy the lines into the pad.";
   // (2026-12-01) the switch: mixture, all JavaScript, the most Hazel; the page loads again in the way chosen
-  const balCap = document.createElement("h3"); balCap.className = "advanced-cap"; balCap.textContent = "⚖️ The balance, at a stroke";
+  const balCap = document.createElement("h3"); balCap.className = "advanced-cap";
+  balCap.textContent = "⚖️ The balance, at a stroke · Gnome world " + ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/^.*[?&]v=([^&]*).*$/, "$1");   // (2026-12-01; Matthew: "put the version on this screen for the future")
   const balRow = document.createElement("div"); balRow.className = "balance-switch"; balRow.setAttribute("role", "radiogroup");
-  const balWays = [["mix", "🎛️ Mixture", "Each choice as ticked below"], ["js", "🟨 All JavaScript", "Every part the page’s JavaScript, the rules plain JavaScript"], ["hazel", "🌰 Most Hazel", "Every part Hazel can take today: the rules, the water as an action, the folk, every part of the drawing and of the update"]];
+  const balWays = [["mix", "🎛️ Mixture", "Each choice as ticked below; the rules Hazel’s"], ["js", "🟨 All JavaScript", "Every part the page’s JavaScript, the rules plain JavaScript"], ["hazel", "🌰 Most Hazel", "Every part Hazel can take today: the rules, the water as an action, the folk, every part of the drawing and of the update"]];
   const balNow = ALL || "mix";
   for (const [v, label, what] of balWays) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.title = what; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(v === balNow));
     b.className = "balance-way" + (v === balNow ? " on" : ""); b.addEventListener("click", () => { if (v === balNow) return; keep("balance", v);
@@ -7749,7 +7749,8 @@
   rlRow.append(rlBox, document.createTextNode(" the game's rules in plain JavaScript, not Hazel's"));
   rlBox.addEventListener("change", () => setRules(rlBox.checked ? "plain" : "hazel"));
   const rlHint = document.createElement("p"); rlHint.className = "muted speed-hint"; rlHint.textContent = "For a slow computer. The rules the game calls as it plays (the gnome's step, the beavers', the rivers', the magic carpet's and the cat tail's flight) in JavaScript written by hand, the same rules: the world still planned by Hazel. Kept on this computer, and in every world you 💾 save while it is on; a world loaded from such a save turns it on. Off: Hazel's rules, compiled by hazel-jit.";
-  if (ALL) { rlCap.hidden = true; rlRow.hidden = true; rlHint.hidden = true; }   // (2026-12-01: under the switch, it decides the rules; the box only under 🎛️ Mixture)
+  // (2026-12-01; Matthew: "why do we still have this checkbox for 'the game's rules in plain JS' ... it's redundant now") the box is not
+  // shown: 🟨 All JavaScript is the plain rules, any other way Hazel's
   // (^ticket(904), ^ticket(905)) the water and the speed run's way in Hazel, for measuring: off by default, kept on this computer
   const hzCap = document.createElement("h3"); hzCap.className = "advanced-cap"; hzCap.textContent = "🔬 For measuring: more of the game in Hazel";
   const hzBox = (id, on, words, set) => { const row = document.createElement("label"); row.className = "speed-row rules-row"; const box = document.createElement("input"); box.type = "checkbox"; box.id = id; box.checked = on;
@@ -7798,9 +7799,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

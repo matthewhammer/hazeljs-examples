@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.221 (2026-12-01)
+
+- **Gnome world: no ⚡ box for the rules** (Matthew: "why do we still have this checkbox for 'the game's rules in plain JS' ... it's redundant now"). The rules are plain JavaScript under 🟨 All JavaScript (or `?rules=plain`), Hazel's otherwise; the choice is no longer kept on the device, nor turned on by a save. (In 0.0.220 the box still showed: the page's style for these rows overrode its hiding.)
+- **The version on ⚙️ Hazel/JS Balance** (Matthew: "put the version on this screen for the future"), beside the switch's heading.
+
 ## 0.0.220 (2026-12-01)
 
 - **Gnome world: the balance switch decides the rules** (Matthew: "I selected 'most hazel' after that --- it should undo that check, or we should just remove it since it's now redundant and thus confusing"). Under 🌰 Most Hazel the rules are Hazel's, under 🟨 All JavaScript the plain JavaScript (⚡), whatever a loaded or resumed save made with ⚡ says, and the ⚡ box is hidden; under 🎛️ Mixture it is there as before.
