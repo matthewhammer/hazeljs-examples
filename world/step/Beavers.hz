@@ -1,0 +1,116 @@
+# The beavers in Hazel (^ticket(920), 0.0.212; Matthew, 2026-12-01: "Yes, beavers", then, of the two ways offered, "Store piles on trees"): the page's beaversStep, ten times a second. For each beaver in the page's order: the trees standing near its lodge, the piles there with logs in them and the trees lying there not yet cut through, in the trees' order; its mind's next step, World.beaver, the rules' own; then what it did, written in place: a tree it felled falls (and grows again from a sapling in time), a piece it cut goes onto that tree's pile, a log it takes leaves the pile, a log it lays raises its dam, and with it its river (World.water_row). Every minute a log washes away from each dam. The page's own trees, beavers, dams and rivers are written through field cells; nothing new is made #
+let absi : Int -> Int = fun d -> if d < 0 then 0 - d else d;
+let rev : ([Int], [Int]) -> [Int] = fun (xs, acc) -> case xs | [] => acc | x :: more => rev(more, x :: acc) end;
+# ---- what is near a lodge: the trees standing (grown, not kept), the piles with logs, the trees lying, each in the trees' order #
+let nearBy : ([Obj(Tree)], Int, NearBy) -> Act(NearBy) = fun (ts, lodge, acc) ->
+  case ts
+  | [] => pure((standing = rev(acc.standing, []), piles = rev(acc.piles, []), lying = rev(acc.lying, [])))
+  | t :: more =>
+    (let x <- get(field(t, "x")) in
+      if absi(x - lodge) > 36 then nearBy(more, lodge, acc)
+      else (let alive <- get(field(t, "alive")) in
+        let grow <- get(field(t, "grow")) in
+        let keep <- get(field(t, "keep")) in
+        let logs <- get(field(t, "logs")) in
+        let cut <- get(field(t, "cut")) in
+        let pieces <- get(field(t, "pieces")) in
+        let st = alive && (use Float in grow >= 1) && keep == false in
+        let ly = alive == false && cut < pieces in
+        nearBy(more, lodge, (standing = (if st then x :: acc.standing else acc.standing), piles = (if logs > 0 then x :: acc.piles else acc.piles), lying = (if ly then x :: acc.lying else acc.lying)))))
+  end;
+# ---- the first tree at x that is standing (to fell), lying (to cut), or with logs in its pile (to take one) #
+let fell : ([Obj(Tree)], Int, Int, Int) -> Act(()) = fun (ts, x, frame, face) ->
+  case ts
+  | [] => pure(())
+  | t :: more =>
+    (let tx <- get(field(t, "x")) in
+      let alive <- get(field(t, "alive")) in
+      if tx == x && alive then
+        (let pieces <- get(field(t, "pieces")) in
+          let _ <- (field(t, "alive") := false) in
+          let _ <- (field(t, "fallAt") := frame) in
+          let _ <- (field(t, "fallDir") := face) in
+          let _ <- (field(t, "regrow") := 90 * 60) in
+          let _ <- (field(t, "cut") := 0) in
+          let _ <- (field(t, "logsMax") := pieces) in
+          field(t, "pileSeed") := frame)
+      else fell(more, x, frame, face))
+  end;
+let cutAt : ([Obj(Tree)], Int) -> Act(()) = fun (ts, x) ->
+  case ts
+  | [] => pure(())
+  | t :: more =>
+    (let tx <- get(field(t, "x")) in
+      let alive <- get(field(t, "alive")) in
+      let cut <- get(field(t, "cut")) in
+      let pieces <- get(field(t, "pieces")) in
+      if tx == x && alive == false && cut < pieces then
+        (let logs <- get(field(t, "logs")) in let _ <- (field(t, "cut") := cut + 1) in field(t, "logs") := logs + 1)
+      else cutAt(more, x))
+  end;
+let takeAt : ([Obj(Tree)], Int) -> Act(()) = fun (ts, x) ->
+  case ts
+  | [] => pure(())
+  | t :: more =>
+    (let tx <- get(field(t, "x")) in
+      let logs <- get(field(t, "logs")) in
+      if tx == x && logs > 0 then field(t, "logs") := logs - 1 else takeAt(more, x))
+  end;
+# ---- a dam's river, held at the row its dam's logs give (the page's setLevel) #
+let level : Obj(Dam) -> Act(()) = fun d ->
+  let r <- get(field(d, "river")) in
+  let natural <- get(field(r, "natural")) in
+  let bank <- get(field(r, "bank")) in
+  let held <- get(field(r, "dam")) in
+  let logs <- get(field(held, "logs")) in
+  field(r, "level") := World.water_row(natural, bank, logs);
+# a log laid on the first dam within two tiles of where the beaver laid it #
+let lay : ([Obj(Dam)], Int) -> Act(()) = fun (ds, at) ->
+  case ds
+  | [] => pure(())
+  | d :: more =>
+    (let dat <- get(field(d, "at")) in
+      if absi(dat - at) <= 2 then (let logs <- get(field(d, "logs")) in let _ <- (field(d, "logs") := (if logs + 1 < 40 then logs + 1 else 40)) in level(d))
+      else lay(more, at))
+  end;
+# ---- a beaver: what is near, its mind's step, and what it did #
+let one : (Obj(Clock), [Obj(Tree)], [Obj(Dam)], Obj(BeaverAt)) -> Act(()) = fun (clock, ts, ds, bb) ->
+  let b <- get(field(bb, "b")) in
+  let n <- nearBy(ts, b.lodge, (standing = [], piles = [], lying = [])) in
+  let b2 = World.beaver(b, n.standing, n.piles, n.lying) in
+  let frame <- get(field(clock, "frame")) in
+  let _ <- (if b2.felled >= 0 then fell(ts, b2.felled, frame, b2.face) else pure(())) in
+  let _ <- (if b2.cut then cutAt(ts, b2.tree) else pure(())) in
+  let _ <- (if b2.job == 3 && b.job != 3 then takeAt(ts, b2.tree) else pure(())) in
+  let _ <- (if b2.laid then lay(ds, b2.dam) else pure(())) in
+  field(bb, "b") := b2;
+let beavers : (Obj(Clock), [Obj(Tree)], [Obj(Dam)], [Obj(BeaverAt)]) -> Act(()) = fun (clock, ts, ds, bs) ->
+  case bs
+  | [] => pure(())
+  | bb :: more => let _ <- one(clock, ts, ds, bb) in beavers(clock, ts, ds, more)
+  end;
+# ---- every minute, a log washed from each dam that has one #
+let wash : [Obj(Dam)] -> Act(()) = fun ds ->
+  case ds
+  | [] => pure(())
+  | d :: more => (let logs <- get(field(d, "logs")) in let _ <- (if logs > 0 then (let _ <- (field(d, "logs") := logs - 1) in level(d)) else pure(())) in wash(more))
+  end;
+# ---- the trees lying count down to growing again, from a sapling #
+let regrow : [Obj(Tree)] -> Act(()) = fun ts ->
+  case ts
+  | [] => pure(())
+  | t :: more =>
+    (let alive <- get(field(t, "alive")) in
+      let _ <- (if alive then pure(())
+        else (let g <- get(field(t, "regrow")) in
+          let _ <- (field(t, "regrow") := g - 1) in
+          if g - 1 <= 0 then (let _ <- (field(t, "alive") := true) in field(t, "grow") := 0.15) else pure(()))) in
+      regrow(more))
+  end;
+# A step of the page's beavers: S itself as the clock, its trees, its dams on rivers, its beavers #
+let step : (Obj(Clock), [Obj(Tree)], [Obj(Dam)], [Obj(BeaverAt)]) -> Act(()) = fun (clock, ts, ds, bs) ->
+  let _ <- beavers(clock, ts, ds, bs) in
+  let frame <- get(field(clock, "frame")) in
+  let damAt <- get(field(clock, "damAt")) in
+  let _ <- (if frame - damAt > 60 * 60 then (let _ <- (field(clock, "damAt") := frame) in wash(ds)) else pure(())) in
+  regrow(ts)

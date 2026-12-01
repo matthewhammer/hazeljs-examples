@@ -209,7 +209,7 @@
     if (!hand && !S.items.some(it => it.kind === "good")) { const ws = S.rooms.find(R => R.kind === 4) || S.rooms[0]; if (ws) S.items.push({ kind: "good", x: ws.x + 0.9, y: ws.y + 3.2, taken: false }); }
     // the great trees, their limbs, platforms, ladders or stair, houses, and rope bridges to the trees beside the stair tree
     S.greats = []; S.houses = []; S.bridges = [];
-    S.trees = byKind(50).map(q => ({ x: q.x, kind: q.v, h: q.h, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: q.x * 13 + q.h }));
+    S.trees = byKind(50).map(q => treeFields({ x: q.x, kind: q.v, h: q.h, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: q.x * 13 + q.h }));
     for (const q of [...byKind(30), ...byKind(31)]) greatTree(h, q);
     S.bushes = byKind(51).map(q => ({ x: q.x, v: q.v }));
     // (Matthew: "gnome should be able to climb the tree like an animal"; "even the parts without a ladder"; "if he has the
@@ -491,7 +491,7 @@
           for (let c = cx - 2; c <= cx + 2; c++) if (inside(c, row) && mat[at(c, row)] === AIR) fix[at(c, row)] = F_PLAT;
           const a = q.x + L.side * (half + L.len), b = q.x + L.side * (half + L.len + 6);
           S.bridges.push({ x0: Math.min(a, b) + (L.side > 0 ? 1 : 0), x1: Math.max(a, b) + (L.side > 0 ? 1 : 0), row });
-          S.trees.push({ x: cx, kind: 0, h: L.y + 6, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: cx * 7, tall: true, keep: true });
+          S.trees.push(treeFields({ x: cx, kind: 0, h: L.y + 6, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: cx * 7, tall: true, keep: true }));
           S.houses.push({ style: (q.v + L.y) % 16, x: cx, row, side: L.side }); } } }
     for (const hs of S.houses) if (!hs.small && !hs.things) hs.things = h.furnish(HOUSE_ROOM[hs.style % 16], 4);
     S.greats.push(G);
@@ -1506,25 +1506,60 @@
       if (a.wobble && SND) SND.wobble(); if (a.landed && SND) SND.land(); if (a.hit) hurt("💥 a boulder");
     }
   }
-  // ---- the beavers (World.beaver, ten times a second): the trees standing near each's lodge, given; a tree it fells falls, and
-  // grows again from a sapling; a log laid raises its dam a little, and with it its river (World.water_row); a log washes away
-  // from each dam every minute
-  function beaversStep(h) {
-    for (const B of S.beavers) {
-      const near = S.trees.filter(t => t.alive && t.grow >= 1 && !t.keep && Math.abs(t.x - B.b.lodge) <= 36).map(t => t.x);
-      const piles = S.piles.filter(p => p.n > 0 && Math.abs(p.x - B.b.lodge) <= 36).map(p => p.x), fallen = S.fallen.filter(f => f.k < f.F.pieces.length && Math.abs(f.x - B.b.lodge) <= 36).map(f => f.x);
+  // (^ticket(920), 0.0.212; Matthew, 2026-12-01, of the two ways offered: "Store piles on trees") A felled tree's pile of logs and
+  // what is left of it lying are kept on the tree itself: logs (in its pile), logsMax and pileSeed (the pile's look), cut (pieces
+  // cut from it) and pieces (how many it falls into, worked out once as the tree is made), with keep and fallDir, every field there
+  // from the start; so a beaver's step only writes fields, and Hazel can take it whole (world/step/Beavers.hz). S.piles and S.fallen,
+  // which the drawing and the save read, are made from the trees after each step (fellView), in the order the trees fell. (Before,
+  // each felling made a new pile and a new fallen tree, and a second felling of the same tree a second pile; now its logs add up.
+  // The beavers are given the near piles and fallen trees in the trees' order, as the trees are, where it had been the order they fell)
+  const treeFields = t => { t.keep = !!t.keep; t.fallDir = t.fallDir || 0; t.logs = t.logs || 0; t.logsMax = t.logsMax || 0; t.pileSeed = t.pileSeed || 0; t.cut = t.cut || 0; t.pieces = t.pieces || 0; return t; };
+  const lying = t => !t.alive && t.cut < t.pieces;
+  function treePieces() { for (const t of S.trees) if (!t.pieces) t.pieces = fallenOf(t).pieces.length; }
+  function fellView() {
+    const fl = [], pl = [], ts = S.trees.filter(t => t.logs > 0 || lying(t)).sort((a, b) => a.fallAt - b.fallAt);
+    for (const t of ts) {
+      if (lying(t)) { let f = t.fl; if (!f || f.at !== t.fallAt) { if (f && f.pic) dropCanvas(f.pic.cv); f = t.fl = { x: t.x, t, F: fallenOf(t), k: 0, at: t.fallAt }; }
+        while (f.k < t.cut) cutPiece(f); fl.push(f); }
+      pl.push(t.pile = Object.assign(t.pile || {}, { x: t.x, n: t.logs, max: t.logsMax, seed: t.pileSeed }));
+    }
+    S.fallen = fl; S.piles = pl;
+  }
+  const BVH = { mode: ["act", "js"].includes(Q.get("beavers")) ? Q.get("beavers") : kept("beavers", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", calls: 0, building: false };
+  async function beaversBuild() {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    let pre, pre2, world, mod; try { [pre, pre2, world, mod] = await Promise.all(["rules/preamble.hz", "step/beavers.hz", "rules/World.hz", "step/Beavers.hz"].map(f => text(f + "?v=" + Date.now()))); } catch (e) { BVH.err = String(e && e.message || e); return { ok: false, err: BVH.err }; }
+    const t0 = TNOW(); let J;
+    try { J = window.Hazel.jitProgram({ preamble: pre + "\n" + pre2, modules: [{ name: "World", text: world }, { name: "Beavers", text: mod }], tail: "Beavers.step" }); } catch (e) { BVH.err = String(e && e.message || e); return { ok: false, err: BVH.err }; }
+    BVH.ms = TNOW() - t0; BVH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
+    if (!BVH.fn) BVH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!BVH.fn, compiled: !!(J && J.compiled), ms: Math.round(BVH.ms), err: BVH.err };
+  }
+  // ---- the beavers (World.beaver, ten times a second): the trees standing near each's lodge, the piles and the fallen trees there,
+  // given; a tree it fells falls, and grows again from a sapling; a piece it cuts goes on the pile; a log it takes off to its dam
+  // raises the dam a little, and with it its river (World.water_row); a log washes away from each dam every minute. In Hazel
+  // (world/step/Beavers.hz, with World.hz), or the page's JavaScript (beaversStepJS); ⚙️ Hazel/JS Balance, or ?beavers=act|js
+  function beaversStep(h, mode = BVH.mode) {
+    if (!S.trees.pieced) { treePieces(); S.trees.pieced = true; }   // (how many pieces each tree falls into, once a world)
+    if (!S.damsWet || S.damsWet.src !== S.dams) { S.damsWet = S.dams.filter(d => d.river); S.damsWet.src = S.dams; }   // (the dams on a river: a dam without one does nothing)
+    if (mode === "act" && BVH.fn) { BVH.fn(S, S.trees, S.damsWet, S.beavers); BVH.calls++; } else beaversStepJS(h);
+    fellView();
+  }
+  function beaversStepJS(h) {
+    const dams = S.damsWet, level = d => setLevel(h, d.river);
+    for (const B of S.beavers) { const lodge = B.b.lodge, by = t => Math.abs(t.x - lodge) <= 36;
+      const near = S.trees.filter(t => t.alive && t.grow >= 1 && !t.keep && by(t)).map(t => t.x);
+      const piles = S.trees.filter(t => t.logs > 0 && by(t)).map(t => t.x), fallen = S.trees.filter(t => lying(t) && by(t)).map(t => t.x);
       const b2 = h.beaver(B.b, near, piles, fallen);
-      // (Matthew: "when the beavers carry a tree, they should carry one log at a time, from a huge pile that they create") a
-      // felled tree is a pile of logs where it fell, eleven to fifteen by its height, a heap; a beaver starting to drag takes one from it
-      if (b2.felled >= 0) { const t = S.trees.find(t => t.x === b2.felled && t.alive); if (t) { t.alive = false; t.fallAt = S.frame; t.fallDir = b2.face; t.regrow = 90 * 60;
-        const F = fallenOf(t); S.fallen.push({ x: t.x, t, F, k: 0 }); S.piles.push({ x: t.x, n: 0, max: F.pieces.length, seed: S.frame }); } }
-      if (b2.cut) { const fl = S.fallen.find(f => f.x === b2.tree && f.k < f.F.pieces.length), p = S.piles.find(p => p.x === b2.tree); if (fl && p) { cutPiece(fl); p.n++; } }
-      if (b2.job === 3 && B.b.job !== 3) { const p = S.piles.find(p => p.x === b2.tree && p.n > 0); if (p) p.n--; }
-      if (b2.laid) { const d = S.dams.find(d => Math.abs(d.at - b2.dam) <= 2); if (d && d.river) { d.logs = Math.min(d.logs + 1, 40); setLevel(h, d.river); } }
+      // (Matthew: "when the beavers carry a tree, they should carry one log at a time, from a huge pile that they create") a felled
+      // tree lies where it fell, its pieces cut one at a time onto its pile; a beaver starting to drag takes one from it
+      if (b2.felled >= 0) { const t = S.trees.find(t => t.x === b2.felled && t.alive); if (t) { t.alive = false; t.fallAt = S.frame; t.fallDir = b2.face; t.regrow = 90 * 60; t.cut = 0; t.logsMax = t.pieces; t.pileSeed = S.frame; } }
+      if (b2.cut) { const t = S.trees.find(t => t.x === b2.tree && lying(t)); if (t) { t.cut++; t.logs++; } }
+      if (b2.job === 3 && B.b.job !== 3) { const t = S.trees.find(t => t.x === b2.tree && t.logs > 0); if (t) t.logs--; }
+      if (b2.laid) { const d = dams.find(d => Math.abs(d.at - b2.dam) <= 2); if (d) { d.logs = Math.min(d.logs + 1, 40); level(d); } }
       B.b = b2;
     }
-    S.fallen = S.fallen.filter(f => f.k < f.F.pieces.length && f.t.alive === false); S.piles = S.piles.filter(p => p.n > 0 || S.fallen.some(f => f.x === p.x));
-    if (S.frame - S.damAt > 60 * 60) { S.damAt = S.frame; for (const d of S.dams) if (d.logs > 0 && d.river) { d.logs--; setLevel(h, d.river); } }
+    if (S.frame - S.damAt > 60 * 60) { S.damAt = S.frame; for (const d of dams) if (d.logs > 0) { d.logs--; level(d); } }
     for (const t of S.trees) if (!t.alive && --t.regrow <= 0) { t.alive = true; t.grow = 0.15; }
   }
 
@@ -7103,8 +7138,13 @@
     if ((S.g.tool | 0) < 3 && S.items.some(it => it.kind === "good" && it.taken) && S.items.some(it => it.kind === "super" && it.taken)) S.g = { ...S.g, tool: 3 };
     (d.heartItems || []).forEach((t, k) => { S.heartItems[k].taken = !!t; });
     d.trees.forEach(({ fallDir, ...t }, k) => { Object.assign(S.trees[k], t); if (fallDir != null) S.trees[k].fallDir = fallDir; });
-    S.fallen = d.fallen.filter(f => S.trees[f.tree]).map(f => { const t = S.trees[f.tree], fl = { x: t.x, t, F: fallenOf(t), k: 0 }; while (fl.k < f.k) cutPiece(fl); return fl; });
-    S.piles = d.piles.map(p => ({ ...p }));
+    // (0.0.212) the piles and the fallen trees back onto their trees: a dead tree not lying is cut through; a pile's logs on the tree
+    // where it lies (a save from before 0.0.212 may have two piles by one tree: their logs add up)
+    treePieces();
+    for (const t of S.trees) { treeFields(t); t.logs = 0; t.logsMax = 0; t.pileSeed = 0; t.cut = t.alive ? 0 : t.pieces; if (t.fl && t.fl.pic) dropCanvas(t.fl.pic.cv); t.fl = null; t.pile = null; }
+    for (const f of d.fallen) { const t = S.trees[f.tree]; if (t) t.cut = f.k; }
+    for (const p of d.piles) { const t = S.trees.find(t => t.x === p.x); if (t) { t.logs += p.n; t.logsMax = p.max; t.pileSeed = p.seed; } }
+    fellView();
     d.dams.forEach((logs, k) => { const dm = S.dams[k]; dm.logs = logs; if (dm.river) setLevel(h, dm.river); });
     d.beavers.forEach((B, k) => Object.assign(S.beavers[k], { b: { ...B.b }, px: B.px, py: B.py }));
     S.boulders = d.boulders.map(b => ({ ...b })); S.pebbles = d.pebbles.map(p => ({ ...p, floor: p.floor ?? -1 }));
@@ -7394,6 +7434,7 @@
     if (PRH.mode !== "js" && !PRH.fn && !PRH.building) { PRH.building = true; propsBuild().then(r => { PRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the mushrooms and piles in Hazel did not build: " + r.err); }); }
     if (CVH.mode !== "js" && !CVH.fn && !CVH.building) { CVH.building = true; cavesBuild().then(r => { CVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns in Hazel did not build: " + r.err); }); }
     if (WDH.mode !== "js" && !WDH.fn && !WDH.building) { WDH.building = true; wildBuild().then(r => { WDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs and bugs in Hazel did not build: " + r.err); }); }
+    if (BVH.mode !== "js" && !BVH.fn && !BVH.building) { BVH.building = true; beaversBuild().then(r => { BVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the beavers in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.212)
     if (CSH.mode !== "js" && !CSH.fn && !CSH.building) { CSH.building = true; cavesStepBuild().then(r => { CSH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns' life in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.211)
     if (BOH.mode !== "js" && !BOH.fn && !BOH.building) { BOH.building = true; bouldersBuild().then(r => { BOH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the boulders in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.210)
     if (PBH.mode !== "js" && !PBH.fn && !PBH.building) { PBH.building = true; pebblesBuild().then(r => { PBH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the pebbles in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.209)
@@ -7650,6 +7691,7 @@
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
+  const hzBeavers = hzBox("beavers-hazel", BVH.mode !== "js", "🦫 the beavers stepped by Hazel (step/Beavers.hz, with World.beaver): felling, cutting each fallen tree onto its pile, carrying logs to the dams, the rivers rising, the trees growing again; the page’s own trees, beavers, dams and rivers written in place; every one the same as the JavaScript’s, to the bit", on => drawMode(BVH, "beavers", on));
   const hzCaveLife = hzBox("cavelife-hazel", CSH.mode !== "js", "🦇 the caverns’ bats and fish moved by Hazel (step/Caves.hz): a bat taking flight as the gnome comes near, flitting, going home to hang; a fish to and fro in its pond; the page’s own bats and fish written in place, the dice from one ring shared with the JavaScript; every one the same as the JavaScript’s, to the bit", on => drawMode(CSH, "cavelife", on));
   const hzBoulders = hzBox("boulders-hazel", BOH.mode !== "js", "🪨 the boulders stepped by Hazel (step/Boulders.hz): each wobbling over open air, falling, slower in water, landing, the page’s own boulders written in place; every boulder the same as the JavaScript’s, to the bit", on => drawMode(BOH, "boulders", on));
   const hzPebbles = hzBox("pebbles-hazel", PBH.mode !== "js", "🪨 the pebbles stepped by Hazel (step/Pebbles.hz): each stone falling, through water slowly, landing on the floor or on the stones there, the page’s own pebbles written in place; every pebble the same as the JavaScript’s, to the bit", on => drawMode(PBH, "pebbles", on));
@@ -7679,9 +7721,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",
@@ -7715,7 +7757,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BVH, beaversBuild, beaversStep, beaversStepJS, fellView, treePieces, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

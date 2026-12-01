@@ -1,0 +1,22 @@
+# Gnome world's beavers, the page's JavaScript against world/step/Beavers.hz with rules/World.hz (^ticket(920)): node/beavers-check.mjs, every tree, beaver, dam and river
+# the same after every step, on the library the page loads. Node only.
+name: beavers check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "trial/908-**"]
+    paths: ["world/step/**", "world/rules/World.hz", "world/rules/preamble.hz", "world/app.js", "node/beavers-check.mjs", ".github/workflows/beavers-check.yml"]
+jobs:
+  beavers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Step by step, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/beavers-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
