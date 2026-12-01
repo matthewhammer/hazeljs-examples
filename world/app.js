@@ -6832,13 +6832,17 @@
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const fr = avg(PERF.frames), fps = 1000 / Math.max(1, fr), worst = Math.max(...PERF.frames), top = Object.entries(PERF.parts).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const lines = [`${fps.toFixed(0)} fps · ${fr.toFixed(1)} ms a frame · worst ${worst.toFixed(0)} ms`, `world ${avg(PERF.ticks).toFixed(1)} ms · drawing ${avg(PERF.draws).toFixed(1)} ms`, top.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(" · ")];
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `${Math.round(Math.max(11, cv.height / 60))}px ui-monospace, monospace`; const lh = Math.max(13, cv.height / 50), w = Math.max(...lines.map(l => c.measureText(l).width)) + 16, x = 10, y = cv.height - 10 - lh * lines.length - 8;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `${Math.round(Math.max(11, cv.height / 60))}px ui-monospace, monospace`; const lh = Math.max(13, cv.height / 50), x = 10, y = cv.height - 10 - lh * lines.length - 8;
+    // (2026-12-01; Matthew: "let's avoid resizing that FPS HUD collection -- when we do, the bar resizes and it's confusing to watch")
+    // the box as wide as its longest usual line from the start, never narrower; wider only if a line needs it, and then it stays
+    const font = c.font; if (PERF.boxFont !== font) { PERF.boxFont = font; PERF.boxW = c.measureText("100 fps · 100.0 ms a frame · worst 1000 ms").width + 16; }
+    const w = PERF.boxW = Math.max(PERF.boxW, ...lines.map(l => c.measureText(l).width + 16));
     if (S.frame - SHARE.at > 30 || SHARE.at < 0) { SHARE.at = S.frame; try { SHARE.pct = hazelShare(); } catch (e) { SHARE.pct = null; } }
     const bh = SHARE.pct == null ? 0 : Math.round(lh * 0.85), y1 = y - bh;   // (the box grows up by the bar's row)
     c.fillStyle = "rgba(0,0,0,0.6)"; c.beginPath(); c.roundRect(x, y1, w, lh * lines.length + 8 + bh, 6); c.fill();
     c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
     if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
-      const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText(label).width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
+      const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
       c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
       const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
     c.restore();

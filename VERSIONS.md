@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.232 (2026-12-01)
+
+- **Gnome world: the FPS box keeps its size** (Matthew: "let's avoid resizing that FPS HUD collection -- when we do, the bar resizes and it's confusing to watch"). The box is as wide as its longest usual line from the start, never narrower, and the 🌰 bar starts at a fixed place, so neither moves as the numbers change.
+
 ## 0.0.231 (2026-12-01)
 
 - **Gnome world: the HUD's Hazel share bar in high contrast** (Matthew: "the colors in the bar for X% Hazel are not high contrast enough"; "let's choose a bright color, and a dim color thats still not black"): Hazel's share bright amber, the rest a dim slate grey, the label amber.
