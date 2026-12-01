@@ -4144,6 +4144,12 @@
     return [x + f * (headX + 7.5) * s / 40 * k, y + (headY + 3.5) * s / 40 * k];
   }
   // (^ticket(908), 0.0.203: where each wild rabbit is, the page's; drawn in JavaScript (drawRabbit) or in Hazel (world/draw/Rabbits.hz))
+  // (^ticket(921): moved out of draw() as it was, so ^report(76)'s pictures can draw the beavers alone) where each beaver in view
+  // is, its height eased toward the river's or the land's
+  function beaversPlaced(c0, c1, s) {
+    const bs = []; for (const B of S.beavers) { const c = Math.floor(B.px), R = riverAt(c + 0.5), y = R ? R.level + 0.35 : landY(Math.max(0, Math.min(WW - 1, c))); B.py = B.py ? B.py + (y - B.py) * 0.25 : y; if (c < c0 - 3 || c > c1 + 3) continue; bs.push({ B, x: (B.px + 0.5) * s, y: B.py * s, swim: !!R }); }
+    return bs;
+  }
   function drawBunnies(c0, c1, now) {
     const s = T, out = [];
     for (const b of S.bunnies || []) { if (b.x < c0 - 2 || b.x > c1 + 2) continue; const H = b.hop;
@@ -6313,8 +6319,7 @@
     if (S.frogs) for (const f of S.frogs) if (f.mode === "swim" && f.x > c0 - 1 && f.x < c1 + 1) drawFrog(f, s, now);
     pmark("creatures");
     // the beavers, the boulders, the diving gear, the gnome, the dirt flying
-    { const bs = []; for (const B of S.beavers) { const c = Math.floor(B.px), R = riverAt(c + 0.5), y = R ? R.level + 0.35 : landY(Math.max(0, Math.min(WW - 1, c))); B.py = B.py ? B.py + (y - B.py) * 0.25 : y; if (c < c0 - 3 || c > c1 + 3) continue; bs.push({ B, x: (B.px + 0.5) * s, y: B.py * s, swim: !!R }); }
-      beaversLayer(bs); }   // (^ticket(908), 0.0.202: where each beaver is, the page's; drawn in JavaScript (beaversLayerJS) or in Hazel (world/draw/Critters.hz))
+    beaversLayer(beaversPlaced(c0, c1, s));   // (^ticket(908), 0.0.202: where each beaver is, the page's; drawn in JavaScript (beaversLayerJS) or in Hazel (world/draw/Critters.hz))
     bouldersLayer(s, c0, c1, r0, r1, now);   // (^ticket(908), 0.0.193: the boulders and the hearts, in JavaScript (bouldersLayerJS) or in Hazel)
     // (Matthew: "the items themselves need more emph in the game") each thing to be found: on a golden halo, pulsing, sparkles
     // going round it, drawn half again as large, bobbing, a sign over it with its name (and in the dark it glows: the lights,
@@ -7876,7 +7881,8 @@
   if (Q.has("test")) window.WorldTest.drawParts = {
     hz: { gnome: GNH, rides: RDH, villagers: VLH, rabbits: RBH, critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
     layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
-              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer, rabbitsLayer, villagersLayer, carpetLayer, jellyLayer },
+              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer, rabbitsLayer, villagersLayer, carpetLayer, jellyLayer,
+              drawCaves, drawWild, drawSquirrels, beaversPlaced, drawBunnies, drawClover, villagerAway, drawCarpet, drawJelly, drawRider, gnome, gnomeProfile, skyBirds },
     storminess: () => storminess(), build: () => drawPortsBuild() };
   if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
     gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });

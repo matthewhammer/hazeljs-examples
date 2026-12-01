@@ -10,7 +10,10 @@ import path from "node:path";
 import { chrome } from "./cdp.mjs";
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "draw-parts";
 fs.mkdirSync(OUT, { recursive: true });
-const KEYS = ["sky", "ground", "wet", "walls", "tunnels", "surface", "rooms", "fixtures", "lodges", "works", "plants", "dark", "weather", "bits", "magic", "flowers"];
+// (^ticket(921), Matthew 2026-12-01: "let's extend this one with a tour of all of the drawing code") and the parts since: the
+// mushrooms and piles, the caverns, frogs and bugs, birds, squirrels and beavers, rabbits, villagers, the carpet, the gnome
+const KEYS = ["sky", "ground", "wet", "walls", "tunnels", "surface", "rooms", "fixtures", "lodges", "works", "plants", "dark", "weather", "bits", "magic", "flowers",
+  "props", "caves", "wild", "birds", "critters", "rabbits", "villagers", "rides", "gnome"];
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok && window.Hazel && WorldTest.drawParts)";
 const BUILT = `(() => { const H = WorldTest.drawParts.hz; return Object.keys(H).every(k => H[k].fn || H[k].err); })()`;
 const log = [], say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
@@ -59,6 +62,17 @@ try {
     V.magic = at(V.surface.x, V.surface.y, "coins, a rainbow cloud and beams placed");
     V.weather = at(V.sky.x, V.sky.y, "a shower set going, leaves placed");
     if (H) V.hearts = at(H.x - 12, H.y - 7, "a heart in a gnome's home");
+    const Sh = (S.shrooms || [])[0], Cv = (S.caves || [])[0], Fr = (S.frogs || []).find(f => f.mode !== "swim"), Bd = (S.birds || []).find(b => b.kind === "robin" || b.kind === "jay") || (S.birds || [])[0];
+    const Bv = (S.beavers || [])[0], M = S.mount, Vl = (S.villagers || [])[0];
+    V.props = Sh ? at(Sh.x - 12, land(Sh.x) - 9, "a mushroom on the land") : V.surface;
+    V.caves = Cv ? at(Cv.x + Cv.w / 2 - 14, Cv.y + Cv.h / 2 - 8, "a cavern, its bats and fish") : V.ground;
+    V.wild = Fr ? at(Fr.x - 12, Fr.y - 8, "a frog, and the bugs about") : V.surface;
+    V.birds = Bd ? at(Bd.x - 12, (Bd.R ? Bd.R.level : Bd.y) - 8, "a " + Bd.kind + " and the birds about") : V.surface;
+    V.critters = Bv ? at(Bv.px - 12, land(Math.floor(Bv.px)) - 8, "a beaver by its river") : V.surface;
+    V.rabbits = M ? at(M.x / 1000 - 12, M.y / 1000 - 8, "Clover, and the wild rabbits") : V.surface;
+    V.villagers = Vl ? at(Vl.x - 12, Vl.y - 8, "villagers at home") : V.surface;
+    V.rides = at(gx - 12, gy - 10, "the gnome on the magic carpet");
+    V.gnome = at(gx - 12, gy - 8, "the gnome, facing us and from the side");
     return V; })()`);
   say("views:", JSON.stringify(result.views));
   const NOW = 31415.9;
@@ -66,11 +80,12 @@ try {
     const v = result.views[key];
     const r = await p.eval(`(() => { const T = WorldTest, S = T.S, P = T.drawParts, L = P.layers, cv = T.canvas, W = cv.width, Hh = cv.height, s = T.tile(), now = ${NOW}, key = ${JSON.stringify(key)}, v = ${JSON.stringify(v)};
       const realNow = performance.now, realRandom = Math.random; performance.now = () => now; let q = 77; Math.random = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-      const keep = { rain: S.rain, windNow: S.windNow, coins: S.coins, rainbows: S.rainbows, beams: S.beams, leaves: S.leaves, parts: S.parts, hearts: S.heartItems };
+      const keep = { rain: S.rain, windNow: S.windNow, coins: S.coins, rainbows: S.rainbows, beams: S.beams, leaves: S.leaves, parts: S.parts, hearts: S.heartItems }, carpetWas = { have: S.carpet.have, on: S.carpet.on };
       try {
         S.windNow = 0.5; S.camFix = { x: v.x, y: v.y };
         if (key === "weather") { S.rain = 300; S.windNow = 0.9; S.leaves = []; const C = ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32", "#fbfbf7", "#d7261e", "#5b6fd6", "#f6c915", "#9b5bd1"];
           for (let k = 0; k < 40; k++) { const petal = k % 3 === 0; S.leaves.push({ x: v.x + 2 + (k * 7.31) % 24, y: v.y + 1 + (k * 3.17) % 12, vy: 0.004, a: k * 0.77, life: 0, col: C[petal ? 4 + k % 5 : k % 4], petal: petal || undefined }); } }
+        if (key === "rides") { S.carpet.have = true; S.carpet.on = true; }
         if (key === "magic") { S.coins = []; for (let k = 0; k < 12; k++) S.coins.push({ x: v.x + 3 + k * 1.2, y: v.y + 9 + (k % 3) * 0.7, taken: k % 5 === 0, at: now - 150, ph: (k * 0.55) % 6.283 });
           S.rainbows = [{ k: 3, x: v.x + 19, y: v.y + 4, w: 6, gone: false, back: 0 }]; S.beams = [{ x: v.x + 8, y: v.y + 4, w: 6, at: now - 500, spin: 0.4 }, { x: v.x + 13, y: v.y + 6, w: 6, at: now - 120, spin: 1.9 }]; }
         if (key === "bits") { S.parts = []; const C = ["#c8b48a", "#8b5a2b", "#f8fafc", "#c4b5fd"]; for (const b of S.boulders) b.wob = -1; if (S.boulders[0]) S.boulders[0].wob = 20;
@@ -93,13 +108,21 @@ try {
             fixtures: () => { L.fixturesLayer(s, c0, c1, r0, r1); L.treeLaddersLayer(c0, c1, s); }, works: () => L.worksLayer(s, c0, c1), lodges: () => L.lodgesLayer(s, c0, c1, r0, r1),
             plants: () => { L.plantsLayer(s, c0, c1, now); L.liliesLayer(s, c0, c1, now); }, bits: () => { L.bouldersLayer(s, c0, c1, r0, r1, now); L.bitsLayer(s); },
             magic: () => { L.coinsLayer(s, now, c0, c1, r0, r1); L.rainbowsLayer(s, now, c0, c1, r0, r1); }, flowers: () => L.flowersLayer(s, c0, c1, now),
-            weather: () => { L.rainLayer(s, c0, c1, r0, r1); L.leavesLayer(s); } };
+            weather: () => { L.rainLayer(s, c0, c1, r0, r1); L.leavesLayer(s); },
+            props: () => { L.shroomsLayer(s, c0, c1); L.pilesLayer(s, c0, c1); }, caves: () => L.drawCaves(c0, c1, r0, r1, s, now),
+            wild: () => L.drawWild(s, now, c0, c1, r0, r1), birds: () => { L.birdsLayer(s, now, c0, c1, r0, r1); },
+            critters: () => { L.drawSquirrels(c0, c1); L.beaversLayer(L.beaversPlaced(c0, c1, s)); },
+            rabbits: () => { L.drawBunnies(c0, c1, now); L.drawClover(c0, c1, now); },
+            villagers: () => L.villagersLayer(S.villagers.filter(u => u.x > c0 - 2 && u.x < c1 + 2 && u.y > r0 - 2 && u.y < r1 + 3 && !L.villagerAway(u)), s, now),
+            rides: () => L.drawCarpet(g, now, s),
+            gnome: () => { L.gnome(g2, (gx - 0.9) * s, (g.y / 1000) * s - 0.48 * s, s * 0.98, 2, true, false, now, g.gear, false, true, false, null);
+              L.gnomeProfile(g2, (gx + 0.9) * s, (g.y / 1000) * s - 0.48 * s, s * 0.98, 1, true, true, 0, now, g.gear, null); } };
           if (key === "dark") { g2.restore(); g2.save(); g2.translate(-camX * s, -camY * s); L.darkLayer(s, c0, c1, r0, r1, gx, gy); }
           else A[key]();
           g2.restore(); });
         P.hz[key].mode = was;
         return { frame, alone: c2.toDataURL("image/png"), view: v, tile: s, c: [c0, c1], r: [r0, r1], calls: P.hz[key].at ? P.hz[key].at[0] : null };
-      } finally { performance.now = realNow; Math.random = realRandom; S.camFix = null; Object.assign(S, { rain: keep.rain, windNow: keep.windNow, coins: keep.coins, rainbows: keep.rainbows, beams: keep.beams, leaves: keep.leaves, parts: keep.parts }); } })()`);
+      } finally { performance.now = realNow; Math.random = realRandom; S.camFix = null; Object.assign(S.carpet, carpetWas); Object.assign(S, { rain: keep.rain, windNow: keep.windNow, coins: keep.coins, rainbows: keep.rainbows, beams: keep.beams, leaves: keep.leaves, parts: keep.parts }); } })()`);
     for (const which of ["frame", "alone"]) fs.writeFileSync(path.join(OUT, `${which}-${key}.png`), Buffer.from(r[which].split(",")[1], "base64"));
     result.parts.push({ key, view: r.view, tile: r.tile, c: r.c, r: r.r, numbers: r.calls });
     say(`${key}: view ${r.view.x},${r.view.y} (${r.view.why}); the buffer's last call ${r.calls} numbers`);
