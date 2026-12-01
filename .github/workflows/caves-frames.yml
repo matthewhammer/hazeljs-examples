@@ -1,0 +1,33 @@
+# Gnome world's caverns (stalactites, stalagmites, glowing mushrooms, bats, cave fish), all JavaScript and in Hazel (node/caves-check.mjs in Node, call by call; node/caves-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact caves-frames has the results.
+name: caves frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/caves-check.mjs", "node/caves-frames.mjs", ".github/workflows/caves-frames.yml"]
+jobs:
+  caves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p caves-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/caves-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" caves-frames/caves-check.json 2>&1 | tee caves-frames/caves-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/caves-frames.mjs http://127.0.0.1:8000/ caves-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: caves-frames
+          path: caves-frames/

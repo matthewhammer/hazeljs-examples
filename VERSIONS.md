@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.199 (2026-11-30)
+
+- **Gnome world: the caverns can be drawn by Hazel, with their bats and blind white fish** (the eighteenth part of the drawing ported, and its first creatures). 🦇 in ⚙️ Hazel/JS Balance: `world/draw/Caves.hz` draws the stalactites (a drop falling now and then), the stalagmites, the glowing cave mushrooms, and each cavern's bats, hanging or flitting, and fish. Where the bats and fish go is still the page's (`cavesStep`); Hazel draws them where they are, and tells the dark where the mushrooms and fish shine. The world's 32-bit hash, which places each cavern's things, is rebuilt from whole-number sums and a table of exclusive-ors that Hazel fills once, since Hazel has no bit operations. Checked call for call in Node (`node/caves-check.mjs`, and the hash on 53,802 tiles) and pixel for pixel in Chrome (`node/caves-frames.mjs`).
+
 ## 0.0.198 (2026-11-30)
 
 - **Gnome world: the mushrooms and the piles of logs can be drawn by Hazel** (the seventeenth part of the drawing ported). 🍄 in ⚙️ Hazel/JS Balance: `world/draw/Props.hz` draws the toadstools and brown mushrooms, and the piles of logs a felled tree leaves, each log's end ringed. Checked call for call in Node (`node/props-check.mjs`) and pixel for pixel in Chrome (`node/props-frames.mjs`). `?props=act|js` chooses too.

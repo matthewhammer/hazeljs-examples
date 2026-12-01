@@ -1,0 +1,283 @@
+# The caverns, drawn in Hazel (^ticket(908), the eighteenth component of Gnome world's drawing ported from JavaScript, and its first creatures, 0.0.199; Matthew, 2026-11-30: "Let's do this next, within our limits for 5 hour and week", of the creatures): tile by tile as they come into view, each cavern tile's own by the world's chance, the same each time: stalactites hanging where there is rock over it, a drop now and then falling from a tip; stalagmites rising from its dry floor; clusters of cave mushrooms, their caps glowing cyan, mint or violet. And each cavern's life near the view: its bats, hanging from the ceiling or flitting, and its blind white fish swimming in its pond. As the page's stalactite, stalagmite, caveShrooms, drawBat and drawCaveFish draw them. Where the bats and fish are, and where they go, is still the page's (its cavesStep, which rolls its own dice); this draws them where they are. The world's chance is the page's caveHash, a 32-bit hash built of exclusive-or, shifts and a 32-bit multiply: Hazel has none of those, so here they are made of whole-number sums, an exclusive-or of two bytes looked up in a table of 65,536 that this module fills once (xors). New calls: 45, a fill fading along a line, its ends as two 32-bit floats each, its stops each at so many thousandths with a packed colour; 46, a light for the dark (x and y in tiles and its reach, as two 32-bit floats each), told back into the page's CAVEFX.lights, as the page's caveShrooms and drawCaves push them #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# a number as two 32-bit floats, its nearest and what is left over, which the page adds back #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+# the shapes: an ellipse whole, a disc, move, line, a quadratic curve #
+let oval : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, rx, ry) -> w8(buf, at, 29., x, y, rx, ry, 0., 0., 7.);
+let disc : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, rad) -> w6(buf, at, 28., x, y, rad, 0., 7.);
+let mv : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 7., x, y);
+let ln : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 8., x, y);
+let qd : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, x, y) -> w5(buf, at, 19., a, b, x, y);
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+# ---- the world's chance: the page's caveHash, of a tile and a number, 0 to 1 #
+let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b;
+let xorBits : (Int, Int) -> Int = fun (a, b) -> if a == 0 && b == 0 then 0 else (if md(a, 2) == md(b, 2) then 0 else 1) + 2 * xorBits(a / 2, b / 2);
+# (once, the table: at a times 256 plus b, a exclusive-or b) #
+let xors : Ints32 -> Act(()) = fun t -> each(0, 65536, fun k -> t[k] := xorBits(k / 256, md(k, 256)));
+let xorAt : (Ints32, Int, Int, Int) -> Act(Int) = fun (t, a, b, p) -> t[md(a / p, 256) * 256 + md(b / p, 256)];
+let xor32 : (Ints32, Int, Int) -> Act(Int) = fun (t, a, b) ->
+  let x0 <- xorAt(t, a, b, 1) in let x1 <- xorAt(t, a, b, 256) in let x2 <- xorAt(t, a, b, 65536) in let x3 <- xorAt(t, a, b, 16777216) in
+  pure(x0 + 256 * x1 + 65536 * x2 + 16777216 * x3);
+# (a times b, its last 32 bits: as the page's Math.imul and >>> 0) #
+let mul32 : (Int, Int) -> Int = fun (a, b) -> md(md((a / 65536) * b, 65536) * 65536 + md(a, 65536) * b, 4294967296);
+let hash : (Ints32, Int, Int) -> Act(Float) = fun (t, i, k) ->
+  let x = md(i * 374761393 + k * 668265263, 4294967296) in
+  let y <- xor32(t, x, x / 8192) in
+  let z = mul32(y, 1274126177) in
+  let r <- xor32(t, z, z / 65536) in
+  pure(use Float in float_of_int(r) / 4294967296);
+# rock, soil to granite (1 to 7), at a tile #
+let rockAt : (CaveView, Bytes, Int) -> Act(Bool) = fun (v, mat, i) ->
+  if i < 0 || i >= v.ww * v.wh then pure(false) else (let m <- mat[i] in pure(m >= 1 && m <= 7));
+# a fill fading along a line from (x0, y) to (x1, y), three stops (call 45) #
+let fade3 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x0, x1, ca, mid, cb, cc, y) ->
+  let _ <- w1(buf, at, 45.) in let _ <- wp(buf, at, x0) in let _ <- wp(buf, at, y) in let _ <- wp(buf, at, x1) in let _ <- wp(buf, at, y) in
+  let _ <- w3(buf, at, 3., 0., ca) in w4(buf, at, mid, cb, 1000., cc);
+# a light for the dark, x and y in tiles, its reach, each as two 32-bit floats (call 46) #
+let light : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, reach) ->
+  let _ <- w1(buf, at, 46.) in let _ <- wp(buf, at, x) in let _ <- wp(buf, at, y) in wp(buf, at, reach);
+# ---- a stalactite: tapering down from the rock, lit on its left; a drop now and then falling from its tip #
+let drop : (CaveView, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (v, buf, at, cx, top, len, t) ->
+  let s = v.s in
+  let dy = (use Float in if t < 0.12 then 0 else (t - 0.12) / 0.18 * s * 1.4) in
+  let _ <- w5(buf, at, 2., 190., 225., 255., 850.) in let _ <- w1(buf, at, 6.) in
+  let _ <- oval(buf, at, cx, (use Float in top + len + s * 0.04 + dy), (use Float in s * 0.03), (use Float in s * 0.05)) in w1(buf, at, 10.);
+let hanging : (CaveView, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (v, buf, at, cx, top, len, wd) ->
+  let s = v.s in
+  let _ <- fade3(buf, at, (use Float in cx - wd), (use Float in cx + wd), 9273192., 450., 13352351., 7234127., 0.) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in cx - wd), top) in
+  let _ <- qd(buf, at, (use Float in cx - wd * 0.45), (use Float in top + len * 0.55), cx, (use Float in top + len)) in
+  let _ <- qd(buf, at, (use Float in cx + wd * 0.45), (use Float in top + len * 0.55), (use Float in cx + wd), top) in
+  let _ <- w2(buf, at, 9., 10.) in
+  let _ <- w5(buf, at, 3., 255., 248., 230., 350.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 40))) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in cx - wd * 0.3), (use Float in top + 1)) in
+  let _ <- ln(buf, at, (use Float in cx - wd * 0.08), (use Float in top + len * 0.75)) in w1(buf, at, 11.);
+let stalactiteK : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int, Int, Int) -> Act(()) = fun (v, t, buf, at, c, r, i, nk, k) ->
+  let s = v.s in
+  let h4 <- hash(t, i, 4 + k) in let h6 <- hash(t, i, 6 + k) in let h8 <- hash(t, i, 8 + k) in
+  let h10 <- hash(t, i, 10 + k) in let h12 <- hash(t, i, 12 + k) in
+  let m = (if nk == 1 then 0.5 else float_of_int(k)) in
+  let cx = (use Float in (float_of_int(c) + 0.25 + 0.5 * m + (h4 - 0.5) * 0.25) * s) in
+  let top = (use Float in float_of_int(r) * s) in
+  let len = (use Float in s * (0.55 + 0.85 * h6)) in
+  let wd = (use Float in s * (0.17 + 0.16 * h8)) in
+  let _ <- hanging(v, buf, at, cx, top, len, wd) in
+  let per = (use Float in 2600 + h10 * 3000) in
+  let tt = (use Float in float_mod(v.now + h12 * per, per) / per) in
+  if (use Float in tt < 0.3) then drop(v, buf, at, cx, top, len, tt) else pure(());
+let stalactite : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int) -> Act(()) = fun (v, t, buf, at, c, r, i) ->
+  let h3 <- hash(t, i, 3) in
+  let nk = (if (use Float in h3 < 0.4) then 2 else 1) in
+  let _ <- stalactiteK(v, t, buf, at, c, r, i, nk, 0) in
+  if nk == 2 then stalactiteK(v, t, buf, at, c, r, i, nk, 1) else pure(());
+# ---- a stalagmite: rising from the floor to a rounded tip, two growth rings #
+let ring : (CaveView, Floats32, Ints32, Float, Float, Float, Float, Int) -> Act(()) = fun (v, buf, at, cx, foot, len, wd, b) ->
+  let y = (use Float in foot - len * float_of_int(b) / 3) in
+  let hw = (use Float in wd * (1 - float_of_int(b) / 3 * 0.8)) in
+  let _ <- mv(buf, at, (use Float in cx - hw), y) in qd(buf, at, cx, (use Float in y + v.s * 0.03), (use Float in cx + hw), y);
+let standing : (CaveView, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (v, buf, at, cx, foot, len, wd) ->
+  let s = v.s in
+  let _ <- fade3(buf, at, (use Float in cx - wd), (use Float in cx + wd), 8746848., 400., 12891542., 6707784., 0.) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in cx - wd), foot) in
+  let _ <- qd(buf, at, (use Float in cx - wd * 0.55), (use Float in foot - len * 0.6), (use Float in cx - wd * 0.12), (use Float in foot - len)) in
+  let _ <- qd(buf, at, cx, (use Float in foot - len * 1.06), (use Float in cx + wd * 0.12), (use Float in foot - len)) in
+  let _ <- qd(buf, at, (use Float in cx + wd * 0.55), (use Float in foot - len * 0.6), (use Float in cx + wd), foot) in
+  let _ <- w2(buf, at, 9., 10.) in
+  let _ <- w5(buf, at, 3., 60., 50., 38., 450.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s / 45))) in
+  let _ <- w1(buf, at, 6.) in let _ <- ring(v, buf, at, cx, foot, len, wd, 1) in let _ <- ring(v, buf, at, cx, foot, len, wd, 2) in
+  w1(buf, at, 11.);
+let stalagmiteK : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int, Int, Int) -> Act(()) = fun (v, t, buf, at, c, r, i, nk, k) ->
+  let s = v.s in
+  let h14 <- hash(t, i, 14 + k) in let h16 <- hash(t, i, 16 + k) in let h18 <- hash(t, i, 18 + k) in
+  let m = (if nk == 1 then 0.5 else float_of_int(k)) in
+  let cx = (use Float in (float_of_int(c) + 0.25 + 0.5 * m + (h14 - 0.5) * 0.25) * s) in
+  let foot = (use Float in (float_of_int(r) + 1) * s) in
+  let len = (use Float in s * (0.45 + 0.65 * h16)) in
+  let wd = (use Float in s * (0.22 + 0.16 * h18)) in
+  standing(v, buf, at, cx, foot, len, wd);
+let stalagmite : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int) -> Act(()) = fun (v, t, buf, at, c, r, i) ->
+  let h13 <- hash(t, i, 13) in
+  let nk = (if (use Float in h13 < 0.35) then 2 else 1) in
+  let _ <- stalagmiteK(v, t, buf, at, c, r, i, nk, 0) in
+  if nk == 2 then stalagmiteK(v, t, buf, at, c, r, i, nk, 1) else pure(());
+# ---- a cluster of cave mushrooms: a glow round them, pulsing; each a pale stem, a glowing cap, a shine. Their colours: cyan, mint, violet, teal #
+let glowRGB : Int -> (Float, Float, Float) = fun k -> if k == 0 then (103., 232., 249.) else if k == 1 then (134., 239., 172.) else if k == 2 then (196., 181., 253.) else (94., 234., 212.);
+let stem : (CaveView, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (v, buf, at, x, foot, hgt) ->
+  let s = v.s in
+  let _ <- w2(buf, at, 24., 15197668.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.035))) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, x, foot) in
+  let _ <- qd(buf, at, (use Float in x + s * 0.03), (use Float in foot - hgt * 0.5), x, (use Float in foot - hgt)) in w1(buf, at, 11.);
+let capShine : (CaveView, Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (v, buf, at, x, foot, hgt, cap, packed) ->
+  let _ <- w3(buf, at, 1., packed, 6.) in
+  let _ <- w8(buf, at, 29., x, (use Float in foot - hgt), cap, (use Float in cap * 0.62), 0., v.pi, 0.) in let _ <- w2(buf, at, 9., 10.) in
+  let _ <- w5(buf, at, 2., 255., 255., 255., 700.) in let _ <- w1(buf, at, 6.) in
+  let _ <- disc(buf, at, (use Float in x - cap * 0.35), (use Float in foot - hgt - cap * 0.3), (use Float in cap * 0.16)) in w1(buf, at, 10.);
+let shroom : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int, Int, Float, Float) -> Act(()) = fun (v, t, buf, at, c, i, nk, k, foot, packed) ->
+  let s = v.s in
+  let h22 <- hash(t, i, 22 + k) in let h26 <- hash(t, i, 26 + k) in let h30 <- hash(t, i, 30 + k) in
+  let x = (use Float in (float_of_int(c) + 0.18 + 0.64 * (float_of_int(k) + h22 * 0.6) / float_of_int(nk)) * s) in
+  let hgt = (use Float in s * (0.14 + 0.22 * h26)) in
+  let cap = (use Float in s * (0.07 + 0.08 * h30)) in
+  let _ <- stem(v, buf, at, x, foot, hgt) in
+  capShine(v, buf, at, x, foot, hgt, cap, packed);
+let shroomsFrom : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int, Int, Float, Float) -> Act(()) = fun (v, t, buf, at, c, i, nk, k, foot, packed) ->
+  if k >= nk then pure(()) else (let _ <- shroom(v, t, buf, at, c, i, nk, k, foot, packed) in shroomsFrom(v, t, buf, at, c, i, nk, k + 1, foot, packed));
+let glow : (CaveView, Floats32, Ints32, Float, Float, Float, (Float, Float, Float)) -> Act(()) = fun (v, buf, at, gx, gy, rad, rgb) ->
+  let (cr, cg, cb) = rgb in
+  let _ <- w1(buf, at, 41.) in let _ <- wp(buf, at, gx) in let _ <- wp(buf, at, gy) in let _ <- wp(buf, at, rad) in
+  let _ <- w6(buf, at, 2., 0., cr, cg, cb, 400.) in let _ <- w5(buf, at, 1000., cr, cg, cb, 0.) in
+  let _ <- w1(buf, at, 6.) in let _ <- disc(buf, at, gx, gy, rad) in w1(buf, at, 10.);
+let caveShrooms : (CaveView, Ints32, Floats32, Ints32, Int, Int, Int) -> Act(()) = fun (v, t, buf, at, c, r, i) ->
+  let s = v.s in
+  let h20 <- hash(t, i, 20) in let h21 <- hash(t, i, 21) in
+  let ck = int_of_float(floor(use Float in h20 * 4)) in
+  let rgb = glowRGB(ck) in
+  let (cr, cg, cb) = rgb in
+  let nk = 2 + int_of_float(floor(use Float in h21 * 3)) in
+  let foot = (use Float in (float_of_int(r) + 1) * s) in
+  let pulse = (use Float in 0.85 + 0.15 * sin(v.now / 900 + float_of_int(i))) in
+  let gx = (use Float in (float_of_int(c) + 0.5) * s) in
+  let _ <- glow(v, buf, at, gx, (use Float in foot - s * 0.2), (use Float in s * 0.9 * pulse), rgb) in
+  let _ <- shroomsFrom(v, t, buf, at, c, i, nk, 0, foot, (use Float in cr * 65536 + cg * 256 + cb)) in
+  light(buf, at, (use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.7), 3.2);
+# ---- a frame's cavern tiles: each in view, row by row, a tile of a cavern, open, its back the cavern's rock (5); rock over it, by its chance, a stalactite; rock under it and dry, by its chance, a stalagmite or mushrooms #
+let tile : (CaveView, Bytes, Floats32, Ints32, Floats32, Ints32, Int, Int) -> Act(()) = fun (v, mat, wat, t, buf, at, c, r) ->
+  let i = r * v.ww + c in
+  let up <- rockAt(v, mat, i - v.ww) in
+  let _ <- (if up then (let h1 <- hash(t, i, 1) in if (use Float in h1 < 0.5) then stalactite(v, t, buf, at, c, r, i) else pure(())) else pure(())) in
+  let down <- rockAt(v, mat, i + v.ww) in
+  let wt <- wat[i] in
+  if down && (use Float in wt < 0.5) then
+    (let h2 <- hash(t, i, 2) in
+      if (use Float in h2 < 0.3) then stalagmite(v, t, buf, at, c, r, i)
+      else if (use Float in h2 < 0.48) then caveShrooms(v, t, buf, at, c, r, i) else pure(()))
+  else pure(());
+let tiles : (CaveView, Bytes, Bytes, Bytes, Floats32, Ints32, Floats32, Ints32) -> Act(()) = fun (v, mat, bg, cave, wat, t, buf, at) ->
+  each((if v.r0 > 1 then v.r0 else 1), (if v.r1 < v.wh - 2 then v.r1 else v.wh - 2) + 1, fun r ->
+    each(v.c0, v.c1 + 1, fun c ->
+      (let i = r * v.ww + c in
+        let cv <- cave[i] in
+        let m <- mat[i] in
+        let b <- bg[i] in
+        if cv == 0 || m != 0 || b != 5 then pure(()) else tile(v, mat, wat, t, buf, at, c, r))));
+# ---- a bat: hanging, its wings wrapped round it, upside down; or flying, its wings flapping, lighter than the dark #
+let batWrapped : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w2(buf, at, 1., 2826800.) in let _ <- w1(buf, at, 6.) in let _ <- oval(buf, at, 0., (use Float in u * 0.42), (use Float in u * 0.2), (use Float in u * 0.4)) in let _ <- w1(buf, at, 10.) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in neg(u) * 0.1), 0.) in let _ <- ln(buf, at, (use Float in neg(u) * 0.06), (use Float in u * 0.06)) in
+  let _ <- mv(buf, at, (use Float in u * 0.1), 0.) in let _ <- ln(buf, at, (use Float in u * 0.06), (use Float in u * 0.06)) in
+  let _ <- w2(buf, at, 24., 2826800.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, u * 0.05))) in w1(buf, at, 11.);
+let batFeet : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in neg(u) * 0.13), (use Float in u * 0.78)) in
+  let _ <- ln(buf, at, (use Float in neg(u) * 0.2), (use Float in u * 0.95)) in let _ <- ln(buf, at, (use Float in neg(u) * 0.03), (use Float in u * 0.82)) in
+  let _ <- mv(buf, at, (use Float in u * 0.13), (use Float in u * 0.78)) in
+  let _ <- ln(buf, at, (use Float in u * 0.2), (use Float in u * 0.95)) in let _ <- ln(buf, at, (use Float in u * 0.03), (use Float in u * 0.82)) in w1(buf, at, 10.);
+let batEyes : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w2(buf, at, 1., 16281969.) in let _ <- w1(buf, at, 6.) in
+  let _ <- disc(buf, at, (use Float in neg(u) * 0.07), (use Float in u * 0.7), (use Float in u * 0.03)) in
+  let _ <- disc(buf, at, (use Float in u * 0.07), (use Float in u * 0.7), (use Float in u * 0.03)) in w1(buf, at, 10.);
+let batHanging : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- batWrapped(buf, at, u) in let _ <- batFeet(buf, at, u) in batEyes(buf, at, u);
+let wing : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, u, side, flap) ->
+  let tipY = (use Float in neg(u) * 0.55 * flap) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, 0., (use Float in neg(u) * 0.05)) in
+  let _ <- ln(buf, at, (use Float in side * u * 0.45), (use Float in tipY - u * 0.12)) in
+  let _ <- ln(buf, at, (use Float in side * u * 0.95), (use Float in tipY + u * 0.05)) in
+  let _ <- qd(buf, at, (use Float in side * u * 0.78), (use Float in tipY + u * 0.2), (use Float in side * u * 0.62), (use Float in tipY + u * 0.22)) in
+  let _ <- qd(buf, at, (use Float in side * u * 0.48), (use Float in tipY + u * 0.1), (use Float in side * u * 0.35), (use Float in tipY + u * 0.26)) in
+  let _ <- qd(buf, at, (use Float in side * u * 0.2), (use Float in tipY * 0.4 + u * 0.12), 0., (use Float in u * 0.12)) in
+  w2(buf, at, 9., 10.);
+let batWings : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, flap) ->
+  let _ <- w2(buf, at, 1., 6179698.) in
+  let _ <- wing(buf, at, u, (use Float in 0 - 1), flap) in let _ <- wing(buf, at, u, 1., flap) in
+  let _ <- w2(buf, at, 1., 3812676.) in let _ <- w1(buf, at, 6.) in let _ <- oval(buf, at, 0., (use Float in u * 0.02), (use Float in u * 0.16), (use Float in u * 0.22)) in let _ <- w1(buf, at, 10.) in
+  w1(buf, at, 6.);
+let batHead : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- disc(buf, at, (use Float in u * 0.05), (use Float in neg(u) * 0.2), (use Float in u * 0.12)) in let _ <- w1(buf, at, 10.) in
+  let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in neg(u) * 0.02), (use Float in neg(u) * 0.28)) in
+  let _ <- ln(buf, at, (use Float in neg(u) * 0.04), (use Float in neg(u) * 0.44)) in let _ <- ln(buf, at, (use Float in u * 0.06), (use Float in neg(u) * 0.3)) in
+  let _ <- mv(buf, at, (use Float in u * 0.08), (use Float in neg(u) * 0.29)) in
+  let _ <- ln(buf, at, (use Float in u * 0.14), (use Float in neg(u) * 0.44)) in let _ <- ln(buf, at, (use Float in u * 0.17), (use Float in neg(u) * 0.25)) in let _ <- w1(buf, at, 10.) in
+  let _ <- w2(buf, at, 1., 16281969.) in let _ <- w1(buf, at, 6.) in
+  let _ <- disc(buf, at, (use Float in u * 0.11), (use Float in neg(u) * 0.22), (use Float in u * 0.028)) in w1(buf, at, 10.);
+let batFlying : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, flap) ->
+  let _ <- batWings(buf, at, u, flap) in batHead(buf, at, u);
+let bat : (CaveView, Floats32, Ints32, Bat) -> Act(()) = fun (v, buf, at, b) ->
+  let s = v.s in
+  let u = (use Float in s * 0.62) in
+  let _ <- w2(buf, at, 14., 38.) in let _ <- wp(buf, at, (use Float in b.x * s)) in let _ <- wp(buf, at, (use Float in b.y * s)) in
+  let _ <- (if b.hang then batHanging(buf, at, u)
+    else (let flap = (use Float in sin(v.now / 45 + b.ph)) in
+      let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, (use Float in if b.vx < 0 then 0 - 1 else 1)) in let _ <- wp(buf, at, 1.) in
+      batFlying(buf, at, u, flap))) in
+  w1(buf, at, 16.);
+# ---- a cave fish, blind and bright white: a glow round it, its tail wagging, its body, the fin on its back, pink gills #
+let fishGlow : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w1(buf, at, 41.) in let _ <- wp(buf, at, 0.) in let _ <- wp(buf, at, 0.) in let _ <- wp(buf, at, (use Float in u * 1.1)) in
+  let _ <- w6(buf, at, 2., 0., 255., 255., 255., 350.) in let _ <- w5(buf, at, 1000., 255., 255., 255., 0.) in
+  let _ <- w1(buf, at, 6.) in disc(buf, at, 0., 0., (use Float in u * 1.1));
+let fishTail : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, wag) ->
+  let _ <- w5(buf, at, 2., 255., 240., 245., 750.) in let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in neg(u) * 0.45), 0.) in
+  let _ <- ln(buf, at, (use Float in neg(u) * 0.85), (use Float in neg(u) * 0.28 + wag * u * 0.3)) in
+  let _ <- ln(buf, at, (use Float in neg(u) * 0.78), (use Float in wag * u * 0.2)) in
+  let _ <- ln(buf, at, (use Float in neg(u) * 0.85), (use Float in u * 0.28 + wag * u * 0.3)) in w2(buf, at, 9., 10.);
+let fishFin : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w2(buf, at, 1., 16514047.) in let _ <- w1(buf, at, 6.) in let _ <- oval(buf, at, 0., 0., (use Float in u * 0.55), (use Float in u * 0.2)) in let _ <- w1(buf, at, 10.) in
+  let _ <- w5(buf, at, 2., 255., 228., 236., 800.) in let _ <- w1(buf, at, 6.) in let _ <- mv(buf, at, (use Float in neg(u) * 0.1), (use Float in neg(u) * 0.17)) in
+  let _ <- qd(buf, at, (use Float in neg(u) * 0.25), (use Float in neg(u) * 0.36), (use Float in neg(u) * 0.38), (use Float in neg(u) * 0.12)) in w1(buf, at, 10.);
+let fishGills : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- w2(buf, at, 24., 16361684.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, u * 0.05))) in
+  let _ <- w1(buf, at, 6.) in let _ <- w6(buf, at, 28., (use Float in u * 0.25), 0., (use Float in u * 0.12), (use Float in 0 - 1.1), 1.1) in w1(buf, at, 11.);
+let fishBody : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, u, wag) ->
+  let _ <- fishGlow(buf, at, u) in let _ <- w1(buf, at, 10.) in let _ <- fishTail(buf, at, u, wag) in let _ <- fishFin(buf, at, u) in fishGills(buf, at, u);
+let fish : (CaveView, Floats32, Ints32, Fish) -> Act(()) = fun (v, buf, at, f) ->
+  let s = v.s in
+  let u = (use Float in s * 0.52) in
+  let wag = (use Float in sin(v.now / 160 + f.ph) * 0.35) in
+  let _ <- w2(buf, at, 14., 38.) in let _ <- wp(buf, at, (use Float in f.x * s)) in let _ <- wp(buf, at, (use Float in (f.y + 0.04 * sin(v.now / 500 + f.ph)) * s)) in
+  let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, (use Float in if f.vx < 0 then 0 - 1 else 1)) in let _ <- wp(buf, at, 1.) in
+  let _ <- fishBody(buf, at, u, wag) in
+  let _ <- w1(buf, at, 16.) in
+  light(buf, at, f.x, f.y, 1.4);
+# in view: a tile or two past the edge #
+let near : (CaveView, Float, Float) -> Bool = fun (v, x, y) ->
+  let (a0, a1, b0, b1) = (float_of_int(v.c0 - 2), float_of_int(v.c1 + 2), float_of_int(v.r0 - 2), float_of_int(v.r1 + 2)) in
+  use Float in x > a0 && x < a1 && y > b0 && y < b1;
+let bats : (CaveView, Floats32, Ints32, [Bat]) -> Act(()) = fun (v, buf, at, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more => let _ <- (if near(v, b.x, b.y) then bat(v, buf, at, b) else pure(())) in bats(v, buf, at, more)
+  end;
+# a fish whose water is gone is not seen #
+let fishes : (CaveView, Bytes, Floats32, Floats32, Ints32, [Fish]) -> Act(()) = fun (v, mat, wat, buf, at, fs) ->
+  case fs
+  | [] => pure(())
+  | f :: more =>
+    (let c = int_of_float(floor(f.x)) in
+      let r = int_of_float(floor(f.y)) in
+      let wet <- (if c >= 0 && c < v.ww && r >= 0 && r < v.wh then (let wt <- wat[r * v.ww + c] in pure(use Float in wt >= 0.5)) else pure(false)) in
+      let _ <- (if wet && near(v, f.x, f.y) then fish(v, buf, at, f) else pure(())) in
+      fishes(v, mat, wat, buf, at, more))
+  end;
+let lives : (CaveView, Bytes, Floats32, Floats32, Ints32, [Life]) -> Act(()) = fun (v, mat, wat, buf, at, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => let _ <- bats(v, buf, at, l.bats) in let _ <- fishes(v, mat, wat, buf, at, l.fish) in lives(v, mat, wat, buf, at, more)
+  end;
+# A frame's caverns: the tiles in view, then each cavern's bats and fish, where the page's cavesStep has them #
+let paint : (CaveView, Bytes, Bytes, Bytes, Floats32, [Life], Ints32, Floats32, Ints32) -> Act(()) = fun (v, mat, bg, cave, wat, ls, t, buf, at) ->
+  let _ <- tiles(v, mat, bg, cave, wat, t, buf, at) in lives(v, mat, wat, buf, at, ls)
