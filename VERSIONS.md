@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.229 (2026-12-01)
+
+- **Gnome world: the parts' ahead-of-time job made steady.** It opened the page with `?noaot`, which compiled the rules in its browser too, and once that took longer than its two minutes; now `?noaotparts` compiles only the parts there, the rules coming from their own file.
+
 ## 0.0.228 (2026-12-01)
 
 - **Gnome world: all 29 Hazel parts from the ahead-of-time file.** Nine parts are one function each (the gnome, the birds, the frogs and bugs…), and a saved program wraps only a record's functions for the page's values, so 0.0.227 compiled those nine in the browser still. Each part's program is now a record (the lone function its one field), so the job saves all of them. Checked: the parts made from the file draw every pixel as their JavaScript does.

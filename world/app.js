@@ -7442,7 +7442,8 @@
   // that is not (a part changed since the job last ran) is compiled here as before. ?noaot: compile them all here
   const PAOT = { parts: null, runtime: null, R: null, lib: "", at: "", hits: 0, misses: 0 };
   const JIT_SPECS = {};   // (the specs this page built its parts from, by hash: for the job, under ?test)
-  if (!Q.has("noaot") && !Q.has("libat") && !Q.has("interpreted"))
+  // (?noaotparts: the parts alone compiled here, the rules still from their file: the job takes the parts' programs so)
+  if (!Q.has("noaot") && !Q.has("noaotparts") && !Q.has("libat") && !Q.has("interpreted"))
     PAOT.ready = fetch("parts-aot.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(A => {
       if (A && A.parts && A.runtime) { PAOT.parts = A.parts; PAOT.runtime = A.runtime; PAOT.lib = A.lib || ""; PAOT.at = A.at || ""; if (S.built && S.built.ok) drawPortsBuild(); } }).catch(() => {});
   function jitReady() { return !!(window.Hazel && window.Hazel.jitProgram) || !!PAOT.parts; }

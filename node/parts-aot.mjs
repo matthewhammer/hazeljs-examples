@@ -1,7 +1,7 @@
 // node/parts-aot.mjs (2026-12-01; Matthew: "let's pre-JIT the 'most Hazel' option to speed up my reloads. It's worth the
 // investment. Let's keep that going forward too"). For a GitHub runner, NOT the laptop: headless Chrome (cdp.mjs).
 // Every Hazel part of Gnome world (the drawing's, the update's) compiled ahead of time, as node/world-aot.mjs does the rules:
-//   1. the page under 🌰 Most Hazel (?all=hazel&noaot), each part compiled there as ever; its spec, the very program the page
+//   1. the page under 🌰 Most Hazel (?all=hazel&noaotparts: the rules from rules-aot.json), each part compiled there as ever; its spec, the very program the page
 //      built it from (preamble, modules, tail), taken from WorldTest.jitSpecs by the hash the page looks it up by;
 //   2. each spec compiled once here with a library that hands the program back as text (Hazel.jitProgramSaved);
 //   3. world/parts-aot.json: the shared runtime once, and each part's text, its wrappers and its data fields, by hash.
@@ -21,9 +21,9 @@ const C = await chrome();
 let specs;
 try {
   const p = await C.open(BASE + "world/?test=1", "parts");
-  await p.send("Page.navigate", { url: BASE + "world/?test=1&all=hazel&noaot&seed=7" });   // (cdp.mjs's /json/new loses what follows an &)
+  await p.send("Page.navigate", { url: BASE + "world/?test=1&all=hazel&noaotparts&seed=7" });   // (cdp.mjs's /json/new loses what follows an &)
   await sleep(1500);
-  await p.until("!!(window.WorldTest && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.JIT_SPECS)", "the rules ready", 120000);
+  await p.until("!!(window.WorldTest && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.JIT_SPECS)", "the rules ready", 240000);
   const want = JSON.stringify(HOLDERS);
   await p.until(`(() => { const T = WorldTest; return ${want}.every(k => !T[k] || T[k].mode === "js" || T[k].fn || T[k].err); })()`, "every Hazel part built", 300000);
   const st = await p.eval(`(() => { const T = WorldTest; return ${want}.filter(k => T[k] && T[k].mode !== "js" && !T[k].fn).map(k => k + ": " + (T[k].err || "?")); })()`);
