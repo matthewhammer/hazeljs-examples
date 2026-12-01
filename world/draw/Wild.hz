@@ -1,0 +1,183 @@
+# The wild, drawn in Hazel (^ticket(908), the nineteenth component of Gnome world's drawing ported from JavaScript, 0.0.200; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the frogs on land, sitting (a croak puffing out its throat, its tongue flicking at a fly) or jumping, and the bugs: dragonflies, their four clear wings beating; bumblebees; butterflies, their wings opening and closing, each kind its colours. As the page's drawFrog and drawBug draw them. The page's drawWild draws the frogs, then the birds, then the bugs: the birds are still the page's, so this writes the frogs, says where they end (at[1]), then the bugs, and the page draws its birds between. Where each creature is and what it does is still the page's; so is a jumping frog's lean, an angle the page works out with Math.atan2, which Hazel has not got. Its calls: the shared ones (1 fill colour, 2 and 3 fill and line colour with an opacity in thousandths, 4 line width, 5 fillRect, 6 beginPath, 7 moveTo, 8 lineTo, 9 closePath, 10 fill, 11 stroke, 14 save, 16 restore, 19 a quadratic curve, 24 a line colour, 28 arc, 29 ellipse, 32 a line's cap, 33 a bezier curve) and the transforms as pairs of 32-bit floats (38 translate, 39 rotate, 43 scale) #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w7 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+# a number as two 32-bit floats, its nearest and what is left over, which the page adds back #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+let move : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> let _ <- w1(buf, at, 38.) in let _ <- wp(buf, at, x) in wp(buf, at, y);
+let turn : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let _ <- w1(buf, at, 39.) in wp(buf, at, a);
+let scaleBy : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, sx, sy) -> let _ <- w1(buf, at, 43.) in let _ <- wp(buf, at, sx) in wp(buf, at, sy);
+let mv : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 7., x, y);
+let ln : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> w3(buf, at, 8., x, y);
+let disc : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, rad) -> w6(buf, at, 28., x, y, rad, 0., 7.);
+# an ellipse filled, its middle (ex, ey), its radii (rx, ry), in units of u, turned by a: the page's E #
+let el : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, u, col, ex, ey, rx, ry, a) ->
+  let _ <- w3(buf, at, 1., col, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in ex * u), (use Float in ey * u), (use Float in rx * u), (use Float in ry * u), a, 0., 7.) in w1(buf, at, 10.);
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+# ---- a frog: green (G), darker (D), its spots, its belly #
+let fG : Float = 5939514.;
+let fD : Float = 4160808.;
+let fSpot : Float = 3107364.;
+let fBelly : Float = 14674344.;
+# jumping or swimming: a hind leg each side, out behind (swimming, kicking), its foot; the body, belly, head, three spots, the eye; the front leg #
+let hindLeg : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, u, side, ext) ->
+  let col = (use Float in if side < 0 then fD else fG) in
+  let _ <- w2(buf, at, 24., col) in let _ <- w2(buf, at, 4., (use Float in 0.1 * u)) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- mv(buf, at, (use Float in neg(0.25) * u), 0.) in
+  let _ <- ln(buf, at, (use Float in neg(0.25 + ext * 0.6) * u), (use Float in (0.05 + side * 0.05) * u)) in
+  let _ <- ln(buf, at, (use Float in neg(0.25 + ext * 1.3) * u), (use Float in (0.02 + side * 0.08) * u)) in
+  let _ <- w1(buf, at, 11.) in
+  el(buf, at, u, col, (use Float in neg(0.3 + ext * 1.3)), (use Float in 0.02 + side * 0.08), 0.1, 0.035, 0.3);
+let leaping : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- el(buf, at, u, fG, 0., 0., 0.42, 0.17, 0.) in let _ <- el(buf, at, u, fBelly, 0.05, 0.08, 0.3, 0.07, 0.) in let _ <- el(buf, at, u, fG, 0.38, (use Float in 0 - 0.03), 0.18, 0.13, 0.) in
+  let _ <- el(buf, at, u, fSpot, (use Float in 0 - 0.15), (use Float in 0 - 0.08), 0.05, 0.035, 0.) in
+  let _ <- el(buf, at, u, fSpot, 0.05, (use Float in 0 - 0.1), 0.05, 0.035, 0.) in
+  let _ <- el(buf, at, u, fSpot, (use Float in 0 - 0.28), (use Float in 0 - 0.02), 0.05, 0.035, 0.) in
+  let _ <- el(buf, at, u, fG, 0.38, (use Float in 0 - 0.14), 0.08, 0.07, 0.) in let _ <- el(buf, at, u, 15254586., 0.39, (use Float in 0 - 0.15), 0.055, 0.05, 0.) in
+  let _ <- el(buf, at, u, 1118481., 0.395, (use Float in 0 - 0.15), 0.04, 0.02, 0.) in
+  let _ <- w2(buf, at, 24., fG) in let _ <- w2(buf, at, 4., (use Float in 0.07 * u)) in let _ <- w1(buf, at, 6.) in
+  let _ <- mv(buf, at, (use Float in 0.25 * u), (use Float in 0.08 * u)) in let _ <- ln(buf, at, (use Float in 0.5 * u), (use Float in 0.18 * u)) in
+  w3(buf, at, 11., 32., 0.);
+let frogJump : (WildView, Floats32, Ints32, Frog, Float) -> Act(()) = fun (v, buf, at, f, u) ->
+  let swim = f.mode == 2 in
+  let k = (if swim then (use Float in sin(v.now / 120)) else 1.) in
+  let m = (if swim then 1. else 0.) in
+  let _ <- move(buf, at, 0., (use Float in neg(0.2) * u)) in let _ <- turn(buf, at, f.lean) in
+  let _ <- hindLeg(buf, at, u, (use Float in 0 - 1), (use Float in 0.45 + 0.25 * k * (0 - 1) * m)) in
+  let _ <- hindLeg(buf, at, u, 1., (use Float in 0.45 + 0.25 * k * 1 * m)) in
+  leaping(buf, at, u);
+# sitting: the far foot and the near hand's toes, the thigh folded, the body and its belly, the head, five spots; the eye, gold, its pupil level, a glint; the nostril; the mouth's line; the eardrum; the front leg #
+let sitBody : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- el(buf, at, u, fD, (use Float in 0 - 0.02), (use Float in 0 - 0.03), 0.3, 0.06, 0.08) in let _ <- el(buf, at, u, fD, 0.28, (use Float in 0 - 0.03), 0.09, 0.035, 0.) in
+  let _ <- el(buf, at, u, fG, (use Float in 0 - 0.2), (use Float in 0 - 0.16), 0.26, 0.15, (use Float in 0 - 0.35)) in
+  let _ <- el(buf, at, u, fG, 0.02, (use Float in 0 - 0.3), 0.4, 0.22, (use Float in 0 - 0.4)) in let _ <- el(buf, at, u, fBelly, 0.12, (use Float in 0 - 0.2), 0.26, 0.11, (use Float in 0 - 0.35)) in
+  let _ <- el(buf, at, u, fG, 0.33, (use Float in 0 - 0.47), 0.21, 0.15, (use Float in 0 - 0.12)) in
+  let _ <- el(buf, at, u, fSpot, (use Float in 0 - 0.12), (use Float in 0 - 0.42), 0.05, (use Float in 0.05 * 0.75), 0.) in
+  let _ <- el(buf, at, u, fSpot, 0.04, (use Float in 0 - 0.47), 0.04, (use Float in 0.04 * 0.75), 0.) in
+  let _ <- el(buf, at, u, fSpot, (use Float in 0 - 0.27), (use Float in 0 - 0.24), 0.045, (use Float in 0.045 * 0.75), 0.) in
+  let _ <- el(buf, at, u, fSpot, 0.1, (use Float in 0 - 0.36), 0.03, (use Float in 0.03 * 0.75), 0.) in
+  el(buf, at, u, fSpot, (use Float in 0 - 0.25), (use Float in 0 - 0.12), 0.035, (use Float in 0.035 * 0.75), 0.);
+let sitHead : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, u) ->
+  let _ <- el(buf, at, u, fG, 0.33, (use Float in 0 - 0.6), 0.1, 0.09, 0.) in let _ <- el(buf, at, u, 15254586., 0.34, (use Float in 0 - 0.61), 0.072, 0.066, 0.) in
+  let _ <- el(buf, at, u, 1118481., 0.345, (use Float in 0 - 0.61), 0.052, 0.024, 0.) in let _ <- el(buf, at, u, 16777215., 0.36, (use Float in 0 - 0.635), 0.016, 0.013, 0.) in
+  let _ <- el(buf, at, u, fD, 0.42, (use Float in 0 - 0.55), 0.025, 0.02, 0.) in
+  let _ <- w2(buf, at, 24., 2771482.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.025 * u))) in let _ <- w1(buf, at, 6.) in
+  let _ <- mv(buf, at, (use Float in 0.18 * u), (use Float in neg(0.42) * u)) in
+  let _ <- w5(buf, at, 19., (use Float in 0.4 * u), (use Float in neg(0.4) * u), (use Float in 0.53 * u), (use Float in neg(0.46) * u)) in let _ <- w1(buf, at, 11.) in
+  let _ <- el(buf, at, u, 9071162., 0.2, (use Float in 0 - 0.47), 0.04, 0.04, 0.) in
+  let _ <- w2(buf, at, 24., fG) in let _ <- w2(buf, at, 4., (use Float in 0.07 * u)) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- mv(buf, at, (use Float in 0.22 * u), (use Float in neg(0.25) * u)) in let _ <- ln(buf, at, (use Float in 0.3 * u), (use Float in neg(0.05) * u)) in
+  w3(buf, at, 11., 32., 0.);
+# a croak, its throat puffed out, for 40 frames; its tongue flicked out at what it is after, and back, in 12 #
+let croak : (WildView, Floats32, Ints32, Frog, Float) -> Act(()) = fun (v, buf, at, f, u) ->
+  let cr = (use Float in v.frame - f.croak) in
+  if (use Float in cr < 40) then
+    (let puff = (use Float in 0.6 + 0.4 * abs_float(sin(cr / 6))) in
+      let _ <- w5(buf, at, 2., 248., 244., 205., 950.) in let _ <- w1(buf, at, 6.) in
+      let _ <- w8(buf, at, 29., (use Float in 0.36 * u), (use Float in neg(0.33) * u), (use Float in 0.13 * puff * u), (use Float in 0.11 * puff * u), 0., 0., 7.) in w1(buf, at, 10.))
+  else pure(());
+let tongue : (WildView, Floats32, Ints32, Frog, Float) -> Act(()) = fun (v, buf, at, f, u) ->
+  let tg = (use Float in v.frame - f.tongue) in
+  if (use Float in tg < 12) then
+    (let k = (use Float in sin(v.pi * tg / 12)) in
+      let s = v.s in
+      let _ <- w2(buf, at, 24., 14704762.) in let _ <- w2(buf, at, 4., (use Float in float_max(1.5, 0.05 * u))) in let _ <- w3(buf, at, 32., 1., 6.) in
+      let _ <- mv(buf, at, (use Float in 0.52 * u), (use Float in neg(0.45) * u)) in
+      let _ <- ln(buf, at, (use Float in 0.52 * u + ((f.tx - f.x) * f.face * s - 0.52 * u) * k), (use Float in neg(0.45) * u + ((f.ty - f.y) * s + 0.45 * u) * k)) in
+      w3(buf, at, 11., 32., 0.))
+  else pure(());
+let frog : (WildView, Floats32, Ints32, Frog) -> Act(()) = fun (v, buf, at, f) ->
+  let s = v.s in
+  let u = (use Float in s * 0.62) in
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, (use Float in f.x * s), (use Float in f.y * s)) in let _ <- scaleBy(buf, at, f.face, 1.) in
+  let _ <- (if f.mode != 0 then frogJump(v, buf, at, f, u)
+    else (let _ <- sitBody(buf, at, u) in let _ <- sitHead(buf, at, u) in let _ <- croak(v, buf, at, f, u) in tongue(v, buf, at, f, u))) in
+  w1(buf, at, 16.);
+# ---- a dragonfly: four clear wings beating to a blur, a long slim abdomen, ringed, a thorax, big eyes #
+let dWing : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, u, wx, a) ->
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, (use Float in wx * u), (use Float in neg(0.02) * u)) in let _ <- turn(buf, at, a) in
+  let _ <- w1(buf, at, 6.) in let _ <- w8(buf, at, 29., 0., (use Float in neg(0.2) * u), (use Float in 0.06 * u), (use Float in 0.22 * u), 0., 0., 7.) in w2(buf, at, 10., 16.);
+let rings : (Floats32, Ints32, Float, Int) -> Act(()) = fun (buf, at, u, i) ->
+  if i > 6 then pure(())
+  else (let sx = (use Float in neg(0.05) * u - float_of_int(i) * 0.065 * u) in
+    let _ <- mv(buf, at, sx, (use Float in neg(0.02) * u)) in let _ <- ln(buf, at, sx, (use Float in 0.025 * u)) in rings(buf, at, u, i + 1));
+let dragon : (WildView, Floats32, Ints32, Bug) -> Act(()) = fun (v, buf, at, b) ->
+  let u = (use Float in v.s * 0.8) in
+  let f = (use Float in sin(v.now / 18 + b.id)) in
+  let _ <- w5(buf, at, 2., 220., 235., 255., 450.) in
+  let _ <- dWing(buf, at, u, 0.02, (use Float in neg(0.5) + f * 0.35)) in let _ <- dWing(buf, at, u, (use Float in 0 - 0.04), (use Float in neg(0.6) - f * 0.35)) in
+  let _ <- w2(buf, at, 24., b.col) in let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.04 * u))) in let _ <- w3(buf, at, 32., 1., 6.) in
+  let _ <- mv(buf, at, (use Float in neg(0.05) * u), 0.) in let _ <- ln(buf, at, (use Float in neg(0.5) * u), (use Float in 0.02 * u)) in let _ <- w1(buf, at, 11.) in
+  let _ <- w5(buf, at, 3., 0., 0., 0., 500.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.02 * u))) in let _ <- w1(buf, at, 6.) in
+  let _ <- rings(buf, at, u, 1) in let _ <- w1(buf, at, 11.) in
+  let _ <- w3(buf, at, 1., b.col, 6.) in let _ <- w8(buf, at, 29., (use Float in 0.02 * u), 0., (use Float in 0.07 * u), (use Float in 0.045 * u), 0., 0., 7.) in
+  let _ <- w5(buf, at, 10., 1., 1714746., 6., 28.) in let _ <- w5(buf, at, (use Float in 0.1 * u), (use Float in neg(0.01) * u), (use Float in 0.04 * u), 0., 7.) in
+  w3(buf, at, 10., 32., 0.);
+# ---- a bumblebee: round, banded black and gold, its wings a blur #
+let bee : (WildView, Floats32, Ints32, Bug) -> Act(()) = fun (v, buf, at, b) ->
+  let u = (use Float in v.s * 0.26) in
+  let f = (use Float in sin(v.now / 15 + b.id)) in
+  let _ <- w5(buf, at, 2., 230., 240., 255., 600.) in let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., (use Float in neg(0.05) * u), (use Float in neg(0.35) * u), (use Float in 0.18 * u), (use Float in (0.25 + 0.1 * f) * u), (use Float in 0 - 0.3), 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w3(buf, at, 1., 15906846., 6.) in let _ <- w8(buf, at, 29., 0., 0., (use Float in 0.42 * u), (use Float in 0.3 * u), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- w2(buf, at, 1., 1710618.) in
+  let _ <- w5(buf, at, 5., (use Float in neg(0.18) * u), (use Float in neg(0.3) * u), (use Float in 0.1 * u), (use Float in 0.6 * u)) in
+  let _ <- w5(buf, at, 5., (use Float in 0.08 * u), (use Float in neg(0.3) * u), (use Float in 0.1 * u), (use Float in 0.6 * u)) in
+  let _ <- w1(buf, at, 6.) in let _ <- disc(buf, at, (use Float in 0.4 * u), (use Float in neg(0.02) * u), (use Float in 0.17 * u)) in w1(buf, at, 10.);
+# ---- a butterfly: its body; its wings, the upper and the lower, opening and closing, each edged, a spot on each; its feelers. Its kind's colours: the wing, its edge, its spot (0 monarch, 1 brimstone, 2 white, 3 blue) #
+let flyCols : Int -> (Float, Float, Float) = fun k ->
+  if k == 1 then (15982666., 13218346., 15258170.) else if k == 2 then (16184556., 3815994., 14210764.) else if k == 3 then (6983648., 2767482., 16777215.) else (15235100., 1710618., 16777215.);
+let flyWing : (Floats32, Ints32, Float, Float, Float, Float, (Float, Float, Float)) -> Act(()) = fun (buf, at, u, sy, sc, open, cols) ->
+  let (cw, ck, cd) = cols in
+  let _ <- w1(buf, at, 14.) in let _ <- scaleBy(buf, at, 1., (use Float in neg(sy) * float_max(0.08, open))) in
+  let _ <- w3(buf, at, 1., cw, 6.) in let _ <- mv(buf, at, 0., 0.) in
+  let _ <- w7(buf, at, 33., (use Float in 0.35 * u), (use Float in neg(0.6) * u * sc), (use Float in neg(0.1) * u), (use Float in neg(0.75) * u * sc), (use Float in neg(0.15) * u), (use Float in neg(0.1) * u)) in
+  let _ <- w2(buf, at, 9., 10.) in
+  let _ <- w2(buf, at, 24., ck) in let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.04 * u))) in let _ <- w1(buf, at, 11.) in
+  let _ <- w3(buf, at, 1., cd, 6.) in let _ <- disc(buf, at, (use Float in 0.05 * u), (use Float in neg(0.45) * u * sc), (use Float in 0.04 * u)) in w2(buf, at, 10., 16.);
+let butterfly : (WildView, Floats32, Ints32, Bug) -> Act(()) = fun (v, buf, at, b) ->
+  let u = (use Float in v.s * 0.42) in
+  let open = (use Float in if b.rest > 0 then 0.55 + 0.45 * sin(v.now / 500 + b.id) else abs_float(sin(v.now / 70 + b.id))) in
+  let cols = flyCols(int_of_float(b.col)) in
+  let _ <- w3(buf, at, 1., 2760728., 6.) in let _ <- w8(buf, at, 29., 0., 0., (use Float in 0.2 * u), (use Float in 0.04 * u), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+  let _ <- flyWing(buf, at, u, (use Float in 0 - 1), 1., open, cols) in let _ <- flyWing(buf, at, u, 1., 0.75, open, cols) in
+  let _ <- w2(buf, at, 24., 2760728.) in let _ <- w2(buf, at, 4., (use Float in float_max(1, 0.02 * u))) in let _ <- w1(buf, at, 6.) in
+  let _ <- mv(buf, at, (use Float in 0.18 * u), (use Float in neg(0.02) * u)) in let _ <- ln(buf, at, (use Float in 0.3 * u), (use Float in neg(0.14) * u)) in w1(buf, at, 11.);
+let bug : (WildView, Floats32, Ints32, Bug) -> Act(()) = fun (v, buf, at, b) ->
+  let _ <- w1(buf, at, 14.) in let _ <- move(buf, at, (use Float in b.x * v.s), (use Float in b.y * v.s)) in let _ <- scaleBy(buf, at, b.face, 1.) in
+  let _ <- (if b.kind == 0 then dragon(v, buf, at, b) else if b.kind == 1 then bee(v, buf, at, b) else butterfly(v, buf, at, b)) in
+  w1(buf, at, 16.);
+# ---- in view: a tile past the left and two past the right, two above and below #
+let seen : (WildView, Float, Float) -> Bool = fun (v, x, y) ->
+  let (a0, a1, b0, b1) = (float_of_int(v.c0 - 1), float_of_int(v.c1 + 2), float_of_int(v.r0 - 2), float_of_int(v.r1 + 2)) in
+  use Float in x > a0 && x < a1 && y > b0 && y < b1;
+let frogs : (WildView, Floats32, Ints32, [Frog]) -> Act(()) = fun (v, buf, at, fs) ->
+  case fs
+  | [] => pure(())
+  | f :: more => let _ <- (if f.mode != 2 && seen(v, f.x, f.y) then frog(v, buf, at, f) else pure(())) in frogs(v, buf, at, more)
+  end;
+let bugs : (WildView, Floats32, Ints32, [Bug]) -> Act(()) = fun (v, buf, at, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more => let _ <- (if seen(v, b.x, b.y) && !b.gone then bug(v, buf, at, b) else pure(())) in bugs(v, buf, at, more)
+  end;
+# A frame's wild: the frogs (not swimming), where they end at[1], then the bugs #
+let paint : (WildView, [Frog], [Bug], Floats32, Ints32) -> Act(()) = fun (v, fs, bs, buf, at) ->
+  let _ <- frogs(v, buf, at, fs) in
+  let n <- at[0] in
+  let _ <- (at[1] := n) in
+  bugs(v, buf, at, bs)

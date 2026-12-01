@@ -75,5 +75,11 @@ type Bat = (x = Float, y = Float, hang = Bool, vx = Float, ph = Float) in
 type Fish = (x = Float, y = Float, vx = Float, ph = Float) in
 # A cavern's life near the view: its bats and its fish #
 type Life = (bats = [Bat], fish = [Fish]) in
+# What a frame of the wild is drawn from (^ticket(908), 0.0.200): a tile's size in pixels (s); the tiles in view (c0 to c1, r0 to r1); the page's clock (now, in ms) and its frame count (frame); and pi #
+type WildView = (s = Float, c0 = Int, c1 = Int, r0 = Int, r1 = Int, now = Float, frame = Float, pi = Float) in
+# A frog: where it is, in tiles (x, y); which way it faces (face, 1 or -1); sitting (mode 0), jumping (1) or swimming (2); its lean as it jumps (the page's, by Math.atan2); the frame it last croaked and flicked its tongue (croak, tongue); what its tongue is after (tx, ty) #
+type Frog = (x = Float, y = Float, face = Float, mode = Int, lean = Float, croak = Float, tongue = Float, tx = Float, ty = Float) in
+# A bug: a dragonfly (kind 0), a bumblebee (1) or a butterfly (2); where it is (x, y); which way it faces; its number (id); its colour (a dragonfly's, packed) or kind of butterfly (0 monarch, 1 brimstone, 2 white, 3 blue); resting (rest above 0); eaten (gone) #
+type Bug = (kind = Int, x = Float, y = Float, face = Float, id = Float, col = Float, rest = Float, gone = Bool) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

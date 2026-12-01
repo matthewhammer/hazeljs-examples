@@ -1,0 +1,33 @@
+# Gnome world's frogs and bugs, all JavaScript and in Hazel (node/wild-check.mjs in Node, call by call; node/wild-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact wild-frames has the results.
+name: wild frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/wild-check.mjs", "node/wild-frames.mjs", ".github/workflows/wild-frames.yml"]
+jobs:
+  wild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p wild-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/wild-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" wild-frames/wild-check.json 2>&1 | tee wild-frames/wild-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/wild-frames.mjs http://127.0.0.1:8000/ wild-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: wild-frames
+          path: wild-frames/
