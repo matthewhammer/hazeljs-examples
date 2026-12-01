@@ -210,3 +210,5 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 .balance-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
 .balance-switch .balance-way { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: inherit; cursor: pointer; }
 .balance-switch .balance-way.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--paper)); font-weight: 700; }
+/* (2026-12-01) the drawing's and the update's listings, after the rules': their heads scroll with them */
+.gw-code-head.gw-code-more { position: static; margin-top: 18px; }

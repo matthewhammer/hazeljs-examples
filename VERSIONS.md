@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.219 (2026-12-01)
+
+- **Gnome world: what is working behind the game, in the HUD** (Matthew: "If we are doing background work, let's show that in the HUD for Gnome World ... just add another line, below everything else, with a timer for how that's been happening"). A last line under the HUD while anything runs behind the game, each with its time so far: loading the Hazel library, JIT-compiling the rules, JIT-compiling the Hazel parts (which one, and how many of how many).
+- **Gnome world: the 📜 panel shows all the Hazel, not only the rules** (Matthew: "has the side-by-side been updated with all of the code we've ported?"). After the rules: 🖌️ the drawing (its types and its 26 modules) and 🔁 the update (its types, the pebbles, the boulders, the caverns' life), each a program of listings like the rules', highlighted and in Hazel's editor when asked. The trials on another library (the birds by `call`, the keyboard by `callback`) are named there, not listed.
+
 ## 0.0.218 (2026-12-01)
 
 - **Gnome world: 🌰 Most Hazel starts at once** (Matthew: "when I chose 'most hazel' it says 'building the rules' for a long time --- why not use the JIT version until this is ready?"). The rules were ready in a fraction of a second (compiled ahead of time); what held the page was the 29 Hazel parts, all compiled in the browser at once as the library came, back to back. Now they build one at a time behind the game, each part its JavaScript until its Hazel is built, with a line under the status saying how many are built; the banner goes as soon as the rules are ready.

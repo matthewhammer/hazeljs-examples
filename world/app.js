@@ -45,6 +45,12 @@
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   const kept = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v === null ? dflt : v; } catch (e) { return dflt; } };
   const keep = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* this visit only */ } };
+  // (2026-12-01; Matthew: "If we are doing background work, let's show that in the HUD for Gnome World. Like: JIT compiling rules,
+  // or whatever else", and "just add another line, below everything else, with a timer for how that's been happening") the work
+  // going on behind the game, each with when it began (the real clock: a test ties performance.now to the steps); the HUD's last line
+  const BG = new Map();
+  const bgStart = (k, what) => { const b = BG.get(k); if (b) b.what = what; else BG.set(k, { what, t0: Date.now() }); };
+  const bgEnd = k => BG.delete(k);
   // (2026-12-01; Matthew: "we want to speedrun with all JS and speedrun with maximum Hazel, as part of gnome world CI") ?all=js or
   // ?all=hazel: every Hazel/JS choice one way, unless the address names it: the drawing's and the update's parts (act or js), the
   // water (act or js), the folk (hazel or js), the rules (?rules=plain: the page's ⚡, plain.js and the twins). Nothing is kept
@@ -6703,6 +6709,9 @@
         const w2 = Math.max(...lines.map(l => ctx.measureText(l).width)); pill(10 * k, below, w2 + 20 * k, (6 + 18 * lines.length) * k); ctx.fillStyle = "#f5f5dc";
         lines.forEach((l, j) => ctx.fillText(l, 20 * k, below + (4 + 18 * j) * k)); below += (12 + 18 * lines.length) * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; } }
     if (g && g.under && !g.gear) { const f = g.air / 600; pill(10 * k, below, 160 * k, 16 * k); ctx.fillStyle = f < 0.25 ? "#ef4444" : "#7dd3fc"; ctx.fillRect(14 * k, below + 4 * k, 152 * k * f, 8 * k); }
+    if (BG.size) { ctx.font = `${Math.round(14 * k)}px sans-serif`; const t = Date.now();
+      const line = "⏳ " + [...BG.values()].map(b => `${b.what} · ${((t - b.t0) / 1000).toFixed(1)} s`).join("   ⏳ ");
+      const w3 = ctx.measureText(line).width; pill(10 * k, below, w3 + 20 * k, 24 * k); ctx.fillStyle = "#fde68a"; ctx.fillText(line, 20 * k, below + 4 * k); below += 30 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
     if (S.banner && now - S.banner.t < 3500) { const f = Math.min(1, (3500 - (now - S.banner.t)) / 500); ctx.globalAlpha = f; ctx.font = `bold ${Math.round(24 * k)}px sans-serif`; ctx.textAlign = "center";
       // (0.0.166; Matthew: "Those big-text pop ups should line-wrap": a banner wider than the view, as beside the code, in lines that fit)
       const room = W - 56 * k, lines = [];
@@ -7441,9 +7450,11 @@
   // each, back to back, held the page for tens of seconds under the banner it showed last. The rules are not among them: compiled
   // ahead of time, they are ready in a fraction of a second
   const BQ = { q: [], running: false, done: 0, all: 0 };
-  const queued = f => new Promise((ok, no) => { BQ.all++; BQ.q.push(() => f().then(ok, no)); pumpBQ(); });
+  const PART_NAME = { sky: "the sky", ground: "the ground", walls: "the walls", tunnels: "the tunnels", surface: "the land's top", rooms: "the rooms", fixtures: "ladders and bridges", lodges: "the lodges", works: "the village's works", plants: "the rivers' plants", dark: "the dark", weather: "the weather", bits: "the bits", magic: "coins and rainbows", flowers: "the flowers", props: "mushrooms and piles", caves: "the caverns", wild: "frogs and bugs", birds: "the birds", critters: "squirrels and beavers", rabbits: "the rabbits", villagers: "the villagers", rides: "the carpet and jellyfish", gnome: "the gnome", gnomeSide: "the gnome from the side", wet: "the open water", pebbles: "the pebbles", boulders: "the boulders", cavesStep: "the caverns' life" };
+  const queued = f => new Promise((ok, no) => { BQ.all++; const name = PART_NAME[f.name.replace(/Build$/, "")] || f.name.replace(/Build$/, "");
+    BQ.q.push(() => { bgStart("parts", `JIT-compiling the Hazel parts, ${BQ.done + 1} of ${BQ.all} (${name})`); return f().then(ok, no); }); pumpBQ(); });
   function pumpBQ() {
-    if (BQ.running) return; const next = BQ.q.shift(); if (!next) return; BQ.running = true;
+    if (BQ.running) return; const next = BQ.q.shift(); if (!next) { bgEnd("parts"); return; } BQ.running = true;
     setTimeout(() => next().catch(() => {}).finally(() => { BQ.running = false; BQ.done++; hazelPartsNote(); setTimeout(pumpBQ, 40); }), 0);
   }
   const hazelPartsNote = () => { const st = $("status"); if (!st || BQ.all === 0) return; let n = $("hazel-parts");
@@ -7513,6 +7524,10 @@
       if (!S.resuming) building(false);   // (2026-12-01: the rules are ready; the Hazel parts build behind the game, one at a time)
       return;
     }
+    bgStart("rules", "JIT-compiling the rules");
+    try { return buildRulesWork(sp, key); } finally { bgEnd("rules"); }
+  }
+  function buildRulesWork(sp, key) {
     const t0 = performance.now(); let r, threw = "";
     const jit = typeof window.Hazel.jitProgram === "function" && !Q.has("interpreted");
     const keepIt = jit && SAVED_ON && typeof window.Hazel.jitProgramSaved === "function";
@@ -7527,13 +7542,36 @@
     if (S.built.ok) drawPortsBuild();
     drawStatus();
   }
+  const DRAW_MODULES = [["Sky", "the sky: its gradient, sun, clouds and far hills"], ["Ground", "the ground's tiles"], ["OpenWater", "the open water"], ["Walls", "the walls behind open tiles"],
+    ["Tunnels", "the tunnels"], ["Surface", "the land's top"], ["Rooms", "the rooms"], ["Fixtures", "ladders, platforms, bridges"], ["Lodges", "the beavers' lodges and dams"], ["Works", "the village's works"],
+    ["Plants", "the rivers' plants and lilies"], ["Dark", "the dark"], ["Weather", "rain and falling leaves"], ["Bits", "boulders, hearts, bits flying"], ["Magic", "coins and rainbows"], ["Flowers", "the flowers"],
+    ["Props", "mushrooms and piles of logs"], ["Caves", "the caverns, bats and fish"], ["Wild", "frogs and bugs"], ["Birds", "the birds, and the flocks in the sky"], ["Critters", "squirrels and beavers"],
+    ["Rabbits", "the rabbits, and Clover"], ["Villagers", "the villagers"], ["Rides", "the magic carpet and the jellyfish"], ["Gnome", "the gnome, facing us"], ["GnomeSide", "the gnome from the side"]];
+  const STEP_MODULES = [["Pebbles", "the pebbles: falling, landing, lying still"], ["Boulders", "the boulders: wobbling, falling, landing"], ["Caves", "the caverns' life: the bats and the fish"]];
+  async function codeListings() {
+    const sec = document.querySelector("section.oracle-code"); if (!sec || sec.querySelector('pre[data-program="draw"]')) return;
+    const group = async (prog, dir, title, words, mods) => {
+      const [pre, ...texts] = await Promise.all([text(dir + "/preamble.hz"), ...mods.map(([m]) => text(`${dir}/${m}.hz`))]);
+      const head = document.createElement("div"); head.className = "gw-code-head gw-code-more"; head.innerHTML = `<b>${title}</b>`;
+      const p = document.createElement("p"); p.className = "muted"; p.textContent = words;
+      const pp = document.createElement("pre"); pp.className = "code hazel"; pp.dataset.program = prog; pp.textContent = pre;
+      sec.append(head, p, pp);
+      mods.forEach(([m, what], i) => { const ed = document.createElement("div"); ed.className = "ed";
+        ed.innerHTML = `<div class="ed-head"><b>${m}</b> <span class="muted"></span></div>`; ed.querySelector(".muted").textContent = what;
+        const pm = document.createElement("pre"); pm.className = "code hazel"; pm.dataset.program = prog; pm.dataset.module = m; pm.textContent = texts[i]; ed.append(pm); sec.append(ed); }); };
+    try {
+      await group("draw", "draw", "🖌️ The drawing, in Hazel", `The drawing, part by part (world/draw/): each part an action that reads the world's arrays in place and writes the canvas's calls into the page's buffer, which the page replays; each a choice in ⚙️ Hazel/JS Balance, the same to the pixel as the page's JavaScript. Its types first (preamble.hz). On trial, not listed: the birds by Hazel's call (BirdsCall.hz, BirdsCallH.hz).`, DRAW_MODULES);
+      await group("step", "step", "🔁 The update, in Hazel", `The update around the rules (world/step/): each an action that writes the page's own objects in place through field cells, the same to the bit as the page's JavaScript; the beavers' step is among the rules (Beavers, above). On trial, not listed: the keyboard by Hazel's callback (world/page/Keys.hz).`, STEP_MODULES);
+    } catch (e) { console.warn("Gnome world: the drawing's and the update's listings:", e); }
+  }
   function loadLib() {
     drawStatus();
     // (0.0.144) ?libat=<a branch>: the library built from that branch of Hazel, at build.hazel.org, to try one (^ticket(890))
     const want = Q.get("lib") === "npm" ? [LIB_NPM] : [Q.get("libat") ? `https://build.hazel.org/${Q.get("libat")}/hazel-lib.js` : LIB_JIT, LIB_NPM];
-    const next = i => { if (i >= want.length) { S.libFailed = true; drawStatus(); building(false); return; }
+    bgStart("lib", "loading the Hazel library");
+    const next = i => { if (i >= want.length) { S.libFailed = true; bgEnd("lib"); drawStatus(); building(false); return; }
       const s = document.createElement("script"); s.src = want[i]; s.async = true;
-      s.onload = () => { S.lib = want[i]; drawStatus(); buildSoon(buildRules); }; s.onerror = () => { s.remove(); next(i + 1); };
+      s.onload = () => { S.lib = want[i]; bgEnd("lib"); drawStatus(); buildSoon(buildRules); }; s.onerror = () => { s.remove(); next(i + 1); };
       document.head.append(s); };
     next(0);
   }
@@ -7545,6 +7583,10 @@
     const [wpre, wmod] = await Promise.all([text("rules/water.hz"), text("rules/WaterAct.hz")]);
     document.querySelector(`pre.hazel[data-program="${WATER_PROGRAM}"]:not([data-module])`).textContent = wpre;
     document.querySelector(`pre.hazel[data-program="${WATER_PROGRAM}"][data-module="WaterAct"]`).textContent = wmod;
+    // (2026-12-01; Matthew: "has the side-by-side been updated with all of the code we've ported?") Not only the rules: the drawing
+    // and the update, each its own program in the 📜 panel, as listings like the rules' (highlighted, and in Hazel's editor when
+    // asked). The trials on another library (the birds by call, the keyboard by callback) are named, not listed
+    await codeListings();
     window.HazelListingsOptions = { start: "request" };
     await load("../shared/hazel-listings.js?v=0.0.24");
     L = window.HazelListings; L.tail(PROGRAM, TAIL);
