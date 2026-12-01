@@ -217,3 +217,11 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 #gw-hazel-js .rules-words { flex: 1; min-width: 0; }
 #gw-hazel-js .water-ways { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; margin: 8px 0; }
 #gw-hazel-js .water-ways legend { padding: 0 4px; font-weight: 600; }
+/* (2026-12-01; Matthew: "a special pinwheel for this situation") the balance switch's own pinwheel: hazelnut and JavaScript, turning
+   while the Hazel parts newly chosen are compiled, beside the switch, the panel staying open */
+#gw-hazel-js .balance-spin { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 0.92em; }
+#gw-hazel-js .balance-spin[hidden] { display: none; }
+#gw-hazel-js .balance-pinwheel { flex: none; width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(#8b5a2b 0 25%, #f7df1e 0 50%, #8b5a2b 0 75%, #f7df1e 0); animation: balance-turn 0.9s linear infinite; }
+@keyframes balance-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #gw-hazel-js .balance-pinwheel { animation-duration: 3s; } }

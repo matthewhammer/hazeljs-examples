@@ -59,7 +59,7 @@
   // whatever the max is)") the same, kept on this device: ⚙️ Hazel/JS Balance's switch at its top, BALANCE "mix" (each choice as
   // ticked below it), "js" or "hazel"; the address's ?all= over it
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
-  const ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
+  let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
   if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "gnome", "ground", "lodges", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
@@ -7459,7 +7459,8 @@
     if (BQ.running) return; const next = BQ.q.shift(); if (!next) { bgEnd("parts"); return; } BQ.running = true;
     setTimeout(() => next().catch(() => {}).finally(() => { BQ.running = false; BQ.done++; hazelPartsNote(); setTimeout(pumpBQ, 40); }), 0);
   }
-  const hazelPartsNote = () => { const st = $("status"); if (!st || BQ.all === 0) return; let n = $("hazel-parts");
+  let partsProgress = null;   // (2026-12-01: the balance switch's pinwheel, told of each part built)
+  const hazelPartsNote = () => { if (partsProgress) partsProgress(); const st = $("status"); if (!st || BQ.all === 0) return; let n = $("hazel-parts");
     if (!n) { n = document.createElement("p"); n.id = "hazel-parts"; n.className = "status"; st.after(n); }
     const left = BQ.all - BQ.done; n.textContent = left > 0 ? `🌰 Hazel parts: ${BQ.done} of ${BQ.all} built; until then, each its JavaScript` : `🌰 Hazel parts: all ${BQ.all} built`; };
   function drawPortsBuild() {
@@ -7738,12 +7739,48 @@
   balCap.textContent = "⚖️ The balance, at a stroke · Gnome world " + ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/^.*[?&]v=([^&]*).*$/, "$1");   // (2026-12-01; Matthew: "put the version on this screen for the future")
   const balRow = document.createElement("div"); balRow.className = "balance-switch"; balRow.setAttribute("role", "radiogroup");
   const balWays = [["mix", "🎛️ Mixture", "Each choice as ticked below; the rules Hazel’s"], ["js", "🟨 All JavaScript", "Every part the page’s JavaScript, the rules plain JavaScript"], ["hazel", "🌰 Most Hazel", "Every part Hazel can take today: the rules, the water as an action, the folk, every part of the drawing and of the update"]];
-  const balNow = ALL || "mix";
-  for (const [v, label, what] of balWays) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.title = what; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(v === balNow));
-    b.className = "balance-way" + (v === balNow ? " on" : ""); b.addEventListener("click", () => { if (v === balNow) return; keep("balance", v);
-      const u = new URL(location.href); u.searchParams.delete("all"); location.href = u.toString(); }); balRow.append(b); }
+  // (2026-12-01; Matthew: "when I choose between 'most hazel', 'mixture', 'all JS', we get booted out of advanced settings and see the
+  // opening pinwheel. Let's have a special pinwheel for this situation, and let's stay in the advanced settings to see how the
+  // checkmarks change appearance") The switch no longer loads the page again: it sets every choice in place, as the boxes do, the
+  // game going on; its own pinwheel turns beside it while the Hazel parts newly chosen are compiled
+  let balNow = ALL || "mix";
+  const balBtns = {};
+  for (const [v, label, what] of balWays) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.title = what; b.setAttribute("role", "radio");
+    b.className = "balance-way"; b.addEventListener("click", () => { if (v !== balNow) applyBalance(v); }); balBtns[v] = b; balRow.append(b); }
+  const balSpin = document.createElement("div"); balSpin.className = "balance-spin"; balSpin.hidden = true;
+  balSpin.innerHTML = '<span class="balance-pinwheel" aria-hidden="true"></span><span class="balance-spin-words"></span>';
+  const BQ0 = { all: 0, done: 0 };
+  partsProgress = () => { if (balSpin.hidden) return; const n = BQ.all - BQ0.all, d = BQ.done - BQ0.done, left = BQ.q.length + (BQ.running ? 1 : 0);
+    balSpin.querySelector(".balance-spin-words").textContent = left ? `⚖️ JIT-compiling the Hazel parts chosen, ${Math.min(d + 1, n)} of ${n}; the game goes on, each part its JavaScript until then` : "";
+    if (!left) balSpin.hidden = true; };
+  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
+    birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, flowers: FLH, magic: MGH, bits: BTH, weather: WTH, dark: DKH, plants: PLH, works: WKH, lodges: LDH, wet: WAH };
+  const PART_F = { plan: [PLAN, "hazel"], rivers: [RIVERS, "hazel"], folk: [FOLK, "hazel"], way: [WAY, "hazelOn"] };
+  const waterWay = () => WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
+  function refreshBalance() {
+    for (const [v, b] of Object.entries(balBtns)) { b.classList.toggle("on", v === balNow); b.setAttribute("aria-checked", String(v === balNow)); }
+    balNote.textContent = balWords();
+    const box = $("gw-hazel-js"); if (!box) return;
+    const only = $("balance-only"); if (only) { only.hidden = !ALL; only.textContent = (ALL === "hazel" ? "Each part below set by 🌰 Most Hazel, the fastest Hazel for each (the water as one action)" : "Each part below set by 🟨 All JavaScript") + "; to choose part by part, the water’s ways among them, pick 🎛️ Mixture."; }
+    for (const el of [...box.children]) { if ([balCap, balRow, balNote, balSpin, only].includes(el)) continue; el.style.opacity = ALL ? "0.55" : "";
+      for (const i of el.tagName === "INPUT" ? [el] : el.querySelectorAll("input")) { i.disabled = !!ALL;
+        if (i.type === "radio" && i.name === "water-way") i.checked = i.value === waterWay();
+        else if (i.type === "checkbox" && /-hazel$/.test(i.id)) { const k = i.id.replace(/-hazel$/, ""); if (PART_H[k]) i.checked = PART_H[k].mode !== "js"; else if (PART_F[k]) i.checked = !!PART_F[k][0][PART_F[k][1]]; } } }
+  }
+  function applyBalance(v) {
+    balNow = v; ALL = v === "mix" ? null : v; keep("balance", v);
+    if (Q.has("all")) { Q.delete("all"); try { const u = new URL(location.href); u.searchParams.delete("all"); history.replaceState(history.state, "", u.toString()); } catch (e) { /* the address as it was */ } }
+    for (const [k, H] of Object.entries(PART_H)) { const m = kept(k, "js"); H.mode = ALL ? (ALL === "js" ? "js" : "act") : (typeof m === "string" && m !== "js" ? m : "js"); }
+    for (const [k, [o, f]] of Object.entries(PART_F)) o[f] = ALL ? ALL === "hazel" : kept(k, "js") === "hazel";
+    const w = ALL ? (ALL === "js" ? "js" : "act") : kept("water", "js"); WATER.act = w === "act"; WATER.hazel = w === "hazel"; if (WATER.act) waterActOK();
+    setRules(ALL === "js" ? "plain" : "hazel");
+    if (!(BQ.q.length || BQ.running)) { BQ0.all = BQ.all; BQ0.done = BQ.done; }   // (counted from this switch, or from the run of builds still going)
+    balSpin.hidden = ALL === "js"; drawPortsBuild(); partsProgress(); if (!BQ.q.length && !BQ.running) balSpin.hidden = true;
+    S.dirty = true; refreshBalance();
+  }
   const balNote = document.createElement("p"); balNote.className = "muted rules-note";
-  balNote.textContent = (balWays.find(w => w[0] === balNow) || balWays[0])[2] + (ALL ? (ALL === "js" ? "; the rules plain JavaScript (⚡), whatever a save says" : "; the rules Hazel’s, compiled by hazel-jit, whatever a save says") : "") + (Q.get("all") ? " (as the address says: ?all=" + Q.get("all") + ")" : "") + ". Choosing another loads the page again; the world goes on as it is kept.";
+  const balWords = () => (balWays.find(w => w[0] === balNow) || balWays[0])[2] + (ALL ? (ALL === "js" ? "; the rules plain JavaScript (⚡), whatever a save says" : "; the rules Hazel’s, compiled by hazel-jit, whatever a save says") : "") + (Q.get("all") ? " (as the address says: ?all=" + Q.get("all") + ")" : "") + ".";
+  balNote.textContent = balWords();
   const rlCap = document.createElement("h3"); rlCap.className = "advanced-cap"; rlCap.textContent = "⚡ Fastest: the rules in plain JavaScript";
   const rlRow = document.createElement("label"); rlRow.className = "speed-row rules-row"; const rlBox = document.createElement("input"); rlBox.type = "checkbox"; rlBox.id = "rules-plain"; rlBox.checked = S.rules === "plain";
   rlRow.append(rlBox, document.createTextNode(" the game's rules in plain JavaScript, not Hazel's"));
@@ -7810,8 +7847,7 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box && ALL) { for (const el of [...box.children]) if (![balCap, balRow, balNote].includes(el)) { el.style.opacity = "0.55"; for (const i of el.querySelectorAll ? [el, ...el.querySelectorAll("input")] : []) if (i.tagName === "INPUT") i.disabled = true; }   /* (2026-12-01; Matthew: "these checkboxes ... only make sense for 'mixture'", then "we should disable editing except for mixture, and then auto-toggle otherwise", and "we can allow the water alternatives when it's mixture, and not otherwise": each box shows what the switch chose, the fastest Hazel for each part under Most Hazel (the water as one action), and only 🎛️ Mixture lets one be changed) */
-      const only = document.createElement("p"); only.className = "muted rules-note"; only.textContent = (ALL === "hazel" ? "Each part below set by 🌰 Most Hazel, the fastest Hazel for each (the water as one action)" : "Each part below set by 🟨 All JavaScript") + "; to choose part by part, the water’s ways among them, pick 🎛️ Mixture."; balNote.after(only); } waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
     extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,

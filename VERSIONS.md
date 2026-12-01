@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.225 (2026-12-01)
+
+- **Gnome world: the balance switch without leaving the panel** (Matthew: "when I choose between 'most hazel', 'mixture', 'all JS', we get booted out of advanced settings and see the opening pinwheel. Let's have a special pinwheel for this situation, and let's stay in the advanced settings to see how the checkmarks change appearance"). The switch sets every choice in place, the game going on: the boxes change before your eyes (ticked or not, greyed or editable), and a pinwheel of its own, hazelnut and JavaScript, turns beside the switch while the Hazel parts newly chosen are compiled, counting them. No page load; the address loses any `?all=`.
+
 ## 0.0.224 (2026-12-01)
 
 - **Gnome world: the water, one clear choice** (Matthew: "please rewrite this option and make it more clear. It's a toggle between two things that makes sense for Mixture, but not otherwise"). Under 🎛️ Part by part (Mixture): 💧 The water, one of three ways: the page's JavaScript; Hazel as one action (WaterAct.hz, about 6 times its time); Hazel step by step (Water.hz, about 15 times). Under 🌰 Most Hazel it is the action, under 🟨 All JavaScript the page's, greyed with the rest. And each box's words now sit beside it, wrapping there, not on the line under it.
