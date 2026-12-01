@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.233 (2026-12-01)
+
+- **Gnome world: the bushes painted by Hazel, the first of the trees** (Matthew: "Yes, the trees"). draw/Trees.hz paints the bushes' pictures: the woody stems and their twigs, the dome of leaf pads (the eight pad shapes the trees share, made in Hazel as the page makes them), the small lit leaves, red berries or white blossoms; replayed into the picture the page keeps, as the houses' are. Checked: 896 bushes of every kind at four tile sizes, 245,000 calls, the same as the JavaScript's (node/trees-check.mjs, now in CI); in the page, every pixel the same. On under 🌰 Most Hazel; its box under 🎛️ Mixture. Next in the same module: the leafy trees and their limbs, the pines, the willows.
+
 ## 0.0.232 (2026-12-01)
 
 - **Gnome world: the FPS box keeps its size** (Matthew: "let's avoid resizing that FPS HUD collection -- when we do, the bar resizes and it's confusing to watch"). The box is as wide as its longest usual line from the start, never narrower, and the 🌰 bar starts at a fixed place, so neither moves as the numbers change.

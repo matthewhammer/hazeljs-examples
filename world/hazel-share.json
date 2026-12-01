@@ -1,7 +1,7 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out; base, the JavaScript with no Hazel counterpart. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.232",
- "base": 516845,
+ "version": "0.0.233",
+ "base": 516665,
  "parts": {
   "rules": {
    "label": "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds",
@@ -192,6 +192,11 @@
    "label": "the houses' pictures",
    "hazel": 51594,
    "js": 36525
+  },
+  "trees": {
+   "label": "the bushes’ pictures (the trees next)",
+   "hazel": 7372,
+   "js": 2589
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",

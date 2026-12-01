@@ -1,0 +1,89 @@
+# The trees' and bushes' kept pictures, painted in Hazel (2026-12-01; Matthew: "Yes, the trees", after the houses): first the bushes, the page's bushSprite, with the leaf pads the trees share (the page's PADS and pad). Each picture's calls go into the shared buffer, which the page replays into the picture it keeps; the same calls, in the same order, with the same numbers, as the page's JavaScript #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+# a number as two 32-bit floats, its nearest and what is left over (for translate and scale, which the canvas keeps as doubles) #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, x) -> let n <- at[0] in let _ <- (bf[n] := x) in let h <- bf[n] in let _ <- (bf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+# the page's seededR #
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+# ---- the leaf pads (the page's PADS): eight shapes, each a scalloped top over a flat bottom, its shade beneath and its lit top #
+let padR : (Float, Float) -> Float = fun (j, v) -> use Float in let z = sin(j * 57.1 + v * 13.9) * 43758.5453 in z - floor(z);
+let padTop : (Float, Float, Float, Float, Float, Float, Float, Float) -> [(Float, Float)] = fun (pi, w, h, bumps, amp, lean, i, n) -> use Float in
+  if i > n then []
+  else (let u = i / 40 in let env = sin(pi * (u ** (1 + lean))) ** 0.7 in
+    ((u - 0.5) * w, (0 - h) * env - amp * abs_float(sin(pi * bumps * u)) * env) :: padTop(pi, w, h, bumps, amp, lean, i + 1, n));
+# a path through points, from its first; the top as it is, or squashed (k: y times k), or the lit strip (its 6th to its 30th, moved in) #
+let through : (Floats32, Ints32, [(Float, Float)], Bool) -> Act(()) = fun (bf, at, ps, first) ->
+  case ps
+  | [] => pure(())
+  | (x, y) :: more => (let _ <- put(bf, at, [(if first then 7. else 8.), x, y]) in through(bf, at, more, false))
+  end;
+let squash : ([(Float, Float)], Float) -> [(Float, Float)] = fun (ps, k) ->
+  case ps
+  | [] => []
+  | (x, y) :: more => (x, (use Float in y * k)) :: squash(more, k)
+  end;
+let litOf : ([(Float, Float)], Float, Float) -> [(Float, Float)] = fun (ps, w, i) ->
+  case ps
+  | [] => []
+  | (x, y) :: more => (if (use Float in i > 4 && i < 30) then ((use Float in x * 0.7 - w * 0.06), (use Float in y * 0.85 - 4)) :: litOf(more, w, (use Float in i + 1)) else litOf(more, w, (use Float in i + 1)))
+  end;
+let bottom : (Float, Float, Float) -> [(Float, Float)] = fun (pi, w, i) -> use Float in
+  if i < 0 then [] else (let u = i / 12 in ((u - 0.5) * w, 5 * sin(pi * u)) :: bottom(pi, w, i - 1));
+let polygon : (Floats32, Ints32, [Float], [(Float, Float)], [(Float, Float)]) -> Act(()) = fun (bf, at, st, a, b) ->
+  seq([put(bf, at, st), put(bf, at, [6.]), through(bf, at, a, true), through(bf, at, b, false), put(bf, at, [9., 10.])]);
+# a leaf pad, shape j (0 to 7), at (x, y), scaled (sx, sy), in a fill: its shape, its shade, its lit top (the page's pad) #
+let pad : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, [Float]) -> Act(()) = fun (bf, at, pi, j, x, y, sx, sy, st) -> use Float in
+  let w = 170 + 70 * padR(j, 1) in let h = 34 + 22 * padR(j, 2) in let bumps = 3 + (j - floor(j / 5) * 5) in let amp = 7 + 7 * padR(j, 3) in let lean = (padR(j, 4) - 0.5) * 0.6 in
+  let top = padTop(pi, w, h, bumps, amp, lean, 0, 40) in let bot = bottom(pi, w, 12) in
+  seq([put(bf, at, [14., 38.]), wp(bf, at, x), wp(bf, at, y), put(bf, at, [43.]), wp(bf, at, sx), wp(bf, at, sy),
+    polygon(bf, at, st, top, bot), polygon(bf, at, [2., 0., 0., 0., 200.], squash(top, 0.3), bot), polygon(bf, at, [2., 255., 255., 255., 130.], litOf(top, w, 0), []), put(bf, at, [16.])]);
+# ---- the bushes (the page's bushSprite): about seven tiles across, 40 units to a tile; woody stems fanning up, a twig off each; leaf pads in a dome, darker behind; small leaves catching the light; red berries (kind 2) or white blossoms (kind 1) #
+let green : (Float, Float) -> Float = fun (v, i) -> use Float in
+  let t = v - floor(v / 3) * 3 in
+  if t == 0 then (if i == 0 then 2051876. else if i == 1 then 2645546. else if i == 2 then 3112242. else if i == 3 then 3836476. else if i == 4 then 4694087. else 5812304.)
+  else if t == 1 then (if i == 0 then 2837020. else if i == 1 then 3628836. else if i == 2 then 4617260. else if i == 3 then 5605941. else if i == 4 then 6856768. else 8369486.)
+  else (if i == 0 then 1918512. else if i == 1 then 2513466. else if i == 2 then 3108420. else if i == 3 then 3899984. else if i == 4 then 4757084. else 5941866.);
+let stems : (Floats32, Ints32, Float, Float) -> Act(()) = fun (bf, at, seed, i) -> use Float in
+  if i < 7 then (let x0 = (rnd(seed, i + 70) - 0.5) * 36 in let a = (i / 6 - 0.5) * 2.1 + (rnd(seed, i + 71) - 0.5) * 0.3 in let l = 100 + 50 * rnd(seed, i + 72) in
+    let x1 = x0 + sin(a) * l in let y1 = (0 - cos(a)) * l * 0.85 - 18 in let tx = x0 + sin(a) * l * 0.55 in let ty = (0 - l) * 0.5 in
+    let _ <- put(bf, at, [4., 7 - (i - floor(i / 3) * 3) * 1.5, 6., 7., x0, 3., 19., x0 + sin(a) * l * 0.25, (0 - l) * 0.45, x1, y1, 11.,
+      4., 2.5, 6., 7., tx, ty, 8., tx + (if a >= 0 then 1 else 0 - 1) * (18 + 10 * rnd(seed, i + 73)), ty - 20, 11.]) in stems(bf, at, seed, i + 1))
+  else pure(());
+let pads : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, pi, seed, v, i) -> use Float in
+  if i < 22 then (let k = i / 22 in let ang = pi * (0.06 + 0.88 * rnd(seed, i)) in let rad = (0.35 + 0.65 * sqrt(rnd(seed, i + 10))) * (1 - k * 0.3) in
+    let _ <- pad(bf, at, pi, floor(rnd(seed, i + 30) * 8), cos(ang) * 118 * rad, 12 - sin(ang) * 150 * rad * (0.8 + 0.2 * (1 - k)), 0.3 + 0.14 * rnd(seed, i + 40), 0.9 + 0.5 * rnd(seed, i + 50),
+      [1., green(v, float_min(5, floor(k * 6)))]) in pads(bf, at, pi, seed, v, i + 1))
+  else pure(());
+let leaves : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, pi, seed, v, i) -> use Float in
+  if i < 46 then (let ang = pi * (0.05 + 0.9 * rnd(seed, i + 100)) in let rad = sqrt(rnd(seed, i + 110)) in
+    let _ <- put(bf, at, [1., (if rnd(seed, i + 120) < 0.55 then green(v, 5) else 10275941.), 6., 29., cos(ang) * 112 * rad, (0 - sin(ang)) * 140 * rad - 8, 7., 3.2, (rnd(seed, i + 130) - 0.5) * 2.4, 0., 7., 10.]) in
+    leaves(bf, at, pi, seed, v, i + 1))
+  else pure(());
+let berries : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (bf, at, pi, seed, i) -> use Float in
+  if i < 13 then (let ang = pi * (0.1 + 0.8 * rnd(seed, i + 150)) in let rad = 0.3 + 0.65 * rnd(seed, i + 160) in let cx = cos(ang) * 110 * rad in let cy = (0 - sin(ang)) * 135 * rad - 10 in
+    let one = fun k -> (let bx = cx + (k - 1) * 6 in let by = cy + (if k == 1 then 0 - 5 else 0) in
+      put(bf, at, [1., 12131356., 6., 28., bx, by, 5., 0., 7., 10., 2., 255., 255., 255., 550., 6., 28., bx - 1.5, by - 1.8, 1.4, 0., 7., 10.])) in
+    seq([one(0), one(1), one(2), berries(bf, at, pi, seed, i + 1)]))
+  else pure(());
+let blossoms : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (bf, at, pi, seed, i) -> use Float in
+  if i < 16 then (let ang = pi * (0.08 + 0.84 * rnd(seed, i + 170)) in let rad = 0.3 + 0.68 * rnd(seed, i + 180) in let cx = cos(ang) * 112 * rad in let cy = (0 - sin(ang)) * 138 * rad - 10 in
+    let petal = fun k -> (let a = k * 1.2566 + rnd(seed, i + 200) in put(bf, at, [6., 29., cx + cos(a) * 4.5, cy + sin(a) * 4.5, 4., 2.6, a, 0., 7., 10.])) in
+    seq([put(bf, at, [1., (if rnd(seed, i + 190) < 0.3 then 16373731. else 16514037.)]), petal(0), petal(1), petal(2), petal(3), petal(4),
+      put(bf, at, [1., 15909166., 6., 28., cx, cy, 2.2, 0., 7., 10.]), blossoms(bf, at, pi, seed, i + 1)]))
+  else pure(());
+# A bush's picture (the page's bushSprite's painter): u, a tile in pixels; the bush's column and kind #
+let bush : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (u, pi, x, v, bf, at) -> use Float in
+  let seed = x * 7 + v in
+  seq([put(bf, at, [43.]), wp(bf, at, u / 40), wp(bf, at, u / 40),
+    put(bf, at, [2., 0., 0., 0., 160., 6., 29., 0., 3., 140., 9., 0., 0., 7., 10., 32., 1., 3., 90., 65., 40., 1000.]),
+    stems(bf, at, seed, 0), pads(bf, at, pi, seed, v, 0),
+    put(bf, at, [20., 0.75]), leaves(bf, at, pi, seed, v, 0), put(bf, at, [20., 1.]),
+    (if v == 2 then berries(bf, at, pi, seed, 0) else if v == 1 then blossoms(bf, at, pi, seed, 0) else pure(()))])
