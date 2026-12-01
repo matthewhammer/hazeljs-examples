@@ -7,7 +7,7 @@ name: parts aot
 on:
   push:
     branches: [main]
-    paths: ["world/draw/**", "world/step/**", "world/app.js", "world/index.html", "node/parts-aot.mjs", "node/cdp.mjs", ".github/workflows/parts-aot.yml"]
+    paths: ["world/draw/**", "world/step/**", "world/rules/**", "world/app.js", "node/hazel-share.mjs", "world/index.html", "node/parts-aot.mjs", "node/cdp.mjs", ".github/workflows/parts-aot.yml"]
   workflow_dispatch:
     inputs:
       lib:
@@ -38,12 +38,15 @@ jobs:
         run: |
           curl -sfL -A "Mozilla/5.0" "$LIB" -o "$RUNNER_TEMP/hazel-lib.js"
           node --stack-size=8000 node/parts-aot.mjs http://127.0.0.1:8000/ "$RUNNER_TEMP/hazel-lib.js" world/parts-aot.json "$LIB"
+      # (Matthew, 2026-12-01: "as a rule, we will re-estimate as we go, and update this bar for each release")
+      - name: Re-estimate the HUD's Hazel share
+        run: node node/hazel-share.mjs
       - name: Commit it, if it changed
         run: |
-          git add world/parts-aot.json
+          git add world/parts-aot.json world/hazel-share.json
           if git diff --cached --quiet; then echo "parts-aot.json unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "world/parts-aot.json: Gnome world's Hazel parts compiled ahead of time, for ${GITHUB_SHA::7}"
+          git commit -q -m "world/parts-aot.json, hazel-share.json: Gnome world's Hazel parts compiled ahead of time, and the HUD's Hazel share, for ${GITHUB_SHA::7}"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
           exit 1

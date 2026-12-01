@@ -1,0 +1,61 @@
+// node/hazel-share.mjs (2026-12-01; Matthew: "can you put a very slim progress bar at the bottom of the FPS metrics part of the
+// HUD that says what percent of all code is Hazel in the current selection", and "as a rule, we will re-estimate as we go, and
+// update this bar for each release"). Writes world/hazel-share.json: Gnome world's code by component, each with its Hazel (the
+// .hz files it runs) and the JavaScript it replaces (world/app.js's functions, by name), in characters with comments left out,
+// as ^report(77)'s survey counts them; and the JavaScript with no Hazel counterpart, which runs whatever is chosen. The page
+// (world/app.js hazelShare) adds up, for what is chosen now, the Hazel running against the JavaScript running. The parts aot job
+// runs this on every change, so the bar is re-estimated each release.
+//   node node/hazel-share.mjs [out.json]
+import fs from "node:fs";
+const ROOT = new URL("../world/", import.meta.url), OUT = process.argv[2] || new URL("hazel-share.json", ROOT);
+const app = fs.readFileSync(new URL("app.js", ROOT), "utf8"), version = JSON.parse(fs.readFileSync(new URL("../version.json", ROOT), "utf8")).number;
+const jsCode = t => t.replace(/(^|[ \t])\/\/[^\n]*/gm, "$1").replace(/\n\n/g, "\n").length;
+const hzCode = f => fs.readFileSync(new URL(f, ROOT), "utf8").replace(/#[^#]*#/g, "").length;
+// (world/app.js's top-level functions and arrow consts, each up to the next)
+const lines = app.split("\n"), items = [];
+lines.forEach((l, i) => { const m = l.match(/^  (?:async )?function (\w+)\(|^  const (\w+) = (?:\(|\w+ =>|async)/); if (m) items.push([i, m[1] || m[2]]); });
+const fns = items.map(([i, n], k) => [n, jsCode(lines.slice(i, k + 1 < items.length ? items[k + 1][0] : lines.length).join("\n"))]);
+// (the JavaScript kept only as the other choice or as a check's reference, with no part of its own below: not counted at all)
+const ALTS = /(JS$|Same$|Ref$|^bouldersStep$|LayerJS$)/;
+// each component: its key (what the page asks to know whether it is Hazel now), its Hazel files, the JavaScript it replaces
+const C = [
+  ["rules", "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds", ["rules/World.hz", "rules/Ride.hz", "rules/Tail.hz", "rules/Jelly.hz", "rules/Boulder.hz", "rules/Pickup.hz", "rules/Wind.hz", "rules/Frog.hz", "rules/Fly.hz", "rules/Bird.hz", "rules/Bunny.hz", "rules/preamble.hz"],
+    /^(swimJS|tailJS|jellyJS|boulderJS|pickupJS|windJS|frogJS|flyJS|bunnyJS)$/],
+  ["water:act", "the water, as one action", ["rules/WaterAct.hz"], null], ["water:hazel", "the water, step by step", ["rules/Water.hz", "rules/water.hz"], null],
+  ["water", "the water's JavaScript", [], /^(waterPasses|waterPassesRef|waterSame)$/],
+  ["rivers", "the rivers and rain", ["rules/Rivers.hz"], /^riversSame$/], ["plan", "the speed run's plan", ["rules/Plan.hz"], /^planSame$/], ["way", "the speed run's way", ["rules/Path.hz"], /^(wayJS|waySame)$/],
+  ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS)$/],
+  ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
+  ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
+  ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
+  ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
+  ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
+  ["rooms", "the rooms", ["draw/Rooms.hz"], /^roomsLayerJS$/], ["fixtures", "ladders, platforms, bridges", ["draw/Fixtures.hz"], /^(fixturesLayerJS|drawTreeLadders)$/],
+  ["lodges", "lodges and dams", ["draw/Lodges.hz"], /^lodgesLayerJS$/], ["works", "the village's works", ["draw/Works.hz"], /^worksLayerJS$/],
+  ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
+  ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
+  ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS)$/],
+  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows)$/],
+  ["caves", "the caverns, bats, fish", ["draw/Caves.hz"], /^(cavesLayerJS|drawCaves|drawBat|drawCaveFish|caveShrooms|stalactite|stalagmite)$/],
+  ["wild", "frogs and bugs", ["draw/Wild.hz"], /^(wildLayerJS|drawWild|drawFrog|drawBug)$/], ["birds", "the birds", ["draw/Birds.hz"], /^(birdsLayerJS|skyBirdsLayerJS|birdBody|drawBird|skyBirds)$/],
+  ["critters", "squirrels and beavers", ["draw/Critters.hz"], /^(squirrelsLayerJS|beaversLayerJS|squirrelBody|drawBeaver|drawSquirrels)$/],
+  ["rabbits", "the rabbits, Clover", ["draw/Rabbits.hz"], /^(rabbitsLayerJS|riderLayerJS|drawRabbit|drawBunnies|drawClover|drawRider)$/],
+  ["villagers", "the villagers", ["draw/Villagers.hz"], /^(villagersLayerJS|drawVillager|drawVillagerProfile|drawBusy)$/],
+  ["rides", "the carpet and the jellyfish", ["draw/Rides.hz"], /^(carpetLayerJS|jellyLayerJS|carpetTop|drawCarpet|drawJelly)$/],
+  ["gnome", "the gnome", ["draw/Gnome.hz", "draw/GnomeSide.hz"], /^(gnomeJS|gnomeProfileJS|gnome|gnomeProfile|gnomeLook|catTail)$/],
+  ["houses", "the houses' pictures", ["draw/Houses.hz"], /^(paintHouse|paintSmallHouse|roofPath|houseGeom)$/],
+  ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null],
+];
+const taken = new Set(), parts = {};
+for (const [key, label, files, pat] of C) {
+  const hz = files.filter(f => fs.existsSync(new URL(f, ROOT))).reduce((a, f) => a + hzCode(f), 0);
+  const names = pat ? fns.filter(([n]) => !taken.has(n) && pat.test(n)) : [];
+  names.forEach(([n]) => taken.add(n));
+  parts[key] = { label, hazel: hz, js: names.reduce((a, [, c]) => a + c, 0) };
+}
+const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)), base = rest.reduce((a, [, c]) => a + c, 0);
+const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out; base, the JavaScript with no Hazel counterpart. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
+  version, base, parts };
+fs.writeFileSync(OUT, JSON.stringify(doc, null, 1) + "\n");
+const all = Object.values(parts), hzAll = all.reduce((a, p) => a + p.hazel, 0) - parts["water:hazel"].hazel, jsMost = 0;
+console.log(`${version}: base JavaScript ${(base / 1000).toFixed(0)}k; ${Object.keys(parts).length} components, Hazel ${(hzAll / 1000).toFixed(0)}k (WaterAct way), the JavaScript they replace ${(all.reduce((a, p) => a + p.js, 0) / 1000).toFixed(0)}k; all Hazel but the base: ${(100 * hzAll / (hzAll + base)).toFixed(0)}%`);

@@ -1,0 +1,501 @@
+# The houses' kept pictures, painted in Hazel (2026-12-01; Matthew: "let's go onward, towards 100% Hazel, via hazel-jit"): the page's paintHouse and paintSmallHouse, the largest drawing left in JavaScript. A house is painted once for each tile size into a picture the page keeps, so these write the canvas's calls into the shared buffer, which the page replays into that picture: the chimney, the walls in their cladding (shingles, boards, logs, plaster, timber, stone, tar paper), the light on them, ivy, the door and its lantern, the windows with shutters, curtains and a box of flowers, the downspout and rain barrel, the roof in its kind with its shingles, thatch or snow, moss, its ridge, and its one thing more (a porch, a balcony, a tower, a dormer, a bell, a telescope, a weathervane, hives); a robin on some ridges. The same calls, in the same order, with the same numbers, as the page's JavaScript #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+# a number as two 32-bit floats, its nearest and what is left over (for translate and rotate, which the canvas keeps as doubles) #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, x) -> let n <- at[0] in let _ <- (bf[n] := x) in let h <- bf[n] in let _ <- (bf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+# the page's seededR #
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+# a packed colour mixed towards another by t, each part rounded, as the page's mixHex; shade: towards white (k > 0) or black #
+let mix : (Float, Float, Float) -> Float = fun (c, d, t) -> use Float in
+  let cr = floor(c / 65536) in let cg = floor(c / 256) - cr * 256 in let cb = c - floor(c / 256) * 256 in
+  let dr = floor(d / 65536) in let dg = floor(d / 256) - dr * 256 in let db = d - floor(d / 256) * 256 in
+  (round(cr + (dr - cr) * t) * 256 + round(cg + (dg - cg) * t)) * 256 + round(cb + (db - cb) * t);
+let shade : (Float, Float, Float) -> Float = fun (c, k, a) -> use Float in mix(c, (if k > 0 then 16777215 else 0), a);
+# a line's width: so many tiles, at least a pixel #
+let lw : (HG, Float) -> Float = fun (g, v) -> use Float in float_max(1, v * g.s);
+# the page's lists of colours (CURTAIN 0, SHUTTER 1, BLOOM 2, the stones 3, the chimney's bricks 4, moss 5), by place #
+let col : (Float, Float) -> Float = fun (t, i) -> use Float in
+  if t == 0 then (if i == 0 then 12131356. else if i == 1 then 1920728. else if i == 2 then 1409085. else if i == 3 then 10576391. else if i == 4 then 8266446. else if i == 5 then 12730636. else if i == 6 then 1013358. else 12458077.)
+  else if t == 1 then (if i == 0 then 3104058. else if i == 1 then 8330525. else if i == 2 then 1981023. else if i == 3 then 5981750. else if i == 4 then 4153130. else 7024474.)
+  else if t == 2 then (if i == 0 then 15022389. else if i == 1 then 15909166. else if i == 2 then 15228277. else if i == 3 then 16448250. else if i == 4 then 9329624. else 15764004.)
+  else if t == 3 then (if i == 0 then 11051152. else if i == 1 then 10130052. else if i == 2 then 11905944. else if i == 3 then 9407104. else 10721926.)
+  else if t == 4 then (if i == 0 then 10129280. else if i == 1 then 9076850. else if i == 2 then 10853000. else 9668986.)
+  else (if i == 0 then 5078031. else if i == 1 then 5934890. else 4153874.);
+# a filled box, its corners rounded by rr (box), or each corner its own (box4) #
+let box : (Floats32, Ints32, [Float], Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, st, x, y, w, h, rr) ->
+  let _ <- put(bf, at, st) in put(bf, at, [6., 27., x, y, w, h, rr, 10.]);
+let box4 : (Floats32, Ints32, [Float], Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, st, x, y, w, h, a, b) ->
+  let _ <- put(bf, at, st) in put(bf, at, [6., 60., x, y, w, h, a, a, b, b, 10.]);
+# a fill or a line in a packed colour #
+let fc : Float -> [Float] = fun c -> [1., c];
+let sc : Float -> [Float] = fun c -> use Float in [3., floor(c / 65536), floor(c / 256) - floor(c / 65536) * 256, c - floor(c / 256) * 256, 1000];
+# the roof's line above a point dx tiles across (the page's houseGeom's roofAt) #
+let roofAt : (Float, Float) -> Float = fun (rf, dx) -> use Float in
+  let w = 3.8 in let hw = w / 2 in let top0 = 0 - 2.5 in let ov = 0.45 in let a = abs_float(dx) in
+  if rf == 0 then top0 - 1.2 * float_max(0, 1 - a / (hw + ov))
+  else if rf == 1 then top0 - 2 * float_max(0, 1 - a / (hw + ov * 0.6))
+  else if rf == 2 then top0 - 1.2 * float_min(1, float_max(0, (hw + ov - a) / (hw + ov - w * 0.2)))
+  else if rf == 3 then (let q = a / (hw + ov * 1.4) in top0 + 0.2 - 2 * float_max(0, 1 - q * q))
+  else if rf == 4 then (let q = a / (hw + ov) in top0 + 0.1 - 1.3 * float_max(0, 1 - q * q))
+  else if rf == 5 then top0 - 2.6 * float_max(0, 1 - a / (hw + ov))
+  else if rf == 6 then top0 - sqrt(float_max(0, hw * hw - a * a))
+  else if rf == 7 then top0 - 0.2 - 0.9 * (dx + hw + ov) / (w + 2 * ov)
+  else (let q = a / (hw + ov * 1.3) in top0 + 0.3 - 1.35 * float_max(0, 1 - q * q));
+# the roof's outline, as a path (the page's roofPath) #
+let roofPath : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let l = g.l in let w = g.w in let top0 = g.top0 in let ov = g.ov in let x = l + w / 2 in let rf = g.roof in
+  let _ <- put(bf, at, [6.]) in
+  let _ <- (if rf == 0 then put(bf, at, [7., l - ov, top0, 8., x, top0 - 1.2 * s, 8., l + w + ov, top0])
+    else if rf == 1 then put(bf, at, [7., l - ov * 0.6, top0, 8., x, top0 - 2 * s, 8., l + w + ov * 0.6, top0])
+    else if rf == 2 then put(bf, at, [7., l - ov, top0, 8., l + w * 0.3, top0 - 1.2 * s, 8., l + w * 0.7, top0 - 1.2 * s, 8., l + w + ov, top0])
+    else if rf == 3 then put(bf, at, [7., l - ov * 1.4, top0 + 0.2 * s, 33., l - ov, top0 - 2.4 * s, l + w + ov, top0 - 2.4 * s, l + w + ov * 1.4, top0 + 0.2 * s])
+    else if rf == 4 then put(bf, at, [7., l - ov, top0 + 0.1 * s, 33., l - ov, top0 - 1.6 * s, l + w + ov, top0 - 1.6 * s, l + w + ov, top0 + 0.1 * s])
+    else if rf == 5 then put(bf, at, [7., l - ov, top0, 8., x, top0 - 2.6 * s, 8., l + w + ov, top0])
+    else if rf == 6 then put(bf, at, [7., l, top0, 28., x, top0, w / 2, g.pi, 0.])
+    else if rf == 7 then put(bf, at, [7., l - ov, top0 - 0.2 * s, 8., l + w + ov, top0 - 1.1 * s, 8., l + w + ov, top0, 8., l - ov, top0])
+    else put(bf, at, [7., l - ov * 1.3, top0 + 0.3 * s, 19., x, top0 - 2.4 * s, l + w + ov * 1.3, top0 + 0.3 * s])) in
+  put(bf, at, [9.]);
+# a shingled run: courses from the bottom up, each shingle its own shade, scalloped or square (the page's shingles) #
+let shRow : (HG, Floats32, Ints32, Float, Float, Bool, Float, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, c0, yy, scal, rh, xx, x1, row, j) -> use Float in
+  if xx < x1 then
+    (let s = g.s in let sw = (0.22 + 0.1 * rnd(g.seed, row * 40 + j + 11)) * s in let q = row * 40 + j in
+      let _ <- put(bf, at, [1., shade(c0, (if rnd(g.seed, q + 7) < 0.5 then 1 else 0 - 1), 0.03 + 0.07 * rnd(g.seed, q + 9)), 6.]) in
+      let _ <- (if scal then put(bf, at, [7., xx, yy, 8., xx, yy + rh - sw / 2, 55., xx + sw / 2, yy + rh - sw / 2, sw / 2, g.pi, 0, 1, 8., xx + sw, yy])
+        else put(bf, at, [47., xx, yy, sw - lw(g, 0.025), rh])) in
+      let _ <- put(bf, at, [10., 3., 0., 0., 0., 200., 4., lw(g, 0.022), 11.]) in
+      shRow(g, bf, at, c0, yy, scal, rh, xx + sw, x1, row, j + 1))
+  else pure(());
+let shRows : (HG, Floats32, Ints32, Float, Float, Float, Bool, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, c0, yy, y0, scal, rh, x0, x1, row) -> use Float in
+  if yy > y0 - rh then
+    (let odd = row - floor(row / 2) * 2 in
+      let _ <- shRow(g, bf, at, c0, yy, scal, rh, x0 - odd * 0.13 * g.s, x1, row, 0) in
+      shRows(g, bf, at, c0, yy - rh * 0.8, y0, scal, rh, x0, x1, row + 1))
+  else pure(());
+let shingles : (HG, Floats32, Ints32, Float, Float, Float, Bool, Float, Float, Float) -> Act(()) = fun (g, bf, at, c0, y0, y1, scal, rh, x0, x1) -> use Float in
+  shRows(g, bf, at, c0, y1 - rh, y0, scal, rh, x0, x1, 0);
+# a run of stone wall (the page's stones): its mortar, then courses of stones, each its own grey towards the walls' colour, lit along its top #
+let stRow : (HG, Floats32, Ints32, Float, Float, Float) -> Act(Float) = fun (g, bf, at, yy, xx, k) -> use Float in
+  if xx < g.l + g.w then
+    (let s = g.s in let rh = 0.29 * s in let sw = (0.28 + 0.34 * rnd(g.seed, k + 50)) * s in
+      let _ <- box(bf, at, [1., mix(col(3, floor(rnd(g.seed, k + 60) * 5)), g.walls, 0.22)], xx + lw(g, 0.03), yy + lw(g, 0.03), sw - lw(g, 0.06), rh - lw(g, 0.06), 0.08 * s) in
+      let _ <- put(bf, at, [2., 255., 255., 255., 160., 5., xx + 0.06 * s, yy + 0.05 * s, sw * 0.45, 0.035 * s, 2., 0., 0., 0., 140., 5., xx + 0.05 * s, yy + rh - 0.09 * s, sw - 0.1 * s, 0.035 * s]) in
+      stRow(g, bf, at, yy, xx + sw, k + 1))
+  else pure(k);
+let stRows : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, yy, y0, k) -> use Float in
+  let rh = 0.29 * g.s in
+  if yy > y0 - rh * 0.9 then (let k2 <- stRow(g, bf, at, yy, g.l - rnd(g.seed, k * 3 + 1) * 0.2 * g.s, k) in stRows(g, bf, at, yy - rh, y0, k2)) else pure(());
+let stones : (HG, Floats32, Ints32, Float, Float) -> Act(()) = fun (g, bf, at, y0, y1) -> use Float in
+  let _ <- put(bf, at, [1., 6248526., 5., g.l, y0, g.w, y1 - y0]) in stRows(g, bf, at, y1 - 0.29 * g.s, y0, 0);
+# the chimney: its stones in courses, lit, its cap and its pots (two for the big one outside the east wall) #
+let chRow : (HG, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, yy, xx, k, cx1) -> use Float in
+  if xx < cx1 then
+    (let s = g.s in let _ <- box(bf, at, [1., col(4, floor(rnd(g.seed, k * 13 + xx) * 4))], xx + lw(g, 0.02), yy + lw(g, 0.02), 0.2 * s - lw(g, 0.04), 0.16 * s - lw(g, 0.04), 0.03 * s) in
+      chRow(g, bf, at, yy, xx + 0.2 * s, k, cx1))
+  else pure(());
+let chRows : (HG, Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, yy, k, cxp, cw, cyp) -> use Float in
+  let s = g.s in
+  if yy > cyp - 0.16 * s then
+    (let odd = k - floor(k / 2) * 2 in
+      let _ <- chRow(g, bf, at, yy, cxp - cw / 2 - odd * 0.1 * s, k, cxp + cw / 2) in chRows(g, bf, at, yy - 0.16 * s, k + 1, cxp, cw, cyp))
+  else pure(());
+let chimney : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let big = g.more == 4 in let cw = (if big then 0.55 else 0.42) * s in let cxp = g.chx * s in let cyp = g.chy * s in let base = (if big then 0 else g.top0 + 0.4 * s) in
+  let pot = fun e -> (let _ <- box(bf, at, [1., 11887930.], cxp + e * s - 0.08 * s, cyp - 0.26 * s, 0.16 * s, 0.21 * s, 0.03 * s) in box(bf, at, [1., 9390632.], cxp + e * s - 0.1 * s, cyp - 0.29 * s, 0.2 * s, 0.05 * s, 0.02 * s)) in
+  seq([put(bf, at, [1., 8221286., 5., cxp - cw / 2, cyp, cw, base - cyp, 14., 6., 47., cxp - cw / 2, cyp, cw, base - cyp, 15.]),
+    chRows(g, bf, at, base - 0.16 * s, 0, cxp, cw, cyp),
+    put(bf, at, [2., 255., 240., 210., 140., 5., cxp + cw * 0.2, cyp, cw * 0.3, base - cyp, 2., 0., 0., 0., 300., 5., cxp - cw / 2, cyp, cw, 0.12 * s, 16.]),
+    box(bf, at, [1., 7037271.], cxp - cw / 2 - 0.06 * s, cyp - 0.06 * s, cw + 0.12 * s, 0.1 * s, 0.02 * s),
+    (if big then (let _ <- pot(0 - 0.12) in pot(0.12)) else pot(0))]);
+# boards (clad 1): each its shade and its grain, then the battens between #
+let boards : (HG, Floats32, Ints32, Float, Float) -> Act(()) = fun (g, bf, at, xx, k) -> use Float in
+  let s = g.s in let bw = 0.42 * s in let top0 = g.top0 in let hh = g.hh in
+  if xx < g.l + g.w then
+    (let grain = fun q -> (let gx = xx + (0.2 + 0.6 * rnd(g.seed, k * 5 + q)) * bw in put(bf, at, [6., 7., gx, top0, 33., gx + 0.04 * s, top0 + hh * 0.3, gx - 0.04 * s, top0 + hh * 0.7, gx, 0., 11.])) in
+      seq([put(bf, at, [1., shade(g.walls, (if rnd(g.seed, k + 3) < 0.5 then 1 else 0 - 1), 0.06 * rnd(g.seed, k + 4)), 5., xx, top0, bw, hh, 3., 0., 0., 0., 80., 4., lw(g, 0.015)]),
+        grain(0), grain(1), grain(2), boards(g, bf, at, xx + bw, k + 1)]))
+  else pure(());
+let battens : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, xx) -> use Float in
+  let s = g.s in
+  if xx < g.l + g.w then
+    (let _ <- put(bf, at, [1., shade(g.walls, 0 - 1, 0.22), 5., xx - 0.045 * s, g.top0, 0.09 * s, g.hh, 2., 255., 255., 255., 160., 5., xx + 0.015 * s, g.top0, 0.025 * s, g.hh]) in battens(g, bf, at, xx + 0.42 * s))
+  else pure(());
+# logs (clad 2): each its round shading, its cracks, a knot or not #
+let logs : (HG, Floats32, Ints32, Float, Float) -> Act(()) = fun (g, bf, at, yy, k) -> use Float in
+  let s = g.s in let lh = 0.31 * s in let l = g.l in let w = g.w in
+  if yy > g.top0 - lh then
+    (let crack = fun q -> (let gx = l + rnd(g.seed, k * 9 + q) * w in put(bf, at, [6., 7., gx, yy + lh * (0.35 + 0.3 * rnd(g.seed, k * 9 + q + 2)), 8., gx + (0.3 + 0.5 * rnd(g.seed, k * 9 + q + 4)) * s, yy + lh * 0.5, 11.])) in
+      let lo = shade(g.walls, 1, 0.2) in let hi = shade(g.walls, 0 - 1, 0.38) in let wl = g.walls in
+      seq([put(bf, at, [61., 0., 0., yy, 0., yy + lh, 3.,
+          0., floor(lo / 65536), floor(lo / 256) - floor(lo / 65536) * 256, lo - floor(lo / 256) * 256, 1000.,
+          450., floor(wl / 65536), floor(wl / 256) - floor(wl / 65536) * 256, wl - floor(wl / 256) * 256, 1000.,
+          1000., floor(hi / 65536), floor(hi / 256) - floor(hi / 65536) * 256, hi - floor(hi / 256) * 256, 1000.,
+          6., 27., l - 0.2 * s, yy + 0.025 * s, w + 0.4 * s, lh - 0.05 * s, lh * 0.45, 10., 3., 0., 0., 0., 130., 4., lw(g, 0.016)]),
+        crack(0), crack(1), crack(2),
+        (if rnd(g.seed, k + 90) < 0.6 then put(bf, at, [1., shade(g.walls, 0 - 1, 0.45), 6., 29., l + (0.3 + 3.2 * rnd(g.seed, k + 91)) * s, yy + lh * 0.5, 0.06 * s, 0.04 * s, 0., 0., 7., 10.]) else pure(())),
+        logs(g, bf, at, yy - lh, k + 1)]))
+  else pure(());
+# plaster's blotches (clad 3 and 7), 46 of them #
+let blotches : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k < 46 then
+    (let _ <- put(bf, at, (if rnd(g.seed, k) < 0.5 then [2., 0., 0., 0., 45.] else [2., 255., 255., 255., 70.])) in
+      let _ <- put(bf, at, [6., 29., g.l + rnd(g.seed, k + 100) * g.w, g.top0 + rnd(g.seed, k + 200) * g.hh, (0.1 + 0.25 * rnd(g.seed, k + 300)) * s, (0.06 + 0.12 * rnd(g.seed, k + 400)) * s, rnd(g.seed, k + 500) * 3, 0., 7., 10.]) in
+      blotches(g, bf, at, k + 1))
+  else pure(());
+# clay's cracks (clad 7): four that wander down, and 22 faint streaks #
+let cracks : (HG, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, k, q, px, py) -> use Float in
+  if q < 4 then (let nx = px + (rnd(g.seed, k * 9 + q + 620) - 0.5) * 0.25 * g.s in let ny = py + 0.1 * g.s in let _ <- put(bf, at, [8., nx, ny]) in cracks(g, bf, at, k, q + 1, nx, ny))
+  else pure(());
+let clay : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k < 4 then (let px = g.l + (0.3 + 3.2 * rnd(g.seed, k + 600)) * s in let py = g.top0 + (0.3 + 1.6 * rnd(g.seed, k + 610)) * s in
+    seq([put(bf, at, [6., 7., px, py]), cracks(g, bf, at, k, 0, px, py), put(bf, at, [11.]), clay(g, bf, at, k + 1)]))
+  else pure(());
+let streaks : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  if k < 22 then (let gx = g.l + rnd(g.seed, k + 700) * g.w in let _ <- put(bf, at, [6., 7., gx, g.top0, 8., gx + (rnd(g.seed, k + 710) - 0.5) * 0.1 * g.s, 0., 11.]) in streaks(g, bf, at, k + 1))
+  else pure(());
+# timber framing (clad 3): its posts, rails and braces, each a beam, lit down one side #
+let beam : (HG, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, x0, y0, x1, y1) -> use Float in
+  let _ <- put(bf, at, sc(g.timber)) in put(bf, at, [4., 0.12 * g.s, 32., 0., 6., 7., x0, y0, 8., x1, y1, 11.]);
+let timbers : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let top0 = g.top0 in let l = g.l in let w = g.w in let tb = 0.12 * s in
+  let brace = fun e -> seq([beam(g, bf, at, e * 1.82 * s, 0 - 1.08 * s, e * 1.22 * s, 0), beam(g, bf, at, e * 0.62 * s, 0 - 1.08 * s, e * 1.22 * s, 0),
+    beam(g, bf, at, e * 1.82 * s, 0 - 1.98 * s, e * 0.62 * s, top0 + 0.08 * s), beam(g, bf, at, e * 0.62 * s, 0 - 1.98 * s, e * 1.82 * s, top0 + 0.08 * s)]) in
+  let lit = fun px -> put(bf, at, [6., 7., px * s + tb * 0.3, top0, 8., px * s + tb * 0.3, 0., 11.]) in
+  seq([beam(g, bf, at, (0 - 1.82) * s, top0, (0 - 1.82) * s, 0), beam(g, bf, at, (0 - 0.62) * s, top0, (0 - 0.62) * s, 0), beam(g, bf, at, 0.62 * s, top0, 0.62 * s, 0), beam(g, bf, at, 1.82 * s, top0, 1.82 * s, 0),
+    beam(g, bf, at, l, top0 + 0.08 * s, l + w, top0 + 0.08 * s), beam(g, bf, at, l, 0 - 1.98 * s, l + w, 0 - 1.98 * s), beam(g, bf, at, l, 0 - 1.08 * s, l + w, 0 - 1.08 * s),
+    brace(0 - 1), brace(1),
+    put(bf, at, [3., 255., 255., 255., 120., 4., lw(g, 0.02)]), lit(0 - 1.82), lit(0 - 0.62), lit(0.62), lit(1.82)]);
+# tar paper (clad 6): its seams, its patches and its stains #
+let tar : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k < 6 then (let _ <- put(bf, at, [5., g.l + rnd(g.seed, k + 40) * g.w, g.top0, (0.2 + 0.3 * rnd(g.seed, k + 41)) * s, g.hh]) in tar(g, bf, at, k + 1))
+  else if k < 76 then (let q = k - 6 in let st = (if rnd(g.seed, q + 800) < 0.8 then [2., 30., 30., 30., 750.] else [2., 120., 90., 60., 500.]) in
+    let _ <- box(bf, at, st, g.l + rnd(g.seed, q + 810) * g.w, g.top0 + rnd(g.seed, q + 820) * g.hh, (0.08 + 0.3 * rnd(g.seed, q + 830)) * s, (0.025 + 0.035 * rnd(g.seed, q + 840)) * s, 0.02 * s) in tar(g, bf, at, k + 1))
+  else if k < 81 then (let q = k - 76 in
+    let _ <- put(bf, at, [2., 40., 35., 30., 550., 6., 29., g.l + rnd(g.seed, q + 850) * g.w, g.top0 + rnd(g.seed, q + 860) * g.hh, (0.12 + 0.12 * rnd(g.seed, q + 870)) * s, 0.08 * s, 0., 0., 7., 10.]) in tar(g, bf, at, k + 1))
+  else pure(());
+# the walls: clipped to their box, their colour, their cladding, the light from the east, the dirt along the floor and the eaves' shadow #
+let walls : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let l = g.l in let w = g.w in let top0 = g.top0 in let hh = g.hh in let c = g.clad in
+  seq([put(bf, at, [14., 6., 47., l, top0, w, hh, 15., 1., g.walls, 5., l, top0, w, hh]),
+    (if c == 0 then shingles(g, bf, at, g.walls, top0, 0, g.win == 0, 0.27 * s, l, l + w)
+      else if c == 1 then (let _ <- boards(g, bf, at, l, 0) in battens(g, bf, at, l + 0.42 * s))
+      else if c == 2 then (let _ <- put(bf, at, [1., 14207144., 5., l, top0, w, hh]) in logs(g, bf, at, 0 - 0.31 * s, 0))
+      else if c == 3 || c == 7 then (let _ <- blotches(g, bf, at, 0) in
+        (if c == 7 then seq([put(bf, at, [3., 90., 70., 40., 250., 4., lw(g, 0.015)]), clay(g, bf, at, 0), put(bf, at, [3., 120., 95., 60., 120.]), streaks(g, bf, at, 0)]) else timbers(g, bf, at)))
+      else if c == 4 then seq([shingles(g, bf, at, g.walls, top0, 0 - 0.9 * s, g.win == 0, 0.27 * s, l, l + w), stones(g, bf, at, 0 - 0.9 * s, 0), box(bf, at, fc(g.trim), l, 0 - 0.98 * s, w, 0.1 * s, 0)])
+      else if c == 5 then stones(g, bf, at, top0, 0)
+      else if c == 6 then (let _ <- put(bf, at, [2., 0., 0., 0., 50.]) in tar(g, bf, at, 0))
+      else pure(())),
+    put(bf, at, [61., 0., l, 0., l + w, 0., 3., 0., 0., 0., 0., 160., 600., 0., 0., 0., 0., 1000., 255., 236., 200., 120., 5., l, top0, w, hh,
+      61., 0., 0., 0 - 0.5 * s, 0., 0., 2., 0., 40., 25., 10., 0., 1000., 40., 25., 10., 280., 5., l, 0 - 0.5 * s, w, 0.5 * s,
+      61., 0., 0., top0, 0., top0 + 0.6 * s, 2., 0., 0., 0., 0., 380., 1000., 0., 0., 0., 0., 5., l, top0, w, 0.6 * s, 16.])]);
+# the logs' cut ends at the corners (clad 2), and the corner boards and the sill of the others #
+let ends : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, yy) -> use Float in
+  let s = g.s in
+  if yy > g.top0 - 0.31 * s then
+    (let one = fun ex -> put(bf, at, [1., 13081186., 6., 28., ex, yy + 0.155 * s, 0.14 * s, 0., 7., 10., 3., 90., 55., 25., 550., 4., lw(g, 0.015),
+        6., 28., ex, yy + 0.155 * s, 0.04 * s, 0., 7., 11., 6., 28., ex, yy + 0.155 * s, 0.08 * s, 0., 7., 11., 6., 28., ex, yy + 0.155 * s, 0.115 * s, 0., 7., 11.]) in
+      seq([one(g.l - 0.1 * s), one(g.l + g.w + 0.1 * s), ends(g, bf, at, yy - 0.31 * s)]))
+  else pure(());
+let trims : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let l = g.l in let w = g.w in let corner = fun e -> (let _ <- box(bf, at, fc(g.trim), e, g.top0, 0.13 * s, g.hh, 0) in put(bf, at, [2., 255., 255., 255., 150., 5., e + 0.08 * s, g.top0, 0.03 * s, g.hh])) in
+  seq([(if g.clad == 2 then ends(g, bf, at, 0 - 0.31 * s) else pure(())),
+    (if g.clad == 2 || g.clad == 5 then pure(()) else (let _ <- corner(l) in corner(l + w - 0.13 * s))),
+    box(bf, at, fc(g.trim), l - 0.12 * s, 0 - 0.13 * s, w + 0.24 * s, 0.13 * s, 0), put(bf, at, [2., 0., 0., 0., 250., 5., l - 0.12 * s, 0 - 0.03 * s, w + 0.24 * s, 0.03 * s])]);
+# ivy up the walls of the house named for it: a stem of twelve steps, a pair of leaves at each #
+let ivyPts : (HG, Float, Float, Float, Float) -> [(Float, Float)] = fun (g, e, k, px, py) -> use Float in
+  if k < 12 then (let nx = px + ((rnd(g.seed, k * 3 + e * 50) - 0.5) * 0.35 * g.s - e * 0.02 * g.s) in let ny = py - 0.2 * g.s in (nx, ny) :: ivyPts(g, e, k + 1, nx, ny)) else [];
+let ivyLeaves : (HG, Floats32, Ints32, [(Float, Float)], Float) -> Act(()) = fun (g, bf, at, ps, i) -> use Float in
+  case ps
+  | [] => pure(())
+  | (a, b) :: more =>
+    (let s = g.s in let leaf = fun d -> (let m = (i + d) - floor((i + d) / 3) * 3 in let lx = a + d * 0.12 * s in let ly = b + 0.02 * s in
+        put(bf, at, [1., (if m == 0 then 4164149. else 3042090.), 6., 7., lx, ly - 0.09 * s, 8., lx + 0.08 * s, ly, 8., lx + 0.03 * s, ly + 0.02 * s, 8., lx, ly + 0.08 * s, 8., lx - 0.03 * s, ly + 0.02 * s, 8., lx - 0.08 * s, ly, 9., 10.])) in
+      seq([leaf(0 - 1), leaf(1), ivyLeaves(g, bf, at, more, i + 1)]))
+  end;
+let ivyLines : (Floats32, Ints32, [(Float, Float)]) -> Act(()) = fun (bf, at, ps) ->
+  case ps
+  | [] => pure(())
+  | (a, b) :: more => (let _ <- put(bf, at, [8., a, b]) in ivyLines(bf, at, more))
+  end;
+let ivy : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, e) -> use Float in
+  let px = e * (g.hw - 0.25) * g.s in let py = 0 - 0.1 * g.s in let ps = ivyPts(g, e, 0, px, py) in
+  seq([put(bf, at, sc(3877402.)), put(bf, at, [4., lw(g, 0.035), 6., 7., px, py]), ivyLines(bf, at, ps), put(bf, at, [11.]), ivyLeaves(g, bf, at, ps, 1)]);
+# the door: its frame, planks, strap hinges, a round window in some, a ring, a stone step; the lantern by it #
+let hinge : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, dl, dw, hy) -> use Float in
+  let s = g.s in
+  seq([box(bf, at, fc(2236962.), dl - 0.02 * s, hy - 0.035 * s, dw * 0.62, 0.07 * s, 0.03 * s), put(bf, at, [6., 28., dl + dw * 0.6, hy, 0.05 * s, 0., 7., 10., 1., 5592405.]),
+    put(bf, at, [6., 28., dl + (0.08 + 0 * 0.14) * s, hy, 0.015 * s, 0., 7., 10., 6., 28., dl + (0.08 + 1 * 0.14) * s, hy, 0.015 * s, 0., 7., 10., 6., 28., dl + (0.08 + 2 * 0.14) * s, hy, 0.015 * s, 0., 7., 10.])]);
+let door : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let dw = 0.7 * s in let dh = 1.3 * s in let dl = 0 - dw / 2 in let dt = 0 - dh in let tr = g.trim in
+  let dcol = (if rnd(g.seed, 5) < 0.45 then col(1, floor(rnd(g.seed, 6) * 6)) else 5912608.) in let lx = 0 - 0.56 * s in
+  seq([box4(bf, at, fc(tr), dl - 0.09 * s, dt - 0.09 * s, dw + 0.18 * s, dh + 0.09 * s, 0.44 * s, 0), box4(bf, at, fc(dcol), dl, dt, dw, dh, 0.35 * s, 0),
+    put(bf, at, [14., 6., 60., dl, dt, dw, dh, 0.35 * s, 0.35 * s, 0., 0., 15., 2., 0., 0., 0., 220.,
+      5., dl + 1 * dw / 4 - lw(g, 0.012), dt, lw(g, 0.025), dh, 5., dl + 2 * dw / 4 - lw(g, 0.012), dt, lw(g, 0.025), dh, 5., dl + 3 * dw / 4 - lw(g, 0.012), dt, lw(g, 0.025), dh,
+      61., 0., dl, 0., dl + dw, 0., 2., 0., 0., 0., 0., 250., 1000., 255., 255., 255., 60., 5., dl, dt, dw, dh]),
+    hinge(g, bf, at, dl, dw, dt + 0.42 * s), hinge(g, bf, at, dl, dw, 0 - 0.3 * s),
+    (if g.win == 1 || g.win == 3 then put(bf, at, [1., tr, 6., 28., 0., dt + 0.32 * s, 0.13 * s, 0., 7., 10., 1., 16769690., 6., 28., 0., dt + 0.32 * s, 0.09 * s, 0., 7., 10.]) else pure(())),
+    put(bf, at, [16.]), put(bf, at, sc(13148210.)), put(bf, at, [4., lw(g, 0.03), 6., 28., 0.2 * s, 0 - 0.62 * s, 0.06 * s, 0., 7., 11.]),
+    box(bf, at, fc(13148210.), 0.17 * s, 0 - 0.7 * s, 0.06 * s, 0.05 * s, 0.02 * s),
+    box(bf, at, fc(9341568.), dl - 0.14 * s, 0 - 0.08 * s, dw + 0.28 * s, 0.08 * s, 0.02 * s), put(bf, at, [2., 255., 255., 255., 250., 5., dl - 0.12 * s, 0 - 0.08 * s, dw + 0.24 * s, 0.02 * s]),
+    put(bf, at, sc(2236962.)), put(bf, at, [4., lw(g, 0.03), 6., 7., lx - 0.1 * s, 0 - 1.2 * s, 8., lx + 0.1 * s, 0 - 1.2 * s, 8., lx, 0 - 1.13 * s, 11.]),
+    box(bf, at, fc(2763306.), lx - 0.085 * s, 0 - 1.12 * s, 0.17 * s, 0.04 * s, 0), box(bf, at, [2., 255., 226., 154., 900.], lx - 0.065 * s, 0 - 1.08 * s, 0.13 * s, 0.2 * s, 0),
+    box(bf, at, fc(2763306.), lx - 0.085 * s, 0 - 0.88 * s, 0.17 * s, 0.035 * s, 0), put(bf, at, [1., 2763306., 5., lx - lw(g, 0.01), 0 - 1.08 * s, lw(g, 0.02), 0.2 * s])]);
+# a window's shape grown by k tiles (round, arched or square), as a path #
+let winShape : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, wy, k) -> use Float in
+  let s = g.s in
+  if g.win == 1 then put(bf, at, [6., 28., wx, wy, (0.33 + k) * s, 0., 7.])
+  else if g.win == 3 then put(bf, at, [6., 60., wx - (0.3 + k) * s, wy - (0.4 + k) * s, (0.6 + 2 * k) * s, (0.75 + 2 * k) * s, (0.3 + k) * s, (0.3 + k) * s, 0., 0.])
+  else put(bf, at, [6., 47., wx - (0.32 + k) * s, wy - (0.32 + k) * s, (0.64 + 2 * k) * s, (0.64 + 2 * k) * s]);
+let shutter : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, bot, e) -> use Float in
+  let s = g.s in let sx = wx + e * 0.52 * s in let sh = (if g.win == 3 then 0.78 else 0.7) * s in let sy = bot - sh in let hx0 = sx in let hy = sy + sh * 0.18 in
+  let _ <- box(bf, at, fc(g.shut), sx - 0.12 * s, sy, 0.24 * s, sh, 0.02 * s) in
+  put(bf, at, [2., 0., 0., 0., 200., 5., sx - lw(g, 0.01), sy, lw(g, 0.02), sh, 5., sx - 0.12 * s, sy + sh * 0.3, 0.24 * s, lw(g, 0.025), 5., sx - 0.12 * s, sy + sh * 0.7, 0.24 * s, lw(g, 0.025),
+    1., 1708556., 6., 7., hx0, hy + 0.07 * s, 33., hx0 - 0.09 * s, hy, hx0 - 0.04 * s, hy - 0.06 * s, hx0, hy - 0.02 * s, 33., hx0 + 0.04 * s, hy - 0.06 * s, hx0 + 0.09 * s, hy, hx0, hy + 0.07 * s, 10.]);
+let curtain : (HG, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, wy, bot, e) -> use Float in
+  let s = g.s in
+  let _ <- put(bf, at, [1., g.curtain, 6., 7., wx + e * 0.42 * s, wy - 0.45 * s, 8., wx + e * 0.06 * s, wy - 0.45 * s, 19., wx + e * 0.2 * s, wy - 0.05 * s, wx + e * 0.36 * s, wy + 0.05 * s, 8., wx + e * 0.42 * s, bot, 9., 10.,
+    2., 255., 255., 255., 180., 5., wx + e * 0.3 * s - lw(g, 0.01), wy - 0.45 * s, lw(g, 0.02), 0.4 * s]) in
+  box(bf, at, fc(13148210.), wx + e * 0.33 * s - 0.03 * s, wy - 0.02 * s, 0.06 * s, 0.04 * s, 0);
+# a box of flowers under a sill: its vines, its leaves, its blooms of five petals #
+let vines : (HG, Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, by, sd, k) -> use Float in
+  let s = g.s in
+  if k < 4 then (let vx = wx + ((0 - 0.3) + 0.2 * k) * s in
+    let _ <- put(bf, at, [6., 7., vx, by + 0.17 * s, 19., vx + 0.06 * s, by + 0.3 * s, vx + (rnd(g.seed, k + sd * 20) - 0.5) * 0.1 * s, by + (0.3 + 0.15 * rnd(g.seed, k + 30 + sd)) * s, 11.]) in vines(g, bf, at, wx, by, sd, k + 1))
+  else pure(());
+let leaves : (HG, Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, by, sd, k, n) -> use Float in
+  let s = g.s in
+  if k < n then (let fx = wx + ((0 - 0.32) + 0.64 * rnd(g.seed, k * 3 + sd * 40 + 1)) * s in let fy = by - (0.02 + 0.13 * rnd(g.seed, k * 3 + sd * 40 + 2)) * s in
+    let _ <- put(bf, at, [1., (if k - floor(k / 2) * 2 == 0 then 5216824. else 4160042.), 6., 29., fx, fy + 0.04 * s, 0.07 * s, 0.045 * s, 0., 0., 7., 10.]) in leaves(g, bf, at, wx, by, sd, k + 1, n))
+  else pure(());
+let blooms : (HG, Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, by, sd, k, n) -> use Float in
+  let s = g.s in
+  if k < n then (let fx = wx + ((0 - 0.3) + 0.6 * rnd(g.seed, k * 5 + sd * 60 + 1)) * s in let fy = by - (0.06 + 0.16 * rnd(g.seed, k * 5 + sd * 60 + 2)) * s in
+    let petal = fun p -> put(bf, at, [6., 28., fx + cos(p * 1.26) * 0.035 * s, fy + sin(p * 1.26) * 0.035 * s, 0.03 * s, 0., 7., 10.]) in
+    seq([put(bf, at, [1., col(2, floor(rnd(g.seed, k * 5 + sd * 60 + 3) * 6))]), petal(0), petal(1), petal(2), petal(3), petal(4),
+      put(bf, at, [1., 15909166., 6., 28., fx, fy, 0.018 * s, 0., 7., 10.]), blooms(g, bf, at, wx, by, sd, k + 1, n)]))
+  else pure(());
+let flowerBox : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, wx, bot, sd) -> use Float in
+  let s = g.s in let by = bot + 0.13 * s in let lots = g.more == 8 in
+  seq([box(bf, at, fc(8014378.), wx - 0.38 * s, by, 0.76 * s, 0.18 * s, 0.02 * s), put(bf, at, [2., 0., 0., 0., 250., 5., wx - 0.38 * s, by + 0.08 * s, 0.76 * s, lw(g, 0.02)]),
+    put(bf, at, sc(4160042.)), put(bf, at, [4., lw(g, 0.03)]), vines(g, bf, at, wx, by, sd, 0),
+    leaves(g, bf, at, wx, by, sd, 0, (if lots then 9 else 6)), blooms(g, bf, at, wx, by, sd, 0, (if lots then 8 else 5))]);
+# a window: shutters, its frame, its glow, its curtains and shine, its bars, its sill, and the flowers under some #
+let window : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, sd) -> use Float in
+  let s = g.s in let wx = 0 + sd * 1.15 * s in let wy = 0 - 1.55 * s in let bot = wy + (if g.win == 1 then 0.33 else if g.win == 3 then 0.35 else 0.32) * s in let tr = g.trim in
+  seq([(if g.shutters then (let _ <- shutter(g, bf, at, wx, bot, 0 - 1) in shutter(g, bf, at, wx, bot, 1)) else pure(())),
+    put(bf, at, [1., tr]), winShape(g, bf, at, wx, wy, 0.08), put(bf, at, [10., 61., 0., 0., wy - 0.4 * s, 0., wy + 0.4 * s, 2., 0., 255., 243., 196., 1000., 1000., 234., 178., 90., 1000.]),
+    winShape(g, bf, at, wx, wy, 0), put(bf, at, [10., 14.]), winShape(g, bf, at, wx, wy, 0), put(bf, at, [15., 2., 120., 70., 20., 250., 5., wx - 0.4 * s, bot - 0.12 * s, 0.8 * s, 0.12 * s]),
+    curtain(g, bf, at, wx, wy, bot, 0 - 1), curtain(g, bf, at, wx, wy, bot, 1),
+    put(bf, at, [2., 255., 255., 255., 350., 6., 7., wx - 0.05 * s, wy - 0.45 * s, 8., wx + 0.08 * s, wy - 0.45 * s, 8., wx - 0.12 * s, wy + 0.4 * s, 8., wx - 0.25 * s, wy + 0.4 * s, 9., 10., 16.]),
+    put(bf, at, sc(tr)), put(bf, at, [4., lw(g, 0.065), 6.]),
+    (if g.win == 2 then put(bf, at, [7., wx - 0.32 * s, wy, 8., wx, wy - 0.32 * s, 8., wx + 0.32 * s, wy, 8., wx, wy + 0.32 * s, 9., 7., wx - 0.16 * s, wy - 0.16 * s, 8., wx + 0.16 * s, wy + 0.16 * s, 7., wx + 0.16 * s, wy - 0.16 * s, 8., wx - 0.16 * s, wy + 0.16 * s])
+      else put(bf, at, [7., wx - 0.33 * s, wy, 8., wx + 0.33 * s, wy, 7., wx, wy - 0.42 * s, 8., wx, wy + 0.36 * s])),
+    put(bf, at, [11.]),
+    (if g.win == 3 then box(bf, at, fc(tr), wx - 0.07 * s, wy - 0.52 * s, 0.14 * s, 0.14 * s, 0.02 * s) else pure(())),
+    (if g.win == 0 || g.win == 2 then box(bf, at, fc(tr), wx - 0.46 * s, wy - 0.46 * s, 0.92 * s, 0.09 * s, 0.02 * s) else pure(())),
+    box(bf, at, fc(tr), wx - 0.44 * s, bot + 0.04 * s, 0.88 * s, 0.09 * s, 0.02 * s), put(bf, at, [2., 0., 0., 0., 220., 5., wx - 0.4 * s, bot + 0.13 * s, 0.8 * s, 0.05 * s]),
+    (if g.more == 8 || (rnd(g.seed, 70) < 0.75 && sd == (if rnd(g.seed, 71) < 0.5 then 0 - 1 else 1)) then flowerBox(g, bf, at, wx, bot, sd) else pure(()))]);
+# the gutter's downspout into a rain barrel, or onto the ground #
+let spout : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let rf = g.roof in let ds = 0 - g.sign in let cornerX = ds * (g.hw + 0.06) * s in let top0 = g.top0 in
+  let eaveY = (if rf == 7 then (if ds < 0 then top0 - 0.15 * s else top0 - 1.0 * s) else if rf == 6 then top0 else top0 + 0.08 * s) in
+  let barrel = g.more == 9 || rnd(g.seed, 88) < 0.45 in
+  seq([(if rf == 3 || rf == 8 || g.more == 4 then pure(()) else
+      (let pw = 0.09 * s in let eaveX = ds * (g.hw * s + (if rf == 6 then 0 else g.ov * 0.75)) in let pipe = 12088115. in
+        seq([put(bf, at, sc(pipe)), put(bf, at, [4., pw, 32., 1., 6., 7., eaveX, eaveY + 0.06 * s, 8., eaveX, eaveY + 0.2 * s, 8., cornerX, eaveY + 0.42 * s, 8., cornerX, 0 - (if barrel then 0.68 else 0.22) * s]),
+          (if barrel then pure(()) else put(bf, at, [8., cornerX + ds * 0.18 * s, 0 - 0.08 * s])),
+          put(bf, at, [11., 3., 255., 230., 190., 450., 4., lw(g, 0.02), 6., 7., cornerX + pw * 0.25, eaveY + 0.45 * s, 8., cornerX + pw * 0.25, 0 - (if barrel then 0.7 else 0.3) * s, 11., 32., 0.]),
+          box(bf, at, fc(pipe), eaveX - 0.1 * s, eaveY - 0.02 * s, 0.2 * s, 0.1 * s, 0.05 * s),
+          box(bf, at, fc(4473924.), cornerX - 0.07 * s, eaveY + 0.45 * s + (0 - eaveY - 0.9 * s) * 0.35, 0.14 * s, 0.035 * s, 0),
+          box(bf, at, fc(4473924.), cornerX - 0.07 * s, eaveY + 0.45 * s + (0 - eaveY - 0.9 * s) * 0.7, 0.14 * s, 0.035 * s, 0)]))),
+    (if barrel || g.more == 9 then (let bx = cornerX + ds * 0.3 * s in
+      seq([box(bf, at, fc(9132587.), bx - 0.27 * s, 0 - 0.74 * s, 0.54 * s, 0.74 * s, 0.1 * s),
+        put(bf, at, [2., 0., 0., 0., 220., 5., bx - 0.27 * s + 1 * 0.108 * s, 0 - 0.72 * s, lw(g, 0.02), 0.7 * s, 5., bx - 0.27 * s + 2 * 0.108 * s, 0 - 0.72 * s, lw(g, 0.02), 0.7 * s,
+          5., bx - 0.27 * s + 3 * 0.108 * s, 0 - 0.72 * s, lw(g, 0.02), 0.7 * s, 5., bx - 0.27 * s + 4 * 0.108 * s, 0 - 0.72 * s, lw(g, 0.02), 0.7 * s,
+          61., 0., bx - 0.27 * s, 0., bx + 0.27 * s, 0., 3., 0., 0., 0., 0., 300., 700., 255., 240., 210., 120., 1000., 0., 0., 0., 150., 5., bx - 0.27 * s, 0 - 0.74 * s, 0.54 * s, 0.74 * s]),
+        box(bf, at, fc(3815994.), bx - 0.28 * s, 0 - 0.62 * s, 0.56 * s, 0.05 * s, 0), box(bf, at, fc(3815994.), bx - 0.28 * s, 0 - 0.18 * s, 0.56 * s, 0.05 * s, 0),
+        put(bf, at, [1., 4025221., 6., 29., bx, 0 - 0.72 * s, 0.24 * s, 0.05 * s, 0., 0., 7., 10.]), box(bf, at, fc(13148210.), bx - ds * 0.3 * s, 0 - 0.3 * s, 0.08 * s, 0.05 * s, 0)]))
+      else pure(()))]);
+# thatch's straws (roof 8): rows of 70, each its shade #
+let straws : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, yy, k, j) -> use Float in
+  let s = g.s in let ov = g.ov in
+  if j < 70 then (let sx = g.l - 1.5 * ov + rnd(g.seed, k * 100 + j) * (g.w + 3 * ov) in
+    let _ <- put(bf, at, sc(if rnd(g.seed, k * 100 + j + 50) < 0.5 then shade(g.roofc, 1, 0.25) else shade(g.roofc, 0 - 1, 0.2))) in
+    let _ <- put(bf, at, [4., lw(g, 0.02), 6., 7., sx, yy - 0.22 * s, 8., sx + (if sx > 0 then 1 else 0 - 1) * 0.04 * s, yy, 11.]) in straws(g, bf, at, yy, k, j + 1))
+  else pure(());
+let thatch : (HG, Floats32, Ints32, Float, Float) -> Act(()) = fun (g, bf, at, yy, k) -> use Float in
+  let s = g.s in
+  if yy > g.top0 - 1.4 * s then (let _ <- put(bf, at, [2., 60., 40., 10., 300., 5., g.l - 2 * g.ov, yy - 0.05 * s, g.w + 4 * g.ov, 0.05 * s]) in let _ <- straws(g, bf, at, yy, k, 0) in thatch(g, bf, at, yy - 0.24 * s, k + 1))
+  else pure(());
+# moss on the roof: nine tufts #
+let moss : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k < 9 then (let mx = (if rnd(g.seed, k + 900) < 0.5 then 0 - 1 else 1) * (0.6 + 1.6 * rnd(g.seed, k + 901)) * s in let my = roofAt(g.roof, mx / s) * s + (0.12 + 0.25 * rnd(g.seed, k + 902)) * s in
+    let _ <- put(bf, at, [1., col(5, k - floor(k / 3) * 3), 6., 29., mx, my, (0.1 + 0.14 * rnd(g.seed, k + 903)) * s, (0.05 + 0.05 * rnd(g.seed, k + 904)) * s, (rnd(g.seed, k + 905) - 0.5) * 0.6, 0., 7., 10.]) in moss(g, bf, at, k + 1))
+  else pure(());
+# the snow on a round roof (roof 3): seven heaps, each with its shadow #
+let snow : (HG, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (g, bf, at, dx, dy, rr) -> use Float in
+  let s = g.s in
+  put(bf, at, [6., 29., 0 + dx * s, g.top0 + dy * s, rr * s, rr * 0.8 * s, 0., 0., 7., 10., 2., 0., 0., 0., 80., 6., 29., 0 + dx * s, g.top0 + (dy + rr * 0.3) * s, rr * 0.9 * s, rr * 0.4 * s, 0., 0., g.pi, 10., 2., 255., 255., 255., 900.]);
+let thatchEdge : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k <= 14 then (let _ <- put(bf, at, [6., 7., 0 + k * 0.07 * s, g.top0 + 0.2 * s, 8., 0 + k * 0.17 * s, g.top0 + 0.2 * s + 0.26 * s * sqrt(float_max(0, 1 - (k / 15) * (k / 15))), 11.]) in thatchEdge(g, bf, at, k + 1))
+  else pure(());
+let fringe : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, j) -> use Float in
+  let s = g.s in let ov = g.ov in
+  if j < 26 then (let xx = g.l - ov * 1.3 + j * (g.w + 2.6 * ov) / 25 in let _ <- put(bf, at, [6., 7., xx, g.top0 + 0.22 * s, 8., xx + (rnd(g.seed, j + 990) - 0.5) * 0.06 * s, g.top0 + (0.33 + 0.08 * rnd(g.seed, j + 991)) * s, 11.]) in fringe(g, bf, at, j + 1))
+  else pure(());
+# the roof: its fill, its texture clipped to it, its light, moss; snow, its outline, its ridge and finial, its fringe, its gable's boards #
+let roof : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let rf = g.roof in let l = g.l in let w = g.w in let ov = g.ov in let top0 = g.top0 in let tr = g.trim in let rc = g.roofc in
+  let lo = shade(rc, 1, 0.3) in let hi = shade(rc, 0 - 1, 0.3) in
+  seq([(if rf == 3 then seq([put(bf, at, [1., 15721423., 6., 29., 0., top0 + 0.2 * s, g.hw * s + ov * 1.4, 0.28 * s, 0., 0., g.pi, 10., 3., 120., 90., 60., 400., 4., lw(g, 0.015)]), thatchEdge(g, bf, at, 0 - 14)]) else pure(())),
+    put(bf, at, [1., rc]), roofPath(g, bf, at), put(bf, at, [10., 14.]), roofPath(g, bf, at), put(bf, at, [15.]),
+    (if rf == 0 || rf == 1 || rf == 2 || rf == 5 || rf == 7 then shingles(g, bf, at, rc, top0 - 3 * s, top0 + 0.05 * s, false, 0.2 * s, l - 2 * ov, l + w + 2 * ov)
+      else if rf == 4 || rf == 6 then shingles(g, bf, at, rc, top0 - 3 * s, top0 + 0.15 * s, true, 0.17 * s, l - 2 * ov, l + w + 2 * ov)
+      else if rf == 3 then put(bf, at, [61., 1., 0.7 * s, top0 - 1.5 * s, 0.1 * s, 0., top0 - 0.5 * s, 3 * s, 2.,
+          0., floor(lo / 65536), floor(lo / 256) - floor(lo / 65536) * 256, lo - floor(lo / 256) * 256, 1000.,
+          1000., floor(hi / 65536), floor(hi / 256) - floor(hi / 65536) * 256, hi - floor(hi / 256) * 256, 1000., 5., l - 2 * ov, top0 - 3 * s, w + 4 * ov, 3.4 * s])
+      else if rf == 8 then thatch(g, bf, at, top0 + 0.3 * s, 0)
+      else pure(())),
+    put(bf, at, [61., 0., 0 - 3 * s, 0., 3 * s, 0., 3., 0., 0., 0., 0., 200., 550., 0., 0., 0., 0., 1000., 255., 240., 200., 120., 5., 0 - 4 * s, top0 - 3 * s, 8 * s, 3.5 * s]),
+    (if g.moss || rnd(g.seed, 97) < 0.25 then moss(g, bf, at, 0) else pure(())),
+    put(bf, at, [16.]),
+    (if rf == 3 then seq([put(bf, at, [2., 255., 255., 255., 900.]), snow(g, bf, at, 0 - 0.9, 0 - 0.9, 0.22), snow(g, bf, at, 0.5, 0 - 1.2, 0.17), snow(g, bf, at, 1.2, 0 - 0.6, 0.14), snow(g, bf, at, 0 - 0.1, 0 - 1.5, 0.12),
+      snow(g, bf, at, 0 - 1.6, 0 - 0.35, 0.12), snow(g, bf, at, 1.85, 0 - 0.2, 0.09), snow(g, bf, at, 0.15, 0 - 0.75, 0.09)]) else pure(())),
+    put(bf, at, [3., 0., 0., 0., 350., 4., lw(g, 0.05)]), roofPath(g, bf, at), put(bf, at, [11.]),
+    (if rf == 0 || rf == 1 || rf == 5 then (let pk = (if rf == 0 then 1.2 else if rf == 1 then 2 else 2.6) in let ex = (if rf == 1 then ov * 0.6 else ov) in
+      seq([put(bf, at, sc(tr)), put(bf, at, [4., 0.12 * s, 57., 1., 6., 7., l - ex, top0 + 0.02 * s, 8., 0., top0 - pk * s + 0.05 * s, 8., l + w + ex, top0 + 0.02 * s, 11., 57., 0.,
+          1., tr, 6., 7., 0., top0 - (pk + 0.45) * s, 8., 0.07 * s, top0 - (pk + 0.05) * s, 8., 0 - 0.07 * s, top0 - (pk + 0.05) * s, 10., 6., 28., 0., top0 - (pk + 0.2) * s, 0.07 * s, 0., 7., 10.]),
+        (if rf == 5 then pure(()) else seq([put(bf, at, sc(tr)), put(bf, at, [4., lw(g, 0.04), 6., 7., 0 - 0.4 * s, top0 - (pk - 0.25) * s, 8., 0., top0 - (pk - 0.55) * s, 8., 0.4 * s, top0 - (pk - 0.25) * s, 7., 0., top0 - (pk - 0.55) * s, 8., 0., top0 - pk * s, 11.])]))]))
+      else pure(())),
+    (if rf == 2 then seq([put(bf, at, sc(shade(rc, 0 - 1, 0.3))), put(bf, at, [4., 0.08 * s, 6., 7., l + w * 0.3, top0 - 1.2 * s, 8., l + w * 0.7, top0 - 1.2 * s, 11.])]) else pure(())),
+    (if rf == 4 then seq([box(bf, at, fc(5913118.), 0 - 0.06 * s, top0 - 1.55 * s, 0.12 * s, 0.4 * s, 0.04 * s), put(bf, at, sc(5913118.)), put(bf, at, [4., lw(g, 0.04), 6., 7., 0., top0 - 1.45 * s, 19., 0.25 * s, top0 - 1.7 * s, 0.35 * s, top0 - 1.5 * s, 11.])]) else pure(())),
+    (if rf == 8 then seq([put(bf, at, sc(shade(rc, 0 - 1, 0.35))), put(bf, at, [4., lw(g, 0.025)]), fringe(g, bf, at, 0)]) else pure(())),
+    (if rf <= 1 then seq([put(bf, at, [1., tr,
+        5., l - ov + 0 * 0.18 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s, 5., l + w + ov - 0 * 0.18 * s - 0.07 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s,
+        5., l - ov + 1 * 0.18 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s, 5., l + w + ov - 1 * 0.18 * s - 0.07 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s,
+        5., l - ov + 2 * 0.18 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s, 5., l + w + ov - 2 * 0.18 * s - 0.07 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s,
+        5., l - ov + 3 * 0.18 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s, 5., l + w + ov - 3 * 0.18 * s - 0.07 * s, top0 - 0.05 * s, 0.07 * s, 0.25 * s]), put(bf, at, sc(tr)),
+      put(bf, at, [4., lw(g, 0.08), 6., 7., 0 + (0 - 1) * w * 0.46, top0, 8., 0 + (0 - 1) * w * 0.46, top0 + 0.35 * s, 8., 0 + (0 - 1) * w * 0.3, top0, 11.,
+        6., 7., 0 + 1 * w * 0.46, top0, 8., 0 + 1 * w * 0.46, top0 + 0.35 * s, 8., 0 + 1 * w * 0.3, top0, 11.])]) else pure(()))]);
+# its one thing more: a porch (1), a balcony with a pot (2), a tower (3), a dormer (5), a bell (6), a telescope (7), a weathervane (10), hives (11) #
+let porch : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tr = g.trim in let rc = g.roofc in
+  let post = fun sd -> (let px = 0 + sd * 0.75 * s in
+    seq([put(bf, at, [1., tr, 6., 7., px - 0.07 * s, 0 - 1.65 * s, 8., px + 0.07 * s, 0 - 1.65 * s, 8., px + 0.13 * s, 0 - 0.3 * s, 8., px - 0.13 * s, 0 - 0.3 * s, 10., 2., 0., 0., 0., 150., 5., px - 0.1 * s, 0 - 1.6 * s, 0.05 * s, 1.3 * s]),
+      box(bf, at, fc(9341568.), px - 0.18 * s, 0 - 0.32 * s, 0.36 * s, 0.32 * s, 0.03 * s), put(bf, at, [2., 0., 0., 0., 200., 5., px - 0.18 * s, 0 - 0.17 * s, 0.36 * s, lw(g, 0.02)])])) in
+  seq([post(0 - 1), post(1), put(bf, at, [1., rc, 6., 7., 0 - 1.02 * s, 0 - 1.62 * s, 8., 0., 0 - 2.22 * s, 8., 1.02 * s, 0 - 1.62 * s, 9., 10., 14., 15.]),
+    shingles(g, bf, at, rc, 0 - 2.3 * s, 0 - 1.6 * s, false, 0.16 * s, 0 - 1.1 * s, 1.1 * s), put(bf, at, [16.]), put(bf, at, sc(tr)),
+    put(bf, at, [4., 0.09 * s, 6., 7., 0 - 1.02 * s, 0 - 1.6 * s, 8., 0., 0 - 2.22 * s, 8., 1.02 * s, 0 - 1.6 * s, 11.]), box(bf, at, fc(tr), 0 - 0.9 * s, 0 - 1.68 * s, 1.8 * s, 0.08 * s, 0)]);
+let balcony : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tr = g.trim in let l = g.l in let bxl = l - 0.55 * s in let fy = g.top0 + 0.7 * s in
+  let strut = fun k -> seq([put(bf, at, sc(tr)), put(bf, at, [4., lw(g, 0.05), 6., 7., l - (0.05 + k * 0.35) * s, fy + 0.1 * s, 8., l - 0.02 * s, fy + 0.5 * s, 11.])]) in
+  let bar = fun j -> box(bf, at, fc(tr), bxl + 0.02 * s + j * 0.12 * s, fy - 0.38 * s, 0.05 * s, 0.38 * s, 0.02 * s) in
+  seq([box(bf, at, fc(tr), bxl, fy, 0.6 * s, 0.1 * s, 0), strut(0), strut(1), bar(0), bar(1), bar(2), bar(3), bar(4), box(bf, at, fc(tr), bxl, fy - 0.42 * s, 0.6 * s, 0.06 * s, 0),
+    put(bf, at, [1., 11817737., 6., 60., bxl + 0.05 * s, fy - 0.22 * s, 0.16 * s, 0.2 * s, 0., 0., 0.04 * s, 0.04 * s, 10.,
+      1., 4160042., 6., 28., bxl + 0.13 * s, fy - 0.3 * s, 0.11 * s, 0., 7., 10., 1., 15022389., 6., 28., bxl + 0.1 * s, fy - 0.36 * s, 0.04 * s, 0., 7., 10.])]);
+let tower : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tr = g.trim in let rc = g.roofc in let top0 = g.top0 in let tx = g.l + g.w - 0.1 * s in let tw = 0.8 * s in let ty0 = top0 - 1.6 * s in
+  seq([put(bf, at, [1., g.walls, 5., tx - 0.4 * s, ty0, tw, 1.6 * s + 0.2 * s, 14., 6., 47., tx - 0.4 * s, ty0, tw, 1.8 * s, 15.]),
+    (if g.clad == 0 || g.clad == 4 then shingles(g, bf, at, g.walls, ty0, top0 + 0.2 * s, false, 0.2 * s, tx - 0.5 * s, tx + 0.5 * s) else pure(())),
+    put(bf, at, [61., 0., tx - 0.4 * s, 0., tx + 0.4 * s, 0., 2., 0., 0., 0., 0., 250., 1000., 255., 240., 200., 100., 5., tx - 0.4 * s, ty0, tw, 1.8 * s, 16.]),
+    box4(bf, at, fc(tr), tx - 0.17 * s, top0 - 1.25 * s, 0.34 * s, 0.5 * s, 0.17 * s, 0), box4(bf, at, fc(16769690.), tx - 0.12 * s, top0 - 1.2 * s, 0.24 * s, 0.42 * s, 0.12 * s, 0),
+    put(bf, at, [1., tr, 5., tx - lw(g, 0.015), top0 - 1.2 * s, lw(g, 0.03), 0.42 * s,
+      1., rc, 6., 7., tx - 0.58 * s, ty0 + 0.05 * s, 8., tx, ty0 - 1.15 * s, 8., tx + 0.58 * s, ty0 + 0.05 * s, 9., 10., 14., 15.]),
+    shingles(g, bf, at, rc, ty0 - 1.3 * s, ty0 + 0.05 * s, true, 0.15 * s, tx - 0.7 * s, tx + 0.7 * s),
+    put(bf, at, [16., 1., tr, 6., 28., tx, ty0 - 1.2 * s, 0.07 * s, 0., 7., 10., 5., tx - lw(g, 0.015), ty0 - 1.45 * s, lw(g, 0.03), 0.25 * s])]);
+let dormer : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tr = g.trim in let dy0 = g.top0 - 0.95 * s in
+  seq([put(bf, at, [1., g.walls, 5., 0 - 0.42 * s, dy0, 0.84 * s, 0.75 * s, 14., 6., 47., 0 - 0.42 * s, dy0, 0.84 * s, 0.75 * s, 15.]),
+    shingles(g, bf, at, g.walls, dy0, dy0 + 0.75 * s, true, 0.16 * s, 0 - 0.5 * s, 0.5 * s), put(bf, at, [16.]),
+    box(bf, at, fc(tr), 0 - 0.27 * s, dy0 + 0.12 * s, 0.54 * s, 0.48 * s, 0), box(bf, at, fc(16769690.), 0 - 0.22 * s, dy0 + 0.16 * s, 0.44 * s, 0.4 * s, 0),
+    put(bf, at, [1., tr, 5., 0 - lw(g, 0.015), dy0 + 0.16 * s, lw(g, 0.03), 0.4 * s, 5., 0 - 0.22 * s, dy0 + 0.35 * s, 0.44 * s, lw(g, 0.03),
+      1., g.roofc, 6., 7., 0 - 0.58 * s, dy0 + 0.02 * s, 8., 0., dy0 - 0.48 * s, 8., 0.58 * s, dy0 + 0.02 * s, 9., 10.]), put(bf, at, sc(tr)), put(bf, at, [4., 0.07 * s, 11.])]);
+let bell : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tr = g.trim in let pk = g.top0 - 2 * s in
+  seq([box(bf, at, fc(tr), 0 + (0 - 1) * 0.28 * s - 0.05 * s, pk - 0.85 * s, 0.1 * s, 0.95 * s, 0), box(bf, at, fc(tr), 0 + 1 * 0.28 * s - 0.05 * s, pk - 0.85 * s, 0.1 * s, 0.95 * s, 0),
+    put(bf, at, [1., g.roofc, 6., 7., 0 - 0.48 * s, pk - 0.8 * s, 8., 0., pk - 1.2 * s, 8., 0.48 * s, pk - 0.8 * s, 9., 10.]), put(bf, at, sc(tr)),
+    put(bf, at, [4., 0.06 * s, 11., 1., 13148210., 6., 7., 0 - 0.2 * s, pk - 0.12 * s, 19., 0 - 0.15 * s, pk - 0.7 * s, 0., pk - 0.72 * s, 19., 0.15 * s, pk - 0.7 * s, 0.2 * s, pk - 0.12 * s, 9., 10.,
+      2., 255., 255., 255., 350., 5., 0.05 * s, pk - 0.6 * s, 0.04 * s, 0.4 * s, 1., 9071130., 6., 28., 0., pk - 0.08 * s, 0.05 * s, 0., 7., 10.])]);
+let scope : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let tx = 0 + 0.25 * s in let ty = g.top0 - 1.75 * s in
+  seq([put(bf, at, sc(3815994.)), put(bf, at, [4., lw(g, 0.04), 6., 7., tx, ty, 8., tx - 0.25 * s, g.top0 - 1.3 * s, 7., tx, ty, 8., tx + 0.25 * s, g.top0 - 1.2 * s, 11., 14., 38.]), wp(bf, at, tx), wp(bf, at, ty), put(bf, at, [39.]), wp(bf, at, 0 - 0.62),
+    box(bf, at, fc(12092939.), (0 - 0.15) * s, (0 - 0.09) * s, 1.0 * s, 0.18 * s, 0.04 * s), box(bf, at, fc(9071130.), 0.82 * s, (0 - 0.11) * s, 0.12 * s, 0.22 * s, 0.03 * s),
+    box(bf, at, fc(9071130.), (0 - 0.22) * s, (0 - 0.06) * s, 0.1 * s, 0.12 * s, 0.02 * s),
+    box(bf, at, fc(7032594.), 0.15 * s, (0 - 0.1) * s, 0.05 * s, 0.2 * s, 0), box(bf, at, fc(7032594.), 0.45 * s, (0 - 0.1) * s, 0.05 * s, 0.2 * s, 0),
+    put(bf, at, [2., 255., 255., 255., 350., 5., (0 - 0.1) * s, (0 - 0.07) * s, 0.9 * s, 0.03 * s, 16.])]);
+let vane : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let top = g.top0 - (if g.roof == 1 then 2 else if g.roof == 7 then 0.65 else 1.2) * s in
+  seq([put(bf, at, sc(3355443.)), put(bf, at, [4., lw(g, 0.04), 6., 7., 0., top, 8., 0., top - 0.75 * s, 7., 0 - 0.3 * s, top - 0.4 * s, 8., 0.3 * s, top - 0.4 * s, 11.,
+    1., 3355443., 6., 28., 0., top - 0.4 * s, 0.05 * s, 0., 7., 10.,
+    6., 7., 0 + (0 - 1) * 0.3 * s, top - 0.4 * s, 8., 0 + (0 - 1) * 0.24 * s, top - 0.45 * s, 8., 0 + (0 - 1) * 0.24 * s, top - 0.35 * s, 10.,
+    6., 7., 0 + 1 * 0.3 * s, top - 0.4 * s, 8., 0 + 1 * 0.24 * s, top - 0.45 * s, 8., 0 + 1 * 0.24 * s, top - 0.35 * s, 10.])]);
+let hive : (HG, Floats32, Ints32, Float, Float) -> Act(()) = fun (g, bf, at, bx, j) -> use Float in
+  let s = g.s in
+  if j < 5 then (let _ <- put(bf, at, [1., (if j - floor(j / 2) * 2 == 0 then 14922824. else 13936192.), 6., 29., bx, 0 - 0.2 * s - j * 0.12 * s, (0.3 - j * 0.05) * s, 0.08 * s, 0., 0., 7., 10., 3., 120., 80., 20., 500., 4., lw(g, 0.015), 11.]) in hive(g, bf, at, bx, j + 1))
+  else pure(());
+let hives : (HG, Floats32, Ints32, Float) -> Act(()) = fun (g, bf, at, k) -> use Float in
+  let s = g.s in
+  if k < 2 then (let bx = g.l - (0.45 + k * 0.62) * s in
+    seq([box(bf, at, fc(7031339.), bx - 0.3 * s, 0 - 0.1 * s, 0.6 * s, 0.1 * s, 0), hive(g, bf, at, bx, 0), put(bf, at, [1., 3810576., 6., 28., bx, 0 - 0.2 * s, 0.05 * s, g.pi, 0., 10.]), hives(g, bf, at, k + 1)]))
+  else pure(());
+let more : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let m = g.more in
+  let _ <- put(bf, at, [4., lw(g, 0.07)]) in
+  if m == 1 then porch(g, bf, at) else if m == 2 then balcony(g, bf, at) else if m == 3 then tower(g, bf, at) else if m == 5 then dormer(g, bf, at)
+  else if m == 6 then bell(g, bf, at) else if m == 7 then scope(g, bf, at) else if m == 10 then vane(g, bf, at) else if m == 11 then hives(g, bf, at, 0) else pure(());
+# a robin on the ridge of some #
+let robin : (HG, Floats32, Ints32) -> Act(()) = fun (g, bf, at) -> use Float in
+  let s = g.s in let rf = g.roof in
+  if (rf == 0 || rf == 1 || rf == 2 || rf == 7) && rnd(g.seed, 99) < 0.3 && g.more != 6 && g.more != 10 then
+    (let bx = (rnd(g.seed, 98) - 0.5) * 1.6 * s in let by = roofAt(rf, bx / s) * s in
+      put(bf, at, [1., 7031339., 6., 29., bx, by - 0.1 * s, 0.13 * s, 0.09 * s, 0., 0., 7., 10., 6., 28., bx + 0.11 * s, by - 0.18 * s, 0.06 * s, 0., 7., 10.,
+        1., 14706218., 6., 29., bx + 0.06 * s, by - 0.1 * s, 0.06 * s, 0.06 * s, 0., 0., 7., 10., 1., 2236962., 5., bx + 0.15 * s, by - 0.19 * s, 0.05 * s, 0.02 * s, 5., bx - 0.22 * s, by - 0.12 * s, 0.1 * s, 0.03 * s]))
+  else pure(());
+# A house's picture, painted into the page's buffer for its kept picture (the page's paintHouse) #
+let paint : (HouseView, House, Floats32, Ints32) -> Act(()) = fun (v, h, bf, at) -> use Float in
+  let s = v.s in let w = 3.8 * s in let top0 = (0 - 2.5) * s in
+  let tr = h.trim in let lumT = (floor(tr / 65536) * 0.3 + (floor(tr / 256) - floor(tr / 65536) * 256) * 0.59 + (tr - floor(tr / 256) * 256) * 0.11) / 255 in
+  let big = h.more == 4 in let cx = (if big then 3.8 / 2 + 0.08 else if h.roof == 7 || h.more == 7 then 0 - 0.95 else 0.95) in
+  let c = h.clad in
+  let g = (s = s, pi = v.pi, w = w, l = (0 - w) / 2, top0 = top0, hh = 0 - top0, ov = 0.45 * s, hw = 3.8 / 2, roof = h.roof, more = h.more, clad = c, win = h.win, seed = h.seed,
+    walls = h.walls, trim = tr, roofc = h.roofc, timber = (if lumT < 0.4 then tr else 4861466.), curtain = col(0, floor(rnd(h.seed, 1) * 8)), shut = col(1, floor(rnd(h.seed, 2) * 6)),
+    shutters = (c == 0 || c == 1 || c == 4 || c == 5 || c == 7) && h.win != 1 && h.more != 1, ivy = h.ivy, moss = h.moss,
+    chx = cx, chy = roofAt(h.roof, cx) - (if big then 0.9 else if h.roof == 6 || h.roof == 3 then 0.45 else 0.7), sign = (if h.more == 2 then 1 else 0 - 1)) in
+  seq([(if big then pure(()) else chimney(g, bf, at)), walls(g, bf, at), trims(g, bf, at),
+    (if g.ivy then (let _ <- ivy(g, bf, at, 0 - 1) in ivy(g, bf, at, 1)) else pure(())),
+    door(g, bf, at), window(g, bf, at, 0 - 1), window(g, bf, at, 1), spout(g, bf, at), roof(g, bf, at), (if big then chimney(g, bf, at) else pure(())), more(g, bf, at), robin(g, bf, at)]);
+# A small house's picture (the page's paintSmallHouse): a squirrel's, round and mossy with acorns at its door, or a bird's box on a bracket, its roof shingled, a perch, a bird looking out of some #
+let small : (HouseView, SmallHouse, Floats32, Ints32) -> Act(()) = fun (v, h, bf, at) -> use Float in
+  let s = v.s in let lw1 = float_max(1, s / 30) in let lw2 = float_max(1, s / 40) in
+  let twig = fun k -> (let a = rnd(h.seed, k) * 6.28 in let rr = 0.2 + 0.25 * rnd(h.seed, k + 20) in
+    put(bf, at, [6., 7., cos(a) * rr * s, (0 - 0.5) * s + sin(a) * rr * s, 8., cos(a + 0.5) * (rr + 0.1) * s, (0 - 0.5) * s + sin(a + 0.5) * (rr + 0.1) * s, 11.])) in
+  let twigs = fun k -> seq([twig(k), twig(k + 1)]) in
+  let acorn = fun (ax, ay) -> (let _ <- put(bf, at, [1., 11887901., 6., 27., ax * s - 0.06 * s, ay * s - 0.05 * s, 0.12 * s, 0.11 * s, 0.05 * s, 10.]) in put(bf, at, [1., 7031339., 6., 27., ax * s - 0.065 * s, ay * s - 0.08 * s, 0.13 * s, 0.05 * s, 0.03 * s, 10.])) in
+  if h.style == 101 then
+    seq([put(bf, at, [1., 8018490., 6., 29., 0., (0 - 0.5) * s, 0.48 * s, 0.45 * s, 0., 0., 7., 10., 3., 60., 40., 20., 600., 4., lw1]),
+      twigs(0), twigs(2), twigs(4), twigs(6), twigs(8), twigs(10), twigs(12),
+      put(bf, at, [1., 5078031., 6., 29., (0 - 0.1) * s, (0 - 0.88) * s, 0.3 * s, 0.1 * s, 0 - 0.2, 0., 7., 10., 1., 1708040., 6., 28., 0.05 * s, (0 - 0.48) * s, 0.14 * s, 0., 7., 10.]),
+      acorn(0.4, 0 - 0.12), acorn(0.55, 0 - 0.1), acorn(0.47, 0 - 0.22)])
+  else
+    seq([put(bf, at, [1., 5913118., 6., 27., (0 - 0.06) * s, (0 - 0.12) * s, 0.12 * s, 0.12 * s, 0., 10.,
+        1., (if h.style == 100 then 12611642. else 9071178.), 6., 27., (0 - 0.35) * s, (0 - 0.82) * s, 0.7 * s, 0.72 * s, 0.03 * s, 10.,
+        2., 0., 0., 0., 150., 5., (0 - 0.35) * s + 1 * 0.175 * s, (0 - 0.82) * s, lw2, 0.72 * s, 5., (0 - 0.35) * s + 2 * 0.175 * s, (0 - 0.82) * s, lw2, 0.72 * s, 5., (0 - 0.35) * s + 3 * 0.175 * s, (0 - 0.82) * s, lw2, 0.72 * s,
+        1., 5913118., 6., 7., (0 - 0.52) * s, (0 - 0.78) * s, 8., 0., (0 - 1.22) * s, 8., 0.52 * s, (0 - 0.78) * s, 9., 10., 14., 15., 2., 0., 0., 0., 250.]),
+      put(bf, at, [5., (0 - 0.6) * s, (0 - 0.86) * s, 1.2 * s, lw2, 5., (0 - 0.6) * s, (0 - 0.86 - 0.1) * s, 1.2 * s, lw2, 5., (0 - 0.6) * s, (0 - 0.86 - 0.1 - 0.1) * s, 1.2 * s, lw2, 5., (0 - 0.6) * s, (0 - 0.86 - 0.1 - 0.1 - 0.1) * s, 1.2 * s, lw2]),
+      put(bf, at, [16., 1., 1708040., 6., 28., 0., (0 - 0.52) * s, 0.13 * s, 0., 7., 10.]),
+      (if rnd(h.seed, 3) < 0.5 then put(bf, at, [1., 8032166., 6., 28., 0., (0 - 0.5) * s, 0.09 * s, 0., 7., 10., 1., 2236962., 6., 28., 0.03 * s, (0 - 0.53) * s, 0.022 * s, 0., 7., 10.,
+        1., 15909166., 6., 7., 0.08 * s, (0 - 0.5) * s, 8., 0.15 * s, (0 - 0.48) * s, 8., 0.08 * s, (0 - 0.46) * s, 10.]) else pure(())),
+      put(bf, at, [1., 3810576., 6., 27., (0 - 0.03) * s, (0 - 0.33) * s, 0.06 * s, 0.03 * s, 0., 10., 1., 3810576., 6., 27., (0 - 0.02) * s, (0 - 0.33) * s, 0.03 * s, 0.14 * s, 0., 10.])])

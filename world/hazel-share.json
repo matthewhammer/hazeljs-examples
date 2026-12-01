@@ -1,0 +1,207 @@
+{
+ "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out; base, the JavaScript with no Hazel counterpart. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
+ "version": "0.0.230",
+ "base": 516642,
+ "parts": {
+  "rules": {
+   "label": "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds",
+   "hazel": 76662,
+   "js": 13045
+  },
+  "water:act": {
+   "label": "the water, as one action",
+   "hazel": 4993,
+   "js": 0
+  },
+  "water:hazel": {
+   "label": "the water, step by step",
+   "hazel": 3760,
+   "js": 0
+  },
+  "water": {
+   "label": "the water's JavaScript",
+   "hazel": 0,
+   "js": 5970
+  },
+  "rivers": {
+   "label": "the rivers and rain",
+   "hazel": 2227,
+   "js": 1110
+  },
+  "plan": {
+   "label": "the speed run's plan",
+   "hazel": 12137,
+   "js": 2491
+  },
+  "way": {
+   "label": "the speed run's way",
+   "hazel": 5336,
+   "js": 3888
+  },
+  "folk": {
+   "label": "villagers, squirrels, insects, hawks",
+   "hazel": 16813,
+   "js": 8399
+  },
+  "pebbles": {
+   "label": "the pebbles",
+   "hazel": 5323,
+   "js": 1296
+  },
+  "boulders": {
+   "label": "the boulders' step",
+   "hazel": 4068,
+   "js": 1266
+  },
+  "cavelife": {
+   "label": "the caverns' bats and fish",
+   "hazel": 5375,
+   "js": 1907
+  },
+  "beavers": {
+   "label": "the beavers' step",
+   "hazel": 5089,
+   "js": 2163
+  },
+  "sky": {
+   "label": "the sky",
+   "hazel": 6575,
+   "js": 3729
+  },
+  "ground": {
+   "label": "the ground",
+   "hazel": 7145,
+   "js": 2091
+  },
+  "wet": {
+   "label": "the open water",
+   "hazel": 5405,
+   "js": 2332
+  },
+  "walls": {
+   "label": "the walls",
+   "hazel": 979,
+   "js": 796
+  },
+  "tunnels": {
+   "label": "the tunnels",
+   "hazel": 3514,
+   "js": 1440
+  },
+  "surface": {
+   "label": "the land's top",
+   "hazel": 12571,
+   "js": 4707
+  },
+  "dark": {
+   "label": "the dark",
+   "hazel": 1345,
+   "js": 2079
+  },
+  "rooms": {
+   "label": "the rooms",
+   "hazel": 3630,
+   "js": 1236
+  },
+  "fixtures": {
+   "label": "ladders, platforms, bridges",
+   "hazel": 8668,
+   "js": 4091
+  },
+  "lodges": {
+   "label": "lodges and dams",
+   "hazel": 3811,
+   "js": 1206
+  },
+  "works": {
+   "label": "the village's works",
+   "hazel": 6822,
+   "js": 2571
+  },
+  "plants": {
+   "label": "the rivers' plants and lilies",
+   "hazel": 24070,
+   "js": 11020
+  },
+  "flowers": {
+   "label": "the flowers",
+   "hazel": 9348,
+   "js": 3549
+  },
+  "props": {
+   "label": "mushrooms and piles",
+   "hazel": 7531,
+   "js": 2773
+  },
+  "weather": {
+   "label": "rain and falling leaves",
+   "hazel": 3466,
+   "js": 1109
+  },
+  "bits": {
+   "label": "boulders, hearts, bits",
+   "hazel": 6133,
+   "js": 2362
+  },
+  "magic": {
+   "label": "coins and rainbows",
+   "hazel": 10887,
+   "js": 4070
+  },
+  "caves": {
+   "label": "the caverns, bats, fish",
+   "hazel": 22969,
+   "js": 8495
+  },
+  "wild": {
+   "label": "frogs and bugs",
+   "hazel": 16118,
+   "js": 7893
+  },
+  "birds": {
+   "label": "the birds",
+   "hazel": 28301,
+   "js": 12716
+  },
+  "critters": {
+   "label": "squirrels and beavers",
+   "hazel": 12960,
+   "js": 5637
+  },
+  "rabbits": {
+   "label": "the rabbits, Clover",
+   "hazel": 16450,
+   "js": 11459
+  },
+  "villagers": {
+   "label": "the villagers",
+   "hazel": 35352,
+   "js": 16584
+  },
+  "rides": {
+   "label": "the carpet and the jellyfish",
+   "hazel": 22161,
+   "js": 11938
+  },
+  "gnome": {
+   "label": "the gnome",
+   "hazel": 57799,
+   "js": 30212
+  },
+  "houses": {
+   "label": "the houses' pictures",
+   "hazel": 51594,
+   "js": 36525
+  },
+  "draw:types": {
+   "label": "the drawing's types (with any part of the drawing in Hazel)",
+   "hazel": 8153,
+   "js": 0
+  },
+  "step:types": {
+   "label": "the update's types (with any part of the update in Hazel)",
+   "hazel": 571,
+   "js": 0
+  }
+ }
+}

@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.230 (2026-12-01)
+
+- **Gnome world: the houses painted by Hazel** (Matthew: "let's go onward, towards 100% Hazel, via hazel-jit"). The houses' pictures, the largest drawing left in JavaScript (paintHouse and paintSmallHouse), are draw/Houses.hz: chimney, cladding of eight kinds, ivy, door and lantern, windows with shutters, curtains and flower boxes, downspout and barrel, nine kinds of roof with shingles, thatch, snow and moss, and each house's one thing more. Its calls go into the shared buffer and are replayed into the picture the page keeps. Checked: every house the styles make, 4,416 painted both ways, 4.8 million calls, the same as the JavaScript's (node/houses-check.mjs, now in CI); in the page, every pixel the same. On under 🌰 Most Hazel; a box of its own under 🎛️ Mixture.
+- **Gnome world: 🌰 the Hazel share in the HUD** (Matthew: "can you put a very slim progress bar at the bottom of the FPS metrics part of the HUD that says what percent of all code is Hazel in the current selection"; "as a rule, we will re-estimate as we go, and update this bar for each release"). Under the frame times, "🌰 51% Hazel" and a thin bar: the Hazel running for what is chosen, over all the code running, in characters with comments left out (world/hazel-share.json, by node/hazel-share.mjs, which the parts aot job runs on every change). Under 🌰 Most Hazel today, 51%; under 🟨 All JavaScript, 0%.
+
 ## 0.0.229 (2026-12-01)
 
 - **Gnome world: the parts' ahead-of-time job made steady.** It opened the page with `?noaot`, which compiled the rules in its browser too, and once that took longer than its two minutes; now `?noaotparts` compiles only the parts there, the rules coming from their own file.
