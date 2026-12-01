@@ -1,7 +1,7 @@
 // node/draw-parts.mjs (0.0.197; Matthew, of ^report(76), the tour: "please extend [it] with code for drawing, and each drawn image"):
 // for each part of Gnome world's drawing ported to Hazel (world/draw/*.hz), two pictures at a view where it shows: the whole frame,
 // every ported part drawn by Hazel, and the part alone, only what its Hazel draws (its layer function, in Hazel, into a canvas of its
-// own on a plain backdrop, the camera's transform as draw() sets it). The world made fresh, then 4,000 steps of the speed run, so
+// own on a plain backdrop, the camera's transform as draw() sets it). The world made fresh, then 8,000 steps of the speed run, so
 // there are tunnels dug; things the first level lacks (coins, a rainbow cloud, beams, rain, leaves, dirt and fire) placed by the
 // script by the gnome. For a GitHub runner, never the laptop: headless Chrome over its DevTools protocol (cdp.mjs).
 //   node node/draw-parts.mjs [base url] [out dir]
@@ -32,7 +32,7 @@ try {
       for (const k in H) o[k] = { mode: H[k].mode, fn: !!H[k].fn, err: H[k].err, building: H[k].building }; return o; })()`))); if (p.console.length) say("console:", p.console.slice(0, 20).join(" | ")); throw e; }
   result.built = await p.eval(`(() => { const H = WorldTest.drawParts.hz, o = {}; for (const k in H) o[k] = H[k].fn ? { ok: true, ms: Math.round(H[k].ms) } : { ok: false, err: H[k].err }; return o; })()`);
   say("built:", JSON.stringify(result.built));
-  for (let k = 0; k < 4000; k += 200) await p.eval(`(WorldTest.tick(200), true)`);
+  for (let k = 0; k < 8000; k += 200) await p.eval(`(WorldTest.tick(200), true)`);
   // the views: each part's, where it shows
   result.views = await p.eval(`(() => { const T = WorldTest, S = T.S, g = S.g, gx = Math.round(g.x / 1000), gy = Math.round(g.y / 1000), V = {};
     const at = (x, y, why) => ({ x: Math.max(0, Math.min(T.WW - 28, Math.round(x))), y: Math.max(0, Math.min(T.WH - 16, Math.round(y))), why });
@@ -42,11 +42,11 @@ try {
     const F = S.flowers.slice().sort((a, b) => b.n - a.n)[0], B = S.boulders[0], Rm = S.rooms[0], H = (S.heartItems || []).find(h => !h.taken);
     V.sky = at(gx - 12, land(gx) - 11, "the land's top, by where the run began");
     V.surface = at(30, land(42) - 8, "the land's top");
-    // (underground: the view with the most open tiles under the land as it was made, dug or carved)
+    // (underground: the view with the most tiles the gnome has dug, by step 8,000 of the speed run)
     let best = null; for (let y = 0; y + 16 < T.WH; y += 4) for (let x = 0; x + 28 < T.WW; x += 6) { let n = 0;
-      for (let r = y; r < y + 15; r += 1) for (let c = x; c < x + 27; c += 1) if (T.mat[r * T.WW + c] === 0 && r > T.surf0[c] + 1) n++;
+      for (let r = y; r < y + 15; r += 1) for (let c = x; c < x + 27; c += 1) if (T.mat[r * T.WW + c] === 0 && T.bg[r * T.WW + c] === 1) n++;
       if (!best || n > best.n) best = { x, y, n }; }
-    V.ground = at(best.x, best.y, "under the ground, the view with the most tiles dug or carved (" + best.n + ")");
+    V.ground = at(best.x, best.y, "under the ground, the view with the most tiles the gnome has dug (" + best.n + ")");
     V.tunnels = V.ground; V.dark = V.ground;
     V.walls = Rm ? at(Rm.x - 10, Rm.y - 5, "a room") : V.ground; V.rooms = V.walls;
     V.fixtures = G ? at(G.x - 12, G.foot - 10, "a great tree with a ladder up its trunk") : V.walls;
