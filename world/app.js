@@ -7713,12 +7713,21 @@
     try {
       const A = await one("hazel", "Hazel's rules"), B = window.WorldPlain ? await one("plain", "⚡ plain JavaScript") : null;
       say("⏱ a frame's drawing…"); const d0 = performance.now(); for (let k = 0; k < 20; k++) draw(); const drawMs = +((performance.now() - d0) / 20).toFixed(1);
+      // (2026-12-01; Matthew: "my fps went from 60 to 9") each part of the drawing in Hazel, what it costs over its JavaScript on
+      // this computer: the drawing timed with that part turned back to its JavaScript, the median of 15 draws, then put back
+      const medDraw = () => { const ms = []; for (let k = 0; k < 15; k++) { const a = performance.now(); draw(); ms.push(performance.now() - a); } return med(ms); };
+      const DRAW_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH,
+        props: PRH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, wet: WAH };
+      const drawAll = +medDraw().toFixed(1), drawParts = {};
+      for (const [k, Hh] of Object.entries(DRAW_H)) { if (Hh.mode === "js" || !Hh.fn) continue; const m = Hh.mode; Hh.mode = "js"; let without; try { without = medDraw(); } finally { Hh.mode = m; } drawParts[k] = +(drawAll - without).toFixed(1); }
+      const drawTop = Object.entries(drawParts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v} ms`).join(", ") || "no part of the drawing in Hazel";
       const D = { app: "Gnome world", what: "speed run", v: (document.querySelector(".advanced-version") || {}).textContent || "?", at: new Date().toISOString(), chosen: wasRules,
         device: { ua: navigator.userAgent, cores: navigator.hardwareConcurrency || null, dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, canvas: `${cv.width}x${cv.height}`, tile: T },
-        hazel: A, plain: B, drawMs };
+        hazel: A, plain: B, drawMs, drawAll, drawParts };
       const way = (W, label) => W ? `${label}: a step ${W.stepMs} ms (${W.steps} steps alone in ${(W.ms / 1000).toFixed(1)} s): ${W.top} · as the game plays it: ${W.played.fps} frames a second, ${W.played.stepsPerSec} steps a second (${W.played.stepsPerFrame} a frame), a frame ${W.played.frameMs} ms, the slowest ${W.played.worstMs} ms` : `${label}: not loaded`;
       for (const W of [A, B]) if (W) delete W.top;
       return [`⏱ Gnome world speed run, measured both ways · ${D.v} · ${D.at} · ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "")} · ${D.device.cores} cores · canvas ${D.device.canvas}, a tile ${T} px · a frame's drawing ${drawMs} ms`,
+        `the drawing's parts in Hazel, each one's cost over its JavaScript (a frame's drawing ${drawAll} ms): ${drawTop}`,
         way(A && { ...A, top: (A && Object.entries(A.parts).slice(0, 6).map(([k, v]) => `${k} ${v} ms`).join(", ")) }, "Hazel's rules"),
         way(B && { ...B, top: (B && Object.entries(B.parts).slice(0, 6).map(([k, v]) => `${k} ${v} ms`).join(", ")) }, "⚡ plain JavaScript"),
         `DATA ${JSON.stringify(D)}`].join("\n");
