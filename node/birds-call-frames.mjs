@@ -20,7 +20,8 @@ try {
   await p.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 450, deviceScaleFactor: 1, mobile: false });
   await p.until(READY, "the rules built and the world made", 300000);
   result.build = await p.eval(`(async () => { const T = WorldTest, S = T.S; S.asking = true; S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; dispatchEvent(new Event("resize"));
-    const a = await T.birdsBuild(), b = await T.birdsCallBuild(); return { ok: a.ok && b.ok, buffer: a, call: b }; })()`);
+    const a = await T.birdsBuild(), b = await T.birdsCallBuild(); return { ok: a.ok && b.ok, buffer: a, call: b, lib: S.lib, build: window.Hazel && window.Hazel.build, search: location.search }; })()`);
+  if (p.console && p.console.length) say("console:", p.console.slice(0, 12).join(" | "));
   say("Birds.hz:", JSON.stringify(result.build));
   if (!result.build.ok) throw new Error("Birds.hz did not build");
   // views at birds, one of each kind
