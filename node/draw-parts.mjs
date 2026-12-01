@@ -21,6 +21,7 @@ try {
   const p = await C.open(BASE + "world/?test=1&" + KEYS.map(k => k + "=act").join("&"), "draw-parts");
   await p.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 450, deviceScaleFactor: 1, mobile: false });
   await p.until(READY, "the rules built and the world made", 300000);
+  say("at load:", JSON.stringify(await p.eval(`(() => { const H = WorldTest.drawParts.hz, o = { search: location.search }; for (const k in H) o[k] = H[k].mode; return o; })()`)));
   await p.eval(`(() => { const T = WorldTest, S = T.S; S.asking = true; const b = document.querySelector('#heroes button[data-hero="girl"]'); if (b) b.click(); T.restartNow();
     S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; for (const id of ["gw-hud", "gw-menu"]) { const x = document.getElementById(id); if (x) x.style.display = "none"; }
     for (const x of document.querySelectorAll(".gw-pad, .gw-touchpad, .gw-tour-say")) x.style.display = "none";
@@ -41,8 +42,12 @@ try {
     const F = S.flowers.slice().sort((a, b) => b.n - a.n)[0], B = S.boulders[0], Rm = S.rooms[0], H = (S.heartItems || []).find(h => !h.taken);
     V.sky = at(gx - 12, land(gx) - 11, "the land's top, by where the run began");
     V.surface = at(30, land(42) - 8, "the land's top");
-    V.ground = at(gx - 12, gy - 7, "the gnome, " + (gy > land(gx) ? "underground" : "on the land") + ", step 4,000 of the speed run");
-    V.tunnels = V.ground; V.dark = at(gx - 12, gy - 7, "the gnome, lit by its lantern");
+    // (underground: the view with the most open tiles under the land as it was made, dug or carved)
+    let best = null; for (let y = 0; y + 16 < T.WH; y += 4) for (let x = 0; x + 28 < T.WW; x += 6) { let n = 0;
+      for (let r = y; r < y + 15; r += 1) for (let c = x; c < x + 27; c += 1) if (T.mat[r * T.WW + c] === 0 && r > T.surf0[c] + 1) n++;
+      if (!best || n > best.n) best = { x, y, n }; }
+    V.ground = at(best.x, best.y, "under the ground, the view with the most tiles dug or carved (" + best.n + ")");
+    V.tunnels = V.ground; V.dark = V.ground;
     V.walls = Rm ? at(Rm.x - 10, Rm.y - 5, "a room") : V.ground; V.rooms = V.walls;
     V.fixtures = G ? at(G.x - 12, G.foot - 10, "a great tree with a ladder up its trunk") : V.walls;
     V.works = Vg ? at(Vg.x0 - 10, Vg.top - 6, "a village's door on the hill") : V.surface;
