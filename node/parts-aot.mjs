@@ -47,7 +47,9 @@ for (const k of keys) {
   const spec = specs[k], name = spec.modules.map(m => m.name).join("+"), t0 = performance.now();
   const r = Hazel.jitProgramSaved(spec), ms = performance.now() - t0; total += ms;
   if (!r.ok || !r.compiled || !r.saved || (r.errors || []).length) { console.error(`${name}: not built:`, JSON.stringify({ ok: r.ok, compiled: r.compiled, reason: r.reason, errors: r.errors }).slice(0, 2000)); process.exit(1); }
+  if (typeof r.value !== "object" || r.value === null) { console.error(`${name}: its program is not a record (the page makes each part's program one: world/app.js jitPart)`); process.exit(1); }
   const fns = Object.keys(r.value).filter(f => typeof r.value[f] === "function");
+  if (!fns.length) { console.error(`${name}: no function to save`); process.exit(1); }
   const missing = fns.filter(f => typeof r.saved.wrap[f] !== "string");
   if (missing.length) { console.error(`${name}: not every function saved:`, missing.join(", ")); process.exit(1); }
   if (runtime === null) runtime = r.saved.runtime; else if (runtime !== r.saved.runtime) { console.error(`${name}: its runtime differs from the others'`); process.exit(1); }

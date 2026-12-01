@@ -7446,7 +7446,14 @@
     PAOT.ready = fetch("parts-aot.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(A => {
       if (A && A.parts && A.runtime) { PAOT.parts = A.parts; PAOT.runtime = A.runtime; PAOT.lib = A.lib || ""; PAOT.at = A.at || ""; if (S.built && S.built.ok) drawPortsBuild(); } }).catch(() => {});
   function jitReady() { return !!(window.Hazel && window.Hazel.jitProgram) || !!PAOT.parts; }
-  function jitPart(spec) {
+  function jitPart(spec0) {
+    // (a part whose program is one function, Wild.paint, made a record of one field, it: a saved program wraps a record's
+    // functions for the page's values, but not a lone function; the part is handed back its function either way)
+    const lone = !/^\s*\(/.test(spec0.tail), spec = lone ? { ...spec0, tail: "(it = " + spec0.tail + ")" } : spec0;
+    const one = r => lone && r && r.value && typeof r.value === "object" ? { ...r, value: r.value.it } : r;
+    return one(jitRecord(spec));
+  }
+  function jitRecord(spec) {
     const key = textHash(JSON.stringify(spec)); if (Q.has("test")) JIT_SPECS[key] = spec;
     const A = PAOT.parts && PAOT.parts[key];
     if (A) {

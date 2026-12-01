@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.228 (2026-12-01)
+
+- **Gnome world: all 29 Hazel parts from the ahead-of-time file.** Nine parts are one function each (the gnome, the birds, the frogs and bugs…), and a saved program wraps only a record's functions for the page's values, so 0.0.227 compiled those nine in the browser still. Each part's program is now a record (the lone function its one field), so the job saves all of them. Checked: the parts made from the file draw every pixel as their JavaScript does.
+
 ## 0.0.227 (2026-12-01)
 
 - **Gnome world: every Hazel part compiled ahead of time** (Matthew: "let's pre-JIT the 'most Hazel' option to speed up my reloads. It's worth the investment. Let's keep that going forward too"). A new job, parts aot (node/parts-aot.mjs), opens the page under 🌰 Most Hazel, takes each part's program as the page builds it, compiles each once with hazel-jit and commits world/parts-aot.json, on every change to a part. The page makes each part from that file in milliseconds, as the rules already were (rules-aot.json), with no library needed; a part changed since the job last ran compiles in the browser as before. `?noaot` compiles them all in the browser.
