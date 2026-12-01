@@ -15,7 +15,7 @@ import path from "node:path";
 import { chrome } from "./cdp.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "world-run";
-const STEPS = +(process.env.STEPS || 12000), CHUNK = +(process.env.CHUNK || 600);
+const STEPS = +(process.env.STEPS || 12000), CHUNK = +(process.env.CHUNK || 200);
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const lines = [], log = (...a) => { const s = a.join(" "); console.log(s); lines.push(s); };
@@ -42,7 +42,8 @@ const SETUP = `(() => {
   return { seed: S.seed, rules: S.rules, all: T.ALL, compiled: !!S.built.compiled };
 })()`;
 const PRINT = `(() => { const S = WorldTest.S, g = S.g;
-  return JSON.stringify({ frame: S.frame, g: [g.x, g.y, g.vx, g.vy, g.face, !!g.ground, !!g.climb, !!g.swim], found: (S.items || []).filter(i => i.taken).length, gems: S.gems || 0, hearts: S.hearts,
+  const fnv = A => { const a = new Uint32Array(A.buffer, A.byteOffset, A.byteLength >> 2); let x = 2166136261; for (let i = 0; i < a.length; i++) { x ^= a[i]; x = Math.imul(x, 16777619); } return (x >>> 0).toString(16); };
+  return JSON.stringify({ water: fnv(WorldTest.wat), tiles: fnv(WorldTest.mat.length % 4 ? WorldTest.mat.slice(0, WorldTest.mat.length - WorldTest.mat.length % 4) : WorldTest.mat), roots: (WorldTest.S.rootPlan || []).filter(t => t.done).length, wind: JSON.stringify(S.wind || null), rain: S.rain, frame: S.frame, g: [g.x, g.y, g.vx, g.vy, g.face, !!g.ground, !!g.climb, !!g.swim], found: (S.items || []).filter(i => i.taken).length, gems: S.gems || 0, hearts: S.hearts,
     beavers: S.beavers.map(B => [B.b.x, B.b.job, B.b.tree]), dams: S.dams.map(d => d.logs), felled: S.trees.filter(t => !t.alive).map(t => t.x),
     logs: S.trees.reduce((a, t) => a + (t.logs || 0), 0), boulders: S.boulders.map(b => [b.c, b.r, b.falling ? 1 : 0]).join(";"), pebbles: S.pebbles.length }); })()`;
 // a ride from open air: the gnome put over the land at column c, the ride given and taken, keys held for n steps; how far he went
@@ -107,7 +108,8 @@ try {
   }
   const A = result.ways.js.prints, B = result.ways.hazel.prints;
   const k = A.findIndex((a, i) => a !== B[i]);
-  if (k >= 0) FAIL("both", `the two ways part at chunk ${k} (steps ${k * CHUNK} to ${(k + 1) * CHUNK}):\n    js:    ${A[k].slice(0, 600)}\n    hazel: ${B[k].slice(0, 600)}`);
+  if (k >= 0) { const a = JSON.parse(A[k]), b = JSON.parse(B[k]), parts = Object.keys(a).filter(f => JSON.stringify(a[f]) !== JSON.stringify(b[f]));
+    FAIL("both", `the two ways part at chunk ${k} (steps ${k * CHUNK} to ${(k + 1) * CHUNK}), in: ${parts.join(", ")}\n` + parts.map(f => `    ${f}: js ${JSON.stringify(a[f]).slice(0, 300)} | hazel ${JSON.stringify(b[f]).slice(0, 300)}`).join("\n")); }
   else log(`== the two ways the same at every one of ${A.length} checkpoints`);
 } finally { C.close(); }
 result.fails = fails;
