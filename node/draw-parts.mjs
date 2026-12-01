@@ -42,17 +42,18 @@ try {
     const F = S.flowers.slice().sort((a, b) => b.n - a.n)[0], B = S.boulders[0], Rm = S.rooms[0], H = (S.heartItems || []).find(h => !h.taken);
     V.sky = at(gx - 12, land(gx) - 11, "the land's top, by where the run began");
     V.surface = at(30, land(42) - 8, "the land's top");
-    // (underground: the view with the most tiles the gnome has dug, by step 8,000 of the speed run)
-    let best = null; for (let y = 0; y + 16 < T.WH; y += 4) for (let x = 0; x + 28 < T.WW; x += 6) { let n = 0;
-      for (let r = y; r < y + 15; r += 1) for (let c = x; c < x + 27; c += 1) if (T.mat[r * T.WW + c] === 0 && T.bg[r * T.WW + c] === 1) n++;
-      if (!best || n > best.n) best = { x, y, n }; }
-    V.ground = at(best.x, best.y, "under the ground, the view with the most tiles the gnome has dug (" + best.n + ")");
-    V.tunnels = V.ground; V.dark = V.ground;
+    // (underground: the first level is mostly not for digging, and 8,000 steps dig a dozen tiles; so the script digs a tunnel as the
+    // gnome would, two rows under the land, 16 tiles long, then a room of it, and looks there)
+    const x0 = V.surface.x + 4; for (let c = x0 + 4; c < x0 + 20; c++) for (const dr of [2, 3]) { const i = (land(c) + dr) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; }
+    for (let c = x0 + 9; c < x0 + 14; c++) { const i = (land(c) + 4) * T.WW + c; T.mat[i] = 0; T.bg[i] = 1; }
+    V.ground = at(x0, land(x0 + 12) - 5, "a tunnel the script dug, two rows under the land"); V.tunnels = V.ground; V.dark = V.ground;
     V.walls = Rm ? at(Rm.x - 10, Rm.y - 5, "a room") : V.ground; V.rooms = V.walls;
     V.fixtures = G ? at(G.x - 12, G.foot - 10, "a great tree with a ladder up its trunk") : V.walls;
     V.works = Vg ? at(Vg.x0 - 10, Vg.top - 6, "a village's door on the hill") : V.surface;
     V.lodges = D ? at(D.river.x - 6, D.river.level - 7, "a beavers' dam") : L ? at(L.x - 8, L.river.level - 7, "a lodge") : V.surface;
-    V.wet = R ? at(R.x + R.w / 2 - 12, R.level - 6, "a river") : V.surface; V.plants = V.wet;
+    V.wet = D ? at(D.river.x + D.river.w / 2 - 12, D.river.level - 6, "the river a dam holds back") : R ? at(R.x + R.w / 2 - 12, R.level - 6, "a river") : V.surface;
+    const RP = S.rivers.filter(R => R.plants && R.plants.length).sort((a, b) => b.plants.length - a.plants.length)[0];
+    V.plants = RP ? at(RP.x + RP.w / 2 - 12, RP.level - 6, "the river with the most plants (" + RP.plants.length + ")") : V.surface;
     V.flowers = F ? at(F.x - 12, land(F.x) - 9, "a clump of flowers") : V.surface;
     V.bits = B ? at(B.c - 12, B.r - 7, "a boulder, set wobbling; dirt and fire placed") : V.ground;
     V.magic = at(V.surface.x, V.surface.y, "coins, a rainbow cloud and beams placed");
