@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.217 (2026-12-01)
+
+- **Gnome world: the same world however it is drawn.** The trees' roots (which speed the water through the soil, and which the gnome climbs underground) grew as the view came to them, three trees a drawn frame; so a world depended on how often and how widely it was drawn: a slower computer, drawing fewer frames, grew them later. They now grow in the step, as the gnome comes within 60 columns of a tree, three a step at most. The new CI run found it: its two ways parted because one of them drew the world once more. The run also stops the page's own loop while it steps (`S.simFrames`).
+
 ## 0.0.216 (2026-12-01)
 
 - **Gnome world: 🌰 Most Hazel takes the rest**: the rivers (Rivers.hz), the speed run's planning (Plan.hz) and its way (Path.hz) are now among the choices the balance sets at a stroke (and `?all=`), as they had been left as ticked. (Its first push, 89fc1b6, broke the page for some minutes: a comment ran to the end of its line.)

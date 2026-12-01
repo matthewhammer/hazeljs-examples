@@ -1704,6 +1704,7 @@
   const tmark = k => { if (!TP.on) return; const t = performance.now(); TP.ms[k] = (TP.ms[k] || 0) + t - TP.t; TP.t = t; };
   function tick(h) {
     if (S.tourWatch) S.tourWatch();   // (0.0.165: 🧭 the tour watches each step)
+    if (S.g) { const gc = Math.floor(S.g.x / 1000); ensureRoots(gc - 60, gc + 60); }   // (2026-12-01: each tree's roots grown as the gnome comes within 60 columns, three a step at most: the same world however it is drawn)
     if (TP.on) TP.t = performance.now();
     S.frame++;
     if (S.faintAt && S.ride && S.ride.on) { const M = S.mount; S.ride.on = false; M.x = S.g.x; M.y = S.g.y; M.face = S.g.face; }
@@ -6394,7 +6395,9 @@
     // behind a tunnel, its back wall darker and in it the roots seen from behind; across a tunnel, the roots that ran through it
     // as wood, over the gnome
     pmark("roots");
-    ensureRoots(c0 - 14, c1 + 14);
+    // (2026-12-01: the roots grow in the step now, round the gnome, not here: grown as the view drew them, a world depended on how
+    // often and how wide it was drawn, the water through the roots and the gnome climbing them with it; the CI run's two ways
+    // parted by one drawing more in one of them)
     // (only over the ground: the roots grown before a bank was cut back do not cross the air over it; drawn once, rootChunk)
     drawRootChunks(c0, c1, r0, r1, s, "ground");
     pmark("walls");
