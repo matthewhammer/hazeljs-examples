@@ -40,6 +40,13 @@
   const TAIL = "(plan = World.plan, ground = World.ground, village = World.village, furnish = World.furnish, limbs = World.limbs, styles = World.styles, beaver = World.beaver, water_row = World.water_row, step = World.step, roots = World.roots, threads = World.threads, greet = World.greet, dig_steps = World.dig_steps, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, boulder = Boulder.step, pickup = Pickup.step, wind = Wind.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, jelly = Jelly.step, water_down = Water.down, water_across = Water.across, way = Path.way, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk, beavers_step = Beavers.step)";
   const KEY = "hazeljs-examples/world/";
   const Q = new URLSearchParams(location.search);
+  // (2026-12-01; Matthew: "we want to speedrun with all JS and speedrun with maximum Hazel, as part of gnome world CI") ?all=js or
+  // ?all=hazel: every Hazel/JS choice one way, unless the address names it: the drawing's and the update's parts (act or js), the
+  // water (act or js), the folk (hazel or js), the rules (?rules=plain: the page's ⚡, plain.js and the twins). Nothing is kept
+  // on this device by it. The trials on another library (?birds=call, ?keys=hazel) are not among them
+  const ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : null;
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "gnome", "ground", "lodges", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+    if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); if (!Q.has("folk")) Q.set("folk", ALL === "js" ? "js" : "hazel"); if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   const $ = id => document.getElementById(id);
   const text = async path => { const r = await fetch(path, { cache: "no-cache" }); if (!r.ok) throw new Error(path + ": " + r.status); return (await r.text()).replace(/\s+$/, ""); };
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
@@ -124,7 +131,7 @@
   const S = { built: null, lib: "", libFailed: false, plan: null, seed: kept("seed", (levelOf("1") || {}).seed || 7), level: "1", away: {}, points: 0, rivers: [], dams: [], lodges: [], beavers: [], rooms: [], villages: [],
     greats: [], trees: [], bushes: [], shrooms: [], flowers: [], rootSets: [], threadSets: [], rootPlan: [], boulders: [], ducts: [], lamps: [], items: [], houses: [], bridges: [], smoke: [], parts: [], drops: [], rain: 0, rainAt: 0,
     styles: [], dry: [], works: new Map(), windNow: 0.2, leaves: [], g: null, hero: kept("hero", "dad"), hearts: 5, gems: kept("gems", 0), hurtAt: -1e9, faintAt: 0, start: { x: 12500, y: 0 }, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false },
-    jumpQueued: false, cam: { x: 0, y: 0, set: false }, frame: 0, rules: kept("rules", "hazel"), map: kept("map", true), use: kept("use", "clover"), banner: null, places: [], stepMs: [], beaverAt: 0, damAt: 0, minimapAt: -1e9, dirty: true };
+    jumpQueued: false, cam: { x: 0, y: 0, set: false }, frame: 0, rules: ["plain", "hazel"].includes(Q.get("rules")) ? Q.get("rules") : kept("rules", "hazel"), map: kept("map", true), use: kept("use", "clover"), banner: null, places: [], stepMs: [], beaverAt: 0, damAt: 0, minimapAt: -1e9, dirty: true };
   // (0.0.133; Matthew: "on the kids' machines, I'd like a mode under advanced that uses plain JS for everything, to give them the
   // best possible performance when it's challenged. I don't want that to be the default, but I want it to be saved in the .json
   // save files once they enable it.") ⚡: the rules the game calls as it plays in plain JavaScript (plain.js: the gnome's step,
@@ -3537,20 +3544,20 @@
     pre(g, k, c) {
       const wet = g.swim || g.under, want = k.jump ? 40 : c.want > 0 ? c.want - 1 : 0;
       const leap = (want > 0 || (k.up && c.leapt)) && g.ground && !g.climb && !wet, hop = !leap && g.ground && k.dx !== 0 && !k.dig && !k.down && !g.climb && !wet;
-      return { pad: { dx: k.dig ? k.dx : k.dx * 2, up: k.up || ((c.hop || c.leap) && !g.ground && g.vy < 0), down: k.down, jump: leap || hop || (k.jump && (g.climb || wet)), dig: k.dig, dash: false },
+      return { pad: { dx: k.dig ? k.dx : k.dash ? k.dx * 6 : k.dx * 2, up: k.up || ((c.hop || c.leap) && !g.ground && g.vy < 0), down: k.down, jump: leap || hop || (k.jump && (g.climb || wet)), dig: k.dig, dash: false },
         leap, clover: { want: leap ? 0 : want, leapt: c.leapt, hop: c.hop, leap: c.leap, safe: c.safe, sx: c.sx, sy: c.sy } };
     },
     post(g, k, c, leap, wet) {
       const jumped = g.ev === 2, still = g.ground || g.climb || g.swim || g.under, safe = c.safe && !wet, back = !g.gear && (g.swim || g.under) && !g.climb && safe, face = g.face < 0 ? -1 : 1;
       const h = back ? { x: c.sx, y: c.sy, vx: 0, vy: 0, face, ground: true, climb: false, swim: false, under: false, air: 600, gear: g.gear, tool: g.tool, kit: g.kit, dc: -1, dr: -1, dt: 0, ev: 0 }
-        : { x: g.x, y: g.y, vx: g.vx, vy: jumped ? (leap ? -360 : -165) : g.vy, face, ground: g.ground, climb: g.climb, swim: g.swim, under: g.under, air: g.air, gear: g.gear, tool: g.tool, kit: g.kit, dc: g.dc, dr: g.dr, dt: g.dc >= 0 && g.dt > 0 ? g.dt + 2 : g.dt, ev: g.ev };
+        : { x: g.x, y: g.y, vx: g.vx, vy: jumped ? (leap ? (k.dash ? -450 : -360) : (k.dash ? -250 : -165)) : g.vy, face, ground: g.ground, climb: g.climb, swim: g.swim, under: g.under, air: g.air, gear: g.gear, tool: g.tool, kit: g.kit, dc: g.dc, dr: g.dr, dt: g.dc >= 0 && g.dt > 0 ? g.dt + 2 : g.dt, ev: g.ev };
       const dry = h.ground && !h.swim && !h.under;
       return { gnome: h, clover: { want: c.want, leapt: (jumped && leap ? true : c.leapt) && k.up, hop: (jumped ? !leap : c.hop) && !still && !back, leap: (jumped && leap ? true : c.leap) && !still && !back,
         safe: dry || safe, sx: dry ? h.x : c.sx, sy: dry ? h.y : c.sy }, back };
     },
   };
   function rideStep(h) {
-    const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: false };
+    const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: !!k.dash };   // (2026-12-01: ⇧ dash, Clover three times as fast, hopping higher)
     const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0 };
     const byHazel = !!(h && h.ride_pre) && !Q.has("jsride"), t0 = performance.now();
     const a = byHazel ? h.ride_pre(g0, keys, c0) : rideJS.pre(g0, keys, c0);
@@ -7734,6 +7741,7 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { SKYC, skyClouds, cloudArt, storminess });   // (0.0.125: the sky)
   if (Q.has("test")) Object.assign(window.WorldTest, { GEMAIM, gemAim, hasFinder, gemCompass, HEADTOP, draw, keepWorldNow, mergeText, saveText, snapshot });   // (0.0.126: the gem finder)
   if (Q.has("test")) Object.assign(window.WorldTest, { CAVE, CAVEFX, caveLife });
+  if (Q.has("test")) Object.assign(window.WorldTest, { rideToggle, nearClover, errors: () => WATCH.errors.slice(), ALL });   // (2026-12-01: node/world-run.mjs)
   if (Q.has("test")) Object.assign(window.WorldTest, { jellyJS, jellyStep, jellyToggle, jellyGlow, drawJelly });   // (0.0.146)
   // (0.0.140: the levels: one built fresh, as the level check reads it; the vortex's journey)
   if (Q.has("test")) Object.assign(window.WorldTest, { LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,

@@ -1,0 +1,107 @@
+// node/world-run.mjs (2026-12-01; Matthew: "can we introduce some speed runs or something to avoid this going forward with more
+// revisions and updates?", after the magic carpet had stopped flying unseen since 0.0.205, and "we want to speedrun with all JS and
+// speedrun with maximum Hazel, as part of gnome world CI"). For a GitHub runner, NOT the laptop: headless Chrome (cdp.mjs).
+// Gnome world twice, in one Chrome: ?all=js (every part the page's JavaScript, the rules plain.js and the twins) and ?all=hazel
+// (every part Hazel's: the rules, the water as an action, the folk, every part of the drawing and of the update). Each way:
+//   1. a fresh world (seed 7), the page's clock tied to the steps; every Hazel part built (the hazel way: any that fails, FAILS);
+//   2. the 🏃 speed run for STEPS steps, the frame drawn every CHUNK, a fingerprint of the world at each (the gnome, what is found,
+//      the beavers and dams, the trees felled, the boulders and pebbles); no error on the page (any, FAILS);
+//   3. the rides, each by its keys, from open air over the land (or on it): the carpet up and across, the jellyfish up, Clover
+//      across (and with ⇧ dash, faster), the cat tail up by jumps; each must move the gnome so far (any that does not, FAILS).
+// Then the two ways' fingerprints, chunk by chunk: they must be the same (each part of Hazel is held to its JavaScript to the bit).
+//   node node/world-run.mjs [base url] [out dir]
+import fs from "node:fs";
+import path from "node:path";
+import { chrome } from "./cdp.mjs";
+
+const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "world-run";
+const STEPS = +(process.env.STEPS || 12000), CHUNK = +(process.env.CHUNK || 600);
+fs.mkdirSync(OUT, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lines = [], log = (...a) => { const s = a.join(" "); console.log(s); lines.push(s); };
+const fails = [];
+const FAIL = (way, what) => { fails.push(`${way}: ${what}`); log(`  FAIL ${way}: ${what}`); };
+
+const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.steps)";
+// the Hazel parts' holders, by their names in WorldTest: each one in act mode must have its function built
+const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH".split(" ");
+const SETUP = `(() => {
+  const T = WorldTest, S = T.S; S.asking = true;
+  const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32; dispatchEvent(new Event("resize")); T.draw();
+  T.restartNow(); S.asking = true;
+  Object.assign(S, { frame: 0, damAt: 0, rain: 0, rainAt: 0, windNow: 0.2, leaves: [] }); S.wind = undefined; Object.assign(S.cam, { x: 0, y: 0, set: false });
+  window.__realNow = performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
+  return { seed: S.seed, rules: S.rules, all: T.ALL, compiled: !!S.built.compiled };
+})()`;
+const PRINT = `(() => { const S = WorldTest.S, g = S.g;
+  return JSON.stringify({ frame: S.frame, g: [g.x, g.y, g.vx, g.vy, g.face, !!g.ground, !!g.climb, !!g.swim], found: S.found || 0, gems: S.gems || 0, hearts: S.hearts,
+    beavers: S.beavers.map(B => [B.b.x, B.b.job, B.b.tree]), dams: S.dams.map(d => d.logs), felled: S.trees.filter(t => !t.alive).map(t => t.x),
+    logs: S.trees.reduce((a, t) => a + (t.logs || 0), 0), boulders: S.boulders.map(b => [b.c, b.r, b.falling ? 1 : 0]).join(";"), pebbles: S.pebbles.length }); })()`;
+// a ride from open air: the gnome put over the land at column c, the ride given and taken, keys held for n steps; how far he went
+const RIDE = (ride, keys, n, opts = {}) => `(() => { const T = WorldTest, S = T.S, c = ${opts.col || 70}, onLand = ${!!opts.onLand};
+  T.bot(false); for (const r of ["carpet", "jelly", "tail"]) if (S[r] && S[r].on) S[r].on = false; if (S.ride && S.ride.on) S.ride.on = false;
+  S.g = { ...S.g, x: (c + 0.5) * 1000, y: (T.surf0[c] - (onLand ? 0 : 4)) * 1000, vx: 0, vy: 0, ground: onLand, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
+  S.faintAt = 0; S.keys = { left: false, right: false, up: false, down: false, dig: false, dash: false };
+  ${opts.before || ""}
+  const x0 = S.g.x, y0 = S.g.y, on = ${opts.on};
+  Object.assign(S.keys, ${JSON.stringify(keys)});
+  for (let i = 0; i < ${n}; i++) { ${opts.each || ""} T.steps(1, true); }
+  S.keys = { left: false, right: false, up: false, down: false, dig: false, dash: false };
+  return { ride: ${JSON.stringify(ride)}, on, dx: (S.g.x - x0) / 1000, up: (y0 - S.g.y) / 1000 }; })()`;
+const MEMO = {};
+const RIDES = [
+  { name: "the carpet, up", expr: RIDE("carpet", { up: true }, 60, { before: "S.carpet.have = true; T.carpetToggle();", on: "S.carpet.on" }), ok: r => r.on && r.up >= 3 },
+  { name: "the carpet, across", expr: RIDE("carpet", { right: true }, 60, { before: "S.carpet.have = true; T.carpetToggle();", on: "S.carpet.on" }), ok: r => r.on && r.dx >= 4 },
+  { name: "the jellyfish, up", expr: RIDE("jelly", { up: true }, 120, { before: "if (S.jelly) S.jelly.have = true; T.jellyToggle();", on: "!!(S.jelly && S.jelly.on)" }), ok: r => r.on && r.up >= 1 },
+  { name: "Clover, across", expr: RIDE("clover", { right: true }, 120, { onLand: true, before: "const M = S.mount; M.tame = true; M.hop = false; M.x = (c + 0.5) * 1000; M.y = T.surf0[c] * 1000; S.g.x = M.x; S.g.y = M.y; T.rideToggle();", on: "!!(S.ride && S.ride.on)" }), ok: r => r.on && r.dx >= 4 && (MEMO.clover = r.dx) },
+  { name: "Clover, across with ⇧ dash", expr: RIDE("clover", { right: true, dash: true }, 120, { onLand: true, before: "const M = S.mount; M.tame = true; M.hop = false; M.x = (c + 0.5) * 1000; M.y = T.surf0[c] * 1000; S.g.x = M.x; S.g.y = M.y; T.rideToggle();", on: "!!(S.ride && S.ride.on)" }), ok: r => r.on && r.dx >= 2 * (MEMO.clover || 4) },
+  { name: "the cat tail, up by jumps", expr: RIDE("tail", {}, 150, { onLand: true, before: "S.tail.have = true; T.tailToggle();", each: "if (i % 8 === 0) S.jumpQueued = true;", on: "!!(S.tail && S.tail.on)" }), ok: r => r.on && r.up >= 1 },
+];
+
+const C = await chrome();
+const result = { steps: STEPS, chunk: CHUNK, ways: {} };
+try {
+  for (const way of ["js", "hazel"]) {
+    log(`== ?all=${way}`);
+    const p = await C.open(BASE + "world/?test=1", way);
+    await p.send("Page.navigate", { url: BASE + "world/?test=1&all=" + way + "&seed=7" });   // (cdp.mjs's /json/new loses what follows an &)
+    await sleep(1500);
+    await p.until(READY, "the rules ready");
+    const where = await p.eval("location.search + ' · ' + (window.Hazel && Hazel.build || '')"); log("  page:", where);
+    const setup = await p.eval(SETUP); log("  set up:", JSON.stringify(setup));
+    if (way === "js" && setup.rules !== "plain") FAIL(way, "the rules are not the plain JavaScript");
+    if (way === "hazel") {
+      await p.eval("(() => { WorldTest.draw(); return 1; })()");
+      const want = JSON.stringify(HOLDERS);
+      try { await p.until(`(() => { const T = WorldTest; return ${want}.every(k => !T[k] || T[k].mode === "js" || T[k].fn || T[k].err); })()`, "every Hazel part built", 240000); } catch (e) { FAIL(way, e.message); }
+      const st = await p.eval(`(() => { const T = WorldTest; return ${want}.map(k => T[k] ? [k, T[k].mode, !!T[k].fn, (T[k].err || "").slice(0, 120)] : [k, "missing"]); })()`);
+      for (const [k, mode, built, err] of st) { if (mode === "missing") FAIL(way, `${k}: not in WorldTest`); else if (mode === "js") FAIL(way, `${k}: chosen JavaScript under ?all=hazel`); else if (!built) FAIL(way, `${k}: did not build: ${err}`); }
+      log(`  Hazel parts: ${st.filter(x => x[2]).length} of ${st.length} built`);
+    }
+    await p.eval("WorldTest.bot(true)");
+    const prints = []; const t0 = Date.now();
+    for (let n = 0; n < STEPS; n += CHUNK) {
+      await p.eval(`(() => { const T = WorldTest; if (!T.S.asking) T.S.asking = true; T.steps(${CHUNK}, true); T.draw(); return 1; })()`);
+      prints.push(await p.eval(PRINT));
+    }
+    const last = JSON.parse(prints[prints.length - 1]);
+    log(`  the speed run: ${STEPS} steps in ${((Date.now() - t0) / 1000).toFixed(1)} s; found ${last.found}, gems ${last.gems}, trees felled ${last.felled.length}, dams ${last.dams.join("/")}`);
+    const rides = [];
+    for (const R of RIDES) { let r; try { r = await p.eval(R.expr); } catch (e) { r = { err: e.message }; }
+      rides.push({ name: R.name, ...r }); const ok = !r.err && R.ok(r);
+      log(`  ${ok ? "ok  " : "FAIL"} ${R.name}: ${r.err || `on ${r.on}, across ${r.dx.toFixed(2)} tiles, up ${r.up.toFixed(2)} tiles`}`);
+      if (!ok) FAIL(way, `${R.name}: ${r.err || JSON.stringify(r)}`); }
+    const errs = (await p.eval("WorldTest.errors()")).map(e => (e.msg || "") + " " + (e.where || ""));
+    for (const e of [...errs, ...p.console.filter(c => /exception|error/.test(c))].slice(0, 10)) FAIL(way, "page error: " + e);
+    result.ways[way] = { setup, prints, rides, errors: errs, console: p.console.slice(0, 40) };
+    await p.shot(path.join(OUT, `world-${way}.png`));
+  }
+  const A = result.ways.js.prints, B = result.ways.hazel.prints;
+  const k = A.findIndex((a, i) => a !== B[i]);
+  if (k >= 0) FAIL("both", `the two ways part at chunk ${k} (steps ${k * CHUNK} to ${(k + 1) * CHUNK}):\n    js:    ${A[k].slice(0, 600)}\n    hazel: ${B[k].slice(0, 600)}`);
+  else log(`== the two ways the same at every one of ${A.length} checkpoints`);
+} finally { C.close(); }
+result.fails = fails;
+fs.writeFileSync(path.join(OUT, "result.json"), JSON.stringify(result, null, 1)); fs.writeFileSync(path.join(OUT, "log.txt"), lines.join("\n") + "\n");
+log(fails.length ? `WORLD-RUN: ${fails.length} FAILED` : "WORLD-RUN: both ways ran, every ride moved, the two the same");
+process.exitCode = fails.length ? 1 : 0;

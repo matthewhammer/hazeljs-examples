@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.214 (2026-12-01)
+
+- **Gnome world: Clover dashes** (Matthew: "let's have shift (dash) make clover go 3x faster, hopping even higher too"). Riding Clover, hold ⇧ Shift (or 💨): she runs three times as fast, and hops higher (250 where it was 165) and leaps higher (450 where it was 360). In her rule (`rules/Ride.hz`) and its JavaScript twin alike, held equal by `node/fly-check.mjs`, which now presses dash too.
+- **Gnome world: `?all=js` and `?all=hazel`**, every Hazel/JS choice one way at once (the drawing's and the update's parts, the water, the folk, the rules), unless the address names one.
+- **A run on every change to Gnome world, all JavaScript and all Hazel** (Matthew: "we want to speedrun with all JS and speedrun with maximum Hazel, as part of gnome world CI"): `node/world-run.mjs` (`.github/workflows/world-run.yml`) runs the 🏃 speed run both ways in Chrome, drawing as it goes, then every ride by its keys (the carpet up and across, the jellyfish up, Clover across and dashing, the cat tail up by jumps); it fails on a page error, a Hazel part that does not build, a ride that does not move, or the two ways' worlds not the same.
+
 ## 0.0.213 (2026-12-01)
 
 - **Gnome world: the magic carpet flies again, and the jellyfish swims** (Matthew: "carpet doesn't work now -- I'm stuck"). Since 0.0.205 the carpet's drawing had a function of the same name as the carpet's flight (`carpetStep`), and the jellyfish's likewise (`jellyStep`); the second of a name replaces the first, so on the carpet the arrows did nothing. The drawing's are now `carpetRipple` and `jellyRings`, and a CI job (`.github/workflows/app-names.yml`) fails if any name in `world/app.js` is declared twice. Also: a tree never felled is saved and digested with no fall direction, as before 0.0.212 (the levels' recorded worlds had stopped matching).

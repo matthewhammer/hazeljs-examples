@@ -108,7 +108,7 @@ for (let i = 0; i < N; i++) {
   const wet = rnd() < 0.2, gg = { ...gnome0, x: 1000 + Math.floor(rnd() * 70000), y: 1000 + Math.floor(rnd() * 50000), vx: Math.round((rnd() * 2 - 1) * 300), vy: Math.round(rnd() * 520 - 250), face: rnd() < 0.5 ? -1 : 1,
     ground: rnd() < 0.5, climb: rnd() < 0.15, swim: wet && rnd() < 0.7, under: wet && rnd() < 0.4, gear: rnd() < 0.3, tool: Math.floor(rnd() * 3), kit: Math.floor(rnd() * 8),
     dc: rnd() < 0.5 ? -1 : Math.floor(rnd() * 60), dr: Math.floor(rnd() * 60), dt: Math.floor(rnd() * 6), ev: [0, 0, 1, 2, 2, 3, 4, 5][Math.floor(rnd() * 8)], air: Math.floor(rnd() * 601) };
-  const kk = { dx: [-1, 0, 1][Math.floor(rnd() * 3)], up: rnd() < 0.4, down: rnd() < 0.2, jump: rnd() < 0.3, dig: rnd() < 0.2, dash: false };
+  const kk = { dx: [-1, 0, 1][Math.floor(rnd() * 3)], up: rnd() < 0.4, down: rnd() < 0.2, jump: rnd() < 0.3, dig: rnd() < 0.2, dash: rnd() < 0.3 };   // (2026-12-01: Clover's dash)
   const cc = { want: rnd() < 0.5 ? 0 : Math.floor(rnd() * 41), leapt: rnd() < 0.3, hop: rnd() < 0.3, leap: rnd() < 0.3, safe: rnd() < 0.6, sx: Math.floor(rnd() * 70000), sy: Math.floor(rnd() * 50000) };
   const lp = rnd() < 0.4, wt = rnd() < 0.2; rin.push([gg, kk, cc, lp, wt]);
   const a1 = preH(gg, kk, cc), a2 = rideJS.pre(gg, kk, cc), b1 = postH(gg, kk, cc, lp, wt), b2 = rideJS.post(gg, kk, cc, lp, wt);

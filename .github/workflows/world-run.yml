@@ -1,0 +1,35 @@
+# Gnome world's run, all JavaScript and all Hazel (2026-12-01; Matthew: "can we introduce some speed runs or something to avoid
+# this going forward with more revisions and updates?" and "we want to speedrun with all JS and speedrun with maximum Hazel, as
+# part of gnome world CI"): node/world-run.mjs, in headless Chrome on the runner (never on the laptop). On every change to Gnome
+# world: the 🏃 speed run both ways, the frame drawn as it goes, every ride by its keys; it fails on a page error, a Hazel part
+# that does not build, a ride that does not move, or the two ways' worlds not the same. Artifact world-run: the log, result.json,
+# a picture of each way's world at the end.
+name: world run, all JS and all Hazel
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["world/**", "node/world-run.mjs", "node/cdp.mjs", ".github/workflows/world-run.yml"]
+concurrency:
+  group: world-run-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Both ways, and the rides
+        run: node node/world-run.mjs http://127.0.0.1:8000/ world-run
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: world-run
+          path: world-run/
