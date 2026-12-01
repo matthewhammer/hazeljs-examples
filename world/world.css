@@ -206,3 +206,7 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 /* (0.0.169; Matthew: "Please use hazel nut and js logos for that settings menu item") Hazel's hazelnut and JavaScript's mark, the size of an emoji */
 .gw-logo { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 3px; }
 .gw-heart { margin-right: 3px; font-size: 0.9em; }
+/* (2026-12-01; Matthew: "a simple way to toggle between: mixture, all JS, maximum Hazel") ⚖️ the balance at a stroke: three ways, one lit */
+.balance-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.balance-switch .balance-way { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: inherit; cursor: pointer; }
+.balance-switch .balance-way.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--paper)); font-weight: 700; }

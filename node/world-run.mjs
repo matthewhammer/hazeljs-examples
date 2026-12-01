@@ -34,7 +34,7 @@ const SETUP = `(() => {
   return { seed: S.seed, rules: S.rules, all: T.ALL, compiled: !!S.built.compiled };
 })()`;
 const PRINT = `(() => { const S = WorldTest.S, g = S.g;
-  return JSON.stringify({ frame: S.frame, g: [g.x, g.y, g.vx, g.vy, g.face, !!g.ground, !!g.climb, !!g.swim], found: S.found || 0, gems: S.gems || 0, hearts: S.hearts,
+  return JSON.stringify({ frame: S.frame, g: [g.x, g.y, g.vx, g.vy, g.face, !!g.ground, !!g.climb, !!g.swim], found: (S.items || []).filter(i => i.taken).length, gems: S.gems || 0, hearts: S.hearts,
     beavers: S.beavers.map(B => [B.b.x, B.b.job, B.b.tree]), dams: S.dams.map(d => d.logs), felled: S.trees.filter(t => !t.alive).map(t => t.x),
     logs: S.trees.reduce((a, t) => a + (t.logs || 0), 0), boulders: S.boulders.map(b => [b.c, b.r, b.falling ? 1 : 0]).join(";"), pebbles: S.pebbles.length }); })()`;
 // a ride from open air: the gnome put over the land at column c, the ride given and taken, keys held for n steps; how far he went
@@ -85,7 +85,8 @@ try {
       prints.push(await p.eval(PRINT));
     }
     const last = JSON.parse(prints[prints.length - 1]);
-    log(`  the speed run: ${STEPS} steps in ${((Date.now() - t0) / 1000).toFixed(1)} s; found ${last.found}, gems ${last.gems}, trees felled ${last.felled.length}, dams ${last.dams.join("/")}`);
+    if (!(last.found > 0)) FAIL(way, "the speed run took nothing in " + STEPS + " steps: its bot did not run");
+    log(`  the speed run: ${STEPS} steps in ${((Date.now() - t0) / 1000).toFixed(1)} s; things taken ${last.found}, gems ${last.gems}, trees felled ${last.felled.length}, dams ${last.dams.join("/")}`);
     const rides = [];
     for (const R of RIDES) { let r; try { r = await p.eval(R.expr); } catch (e) { r = { err: e.message }; }
       rides.push({ name: R.name, ...r }); const ok = !r.err && R.ok(r);

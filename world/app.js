@@ -40,18 +40,22 @@
   const TAIL = "(plan = World.plan, ground = World.ground, village = World.village, furnish = World.furnish, limbs = World.limbs, styles = World.styles, beaver = World.beaver, water_row = World.water_row, step = World.step, roots = World.roots, threads = World.threads, greet = World.greet, dig_steps = World.dig_steps, fly = Fly.step, tail = Tail.step, ride_pre = Ride.pre, ride_post = Ride.post, boulder = Boulder.step, pickup = Pickup.step, wind = Wind.step, bunny = Bunny.step, frog = Frog.step, bird = Bird.step, swim = Bird.swim, jelly = Jelly.step, water_down = Water.down, water_across = Water.across, way = Path.way, plan_order = Plan.order, plan_trees = Plan.trees, plan_nearest = Plan.nearest, plan_chunk = Plan.chunk, rivers_hold = Rivers.hold, rivers_pump = Rivers.pump, rivers_starts = Rivers.starts, rivers_next = Rivers.next, rivers_rain = Rivers.rain, rivers_dry = Rivers.dry, folk_walk = Folk.walk, folk_squirrel = Folk.squirrel, folk_bug = Folk.bug, folk_hawk = Folk.hawk, beavers_step = Beavers.step)";
   const KEY = "hazeljs-examples/world/";
   const Q = new URLSearchParams(location.search);
-  // (2026-12-01; Matthew: "we want to speedrun with all JS and speedrun with maximum Hazel, as part of gnome world CI") ?all=js or
-  // ?all=hazel: every Hazel/JS choice one way, unless the address names it: the drawing's and the update's parts (act or js), the
-  // water (act or js), the folk (hazel or js), the rules (?rules=plain: the page's ⚡, plain.js and the twins). Nothing is kept
-  // on this device by it. The trials on another library (?birds=call, ?keys=hazel) are not among them
-  const ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : null;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "gnome", "ground", "lodges", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
-    if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); if (!Q.has("folk")) Q.set("folk", ALL === "js" ? "js" : "hazel"); if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   const $ = id => document.getElementById(id);
   const text = async path => { const r = await fetch(path, { cache: "no-cache" }); if (!r.ok) throw new Error(path + ": " + r.status); return (await r.text()).replace(/\s+$/, ""); };
   const load = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.body.append(s); });
   const kept = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(KEY + k)); return v === null ? dflt : v; } catch (e) { return dflt; } };
   const keep = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* this visit only */ } };
+  // (2026-12-01; Matthew: "we want to speedrun with all JS and speedrun with maximum Hazel, as part of gnome world CI") ?all=js or
+  // ?all=hazel: every Hazel/JS choice one way, unless the address names it: the drawing's and the update's parts (act or js), the
+  // water (act or js), the folk (hazel or js), the rules (?rules=plain: the page's ⚡, plain.js and the twins). Nothing is kept
+  // on this device by it. The trials on another library (?birds=call, ?keys=hazel) are not among them
+  // (2026-12-01; Matthew: "I'd like a simple way to toggle between: mixture, all JS, maximum Hazel (eventually 100%, but for now,
+  // whatever the max is)") the same, kept on this device: ⚙️ Hazel/JS Balance's switch at its top, BALANCE "mix" (each choice as
+  // ticked below it), "js" or "hazel"; the address's ?all= over it
+  const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
+  const ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "gnome", "ground", "lodges", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+    if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); if (!Q.has("folk")) Q.set("folk", ALL === "js" ? "js" : "hazel"); if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
   // entirely determined by that seed number to the .json file") The levels (levels.json): each one's seed, whether a gnome may
@@ -7667,6 +7671,16 @@
   const tpCap = document.createElement("h3"); tpCap.className = "advanced-cap"; tpCap.textContent = "⏱ The speed run, measured";
   const tpRow = document.createElement("div"); tpRow.className = "speed-row"; tpRow.append(tpBtn, tpCopy, tpPad);
   const tpHint = document.createElement("p"); tpHint.className = "muted speed-hint"; tpHint.textContent = "Half a minute: the speed run from a fresh world, twice, once with Hazel's rules and once with ⚡ plain JavaScript: each time its steps alone (each part of a step timed), then as the game plays it; and a frame's drawing. Your world, and your choice of rules, are kept aside and put back after. Then copy the lines into the pad.";
+  // (2026-12-01) the switch: mixture, all JavaScript, the most Hazel; the page loads again in the way chosen
+  const balCap = document.createElement("h3"); balCap.className = "advanced-cap"; balCap.textContent = "⚖️ The balance, at a stroke";
+  const balRow = document.createElement("div"); balRow.className = "balance-switch"; balRow.setAttribute("role", "radiogroup");
+  const balWays = [["mix", "🎛️ Mixture", "Each choice as ticked below"], ["js", "🟨 All JavaScript", "Every part the page’s JavaScript, the rules plain JavaScript"], ["hazel", "🌰 Most Hazel", "Every part Hazel can take today: the rules, the water as an action, the folk, every part of the drawing and of the update"]];
+  const balNow = ALL || "mix";
+  for (const [v, label, what] of balWays) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.title = what; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(v === balNow));
+    b.className = "balance-way" + (v === balNow ? " on" : ""); b.addEventListener("click", () => { if (v === balNow) return; keep("balance", v);
+      const u = new URL(location.href); u.searchParams.delete("all"); location.href = u.toString(); }); balRow.append(b); }
+  const balNote = document.createElement("p"); balNote.className = "muted rules-note";
+  balNote.textContent = (balWays.find(w => w[0] === balNow) || balWays[0])[2] + (Q.get("all") ? " (as the address says: ?all=" + Q.get("all") + ")" : "") + ". Choosing another loads the page again; the world goes on as it is kept.";
   const rlCap = document.createElement("h3"); rlCap.className = "advanced-cap"; rlCap.textContent = "⚡ Fastest: the rules in plain JavaScript";
   const rlRow = document.createElement("label"); rlRow.className = "speed-row rules-row"; const rlBox = document.createElement("input"); rlBox.type = "checkbox"; rlBox.id = "rules-plain"; rlBox.checked = S.rules === "plain";
   rlRow.append(rlBox, document.createTextNode(" the game's rules in plain JavaScript, not Hazel's"));
@@ -7682,7 +7696,7 @@
   const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit, in about 6 times the JavaScript’s time (Water.hz about 20, on GitHub’s machines)", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
   // (0.0.180; Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel
   // balance") the drawing in Hazel, a part at a time (^ticket(908), ^report(75)): each to the pixel the JavaScript's
-  const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); drawPortsBuild(); drawPortsNote(); S.dirty = true; };
+  const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); if (BALANCE !== "mix") keep("balance", "mix");   /* (a box ticked by hand: a mixture again, from the next load) */ drawPortsBuild(); drawPortsNote(); S.dirty = true; };
   const hzSky = hzBox("sky-hazel", SKYH.mode !== "js", "🌤️ the sky drawn by Hazel (draw/Sky.hz): its gradient, sun, clouds and far hills, written by an action as a list of the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(SKYH, "sky", on));
   const hzGround = hzBox("ground-hazel", GRH.mode !== "js", "🟫 the ground drawn by Hazel (draw/Ground.hz): every tile in view, read from the world’s own arrays, written as the canvas’s calls; every pixel the same, in about 1.1 times the JavaScript’s time", on => drawMode(GRH, "ground", on));
   const hzWalls = hzBox("walls-hazel", WLH.mode !== "js", "🧱 the walls drawn by Hazel (draw/Walls.hz): masonry, timber, and the rooms’, stair’s and caves’ walls behind open tiles, each a kept picture Hazel places; every pixel the same as the JavaScript’s", on => drawMode(WLH, "walls", on));
@@ -7720,9 +7734,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, rlCap, rlRow, rlHint, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

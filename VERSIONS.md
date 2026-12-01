@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.215 (2026-12-01)
+
+- **Gnome world: the balance at a stroke** (Matthew: "I'd like a simple way to toggle between: mixture, all JS, maximum Hazel (eventually 100%, but for now, whatever the max is)"). At the top of ⚙️ Hazel/JS Balance, three ways: 🎛️ Mixture (each choice as ticked below), 🟨 All JavaScript, 🌰 Most Hazel (every part Hazel can take today). Kept on this device; choosing one loads the page again, the world as it is kept. Ticking a box by hand makes it a mixture again from the next load. `?all=js|hazel|mix` in the address goes over it.
+- The world run on CI counts the things the speed run takes, and fails if it takes none.
+
 ## 0.0.214 (2026-12-01)
 
 - **Gnome world: Clover dashes** (Matthew: "let's have shift (dash) make clover go 3x faster, hopping even higher too"). Riding Clover, hold ⇧ Shift (or 💨): she runs three times as fast, and hops higher (250 where it was 165) and leaps higher (450 where it was 360). In her rule (`rules/Ride.hz`) and its JavaScript twin alike, held equal by `node/fly-check.mjs`, which now presses dash too.
