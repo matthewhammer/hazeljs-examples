@@ -94,7 +94,7 @@ try {
         const frame = cv.toDataURL("image/png");
         // the part alone: its layer, in Hazel, into a canvas of its own, with the camera's transform as draw() sets it
         // (^ticket(921)) the creatures alone, drawn 2.5 times closer about the middle of the view, so they are not a few pixels high
-        const Z = ["props", "caves", "wild", "birds", "critters", "rabbits", "villagers", "rides", "gnome"].includes(key) ? 2.5 : 1, cxT = v.x + (W / s) / 2, cyT = v.y + (Hh / s) / 2;
+        const Z = key === "caves" ? 1.5 : ["props", "wild", "birds", "critters", "rabbits", "villagers", "rides", "gnome"].includes(key) ? 2.5 : 1, cxT = v.x + (W / s) / 2, cyT = v.y + (Hh / s) / 2 + (key === "rides" ? 2 : 0);   // (the caverns' ceilings need the room; the carpet, the gnome's height)
         const alone = (s => {
         const c2 = document.createElement("canvas"); c2.width = W; c2.height = Hh; const g2 = c2.getContext("2d");
         for (let y = 0; y < Hh; y += 16) for (let x = 0; x < W; x += 16) { g2.fillStyle = ((x + y) / 16) % 2 ? "#ecebe8" : "#f6f5f2"; g2.fillRect(x, y, 16, 16); }
