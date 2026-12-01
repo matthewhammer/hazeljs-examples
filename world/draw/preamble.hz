@@ -107,5 +107,15 @@ type VVal = (s = Float, now = Float, pi = Float) in
 type VPlace = (x = Float, y = Float, u = Float, f = Float) in
 # A villager as the page has it: where it is, in tiles (x, y); which way it faces; its number (id); a gnome (kind 0), a wife (1) or a child (2); standing (mode 0), walking (1) or busy (2); its steps; what it is busy at (act, 0 stirring to 9 rocking, -1 nothing); its look: its size, its coat's, trousers', hair's, beard's and cap's colours (packed), cheeks, a striped cap, a patch, its beard's length, its nose, its cap's droop, what it holds (item, 0 to 8) #
 type Villager = (x = Float, y = Float, face = Float, id = Float, kind = Int, mode = Int, step = Float, act = Int, size = Float, coat = Float, pants = Float, hair = Float, beard = Float, cap = Float, cheeks = Bool, stripe = Bool, patch = Bool, beardLen = Float, nose = Float, droop = Float, item = Int) in
+# What a frame of the carpet is drawn from (^ticket(908), 0.0.205): a tile's size in pixels (s); pi; where the gnome is, in tiles (gx, gy); the carpet's bob; its kept picture's size (w, h); its speed, 0 to 1 (sp, the page's, by Math.hypot); its ripple's phase (ph); which way it faces (dir); the line drawing #
+type CarpetView = (s = Float, pi = Float, gx = Float, gy = Float, bob = Float, w = Float, h = Float, sp = Float, ph = Float, dir = Float, line = Bool) in
+# A curl of the carpet's wind: how far back along it (u), over the top or under the cloth (side) #
+type Wisp = (u = Float, side = Float) in
+# What a frame of the jellyfish is drawn from: a tile's size (s); the clock (now); pi; where the gnome is, in tiles (gx, gy); its speed, 0 to 1 (sp), and lean (a), the page's (by Math.hypot and Math.atan2); its glow after a rainbow, 0 to 1; the wind; which way it faces; its beat; its speed across and up, whole numbers (vx, vy); the hero's cap's colours (packed) #
+type JellyView = (s = Float, now = Float, pi = Float, gx = Float, gy = Float, sp = Float, a = Float, glow = Float, wind = Float, face = Float, beat = Int, vx = Int, vy = Int, cap = Float, capDk = Float) in
+# The jellyfish's shape now: how far squeezed (squeeze, k), its lean's cosine and sine (ca, sa), the rim's middle (mx, my, in tiles), its bell's width and height (w, hh) #
+type JellyShape = (squeeze = Float, k = Float, ca = Float, sa = Float, mx = Float, my = Float, w = Float, hh = Float) in
+# A ring of one of its pulses: where it was made (x, y, in tiles), its angle (a), when (at), in rainbow colours (glow) #
+type Ring = (x = Float, y = Float, a = Float, at = Float, glow = Bool) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

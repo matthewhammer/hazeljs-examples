@@ -1,0 +1,33 @@
+# Gnome world's magic carpet and jellyfish, all JavaScript and in Hazel (node/rides-check.mjs in Node, call by call; node/rides-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact rides-frames has the results.
+name: rides frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/draw/**", "world/app.js", "node/rides-check.mjs", "node/rides-frames.mjs", ".github/workflows/rides-frames.yml"]
+jobs:
+  rides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p rides-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/rides-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" rides-frames/rides-check.json 2>&1 | tee rides-frames/rides-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/rides-frames.mjs http://127.0.0.1:8000/ rides-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: rides-frames
+          path: rides-frames/

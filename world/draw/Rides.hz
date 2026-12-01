@@ -1,0 +1,292 @@
+# The gnome's rides, drawn in Hazel (^ticket(908), the twenty-fourth component of Gnome world's drawing ported from JavaScript, 0.0.205; Matthew, 2026-11-30, of the creatures: "Let's do this next, within our limits for 5 hour and week"): the magic carpet, its top rippling back from the leading end as a flag streams, its fringe of gold strands, the wind's curls rolling over and under it; and the gnome as a jellyfish, its bell breathing and squeezing as it beats, its arms trailing and swaying, the rings of its pulses spreading below it, its eyes, the gnome's cap on top, glowing in rainbow colours after a rainbow. As the page's drawCarpet and drawJelly draw them. The page keeps what changes as they are drawn (the carpet's ripple and its wind's curls, by its dice; the jellyfish's rings, forgotten as they fade), and what Hazel cannot work out to the bit: the jellyfish's lean (Math.atan2) and their speeds (Math.hypot, which can differ from a square root in the last bit). The carpet's top is a picture the page paints once and keeps, copied in strips. New calls: 51 an opacity as a pair; 52 a radial fill between two circles, its stops packed colours; 53 a radial glow whose stops' opacities are written as the page writes them, each as three 32-bit floats; 54 a strip of the carpet's kept picture; 55 an arc drawn the other way; 56 a line colour whose opacity is written to so many decimals, as a pair; 57 a line's join #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w7 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g) in at[0] := n + 7;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  at[0] := n + 2;
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+# a number as three 32-bit floats, which carry any double exactly (a stop's opacity, written into its colour's text) #
+let wp3 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := x) in
+  let h <- buf[n] in
+  let _ <- (buf[n + 1] := (use Float in x - h)) in
+  let m <- buf[n + 1] in
+  let _ <- (buf[n + 2] := (use Float in x - h - m)) in
+  at[0] := n + 3;
+# the page's Math.round: the nearest whole number, a half up #
+let jround : Float -> Float = fun x -> use Float in floor(x + 0.5);
+let alpha : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let _ <- w1(buf, at, 51.) in wp(buf, at, a);
+# the rainbow's seven colours #
+let rainbow : Int -> Float = fun k ->
+  if k == 0 then 15680580. else if k == 1 then 16347926. else if k == 2 then 16436245. else if k == 3 then 2278750. else if k == 4 then 3900150. else if k == 5 then 6514417. else 11032055.;
+let md : (Int, Int) -> Int = fun (a, b) -> a - (a / b) * b;
+# ---- the carpet. Its strips: each shifted up or down by whole pixels, by the ripple running back along it, its edge under it (in the line drawing, none) #
+let strips : (CarpetView, Floats32, Ints32, Float, Float, Float, Int) -> Act(()) = fun (v, buf, at, x0, y0, amp, k) ->
+  if k >= 16 then pure(())
+  else (let fk = float_of_int(k) in
+    let u = (use Float in if v.dir > 0 then 1 - (fk + 0.5) / 16 else (fk + 0.5) / 16) in
+    let dy = jround(use Float in sin(v.ph - u * 5.5) * amp * (0.25 + 0.75 * u)) in
+    let sw = (use Float in v.w / 16) in
+    let sx = (use Float in floor(fk * sw)) in
+    let sw2 = (use Float in floor((fk + 1) * sw) - sx) in
+    let edge = (use Float in float_max(1, jround(v.s * 0.05))) in
+    let _ <- (if v.line then pure(()) else (let _ <- w2(buf, at, 1., 4131338.) in w5(buf, at, 5., (use Float in x0 + sx), (use Float in y0 + dy + v.h), sw2, edge))) in
+    let _ <- w5(buf, at, 54., sx, sw2, (use Float in x0 + sx), (use Float in y0 + dy)) in
+    strips(v, buf, at, x0, y0, amp, k + 1));
+# the ripple's offset at the leading (k 0) or trailing (k 15) strip, as the strips worked it out #
+let offAt : (CarpetView, Float, Int) -> Float = fun (v, amp, k) ->
+  let fk = float_of_int(k) in
+  let u = (use Float in if v.dir > 0 then 1 - (fk + 0.5) / 16 else (fk + 0.5) / 16) in
+  jround(use Float in sin(v.ph - u * 5.5) * amp * (0.25 + 0.75 * u));
+# the fringe: at each end, eleven strands, each its own length, gold and sway; the leading end's pressed back short in flight, the trailing end's streaming #
+let strand : (CarpetView, Floats32, Ints32, Float, Float, Float, Bool, Int) -> Act(()) = fun (v, buf, at, ex, ey, e, lead, j) ->
+  if j >= 11 then pure(())
+  else (let s = v.s in
+    let fj = float_of_int(j) in
+    let hk = md(j * 7919 + (if (use Float in e > 0) then 31 else 0), 97) in
+    let h = (use Float in float_of_int(hk) / 97) in
+    let yy = (use Float in ey + (fj + 0.5) * v.h / 11) in
+    let len = (use Float in s * (0.12 + 0.08 * h) * (if lead then 0.6 else 1 + 0.45 * v.sp)) in
+    let wv = (use Float in sin(v.ph * (1.3 + 0.5 * h) + fj * 0.9) * (if lead then 0.015 else 0.03 + 0.08 * v.sp) * s) in
+    let (tx, ty) = (use Float in (ex + e * len, yy + (1 - v.sp) * (0.05 + 0.04 * h) * s + wv)) in
+    let col = (let q = md(j + (if (use Float in e > 0) then 1 else 0), 4) in if q == 0 then 16498468. else if q == 1 then 16096779. else if q == 2 then 16639626. else 15381256.) in
+    let _ <- w3(buf, at, 24., col, 6.) in let _ <- w3(buf, at, 7., ex, yy) in
+    let _ <- w5(buf, at, 19., (use Float in ex + e * len * 0.55), (use Float in yy + wv * 0.35), tx, ty) in let _ <- w1(buf, at, 11.) in
+    strand(v, buf, at, ex, ey, e, lead, j + 1));
+# the wind's curls: back over the top and under the cloth, faint as they come and go; past the trailing end, rolling over the edge, or up under it #
+let wisp : (CarpetView, Floats32, Ints32, Float, Float, Wisp) -> Act(()) = fun (v, buf, at, x0, y0, w) ->
+  let s = v.s in
+  let dir = v.dir in
+  let lead = (use Float in if dir > 0 then x0 + v.w else x0) in
+  let px = (use Float in lead - dir * w.u * v.w) in
+  let a = (use Float in float_max(0, float_min(1, (v.sp - 0.12) * 1.6)) * float_min(1, float_min((1.35 - w.u) * 2, (w.u + 0.3) * 3))) in
+  if (use Float in a <= 0.02) then pure(())
+  else (let over = (use Float in w.side > 0) in
+    let edge = (use Float in float_max(1, jround(s * 0.05))) in
+    let py = (use Float in if over then y0 - s * 0.16 else y0 + v.h + edge + s * 0.14) in
+    let len = (use Float in s * 0.42) in
+    let _ <- w5(buf, at, 56., 240., 248., 255., 3.) in let _ <- wp(buf, at, (use Float in 0.75 * a)) in
+    let _ <- w3(buf, at, 6., 7., px) in let _ <- w1(buf, at, py) in
+    let _ <- (if (use Float in w.u < 0.95) then w5(buf, at, 19., (use Float in px - dir * len * 0.5), (use Float in py + (if over then 0 - 1 else 1) * s * 0.06), (use Float in px - dir * len), py)
+      else (let r = (use Float in s * 0.12) in
+        let cx = (use Float in px - dir * len * 0.4) in
+        let cy = (use Float in py + (if over then 1 else 0 - 1) * r) in
+        let a0 = (use Float in if over then neg(v.pi) / 2 else v.pi / 2) in
+        let _ <- w3(buf, at, 8., cx, py) in
+        w7(buf, at, 55., cx, cy, r, a0, (use Float in a0 + dir * v.pi * 1.3), (if (use Float in dir < 0) then 1. else 0.)))) in
+    w1(buf, at, 11.));
+let wisps : (CarpetView, Floats32, Ints32, Float, Float, [Wisp]) -> Act(()) = fun (v, buf, at, x0, y0, ws) ->
+  case ws
+  | [] => pure(())
+  | w :: more => let _ <- wisp(v, buf, at, x0, y0, w) in wisps(v, buf, at, x0, y0, more)
+  end;
+# A frame's carpet, under the gnome's feet #
+let carpet : (CarpetView, [Wisp], Floats32, Ints32) -> Act(()) = fun (v, ws, buf, at) ->
+  let s = v.s in
+  let x0 = jround(use Float in v.gx * s - v.w / 2) in
+  let y0 = jround(use Float in (v.gy - 0.12 + v.bob) * s) in
+  let amp = (use Float in (0.025 + 0.11 * v.sp) * s) in
+  let _ <- strips(v, buf, at, x0, y0, amp, 0) in
+  let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 44)), 32.) in let _ <- w1(buf, at, 1.) in
+  let lead0 = (use Float in 0 - 1 == v.dir && v.sp > 0.12) in
+  let lead1 = (use Float in 1 == v.dir && v.sp > 0.12) in
+  let _ <- strand(v, buf, at, x0, (use Float in y0 + offAt(v, amp, 0)), neg(1), lead0, 0) in
+  let _ <- strand(v, buf, at, (use Float in x0 + v.w), (use Float in y0 + offAt(v, amp, 15)), 1., lead1, 0) in
+  let _ <- w2(buf, at, 32., 0.) in
+  if v.line || (use Float in v.sp < 0.12) then pure(())
+  else (let _ <- w3(buf, at, 4., (use Float in float_max(1, s / 26)), 32.) in let _ <- w1(buf, at, 1.) in
+    let _ <- wisps(v, buf, at, x0, y0, ws) in w2(buf, at, 32., 0.));
+# ---- the jellyfish. The rings of its pulses, under everything: each spreading and fading as it goes down and out; after a rainbow, three rings in its colours #
+let ringE : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, col, y, rx, ry) ->
+  let _ <- w3(buf, at, 24., col, 6.) in let _ <- w8(buf, at, 29., 0., y, rx, ry, 0., 0., 7.) in w1(buf, at, 11.);
+let ring : (JellyView, Floats32, Ints32, Ring) -> Act(()) = fun (v, buf, at, r) ->
+  let s = v.s in
+  let age = (use Float in (v.now - r.at) / 500) in
+  if (use Float in age >= 1 || age < 0) then pure(())
+  else (let rx = (use Float in (0.3 + age * 0.7) * s) in
+    let ry = (use Float in rx * 0.3) in
+    let d = (use Float in 0.25 + age * 0.9) in
+    let _ <- w2(buf, at, 14., 38.) in let _ <- wp(buf, at, (use Float in (r.x - sin(r.a) * d) * s)) in let _ <- wp(buf, at, (use Float in (r.y + cos(r.a) * d) * s)) in
+    let _ <- w1(buf, at, 39.) in let _ <- wp(buf, at, r.a) in
+    let _ <- alpha(buf, at, (use Float in (1 - age) * 0.8)) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.07 * (1 - age)))) in
+    let k7 = int_of_float(floor(use Float in age * 7)) in
+    let _ <- (if r.glow then
+        (let _ <- ringE(buf, at, rainbow(md(0 + k7, 7)), 0., rx, ry) in
+          let _ <- ringE(buf, at, rainbow(md(2 + k7, 7)), (use Float in 1 * s * 0.05), (use Float in rx * (1 - 1 * 0.12)), ry) in
+          ringE(buf, at, rainbow(md(4 + k7, 7)), (use Float in 2 * s * 0.05), (use Float in rx * (1 - 2 * 0.12)), ry))
+      else ringE(buf, at, 15857145., 0., rx, ry)) in
+    w1(buf, at, 16.));
+let rings : (JellyView, Floats32, Ints32, [Ring]) -> Act(()) = fun (v, buf, at, rs) ->
+  case rs
+  | [] => pure(())
+  | r :: more => let _ <- ring(v, buf, at, r) in rings(v, buf, at, more)
+  end;
+# its shape now: how far squeezed (k), how wide and tall its bell (w, hh), the rim's middle (mx, my), in tiles #
+let shapeJ : JellyView -> JellyShape = fun v ->
+  let b = v.beat in
+  let b8 = float_of_int(b - 8) in
+  let squeeze = (if b >= 1 && b <= 8 then (use Float in float_of_int(b) / 8) else if b > 8 then (use Float in (1 - b8 / 32) ** 2) else 0.) in
+  let k = (use Float in float_max(squeeze, (1 - v.sp) * 0.08 * (0.5 + 0.5 * sin(v.now / 650)))) in
+  let (ca, sa) = (use Float in (cos(v.a), sin(v.a))) in
+  let fy = (use Float in v.gy + (1 - v.sp) * sin(v.now / 900) * 0.05) in
+  (squeeze = squeeze, k = k, ca = ca, sa = sa, mx = (use Float in v.gx + sa * 0.42), my = (use Float in fy - ca * 0.42), w = (use Float in 0.5 * (1 - 0.24 * k)), hh = (use Float in 0.52 * (1 + 0.18 * k)));
+# an arm: from a point on its rim, eleven points down it, each swaying on its own, a wave running down, drifting with the breeze, trailing as it goes, stretched as it shoots up, gathered as it sinks; drawn as a smooth curve through them #
+let armPt : (JellyView, JellyShape, Float, Float, Float, Float, Float, Int, Int) -> (Float, Float) = fun (v, j, u, rx, ry, len, gather, i, t) ->
+  let fi = float_of_int(i) in
+  let vt = (use Float in float_of_int(t) / 10) in
+  let vx = float_of_int(v.vx) in
+  let vy = float_of_int(v.vy) in
+  let breeze = (use Float in float_max(0 - 1, float_min(1, v.wind)) * 0.22) in
+  let trail = (use Float in neg(vx) / 260) in
+  let up = (use Float in float_max(0, float_min(1, neg(vy) / 300))) in
+  let sway = (use Float in sin(v.now / (470 + 57 * fi) + fi * 1.9 - vt * 3.4) * (0.05 + 0.07 * (1 - v.sp)) * (1 - 0.6 * j.squeeze) * vt) in
+  ((use Float in (rx + j.sa * len * vt * 0.4 + sway + (breeze * (1 - up) + trail) * (vt ** 1.5) + u * j.w * 0.25 * vt * (gather - 0.55)) * v.s),
+   (use Float in (ry + len * vt * (1 - 0.12 * abs_float(trail))) * v.s));
+let armCurve : (JellyView, JellyShape, Floats32, Ints32, Float, Float, Float, Float, Float, Int, Int) -> Act(()) = fun (v, j, buf, at, u, rx, ry, len, gather, i, t) ->
+  if t >= 10 then (let (x, y) = armPt(v, j, u, rx, ry, len, gather, i, 10) in w3(buf, at, 8., x, y))
+  else (let (x, y) = armPt(v, j, u, rx, ry, len, gather, i, t) in
+    let (x2, y2) = armPt(v, j, u, rx, ry, len, gather, i, t + 1) in
+    let _ <- w5(buf, at, 19., x, y, (use Float in (x + x2) / 2), (use Float in (y + y2) / 2)) in
+    armCurve(v, j, buf, at, u, rx, ry, len, gather, i, t + 1));
+let armPath : (JellyView, JellyShape, Floats32, Ints32, Float, Float, Float, Float, Float, Int) -> Act(()) = fun (v, j, buf, at, u, rx, ry, len, gather, i) ->
+  let (x, y) = armPt(v, j, u, rx, ry, len, gather, i, 0) in
+  let _ <- w3(buf, at, 6., 7., x) in let _ <- w1(buf, at, y) in
+  armCurve(v, j, buf, at, u, rx, ry, len, gather, i, 1);
+let arm : (JellyView, JellyShape, Floats32, Ints32, Int, Float, Float, Bool) -> Act(()) = fun (v, j, buf, at, i, u, l0, oral) ->
+  let s = v.s in
+  let vy = float_of_int(v.vy) in
+  let up = (use Float in float_max(0, float_min(1, neg(vy) / 300))) in
+  let sink = (use Float in float_max(0, float_min(1, vy / 120))) in
+  let rx = (use Float in j.mx + j.ca * u * j.w) in
+  let ry = (use Float in j.my + j.sa * u * j.w + 0.02) in
+  let len = (use Float in l0 * (1 + 0.35 * up) * (1 - 0.3 * sink)) in
+  let gather = (use Float in 1 - 0.45 * j.squeeze) in
+  let glowing = (use Float in v.glow > 0.3) in
+  let col = rainbow(md(i + int_of_float(floor(use Float in v.now / 300)), 7)) in
+  let _ <- w5(buf, at, 14., 32., 1., 57., 1.) in
+  let _ <- (if oral then
+      (let _ <- alpha(buf, at, 0.85) in let _ <- w2(buf, at, 24., (if glowing then col else 14870768.)) in let _ <- w2(buf, at, 4., (use Float in float_max(2, s * 0.13))) in
+        let _ <- armPath(v, j, buf, at, u, rx, ry, len, gather, i) in let _ <- w1(buf, at, 11.) in
+        let _ <- alpha(buf, at, 0.9) in let _ <- w2(buf, at, 24., (if glowing then 16777215. else 9741240.)) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.035))) in
+        let _ <- w5(buf, at, 48., 2., (use Float in float_max(2, s * 0.06)), (use Float in float_max(2, s * 0.05)), 6.) in
+        let _ <- w1(buf, at, 7.) in let (x, y) = armPt(v, j, u, rx, ry, len, gather, i, 0) in let _ <- w2(buf, at, x, y) in
+        let _ <- armCurve(v, j, buf, at, u, rx, ry, len, gather, i, 1) in w1(buf, at, 11.))
+    else (let _ <- alpha(buf, at, 0.9) in let _ <- w2(buf, at, 24., (if glowing then col else 2042167.)) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.045))) in
+      let _ <- armPath(v, j, buf, at, u, rx, ry, len, gather, i) in w1(buf, at, 11.))) in
+  w1(buf, at, 16.);
+let arms : (JellyView, JellyShape, Floats32, Ints32) -> Act(()) = fun (v, j, buf, at) ->
+  let _ <- arm(v, j, buf, at, 0, neg(0.86), 0.72, false) in let _ <- arm(v, j, buf, at, 1, neg(0.56), 0.86, false) in
+  let _ <- arm(v, j, buf, at, 2, neg(0.26), 0.95, false) in let _ <- arm(v, j, buf, at, 3, 0.26, 0.95, false) in
+  let _ <- arm(v, j, buf, at, 4, 0.56, 0.86, false) in let _ <- arm(v, j, buf, at, 5, 0.86, 0.72, false) in
+  let _ <- arm(v, j, buf, at, 6, neg(0.13), 0.66, true) in arm(v, j, buf, at, 7, 0.13, 0.7, true);
+# its bell, in its own frame (the rim's middle at the origin, up the way it points): its scalloped rim, from the right to the left; the dome #
+let rimFrom : (Floats32, Ints32, Float, Float, Int) -> Act(()) = fun (buf, at, bw, bh, i) ->
+  if i < 0 then pure(())
+  else (let x0 = (use Float in neg(bw) + float_of_int(i) / 8 * 2 * bw) in
+    let _ <- w5(buf, at, 19., (use Float in x0 + bw / 8), (use Float in bh * 0.14), x0, 0.) in rimFrom(buf, at, bw, bh, i - 1));
+let dome : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, bw, bh) ->
+  let _ <- w3(buf, at, 6., 7., neg(bw)) in let _ <- w1(buf, at, 0.) in
+  let _ <- w7(buf, at, 33., (use Float in neg(bw) * 1.02), (use Float in neg(bh) * 0.75), (use Float in neg(bw) * 0.6), neg(bh), 0., neg(bh)) in
+  let _ <- w7(buf, at, 33., (use Float in bw * 0.6), neg(bh), (use Float in bw * 1.02), (use Float in neg(bh) * 0.75), bw, 0.) in
+  let _ <- rimFrom(buf, at, bw, bh, 7) in w1(buf, at, 9.);
+let bellFill : (JellyView, Floats32, Ints32, Float, Float) -> Act(()) = fun (v, buf, at, bw, bh) ->
+  let _ <- (if (use Float in v.glow > 0) then
+      (let cy = (use Float in neg(bh) * 0.45) in
+        let _ <- w1(buf, at, 53.) in let _ <- wp(buf, at, 0.) in let _ <- wp(buf, at, cy) in let _ <- wp(buf, at, (use Float in bw * 2.2)) in
+        let _ <- w5(buf, at, 2., 0., 255., 255., 255.) in let _ <- wp3(buf, at, (use Float in 0.45 * v.glow)) in
+        let _ <- w5(buf, at, 1000., 255., 255., 255., 0.) in let _ <- w3(buf, at, 0., 0., 6.) in
+        let _ <- w6(buf, at, 28., 0., cy, (use Float in bw * 2.2), 0., 7.) in w1(buf, at, 10.))
+    else pure(())) in
+  let _ <- w1(buf, at, 52.) in let _ <- wp(buf, at, (use Float in neg(bw) * 0.35)) in let _ <- wp(buf, at, (use Float in neg(bh) * 0.75)) in let _ <- wp(buf, at, 0.) in
+  let _ <- wp(buf, at, 0.) in let _ <- wp(buf, at, (use Float in neg(bh) * 0.35)) in let _ <- wp(buf, at, (use Float in bw * 1.25)) in
+  let _ <- w5(buf, at, 4., 0., 16777215., 350., 14870768.) in let _ <- w5(buf, at, 750., 9741240., 1000., 4674921., 51.) in let _ <- wp(buf, at, 0.9) in
+  let _ <- dome(buf, at, bw, bh) in let _ <- w1(buf, at, 10.) in
+  if (use Float in v.glow > 0) then
+    (let _ <- w1(buf, at, 42.) in let _ <- wp(buf, at, neg(bw)) in let _ <- wp(buf, at, neg(bh)) in let _ <- wp(buf, at, bw) in let _ <- wp(buf, at, 0.) in
+      let _ <- w2(buf, at, 6., 7.) in let _ <- w7(buf, at, 15680580., 16347926., 16436245., 2278750., 3900150., 6514417., 11032055.) in
+      let _ <- alpha(buf, at, (use Float in 0.55 * v.glow)) in let _ <- dome(buf, at, bw, bh) in w1(buf, at, 10.))
+  else pure(());
+# a real jellyfish's four rings, seen through its bell #
+let innerRing : (JellyView, Floats32, Ints32, Float, Float, Int) -> Act(()) = fun (v, buf, at, bw, bh, i) ->
+  if i > 3 then pure(())
+  else (let an = (use Float in float_of_int(i) * v.pi / 2 + v.pi / 4) in
+    let _ <- w1(buf, at, 6.) in
+    let _ <- w8(buf, at, 29., (use Float in cos(an) * bw * 0.3), (use Float in neg(bh) * 0.42 + sin(an) * bh * 0.16), (use Float in bw * 0.17), (use Float in bh * 0.1), an, 0., 7.) in
+    let _ <- w1(buf, at, 11.) in innerRing(v, buf, at, bw, bh, i + 1));
+let bellLines : (JellyView, Floats32, Ints32, Float, Float) -> Act(()) = fun (v, buf, at, bw, bh) ->
+  let s = v.s in
+  let _ <- alpha(buf, at, 0.5) in let _ <- w2(buf, at, 24., (if (use Float in v.glow > 0.3) then 16777215. else 10980346.)) in let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.04))) in
+  let _ <- innerRing(v, buf, at, bw, bh, 0) in
+  let _ <- alpha(buf, at, 1.) in let _ <- w2(buf, at, 24., 1120295.) in let _ <- w2(buf, at, 4., (use Float in float_max(1.5, s * 0.06))) in
+  let _ <- w3(buf, at, 6., 7., bw) in let _ <- w1(buf, at, 0.) in let _ <- rimFrom(buf, at, bw, bh, 7) in let _ <- w1(buf, at, 11.) in
+  let _ <- w2(buf, at, 4., (use Float in float_max(1, s * 0.025))) in let _ <- alpha(buf, at, 0.7) in let _ <- w1(buf, at, 6.) in let _ <- dome(buf, at, bw, bh) in let _ <- w1(buf, at, 11.) in
+  let _ <- alpha(buf, at, 0.65) in let _ <- w3(buf, at, 1., 16777215., 6.) in
+  let _ <- w8(buf, at, 29., (use Float in neg(bw) * 0.38), (use Float in neg(bh) * 0.72), (use Float in bw * 0.22), (use Float in bh * 0.09), neg(0.5), 0., 7.) in w1(buf, at, 10.);
+# its eyes, looking the way it faces, blinking now and then #
+let eyeJ : (JellyView, Floats32, Ints32, Float, Float, Bool, Float) -> Act(()) = fun (v, buf, at, bw, bh, shut, sx) ->
+  let s = v.s in
+  let x = (use Float in sx * bw * 0.3 + v.face * bw * 0.1) in
+  let y = (use Float in neg(bh) * 0.3) in
+  if shut then
+    (let _ <- w2(buf, at, 24., 1120295.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s * 0.04)), 6.) in
+      let _ <- w3(buf, at, 7., (use Float in x - s * 0.08), y) in let _ <- w3(buf, at, 8., (use Float in x + s * 0.08), y) in w1(buf, at, 11.))
+  else (let _ <- w3(buf, at, 1., 16777215., 6.) in let _ <- w8(buf, at, 29., x, y, (use Float in s * 0.095), (use Float in s * 0.12), 0., 0., 7.) in let _ <- w1(buf, at, 10.) in
+    let _ <- w2(buf, at, 24., 1120295.) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s * 0.025)), 11.) in
+    let _ <- w3(buf, at, 1., 1120295., 6.) in let _ <- w6(buf, at, 28., (use Float in x + v.face * s * 0.03), (use Float in y + s * 0.02), (use Float in s * 0.055), 0., 7.) in let _ <- w1(buf, at, 10.) in
+    let _ <- w3(buf, at, 1., 16777215., 6.) in let _ <- w6(buf, at, 28., (use Float in x + v.face * s * 0.01), (use Float in y - s * 0.015), (use Float in s * 0.02), 0., 7.) in w1(buf, at, 10.));
+# the gnome's cap on top, its tip bending back from the way it goes #
+let capJ : (JellyView, JellyShape, Floats32, Ints32, Float) -> Act(()) = fun (v, j, buf, at, bh) ->
+  let s = v.s in
+  let tipX = (use Float in (neg(v.face) * 0.08 - float_of_int(v.vx) / 900) * s) in
+  let tipY = (use Float in neg(bh) - 0.4 * s * (1 - 0.2 * j.k)) in
+  let _ <- w2(buf, at, 1., v.cap) in let _ <- w2(buf, at, 24., v.capDk) in let _ <- w3(buf, at, 4., (use Float in float_max(1, s * 0.03)), 6.) in
+  let _ <- w3(buf, at, 7., (use Float in neg(s) * 0.15), (use Float in neg(bh) * 0.93)) in
+  let _ <- w5(buf, at, 19., (use Float in neg(s) * 0.08), (use Float in neg(bh) - 0.2 * s), tipX, tipY) in
+  let _ <- w5(buf, at, 19., (use Float in s * 0.06), (use Float in neg(bh) - 0.16 * s), (use Float in s * 0.15), (use Float in neg(bh) * 0.93)) in
+  w3(buf, at, 9., 10., 11.);
+# sparkles round it, while it glows: four little stars #
+let sparkle : (JellyView, JellyShape, Floats32, Ints32, Int) -> Act(()) = fun (v, j, buf, at, i) ->
+  if i > 3 then pure(())
+  else (let s = v.s in
+    let fi = float_of_int(i) in
+    let an = (use Float in v.now / 500 + fi * 1.57) in
+    let (px, py) = (use Float in ((j.mx + cos(an) * 0.75) * s, (j.my - 0.3 + sin(an * 1.3) * 0.45) * s)) in
+    let z = (use Float in s * (0.05 + 0.025 * sin(v.now / 110 + fi))) in
+    let _ <- w3(buf, at, 6., 7., px) in let _ <- w1(buf, at, (use Float in py - z * 2)) in
+    let _ <- w6(buf, at, 8., (use Float in px + z * 0.5), (use Float in py - z * 0.5), 8., (use Float in px + z * 2), py) in
+    let _ <- w6(buf, at, 8., (use Float in px + z * 0.5), (use Float in py + z * 0.5), 8., px, (use Float in py + z * 2)) in
+    let _ <- w6(buf, at, 8., (use Float in px - z * 0.5), (use Float in py + z * 0.5), 8., (use Float in px - z * 2), py) in
+    let _ <- w3(buf, at, 8., (use Float in px - z * 0.5), (use Float in py - z * 0.5)) in let _ <- w2(buf, at, 9., 10.) in
+    sparkle(v, j, buf, at, i + 1));
+# A frame's jellyfish: its rings, its arms, its bell, its eyes, its cap, its sparkles #
+let jelly : (JellyView, [Ring], Floats32, Ints32) -> Act(()) = fun (v, rs, buf, at) ->
+  let s = v.s in
+  let j = shapeJ(v) in
+  let _ <- rings(v, buf, at, rs) in
+  let _ <- arms(v, j, buf, at) in
+  let (bw, bh) = (use Float in (j.w * s, j.hh * s)) in
+  let _ <- w1(buf, at, 14.) in let _ <- w1(buf, at, 38.) in let _ <- wp(buf, at, (use Float in j.mx * s)) in let _ <- wp(buf, at, (use Float in j.my * s)) in
+  let _ <- w1(buf, at, 39.) in let _ <- wp(buf, at, v.a) in
+  let _ <- bellFill(v, buf, at, bw, bh) in
+  let _ <- bellLines(v, buf, at, bw, bh) in
+  let _ <- alpha(buf, at, 1.) in
+  let shut = (use Float in float_mod(v.now, 4300) < 130) in
+  let _ <- eyeJ(v, buf, at, bw, bh, shut, neg(1)) in let _ <- eyeJ(v, buf, at, bw, bh, shut, 1.) in
+  let _ <- capJ(v, j, buf, at, bh) in
+  let _ <- w1(buf, at, 16.) in
+  if (use Float in v.glow > 0) then
+    (let _ <- w1(buf, at, 14.) in let _ <- alpha(buf, at, v.glow) in let _ <- w2(buf, at, 1., 16777215.) in let _ <- sparkle(v, j, buf, at, 0) in w1(buf, at, 16.))
+  else pure(())

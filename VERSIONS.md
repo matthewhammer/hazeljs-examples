@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.205 (2026-11-30)
+
+- **Gnome world: the magic carpet and the jellyfish can be drawn by Hazel** (the twenty-fourth part of the drawing ported). 🪼 in ⚙️ Hazel/JS Balance: `world/draw/Rides.hz` draws the carpet (its top's strips rippling, its fringe, the wind's curls) and the gnome as the jellyfish (its rings, its arms, its bell, its eyes, its cap, glowing after a rainbow). What changes as they are drawn moved into `carpetStep` and `jellyStep`, the page's. Checked call for call in Node (`node/rides-check.mjs`) and pixel for pixel in Chrome (`node/rides-frames.mjs`).
+
 ## 0.0.204 (2026-11-30)
 
 - **Gnome world: the villagers can be drawn by Hazel** (the twenty-third part of the drawing ported). 🧑‍🌾 in ⚙️ Hazel/JS Balance: `world/draw/Villagers.hz` draws the gnomes, wives and children of the village, standing (holding a pipe, a basket, a staff, a lantern, a mushroom, a book or a watering can), walking from the side, or busy at their room's work, each with its own look. Checked call for call in Node (`node/villagers-check.mjs`) and pixel for pixel in Chrome (`node/villagers-frames.mjs`).
