@@ -34,6 +34,10 @@ const SETUP = way => `(() => {
   // (the view the same size in every page, 25 tiles by 14: the villagers and the creatures step only near the view, taking the
   // world's chances as they do, so pages whose canvases came out a few pixels apart parted for good; the third run's did)
   const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32; dispatchEvent(new Event("resize")); T.draw();
+  // (2026-12-01) the page's own loop stopped, so only this run steps the world: running, it drew between the chunks by the
+  // real clock, and a drawing eases the camera, near which the villagers and the creatures step, drawing from the world's dice;
+  // the slower a way, the more drawings, so the interpreter parted from hazel-jit by step 2,000 and plain JavaScript by 42,000
+  S.simFrames = true;
   S.frame = 0;   // (2026-12-01: before the world is made, which wakes the water till S.frame + 300; see node/world-run.mjs)
   T.restartNow(); S.asking = true;
   // (as a page fresh from loading: restarting makes the world again from its seed, but the frame count, the next rain, the
