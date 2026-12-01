@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: The page's scripts parse (2026-12-01: 89fc1b6 went out with a comment that took a brace, and the page did not load)
+      - name: "The page's scripts parse (2026-12-01, 89fc1b6 went out with a comment that took a brace, and the page did not load)"
         run: for f in world/app.js world/plain.js node/*.mjs; do node --check "$f" || exit 1; done
       - name: No name declared twice
         run: |
