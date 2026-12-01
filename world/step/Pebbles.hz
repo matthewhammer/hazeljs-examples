@@ -1,0 +1,88 @@
+# The pebbles in Hazel (^ticket(920), the first of the update around the rules; Matthew, 2026-12-01: "Port the update next", and "if we need to extend our approach to mutable cells to other update effects, please consider that"): the page's pebblesStep, each stone falling, through water slowly, landing on the floor or on the stones already lying there and rolling a little off to one side, bouncing once if it falls fast, then lying still until the floor under it is dug away. The page's own pebble objects are written in place through field cells, one after another, so each sees the ones before it as the page's loop does; the world's tiles read in place. Numbers in Float, as code meant to run as JavaScript's own; Int only for an index and the frame's count #
+let inside : (StepView, Int, Int) -> Bool = fun (v, c, r) -> c >= 0 && c < v.ww && r >= 0 && r < v.wh;
+let idx : (StepView, Int, Int) -> Int = fun (v, c, r) -> r * v.ww + c;
+# a boulder in this tile, or falling into it #
+let boulderIn : ([Obj(Boulder)], Float, Float) -> Act(Bool) = fun (bs, c, r) ->
+  case bs
+  | [] => pure(false)
+  | b :: more =>
+    (let bc <- get(field(b, "c")) in
+      let br <- get(field(b, "r")) in
+      let fl <- get(field(b, "falling")) in
+      let oy <- get(field(b, "oy")) in
+      if (use Float in bc == c && (br == r || (fl && oy > 0 && br + 1 == r))) then pure(true) else boulderIn(more, c, r))
+  end;
+# what a stone can lie on: outside the world, ground, a platform, a bridge, a hatch, a boulder #
+let floorAt : (StepView, Bytes, Bytes, [Obj(Boulder)], Int, Int) -> Act(Bool) = fun (v, mat, fixes, bs, c, r) ->
+  if inside(v, c, r) == false then pure(true)
+  else (let m <- mat[idx(v, c, r)] in
+    let f <- fixes[idx(v, c, r)] in
+    if m != 0 || f == 2 || f == 4 || f == 5 then pure(true) else boulderIn(bs, float_of_int(c), float_of_int(r)));
+let wetAt : (StepView, Floats32, Int, Int) -> Act(Bool) = fun (v, wat, c, r) ->
+  if inside(v, c, r) then (let w <- wat[idx(v, c, r)] in pure((use Float in w >= 0.5))) else pure(false);
+# the page's seededR(seed)(3) #
+let rnd3 : (StepView, Float) -> Float = fun (v, seed) -> let w = (use Float in sin(seed * 71.3 + 3 * 13.7) * v.k) in (use Float in w - floor(w));
+# ---- where a falling stone lands among those lying in its column: the highest top it has just reached, its place in the list skipped (the page's o !== p); none, land infinite #
+let landOn : ([Obj(Pebble)], Int, Int, Float, Float, Float, Float, Float, Landing) -> Act(Landing) = fun (os, j, i, c, x, y, vy, prad, best) ->
+  case os
+  | [] => pure(best)
+  | o :: more =>
+    (let rest <- get(field(o, "rest")) in
+      let ox <- get(field(o, "x")) in
+      let oy <- get(field(o, "y")) in
+      let orad <- get(field(o, "rad")) in
+      let ofl <- get(field(o, "floor")) in
+      let other = j != i in
+      let near = rest && other && (use Float in floor(ox) == c && abs_float(ox - x) < (orad + prad) * 0.9) in
+      let s2 = (use Float in oy - orad * 1.1) in
+      let hit = near && (use Float in y >= s2 && y - vy <= s2 + 0.002 && s2 < best.land) in
+      landOn(more, j + 1, i, c, x, y, vy, prad, (if hit then (land = s2, ux = ox, ufloor = ofl, found = true) else best)))
+  end;
+# ---- a stone landed: rolled a little off the stone under it, then bounced once if it came fast, else lying still on its floor #
+let landed : (StepView, Obj(Pebble), Float, Float, Float, Float, Float, Landing) -> Act(()) = fun (v, p, c, x, vy, rad, fr, l) ->
+  let pv <- get(field(p, "v")) in
+  let x2 = (if l.found then (use Float in float_max(c + rad, float_min(c + 1 - rad, x + (if x < l.ux then 0 - 1 else 1) * rad * 0.4 * (rnd3(v, pv) + 0.3)))) else x) in
+  let _ <- (field(p, "x") := x2) in
+  if (use Float in vy > 0.12) then (let _ <- (field(p, "vy") := (use Float in (0 - vy) * 0.25)) in field(p, "y") := (use Float in l.land - 0.01))
+  else (let _ <- (field(p, "vy") := 0.) in
+    let _ <- (field(p, "y") := l.land) in
+    let _ <- (field(p, "rest") := true) in
+    let _ <- (field(p, "vx") := 0.) in
+    field(p, "floor") := (if l.found then (use Float in if l.ufloor >= 0 then l.ufloor else fr) else fr));
+# ---- a stone falling: slower in water; then where it lands, if it does #
+let fallTo : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], [Obj(Pebble)], Int, Obj(Pebble), Float) -> Act(()) = fun (v, mat, fixes, wat, bs, all, i, p, c) ->
+  let x0 <- get(field(p, "x")) in
+  let y0 <- get(field(p, "y")) in
+  let vx <- get(field(p, "vx")) in
+  let vy0 <- get(field(p, "vy")) in
+  let rad <- get(field(p, "rad")) in
+  let ci = int_of_float(c) in
+  let wet <- wetAt(v, wat, ci, int_of_float((use Float in floor(y0)))) in
+  let vy = (use Float in float_min((if wet then 0.04 else 0.45), vy0 + (if wet then 0.004 else 0.012))) in
+  let y = (use Float in y0 + vy) in
+  let x = (use Float in float_max(c + rad, float_min(c + 1 - rad, x0 + vx))) in
+  let fr = (use Float in floor(y)) in
+  let l0 <- landOn(all, 0, i, c, x, y, vy, rad, (land = infinity, ux = 0., ufloor = (use Float in 0 - 1), found = false)) in
+  let onFloor <- (if l0.found then pure(false) else floorAt(v, mat, fixes, bs, ci, int_of_float(fr))) in
+  let l = (if onFloor then (land = fr, ux = 0., ufloor = (use Float in 0 - 1), found = false) else l0) in
+  if (use Float in l.land == infinity) then (let _ <- (field(p, "vy") := vy) in let _ <- (field(p, "y") := y) in field(p, "x") := x)
+  else (let _ <- (field(p, "vy") := vy) in landed(v, p, c, x, vy, rad, fr, l));
+# ---- a stone: lying still, unless, each eighth frame, the floor under it has gone; else falling #
+let one : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], [Obj(Pebble)], Int, Obj(Pebble)) -> Act(()) = fun (v, mat, fixes, wat, bs, all, i, p) ->
+  let x <- get(field(p, "x")) in
+  let c = (use Float in floor(x)) in
+  let rest <- get(field(p, "rest")) in
+  if rest == false then fallTo(v, mat, fixes, wat, bs, all, i, p, c)
+  else if v.frame - (v.frame / 8) * 8 != 0 then pure(())
+  else (let fl <- get(field(p, "floor")) in
+    let y <- get(field(p, "y")) in
+    let r = (use Float in if fl >= 0 then fl else floor(y + 0.02)) in
+    let f <- floorAt(v, mat, fixes, bs, int_of_float(c), int_of_float(r)) in
+    if f then pure(()) else (let _ <- (field(p, "rest") := false) in fallTo(v, mat, fixes, wat, bs, all, i, p, c)));
+let walk : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], [Obj(Pebble)], [Obj(Pebble)], Int) -> Act(()) = fun (v, mat, fixes, wat, bs, all, ps, i) ->
+  case ps
+  | [] => pure(())
+  | p :: more => let _ <- one(v, mat, fixes, wat, bs, all, i, p) in walk(v, mat, fixes, wat, bs, all, more, i + 1)
+  end;
+# A step of the page's pebbles, in place, in the page's order #
+let step : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], [Obj(Pebble)]) -> Act(()) = fun (v, mat, fixes, wat, bs, ps) -> walk(v, mat, fixes, wat, bs, ps, ps, 0)

@@ -1,0 +1,6 @@
+# The update's Hazel (^ticket(920)): the types its modules share. A step's view of the world (its size in tiles, the frame's count, one constant too long to write as a literal); a pebble, the page's own object, written in place (floor -1 while it has none); a boulder, the page's, read #
+type StepView = (ww = Int, wh = Int, frame = Int, k = Float) in
+type Pebble = (x = Float, y = Float, vx = Float, vy = Float, rad = Float, v = Float, rest = Bool, floor = Float) in
+type Boulder = (c = Float, r = Float, oy = Float, falling = Bool) in
+# where a falling stone lands: the top it lands on, and the stone under it, if any (its x and its floor) #
+type Landing = (land = Float, ux = Float, ufloor = Float, found = Bool) in
