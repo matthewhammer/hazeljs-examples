@@ -6720,7 +6720,10 @@
   // ---- the keys and the buttons
   const KEYS = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right", ArrowUp: "up", w: "up", W: "up", z: "up", Z: "up", ArrowDown: "down", s: "down", S: "down", x: "dig", X: "dig", Shift: "dash" };
   const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "checkbox";
-  addEventListener("keydown", e => {
+  // ---- keys: begin (^ticket(922): node/keys-check.mjs reads the page's keys from here to its end)
+  // The keyboard, as the page has it (keyDownJS, keyUpJS), or (?keys=hazel, on Hazel's trial/908-call library) as Hazel has it
+  // (world/page/Keys.hz), installed on the window by Hazel with callback: the browser calls Hazel a key at a time
+  function keyDownJS(e) {
     if (typing(e)) return;
     const k = KEYS[e.key];
     if (k) { if (e.key.startsWith("Arrow")) e.preventDefault(); if (k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = true; }
@@ -6730,12 +6733,25 @@
     else if (e.key === "r" || e.key === "R" || e.key === "e" || e.key === "E") { e.preventDefault(); mountToggle(); }
     else if (e.key === "c" || e.key === "C") { e.preventDefault(); mountToggle("carpet"); }   // (the booklet's key for the carpet)
     else if (e.key === "l" || e.key === "L") { e.preventDefault(); if (S.note) readNote(); else listen(); }
-  });
+  }
+  function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
+  const KEYH = { on: Q.get("keys") === "hazel", installed: false, err: "" };
+  const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), togglePerf: () => { PERF.on = !PERF.on; }, buildHere: () => buildHere(),
+    mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); } });
+  async function keysInstall(win = window) {
+    if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
+    let pre, mod; try { [pre, mod] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Keys.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Keys", text: mod }], tail: "Keys.install" });
+    if (!(J && J.ok && J.compiled && typeof J.value === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
+    J.value(win, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };
+  }
+  addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
   // (0.0.104) a tap or a click on the listen button in a villager's bubble
   cv.addEventListener("pointerdown", e => { const B = S.talkBtn; if (!B || B.talk !== S.talk) return; const r = cv.getBoundingClientRect();
     const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
     if (px >= B.x0 && px <= B.x1 && py >= B.y0 && py <= B.y1) { e.preventDefault(); listen(); } });
-  addEventListener("keyup", e => { const k = KEYS[e.key]; if (k) S.keys[k] = false; });
+  addEventListener("keyup", e => { if (!KEYH.installed) keyUpJS(e); });
+  // ---- keys: end
   addEventListener("blur", () => { for (const k in S.keys) S.keys[k] = false; });
   for (const b of document.querySelectorAll(".gw-pad button[data-k]")) {
     const k = b.dataset.k;
@@ -7318,6 +7334,7 @@
     if (PRH.mode !== "js" && !PRH.fn && !PRH.building) { PRH.building = true; propsBuild().then(r => { PRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the mushrooms and piles in Hazel did not build: " + r.err); }); }
     if (CVH.mode !== "js" && !CVH.fn && !CVH.building) { CVH.building = true; cavesBuild().then(r => { CVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns in Hazel did not build: " + r.err); }); }
     if (WDH.mode !== "js" && !WDH.fn && !WDH.building) { WDH.building = true; wildBuild().then(r => { WDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs and bugs in Hazel did not build: " + r.err); }); }
+    if (KEYH.on && !KEYH.installed && !KEYH.building) { KEYH.building = true; keysInstall().then(r => { if (!r.ok) console.warn("Gnome world: the keys in Hazel (trial):", r.err); }); }   // (^ticket(922), trial: never cleared, so a failed install is not tried each frame)
     if (BDH.mode === "call" && !BDH.fnCall && !BDH.buildingCall) { BDH.buildingCall = true; birdsCallBuild().then(r => { if (!r.ok) console.warn("Gnome world: the birds by Hazel's call (trial):", r.err); }); }   // (^ticket(919), trial: never cleared, so a failed build is not retried each frame)
     if (BDH.mode !== "js" && !BDH.fn && !BDH.building) { BDH.building = true; birdsBuild().then(r => { BDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the birds in Hazel did not build: " + r.err); }); }
     if (CRH.mode !== "js" && !CRH.fn && !CRH.building) { CRH.building = true; crittersBuild().then(r => { CRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the squirrels and beavers in Hazel did not build: " + r.err); }); }
@@ -7632,7 +7649,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetStep, jellyLayer, jellyLayerJS, jellyCall, jellyStep, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

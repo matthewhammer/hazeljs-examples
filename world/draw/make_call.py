@@ -69,14 +69,21 @@ HELP = '''# (^ticket(919)) the transforms as the canvas's own calls, each number
 let move : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, x, y) -> call(buf, "translate", (x, y));
 let turn : (Canvas, Ints32, Float) -> Act(()) = fun (buf, at, a) -> call(buf, "rotate", a);
 let scaleBy : (Canvas, Ints32, Float, Float) -> Act(()) = fun (buf, at, sx, sy) -> call(buf, "scale", (sx, sy));
+# (^ticket(922); Matthew: "we are using Int on the Hazel side for numbers that could be just as well implemented as Float") the parts worked out in Floats, which the jit writes as JavaScript's own arithmetic, not Int's checked runtime calls; one let each, not a tuple taken apart; an Int only to write it out #
 let (rgbS, rgbaS) : (Float -> String, (Float, Float, Float, Float) -> String) =
-  ((fun c -> let k = int_of_float(c) in "rgb(" ++ string_of_int(k / 65536) ++ "," ++ string_of_int(k / 256 - (k / 65536) * 256) ++ "," ++ string_of_int(k - (k / 256) * 256) ++ ")"),
+  ((fun c ->
+     let r = (use Float in floor(c / 65536)) in
+     let g = (use Float in floor(c / 256) - floor(c / 65536) * 256) in
+     let b = (use Float in c - floor(c / 256) * 256) in
+     "rgb(" ++ string_of_int(int_of_float(r)) ++ "," ++ string_of_int(int_of_float(g)) ++ "," ++ string_of_int(int_of_float(b)) ++ ")"),
    (fun (r, g, b, a) ->
-     let n = int_of_float(a) in let w = n / 1000 in let f = n - w * 1000 in
-     let frac = (if f == 0 then "" else if f - (f / 100) * 100 == 0 then "." ++ string_of_int(f / 100)
-       else if f - (f / 10) * 10 == 0 then "." ++ (if f < 100 then "0" else "") ++ string_of_int(f / 10)
-       else "." ++ (if f < 10 then "00" else if f < 100 then "0" else "") ++ string_of_int(f)) in
-     "rgba(" ++ string_of_int(int_of_float(r)) ++ "," ++ string_of_int(int_of_float(g)) ++ "," ++ string_of_int(int_of_float(b)) ++ "," ++ string_of_int(w) ++ frac ++ ")"));'''
+     let w = (use Float in floor(a / 1000)) in
+     let f = (use Float in a - w * 1000) in
+     let frac = (if (use Float in f == 0) then ""
+       else if (use Float in f - floor(f / 100) * 100 == 0) then "." ++ string_of_int(int_of_float((use Float in f / 100)))
+       else if (use Float in f - floor(f / 10) * 10 == 0) then "." ++ (if (use Float in f < 100) then "0" else "") ++ string_of_int(int_of_float((use Float in f / 10)))
+       else "." ++ (if (use Float in f < 10) then "00" else if (use Float in f < 100) then "0" else "") ++ string_of_int(int_of_float(f))) in
+     "rgba(" ++ string_of_int(int_of_float(r)) ++ "," ++ string_of_int(int_of_float(g)) ++ "," ++ string_of_int(int_of_float(b)) ++ "," ++ string_of_int(int_of_float(w)) ++ frac ++ ")"));'''
 src = re.sub(r"^let move : .*\n", "", src, flags=re.M)
 src = re.sub(r"^let turn : .*\n", "", src, flags=re.M)
 src = re.sub(r"^let scaleBy : .*\n", HELP + "\n", src, count=1, flags=re.M)

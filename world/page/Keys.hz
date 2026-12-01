@@ -1,0 +1,39 @@
+# The keyboard in Hazel (^ticket(922); Matthew, 2026-12-01, of the callbacks that call left: "the last 4.6% only needs a one-line adapter plus a callback builtin. Great, let's prioritize that."): the page's keydown and keyup handlers, as the page's keyDownJS and keyUpJS have them, installed on the window by Hazel itself with callback, so the browser calls Hazel when a key goes down or up. A key held is written into the page's own S.keys in place (field cells); a jump queued into S; the page's own functions (the map, the speed overlay, building, mounting, listening) called through call; and whether the key is typed into a box, the page's typing, asked of it. Needs Hazel's call and callback, on trial/908-call #
+let dirOf : String -> String = fun k ->
+  if k == "ArrowLeft" || k == "a" || k == "A" then "left"
+  else if k == "ArrowRight" || k == "d" || k == "D" then "right"
+  else if k == "ArrowUp" || k == "w" || k == "W" || k == "z" || k == "Z" then "up"
+  else if k == "ArrowDown" || k == "s" || k == "S" then "down"
+  else if k == "x" || k == "X" then "dig"
+  else if k == "Shift" then "dash"
+  else "";
+let isArrow : String -> Bool = fun k -> k == "ArrowLeft" || k == "ArrowRight" || k == "ArrowUp" || k == "ArrowDown";
+# a direction's key down: an arrow's own scrolling stopped; up, when it was not held already, queues a jump; then held #
+let held : (Obj(Held), Obj(Game), Obj(KeyEvent), String, String) -> Act(()) = fun (keys, game, e, k, d) ->
+  let _ <- (if isArrow(k) then call(e, "preventDefault", ()) else pure(())) in
+  let u <- get(field(keys, "up")) in
+  let _ <- (if d == "up" && u == false then field(game, "jumpQueued") := true else pure(())) in
+  field(keys, d) := true;
+# another key the game knows: the page's own function for it, the browser's default stopped where the page stops it #
+let other : (Obj(Host), Obj(KeyEvent), String) -> Act(()) = fun (page, e, k) ->
+  if k == "m" || k == "M" then call(page, "toggleMap", ())
+  else if k == "f" || k == "F" then call(page, "togglePerf", ())
+  else if k == "b" || k == "B" then (let _ <- call(e, "preventDefault", ()) in call(page, "buildHere", ()))
+  else if k == "r" || k == "R" || k == "e" || k == "E" then (let _ <- call(e, "preventDefault", ()) in call(page, "mount", ()))
+  else if k == "c" || k == "C" then (let _ <- call(e, "preventDefault", ()) in call(page, "mountCarpet", ()))
+  else if k == "l" || k == "L" then (let _ <- call(e, "preventDefault", ()) in call(page, "listen", ()))
+  else pure(());
+let down : (Obj(Held), Obj(Game), Obj(Host), Obj(KeyEvent)) -> Act(()) = fun (keys, game, page, e) ->
+  let typed <- call(page, "typing", e) in
+  if typed then pure(())
+  else (let k <- get(field(e, "key")) in
+    let d = dirOf(k) in
+    if d == "" then other(page, e, k) else held(keys, game, e, k, d));
+let up : (Obj(Held), Obj(KeyEvent)) -> Act(()) = fun (keys, e) ->
+  let k <- get(field(e, "key")) in
+  let d = dirOf(k) in
+  if d == "" then pure(()) else field(keys, d) := false;
+# installed once: the window calls these back, a key at a time #
+let install : (Obj(Host), Obj(Held), Obj(Game), Obj(Host)) -> Act(()) = fun (win, keys, game, page) ->
+  let _ <- call(win, "addEventListener", ("keydown", callback(fun e -> down(keys, game, page, e)))) in
+  call(win, "addEventListener", ("keyup", callback(fun e -> up(keys, e))))

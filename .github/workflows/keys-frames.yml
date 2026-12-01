@@ -1,0 +1,34 @@
+# (^ticket(919), trial) Gnome world's birds by Hazel's call, on Hazel's trial/908-call library, against the JavaScript and the buffer; made from keys-frames.yml.
+# Gnome world's birds, all JavaScript and in Hazel (node/keys-check.mjs in Node, call by call; node/keys-frames.mjs
+# in headless Chrome on a GitHub runner, never the laptop: every pixel, and the time). The artifact keys-frames has the results.
+name: keys frames
+on:
+  workflow_dispatch:
+  push:
+    branches: ["trial/908-**"]
+    paths: ["world/page/**", "world/app.js", "node/keys-check.mjs", "node/keys-frames.mjs", ".github/workflows/keys-frames.yml"]
+jobs:
+  keys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Call by call, in Node
+        run: |
+          set -o pipefail; mkdir -p keys-frames
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/trial/908-call/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/keys-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" keys-frames/keys-check.json 2>&1 | tee keys-frames/keys-check.txt
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Every pixel, and the time, in Chrome
+        run: node node/keys-frames.mjs http://127.0.0.1:8000/ keys-frames
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: keys-frames
+          path: keys-frames/

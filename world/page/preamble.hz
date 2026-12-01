@@ -1,0 +1,5 @@
+# The page's Hazel (^ticket(922)): the types its modules share. The keys held (the page's S.keys); the game's record, only the field a module writes (the page's S); a key's event, only its name; the page and the window, objects whose methods are called (their one field a marker) #
+type Held = (left = Bool, right = Bool, up = Bool, down = Bool, dig = Bool, dash = Bool) in
+type Game = (jumpQueued = Bool) in
+type KeyEvent = (key = String) in
+type Host = (hz = Bool) in
