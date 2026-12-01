@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.223 (2026-12-01)
+
+- **Gnome world: the parts' boxes shown, set by the switch, and editable only under 🎛️ Mixture** (Matthew: "we should disable editing except for mixture, and then auto-toggle otherwise", and "we can allow the water alternatives when it's mixture, and not otherwise, right? to be true to the spirit of 'mixture' versus 'most Hazel'"). Under 🌰 Most Hazel each box shows the fastest Hazel for its part (the water as one action, not Water.hz), under 🟨 All JavaScript the page's own, greyed and not to be changed; under Mixture each as ticked, the water's three ways among them.
+
 ## 0.0.222 (2026-12-01)
 
 - **Gnome world: the parts' boxes only under 🎛️ Mixture** (Matthew: "these checkboxes we have now on that screen _only_ make sense for 'mixture', right? Otherwise, they are all on or all off?"). Under 🌰 Most Hazel or 🟨 All JavaScript, ⚙️ Hazel/JS Balance shows the switch, what it chose, and how to choose part by part.
