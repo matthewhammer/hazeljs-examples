@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.198 (2026-11-30)
+
+- **Gnome world: the mushrooms and the piles of logs can be drawn by Hazel** (the seventeenth part of the drawing ported). 🍄 in ⚙️ Hazel/JS Balance: `world/draw/Props.hz` draws the toadstools and brown mushrooms, and the piles of logs a felled tree leaves, each log's end ringed. Checked call for call in Node (`node/props-check.mjs`) and pixel for pixel in Chrome (`node/props-frames.mjs`). `?props=act|js` chooses too.
+
 ## 0.0.197 (2026-11-30)
 
 - **Gnome world: pictures of each part of the drawing in Hazel** (for the tour report, ^report(76)). A test-only hook (`WorldTest.drawParts`) and `node/draw-parts.mjs`, run on GitHub's machines, draw each part ported to Hazel at a view where it shows: the whole frame, and the part alone. The game itself is unchanged.

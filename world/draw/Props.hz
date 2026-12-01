@@ -1,0 +1,108 @@
+# The things on the land, drawn in Hazel (^ticket(908), the seventeenth component of Gnome world's drawing ported from JavaScript, 0.0.198): the mushrooms (a red toadstool with white spots, or a brown one), each its size by its column, and the piles of logs a felled tree leaves, stacked in a triangle, each log's end ringed, as the beavers and the gnome take them away. As the page's drawShroom and drawPile draw them #
+let w1 : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, a) -> let n <- at[0] in let _ <- (buf[n] := a) in at[0] := n + 1;
+let w2 : (Floats32, Ints32, Float, Float) -> Act(()) = fun (buf, at, a, b) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b) in at[0] := n + 2;
+let w3 : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c) -> let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c) in at[0] := n + 3;
+let w4 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d) in at[0] := n + 4;
+let w5 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e) in at[0] := n + 5;
+let w6 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f) in at[0] := n + 6;
+let w8 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, a, b, c, d, e, f, g, h) ->
+  let n <- at[0] in let _ <- (buf[n] := a; buf[n + 1] := b; buf[n + 2] := c; buf[n + 3] := d; buf[n + 4] := e; buf[n + 5] := f; buf[n + 6] := g; buf[n + 7] := h) in at[0] := n + 8;
+let landY : (PropView, Ints32, Bytes, Int) -> Act(Float) = fun (v, surf0, shape, c) ->
+  let r <- surf0[c] in
+  if r >= 0 && r < v.wh then (let sh <- shape[r * v.ww + c] in pure(if sh != 0 then (use Float in float_of_int(r) + 0.5) else float_of_int(r)))
+  else pure(float_of_int(r));
+# a red toadstool: its stem and ring, its cap, the cap's shadow, five white spots #
+let spot : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, s0, dx, dy, r) ->
+  let _ <- w1(buf, at, 6.) in let _ <- w6(buf, at, 28., (use Float in x + dx * s0), (use Float in y + dy * s0), (use Float in r * s0), 0., 7.) in w1(buf, at, 10.);
+let toadstool : (PropView, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (v, buf, at, x, y, s0) ->
+  let _ <- w4(buf, at, 1., 15986660., 6., 7.) in
+  let _ <- w2(buf, at, (use Float in x - s0 * 0.08), y) in
+  let _ <- w3(buf, at, 8., (use Float in x - s0 * 0.06), (use Float in y - s0 * 0.45)) in
+  let _ <- w3(buf, at, 8., (use Float in x + s0 * 0.06), (use Float in y - s0 * 0.45)) in
+  let _ <- w3(buf, at, 8., (use Float in x + s0 * 0.1), y) in
+  let _ <- w3(buf, at, 10., 1., 15327695.) in
+  let _ <- w5(buf, at, 5., (use Float in x - s0 * 0.1), (use Float in y - s0 * 0.3), (use Float in s0 * 0.2), (use Float in s0 * 0.04)) in
+  let _ <- w3(buf, at, 1., 13120030., 6.) in
+  let _ <- w8(buf, at, 29., x, (use Float in y - s0 * 0.45), (use Float in s0 * 0.3), (use Float in s0 * 0.2), 0., v.pi, 0.) in
+  let _ <- w1(buf, at, 10.) in
+  let _ <- w5(buf, at, 2., 0., 0., 0., 180.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w8(buf, at, 29., x, (use Float in y - s0 * 0.46), (use Float in s0 * 0.3), (use Float in s0 * 0.05), 0., 0., v.pi) in
+  let _ <- w3(buf, at, 10., 1., 16775920.) in
+  let _ <- spot(buf, at, x, y, s0, (use Float in 0 - 0.15), (use Float in 0 - 0.52), 0.035) in
+  let _ <- spot(buf, at, x, y, s0, 0.02, (use Float in 0 - 0.6), 0.03) in
+  let _ <- spot(buf, at, x, y, s0, 0.16, (use Float in 0 - 0.5), 0.03) in
+  let _ <- spot(buf, at, x, y, s0, (use Float in 0 - 0.04), (use Float in 0 - 0.5), 0.025) in
+  spot(buf, at, x, y, s0, 0.1, (use Float in 0 - 0.56), 0.02);
+# a brown mushroom: its stem, its cap, a shine #
+let brown : (PropView, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (v, buf, at, x, y, s0) ->
+  let _ <- w3(buf, at, 1., 15062712., 6.) in
+  let _ <- w8(buf, at, 29., x, (use Float in y - s0 * 0.16), (use Float in s0 * 0.11), (use Float in s0 * 0.17), 0., 0., 7.) in
+  let _ <- w4(buf, at, 10., 1., 8014374., 6.) in
+  let _ <- w8(buf, at, 29., x, (use Float in y - s0 * 0.34), (use Float in s0 * 0.22), (use Float in s0 * 0.14), 0., v.pi, 0.) in
+  let _ <- w4(buf, at, 10., 1., 10118200., 6.) in
+  let _ <- w8(buf, at, 29., (use Float in x + s0 * 0.05), (use Float in y - s0 * 0.4), (use Float in s0 * 0.08), (use Float in s0 * 0.04), 0., 0., 7.) in
+  w1(buf, at, 10.);
+let shroomsIn : (PropView, Ints32, Bytes, [Shroom], Floats32, Ints32) -> Act(()) = fun (v, surf0, shape, ms, buf, at) ->
+  case ms
+  | [] => pure(())
+  | m :: more =>
+    (let _ <- (if m.x < v.c0 - 1 || m.x > v.c1 + 1 then pure(())
+        else
+          (let ly <- landY(v, surf0, shape, m.x) in
+            let m3 = float_of_int(m.x - (m.x / 3) * 3) in
+            let s0 = (use Float in v.s * (0.7 + m3 * 0.12)) in
+            let (x, y) = (use Float in ((float_of_int(m.x) + 0.5) * v.s, ly * v.s)) in
+            if m.v == 0 then toadstool(v, buf, at, x, y, s0) else brown(v, buf, at, x, y, s0))) in
+      shroomsIn(v, surf0, shape, more, buf, at))
+  end;
+# A frame's mushrooms #
+let shrooms : (PropView, Ints32, Bytes, [Shroom], Floats32, Ints32) -> Act(()) = fun (v, surf0, shape, ms, buf, at) -> shroomsIn(v, surf0, shape, ms, buf, at);
+# a log's end: its bark, its wood, two rings, a shine #
+let logEnd : (PropView, Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (v, buf, at, lx, ly, rr) ->
+  let _ <- w3(buf, at, 1., 4861984., 6.) in
+  let _ <- w6(buf, at, 28., lx, ly, rr, 0., 7.) in
+  let _ <- w4(buf, at, 10., 1., 14268810., 6.) in
+  let _ <- w6(buf, at, 28., lx, ly, (use Float in rr * 0.8), 0., 7.) in
+  let _ <- w1(buf, at, 10.) in
+  let _ <- w5(buf, at, 3., 140., 95., 50., 550.) in
+  let _ <- w3(buf, at, 4., (use Float in float_max(1, v.s / 40)), 6.) in
+  let _ <- w6(buf, at, 28., lx, ly, (use Float in rr * 0.5), 0., 7.) in
+  let _ <- w2(buf, at, 11., 6.) in
+  let _ <- w6(buf, at, 28., lx, ly, (use Float in rr * 0.25), 0., 7.) in
+  let _ <- w1(buf, at, 11.) in
+  let _ <- w5(buf, at, 2., 255., 240., 215., 250.) in
+  let _ <- w1(buf, at, 6.) in
+  let _ <- w6(buf, at, 28., (use Float in lx - rr * 0.25), (use Float in ly - rr * 0.25), (use Float in rr * 0.3), 0., 7.) in
+  w1(buf, at, 10.);
+# the smallest triangle that holds max logs: base logs at its foot #
+let baseFor : (Int, Int) -> Int = fun (b, max) -> if (b * (b + 1)) / 2 < max then baseFor(b + 1, max) else b;
+# the logs of a pile, row by row from the foot, k counting them, until n are drawn #
+let logs : (PropView, Pile, Float, Float, Int, Int, Int, Int, Floats32, Ints32) -> Act(()) = fun (v, p, x, y, base, row, j, k, buf, at) ->
+  if row >= base || k >= p.n then pure(())
+  else if j >= base - row then logs(v, p, x, y, base, row + 1, 0, k, buf, at)
+  else
+    (let rad = (use Float in 0.25 * v.s) in
+      let (jf, half, rf) = (float_of_int(j), float_of_int(base - row - 1), float_of_int(row)) in
+      let q = k * 7 + p.seed in
+      let m5 = float_of_int(q - (q / 5) * 5) in
+      let lx = (use Float in x + (jf - half / 2) * rad * 2.05) in
+      let ly = (use Float in y - rad - rf * rad * 1.75) in
+      let rr = (use Float in rad * (0.9 + 0.15 * m5 / 4)) in
+      let _ <- logEnd(v, buf, at, lx, ly, rr) in
+      logs(v, p, x, y, base, row, j + 1, k + 1, buf, at));
+let pilesIn : (PropView, Ints32, Bytes, [Pile], Floats32, Ints32) -> Act(()) = fun (v, surf0, shape, ps, buf, at) ->
+  case ps
+  | [] => pure(())
+  | p :: more =>
+    (let _ <- (if p.x < v.c0 - 2 || p.x > v.c1 + 2 then pure(())
+        else
+          (let ly <- landY(v, surf0, shape, p.x) in
+            logs(v, p, (use Float in (float_of_int(p.x) + 0.5) * v.s), (use Float in ly * v.s), baseFor(1, p.max), 0, 0, 0, buf, at))) in
+      pilesIn(v, surf0, shape, more, buf, at))
+  end;
+# A frame's piles of logs #
+let piles : (PropView, Ints32, Bytes, [Pile], Floats32, Ints32) -> Act(()) = fun (v, surf0, shape, ps, buf, at) -> pilesIn(v, surf0, shape, ps, buf, at)

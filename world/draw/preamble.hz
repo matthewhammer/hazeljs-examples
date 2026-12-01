@@ -63,5 +63,9 @@ type Beam = (x = Float, y = Float, at = Float, spin = Float) in
 # What a frame of the flowers is drawn from: the tile size (s), the world's size (ww, wh), the columns in view (c0, c1), the page's clock (now) and the wind; a clump of flowers (its column, its kind v: 0 daisies, 1 poppies, 2 bluebells, 3 buttercups, 4 lupines; how many, n) #
 type FlowerView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, now = Float, wind = Float) in
 type Flower = (x = Int, v = Int, n = Int) in
+# What a frame of the things on the land is drawn from: the tile size (s), the world's size (ww, wh), the columns in view (c0, c1) and pi (handed in); a mushroom (its column, its kind v: 0 a red toadstool, else a brown one); a pile of logs a felled tree left (its column, how many logs are left, n, of how many, max, and its seed) #
+type PropView = (s = Float, ww = Int, wh = Int, c0 = Int, c1 = Int, pi = Float) in
+type Shroom = (x = Int, v = Int) in
+type Pile = (x = Int, n = Int, max = Int, seed = Int) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
