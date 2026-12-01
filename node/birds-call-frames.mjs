@@ -16,7 +16,10 @@ const result = { when: new Date().toISOString(), views: [] };
 let C = null, code = 0;
 try {
   C = await chrome();
-  const p = await C.open(BASE + "world/?test=1&libat=trial/908-call", "birds");
+  // (cdp.mjs opens a tab with /json/new?<url>, and Chrome takes an "&" there as its own request's: the page got ?test=1 alone, and
+  // the default library; so the whole address is navigated to once the tab is open)
+  const p = await C.open(BASE + "world/?test=1", "birds");
+  await p.send("Page.navigate", { url: BASE + "world/?test=1&libat=trial/908-call" });
   await p.send("Emulation.setDeviceMetricsOverride", { width: 800, height: 450, deviceScaleFactor: 1, mobile: false });
   await p.until(READY, "the rules built and the world made", 300000);
   result.build = await p.eval(`(async () => { const T = WorldTest, S = T.S; S.asking = true; S.simFrames = true; T.PERF.on = false; S.map = false; S.noHud = true; dispatchEvent(new Event("resize"));
