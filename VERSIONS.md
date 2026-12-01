@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.231 (2026-12-01)
+
+- **Gnome world: the HUD's Hazel share bar in high contrast** (Matthew: "the colors in the bar for X% Hazel are not high contrast enough"; "let's choose a bright color, and a dim color thats still not black"): Hazel's share bright amber, the rest a dim slate grey, the label amber.
+
 ## 0.0.230 (2026-12-01)
 
 - **Gnome world: the houses painted by Hazel** (Matthew: "let's go onward, towards 100% Hazel, via hazel-jit"). The houses' pictures, the largest drawing left in JavaScript (paintHouse and paintSmallHouse), are draw/Houses.hz: chimney, cladding of eight kinds, ivy, door and lantern, windows with shutters, curtains and flower boxes, downspout and barrel, nine kinds of roof with shingles, thatch, snow and moss, and each house's one thing more. Its calls go into the shared buffer and are replayed into the picture the page keeps. Checked: every house the styles make, 4,416 painted both ways, 4.8 million calls, the same as the JavaScript's (node/houses-check.mjs, now in CI); in the page, every pixel the same. On under 🌰 Most Hazel; a box of its own under 🎛️ Mixture.

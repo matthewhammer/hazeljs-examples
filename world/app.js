@@ -6839,8 +6839,8 @@
     c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
     if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
       const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText(label).width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
-      c.fillStyle = "#e0b07a"; c.fillText(label, x + 8, ty);
-      const by = ty + Math.round(lh * 0.32); c.fillStyle = "rgba(247,223,30,0.55)"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#b07a45"; c.fillRect(bx, by, Math.round(bw * pct), bt); }
+      c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
+      const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
     c.restore();
   }
   // ---- the loop: a step each sixtieth of a second (several to catch up, at most four a frame), then the picture
