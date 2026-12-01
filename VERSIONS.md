@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.201 (2026-11-30)
+
+- **Gnome world: the birds can be drawn by Hazel** (the twentieth part of the drawing ported). 🐦 in ⚙️ Hazel/JS Balance: `world/draw/Birds.hz` draws the sparrows, robins, jays and hawks (perched, hopping, pecking, flying, soaring), and the ducks and swans on the rivers, each built as the page builds it: body, tail of four feathers, head, bill in two halves, wings folded or spread. Checked call for call in Node (`node/birds-check.mjs`) and pixel for pixel in Chrome (`node/birds-frames.mjs`).
+
 ## 0.0.200 (2026-11-30)
 
 - **Gnome world: the frogs and the bugs can be drawn by Hazel** (the nineteenth part of the drawing ported). 🐸 in ⚙️ Hazel/JS Balance: `world/draw/Wild.hz` draws the frogs (sitting, croaking, flicking their tongues, jumping) and the dragonflies, bumblebees and butterflies. The birds, drawn between them, are still the page's: Hazel says where the frogs end, and the page draws its birds there. A jumping frog's lean is the page's too (Hazel has no atan2). Checked call for call in Node (`node/wild-check.mjs`) and pixel for pixel in Chrome (`node/wild-frames.mjs`).
