@@ -54,7 +54,7 @@ try {
       const fresh = () => { Object.assign(G, keepG, { x: S.mount.x, y: S.mount.y - (st.g.ground === false ? 600 : 0), vx: 0, vy: 0, ground: true, climb: false, swim: false, under: false, gear: false, climbPack: false }, st.g);
         S.hero = st.hero; S.hurtAt = -1e9; S.ride = { ...(keep.ride || {}), on: true }; };
       const shot = mode => { fresh(); let q = 77; Math.random = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; T.RBH.mode = mode; T.draw(); return g.getImageData(0, 0, cv.width, cv.height).data; };
-      const realRandom = Math.random; try { shot("js"); shot("js");
+      const realRandom = Math.random; try { for (let k = 0; k < 40; k++) shot("js");   // (mounting starts things that settle over some frames)
         const a = shot("js"), b = shot("act"), c2 = shot("js"); let d = 0, dd = 0, mx = 0;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; }
         return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, calls: T.RBH.calls }; }
