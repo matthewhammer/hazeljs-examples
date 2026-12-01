@@ -40,6 +40,17 @@ try {
     result.views.push({ ...v, now, ...r }); if (r.differ > r.jsAgain) code = 1;   // (a difference the all-JS frame also has from itself is not the caverns')
     say(`view ${v.x},${v.y} (${v.n}), clock ${now}: ${r.differ} of ${r.pixels * 4} channel values differ (largest ${r.maxDiff}); all-JS drawn again differs in ${r.jsAgain}; bats ${r.bats} (${r.flying} set flying), fish ${r.fish}, lights ${r.lights}`);
   }
+  // (the caverns' layer alone, both ways, on a cleared canvas at the view's place: the tiles alone, then the creatures alone; and the
+  // lights each says to the dark)
+  result.alone = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), s = T.tile(), out = [];
+    for (const v of ${JSON.stringify(R)}) { const c0 = v.x, c1 = v.x + Math.ceil(cv.width / s), r0 = v.y, r1 = v.y + Math.ceil(cv.height / s), now = 1000, lives = T.cavesStep(c0, c1, r0, r1, now);
+      const shot = (mode, ls) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.translate(-c0 * s, -r0 * s); T.cavesLayer(s, c0, c1, r0, r1, now, ls, mode); g.setTransform(1, 0, 0, 1, 0, 0);
+        return { px: g.getImageData(0, 0, cv.width, cv.height).data, lights: JSON.stringify(T.CAVEFX.lights) }; };
+      const cmp = (a, b) => { let d = 0, mx = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; mx = Math.max(mx, e); const q = i >> 2, x = q % cv.width, y = (q / cv.width) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } } return { d, mx, box: d ? [x0, y0, x1, y1] : null }; };
+      const tj = shot("js", []), ta = shot("act", []), cj = shot("js", lives), ca = shot("act", lives);
+      out.push({ v, tiles: cmp(tj.px, ta.px), all: cmp(cj.px, ca.px), lightsSame: cj.lights === ca.lights, lightsJS: cj.lights.slice(0, 300), lightsHz: ca.lights.slice(0, 300) }); }
+    return out; })()`);
+  for (const o of result.alone) say("alone at", JSON.stringify(o.v), "tiles:", JSON.stringify(o.tiles), "with creatures:", JSON.stringify(o.all), "lights the same:", o.lightsSame, o.lightsSame ? "" : o.lightsJS + " | " + o.lightsHz);
   // the caverns alone, timed, at the first view
   result.times = await p.eval(`(() => { const T = WorldTest, S = T.S, cv = T.canvas, g = cv.getContext("2d"), NOW = T.TNOW, s = T.tile(), v = ${JSON.stringify(R[0] || { x: 0, y: 0 })};
     const c0 = v.x, c1 = v.x + 26, r0 = v.y, r1 = v.y + 16, now = 5000, lives = T.cavesStep(c0, c1, r0, r1, now), out = {};
