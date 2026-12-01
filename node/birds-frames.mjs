@@ -47,10 +47,10 @@ try {
       const x = Math.min(T.WW - 30, fl.x), y = Math.max(0, T.surf0[x + 12] - 34); S.camFix = { x, y };
       const realNow = performance.now; performance.now = () => ${now}; const keep = { flock: C.flock, flockAt: C.flockAt, at: C.at };
       const birds = Array.from({ length: fl.n }, (_, i) => fl.kind === "goose" ? { dx: -Math.ceil(i / 2) * 1.5, dy: Math.ceil(i / 2) * 0.85 * (i % 2 ? -1 : 1), ph: i * 0.9 } : { dx: -i * 2.3, dy: (i % 3 - 1) * 0.9, ph: i * 1.7 });
-      const shot = mode => { C.flock = { kind: fl.kind, birds, x: x + 16, y: y + 6, vx: 0, face: fl.face, born: ${now} }; C.at = ${now};
+      const shot = (mode, none) => { C.flock = none ? null : { kind: fl.kind, birds, x: x + 16, y: y + 6, vx: 0, face: fl.face, born: ${now} }; C.at = ${now}; C.flockAt = 1e15;
         let q = 77; Math.random = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; T.BDH.mode = mode; T.draw(); return g.getImageData(0, 0, cv.width, cv.height).data; };
       const realRandom = Math.random; try { shot("js"); shot("js");
-        const a = shot("js"), b = shot("act"), c2 = shot("js"), off = (C.flock = null, shot("js")); let d = 0, dd = 0, mx = 0, seen = 0;
+        const a = shot("js"), b = shot("act"), c2 = shot("js"), off = shot("js", true); let d = 0, dd = 0, mx = 0, seen = 0;
         for (let i = 0; i < a.length; i++) { const e = Math.abs(a[i] - b[i]); if (e) { d++; if (e > mx) mx = e; } if (a[i] !== c2[i]) dd++; if (a[i] !== off[i]) seen++; }
         return { pixels: a.length / 4, differ: d, maxDiff: mx, jsAgain: dd, flockPixels: seen }; }
       finally { Math.random = realRandom; performance.now = realNow; S.camFix = null; T.BDH.mode = "js"; Object.assign(C, keep); } })()`);
