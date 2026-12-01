@@ -7752,13 +7752,24 @@
   // (2026-12-01; Matthew: "why do we still have this checkbox for 'the game's rules in plain JS' ... it's redundant now") the box is not
   // shown: 🟨 All JavaScript is the plain rules, any other way Hazel's
   // (^ticket(904), ^ticket(905)) the water and the speed run's way in Hazel, for measuring: off by default, kept on this computer
-  const hzCap = document.createElement("h3"); hzCap.className = "advanced-cap"; hzCap.textContent = "🔬 For measuring: more of the game in Hazel";
+  const hzCap = document.createElement("h3"); hzCap.className = "advanced-cap"; hzCap.textContent = "🎛️ Part by part (Mixture)";
   const hzBox = (id, on, words, set) => { const row = document.createElement("label"); row.className = "speed-row rules-row"; const box = document.createElement("input"); box.type = "checkbox"; box.id = id; box.checked = on;
-    row.append(box, document.createTextNode(" " + words)); box.addEventListener("change", () => set(box.checked)); return row; };
+    const w = document.createElement("span"); w.className = "rules-words"; w.textContent = words;   // (2026-12-01: the words beside the box, wrapping there, not under it)
+    row.append(box, w); box.addEventListener("change", () => set(box.checked)); return row; };
   const waterKeep = () => keep("water", WATER.act ? "act" : WATER.hazel ? "hazel" : "js");
-  const hzWater = hzBox("water-hazel", WATER.hazel, "💧 the water in Hazel (Water.hz): the same water, about 15 times the JavaScript’s time for it", on => { WATER.hazel = on; if (on && WATER.act) { WATER.act = false; const x = $("water-act"); if (x) x.checked = false; } waterKeep(); });
-  // (0.0.173) the water as one Hazel action on the page's own arrays (WaterAct.hz); one water way at a time
-  const hzWaterAct = hzBox("water-act", WATER.act, "💧 the water as one Hazel action (WaterAct.hz): the page’s own arrays read and written in place, by Hazel’s arrays, cells and actions; the same water, to the bit, in about 6 times the JavaScript’s time (Water.hz about 20, on GitHub’s machines)", on => { WATER.act = on; if (on) { if (WATER.hazel) { WATER.hazel = false; const x = $("water-hazel"); if (x) x.checked = false; } waterActOK(); } waterKeep(); });
+  // (2026-12-01; Matthew, of the two water boxes: "please rewrite this option and make it more clear. It's a toggle between two things
+  // that makes sense for Mixture, but not otherwise") The water, one choice of three ways; under 🌰 Most Hazel the action, under 🟨 All
+  // JavaScript the page's, greyed with the rest
+  const hzWater = document.createElement("fieldset"); hzWater.className = "water-ways"; hzWater.innerHTML = "<legend>💧 The water</legend>";
+  const WAYS = [["js", "the page’s JavaScript", "the fastest"], ["act", "Hazel, as one action (WaterAct.hz)", "the page’s own arrays read and written in place; the same water to the bit, about 6 times the JavaScript’s time"],
+    ["hazel", "Hazel, step by step (Water.hz)", "the same water, about 15 times the JavaScript’s time"]];
+  const waterNow = WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
+  for (const [v, label, what] of WAYS) { const row = document.createElement("label"); row.className = "speed-row rules-row";
+    const b = document.createElement("input"); b.type = "radio"; b.name = "water-way"; b.value = v; b.checked = v === waterNow;
+    const w = document.createElement("span"); w.className = "rules-words"; w.innerHTML = "<b></b> <span class=\"muted\"></span>"; w.querySelector("b").textContent = label; w.querySelector(".muted").textContent = "· " + what;
+    b.addEventListener("change", () => { if (!b.checked) return; WATER.hazel = v === "hazel"; WATER.act = v === "act"; if (WATER.act) waterActOK(); waterKeep(); });
+    row.append(b, w); hzWater.append(row); }
+  const hzWaterAct = document.createComment("the water's ways: hzWater, above");
   // (0.0.180; Matthew, 2026-11-30: "let's keep working drawing ports --- and offering that as an option under advanced JS/Hazel
   // balance") the drawing in Hazel, a part at a time (^ticket(908), ^report(75)): each to the pixel the JavaScript's
   const drawMode = (H, key, on) => { H.mode = on ? "act" : "js"; keep(key, H.mode); if (BALANCE !== "mix") keep("balance", "mix");   /* (a box ticked by hand: a mixture again, from the next load) */ drawPortsBuild(); drawPortsNote(); S.dirty = true; };

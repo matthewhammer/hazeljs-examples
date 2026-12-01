@@ -212,3 +212,8 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 .balance-switch .balance-way.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--paper)); font-weight: 700; }
 /* (2026-12-01) the drawing's and the update's listings, after the rules': their heads scroll with them */
 .gw-code-head.gw-code-more { position: static; margin-top: 18px; }
+/* (2026-12-01) a box's words beside it, wrapping there; the water's three ways, one choice */
+#gw-hazel-js .rules-row { flex-wrap: nowrap; }
+#gw-hazel-js .rules-words { flex: 1; min-width: 0; }
+#gw-hazel-js .water-ways { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 8px; margin: 8px 0; }
+#gw-hazel-js .water-ways legend { padding: 0 4px; font-weight: 600; }
