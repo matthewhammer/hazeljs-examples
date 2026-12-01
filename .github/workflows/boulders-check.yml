@@ -1,0 +1,22 @@
+# Gnome world's boulders, the page's JavaScript against world/step/Boulders.hz (^ticket(920)): node/boulders-check.mjs, every boulder
+# the same after every step, on the library the page loads. Node only.
+name: boulders check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "trial/908-**"]
+    paths: ["world/step/**", "world/app.js", "node/boulders-check.mjs", ".github/workflows/boulders-check.yml"]
+jobs:
+  boulders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Step by step, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/boulders-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

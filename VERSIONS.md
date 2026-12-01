@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.210 (2026-12-01)
+
+- **Gnome world: the boulders stepped by Hazel** (the second piece of the update around the rules in Hazel, toward Gnome world as 100% Hazel). 🪨 in ⚙️ Hazel/JS Balance, or `?boulders=act`: `world/step/Boulders.hz` steps every boulder in the page's order: one lying still with ground under it stays so; with open air under it, it wobbles for 45 frames, then falls, slower in water, landing where it can fall no further; falling on the gnome, a hurt. It writes the page's own boulder objects in place through field cells and answers how many wobbled, landed and hit, which the page plays as sounds and hurts. Checked in Node (`node/boulders-check.mjs`, every boulder's every field the same after every step, and the same sounds and hurts each step: 3,000 steps over six worlds, 17 landings, 187 hits).
+
 ## 0.0.209 (2026-12-01)
 
 - **Gnome world: the pebbles stepped by Hazel** (the first piece of the update around the rules in Hazel; Matthew: "Port the update next"). 🪨 in ⚙️ Hazel/JS Balance, or `?pebbles=act`: `world/step/Pebbles.hz` steps each stone, falling, through water slowly, landing on the floor or the stones lying there and rolling a little off to one side, bouncing once if fast, lying still until the floor under it is dug; it writes the page's own pebble objects in place through field cells, each seeing those before it. A pebble's `floor` is -1 until it lands (it had no field), in a save too. Checked in Node (`node/pebbles-check.mjs`, every pebble's every field the same after every step, 2,400 steps over six worlds). Also on the trial branch, off unless asked for: the birds drawn by Hazel's `call` (`?birds=call`) and the keyboard installed by Hazel's `callback` (`?keys=hazel`), both on Hazel's trial/908-call library (`?libat=trial/908-call`).

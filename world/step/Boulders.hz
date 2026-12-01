@@ -1,0 +1,63 @@
+# The boulders in Hazel (^ticket(920), the update around the rules, after the pebbles): the page's bouldersStep, each boulder in the page's order seeing those before it moved. One lying still with ground under it stays so; with open air under it, it wobbles for 45 frames, then falls, slower in water, landing where it can fall no further; falling on the gnome, a hurt. The page's own boulder objects are written in place through field cells; the step answers how many wobbled, landed and hit, for the page's sounds and hurt. Numbers in Float, as code meant to run as JavaScript's own #
+let inside : (StepView, Int, Int) -> Bool = fun (v, c, r) -> c >= 0 && c < v.ww && r >= 0 && r < v.wh;
+let idx : (StepView, Int, Int) -> Int = fun (v, c, r) -> r * v.ww + c;
+# another boulder (not the i-th) lying in this tile #
+let taken : ([Obj(Boulder)], Int, Int, Float, Float) -> Act(Bool) = fun (bs, j, i, c, r) ->
+  case bs
+  | [] => pure(false)
+  | o :: more =>
+    (let oc <- get(field(o, "c")) in
+      let orow <- get(field(o, "r")) in
+      if j != i && (use Float in oc == c && orow == r) then pure(true) else taken(more, j + 1, i, c, r))
+  end;
+# open for a boulder: inside, air, no fixture, no other boulder #
+let openAt : (StepView, Bytes, Bytes, [Obj(Boulder)], Int, Float, Float) -> Act(Bool) = fun (v, mat, fixes, bs, i, c, r) ->
+  let ci = int_of_float(c) in
+  let ri = int_of_float(r) in
+  if inside(v, ci, ri) == false then pure(false)
+  else (let m <- mat[idx(v, ci, ri)] in
+    let f <- fixes[idx(v, ci, ri)] in
+    if m != 0 || f != 0 then pure(false) else (let t <- taken(bs, 0, i, c, r) in pure(t == false)));
+let wetAt : (StepView, Floats32, Float, Float) -> Act(Bool) = fun (v, wat, c, r) ->
+  let ci = int_of_float(c) in
+  let ri = int_of_float(r) in
+  if inside(v, ci, ri) then (let w <- wat[idx(v, ci, ri)] in pure((use Float in w > 0.5))) else pure(false);
+let bump : (Thuds, Bool, Bool, Bool) -> Thuds = fun (t, w, l, h) ->
+  (wobbles = t.wobbles + (if w then 1 else 0), lands = t.lands + (if l then 1 else 0), hits = t.hits + (if h then 1 else 0));
+# ---- a boulder lying: still with ground under it; else wobbling, then falling #
+let lying : (Obj(Boulder), Bool, Float, Thuds) -> Act(Thuds) = fun (b, below, wob, t) ->
+  if below == false then (if (use Float in wob == 0 - 1) then pure(t) else (let _ <- (field(b, "wob") := (use Float in 0 - 1)) in pure(t)))
+  else if (use Float in wob < 0) then (let _ <- (field(b, "wob") := 45.) in pure(bump(t, true, false, false)))
+  else if (use Float in wob - 1 <= 0) then (let _ <- (field(b, "oy") := 0.) in let _ <- (field(b, "wob") := (use Float in wob - 1)) in let _ <- (field(b, "falling") := true) in pure(t))
+  else (let _ <- (field(b, "wob") := (use Float in wob - 1)) in pure(t));
+# ---- a boulder falling: a row at a time, landing where the next row down is not open; on the gnome's head, a hit #
+let falling : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], Float, Float, Int, Obj(Boulder), Float, Float, Float, Thuds) -> Act(Thuds) = fun (v, mat, fixes, wat, bs, gx, gy, i, b, c, r, oy, t) ->
+  let below2 <- openAt(v, mat, fixes, bs, i, c, (use Float in r + 2)) in
+  let wet <- wetAt(v, wat, c, r) in
+  let oy1 = (use Float in oy + (if wet then 0.04 else 0.11)) in
+  let moved = (use Float in oy1 >= 1) in
+  let r2 = (use Float in if moved then r + 1 else r) in
+  let landed = moved && below2 == false in
+  let oy2 = (use Float in if landed then 0 else if moved then oy1 - 1 else oy1) in
+  let top = (use Float in r2 + oy2) in
+  let dx = (use Float in gx - (c + 0.5)) in
+  let hit = landed == false && (use Float in abs_float(dx) < 0.8 && gy > top + 0.2 && gy - 0.9 < top + 1) in
+  let _ <- (field(b, "r") := r2) in
+  let _ <- (field(b, "oy") := oy2) in
+  let _ <- (if landed then (let _ <- (field(b, "wob") := (use Float in 0 - 1)) in field(b, "falling") := false) else pure(())) in
+  pure(bump(t, false, landed, hit));
+let one : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], Float, Float, Int, Obj(Boulder), Thuds) -> Act(Thuds) = fun (v, mat, fixes, wat, bs, gx, gy, i, b, t) ->
+  let c <- get(field(b, "c")) in
+  let r <- get(field(b, "r")) in
+  let fl <- get(field(b, "falling")) in
+  let wob <- get(field(b, "wob")) in
+  let oy <- get(field(b, "oy")) in
+  if fl then falling(v, mat, fixes, wat, bs, gx, gy, i, b, c, r, oy, t)
+  else (let below <- openAt(v, mat, fixes, bs, i, c, (use Float in r + 1)) in lying(b, below, wob, t));
+let walk : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], Float, Float, [Obj(Boulder)], Int, Thuds) -> Act(Thuds) = fun (v, mat, fixes, wat, all, gx, gy, bs, i, t) ->
+  case bs
+  | [] => pure(t)
+  | b :: more => let t2 <- one(v, mat, fixes, wat, all, gx, gy, i, b, t) in walk(v, mat, fixes, wat, all, gx, gy, more, i + 1, t2)
+  end;
+# A step of the page's boulders, in place, in the page's order; the gnome's feet at (gx, gy) in tiles #
+let step : (StepView, Bytes, Bytes, Floats32, [Obj(Boulder)], Float, Float) -> Act(Thuds) = fun (v, mat, fixes, wat, bs, gx, gy) -> walk(v, mat, fixes, wat, bs, gx, gy, bs, 0, (wobbles = 0, lands = 0, hits = 0))
