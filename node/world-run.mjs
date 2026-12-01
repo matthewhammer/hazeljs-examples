@@ -27,6 +27,10 @@ const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && Worl
 const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH".split(" ");
 const SETUP = `(() => {
   const T = WorldTest, S = T.S; S.asking = true;
+  // (the page's own loop stopped: in a Chrome that shows the page it ticks the world between this run's chunks whenever nothing
+  // holds it (a banner closing lets S.asking go), so the slower way got a step more, now and then; it parted the two ways by one
+  // step at step 11,000 on 0.0.215. A hidden page runs no loop, which is why the browser pane's run matched)
+  S.simFrames = true;
   const cv = document.getElementById("world"); cv.style.width = "800px"; cv.style.height = "450px"; S.tileFix = 32; dispatchEvent(new Event("resize")); T.draw();
   T.restartNow(); S.asking = true;
   Object.assign(S, { frame: 0, damAt: 0, rain: 0, rainAt: 0, windNow: 0.2, leaves: [] }); S.wind = undefined; Object.assign(S.cam, { x: 0, y: 0, set: false });
