@@ -21,7 +21,7 @@ const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1; let seedRand = 7; const at
   const S = { frame: 0, g: { x: 0, y: 0 }, works: new Map(), parts: [], gems: 0 }; const LOG = []; let SND = null;
   const catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, dirtyRootsAt = (c, r) => LOG.push(["roots", c, r]), dropStones = (c, r, v) => LOG.push(["stones", c, r, v]), gemFound = () => LOG.push(["found"]),
     popWord = (t, x, y) => LOG.push(["word", t, x, y]), keep = (k, v) => LOG.push(["keep", k, v]);
-  const EFH = FGH; const effectsHz = () => !!EFH;
+  const EFH = FGH; const effectsHz = () => !!EFH, DIGS = { n: 0 };
   ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const WAKE_FOR = [^\n]*\n/)}${grab(/  const wakeNear = [^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const topOf = [^\n]*\n/)}
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
   ${fn("digOut")}
