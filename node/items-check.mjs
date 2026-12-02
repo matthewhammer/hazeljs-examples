@@ -51,12 +51,13 @@ const BODY = `let ctx = REC.g; const S = { items: ITEMS }; const LINE = false, T
   const carpetTop = s => ({ cv: { key: "carpet" + s }, W: 50 + s, H: 14 });
   const ITM = { fn: FGH, mode: FGH ? "act" : "js" }; const itemsHz = () => !!ITM.fn;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("drawItemsJS")}${grab(/  function drawItems\(s, now\) [^\n]*\n/)}
-  return { drawItems };`;
+  const WW = 896, HEADTOP = { x: 0, y: 0 }; let GI = -1; const gemAim = () => GI;
+  ${fn("drawItemsJS")}${grab(/  function drawItems\(s, now\) [^\n]*\n/)}${fn("drawAimJS")}${fn("drawAim")}
+  return { drawItems, drawAim, aimAt: (gi, hx, hy) => { GI = gi; HEADTOP.x = hx; HEADTOP.y = hy; } };`;
 const page = (FGH, REC, ITEMS) => new Function("FGH", "REC", "ITEMS", BODY)(FGH, REC, ITEMS);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Items.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Items", text: mod }], tail: "(items = Items.items)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Items", text: mod }], tail: "(items = Items.items, aim = Items.aim)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 let bad = 0, calls = 0, n = 0;
@@ -64,6 +65,7 @@ for (const s of [18, 32, 40, 56, 80]) for (let m = 0; m < 12; m++) {
   const its = () => KINDS.map((kind, k) => ({ kind, x: 3 + k * 2.5 + m * 0.1, y: 10 + (k % 4), taken: (k + m) % 5 === 0 }));
   const ra = recorder(), rb = recorder(), A = page(null, ra, its()), B = page(J.value, rb, its());
   const now = 1000 + m * 437.7; A.drawItems(s, now); B.drawItems(s, now); n++;
+  for (const W of [A, B]) { W.aimAt(m * 9137 % (896 * 208), 3 + m * 1.7, 9 - m * 0.3); W.drawAim({ x: 1 }, s, now); }   // (the finder's aim, the gem anywhere, the gnome here and there)
   const la = f32(ra.log), lb = f32(rb.log); calls += ra.log.length;
   if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 4) console.log("frame", n, "s", s, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 300), i + 200) + "\n HZ " + lb.slice(Math.max(0, i - 300), i + 200)); }
 }

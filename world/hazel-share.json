@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.313",
- "base": 407492,
+ "version": "0.0.314",
+ "base": 407273,
  "baseBy": {
   "helpers": 124190,
   "checks": 30075,
   "page": 73881,
-  "drawing": 49769,
+  "drawing": 49526,
   "update": 26986,
   "making": 25049,
-  "glue": 61685,
+  "glue": 61709,
   "bot": 15857
  },
  "parts": {
@@ -128,9 +128,9 @@
    "cat": "page"
   },
   "items": {
-   "label": "the things to find",
-   "hazel": 8041,
-   "js": 7344,
+   "label": "the things to find and the finder's aim",
+   "hazel": 8976,
+   "js": 7943,
    "cat": "drawing"
   },
   "takes": {

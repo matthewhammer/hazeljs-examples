@@ -6883,9 +6883,22 @@
       ctx.fillStyle = "#fff8d0"; ctx.fillText(label, x, ly); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
   }
   const ITM = { mode: modeOf("items"), fn: null, ms: 0, err: "", src: null };
-  function itemsBuild() { return partBuild(ITM, "draw/preamble.hz", "draw/Items.hz", "Items", "(items = Items.items)", true, ["items"]); }
+  function itemsBuild() { return partBuild(ITM, "draw/preamble.hz", "draw/Items.hz", "Items", "(items = Items.items, aim = Items.aim)", true, ["items", "aim"]); }
   const itemsHz = () => ITM.mode !== "js" && !!ITM.fn;
   function drawItems(s, now) { if (itemsHz() && !LINE) { ITM.fn.items(ctx, ctx, FX, { s, now, pi: Math.PI }, S.items); return; } drawItemsJS(s, now); }
+  // (the gem finder's aim, out of draw() too: a violet glow on the nearest gem, and over the gnome's cap the compass pointing to it; where
+  // the gem is and the needle's angle the page's, as Hazel has no atan2)
+  function drawAimJS(gi, s, now) {
+    const gc = gi % WW, gr = (gi - gc) / WW, tx = gc + 0.5, ty = gr + 0.5, hx = HEADTOP.x, hy = HEADTOP.y - 0.55, pulse = 0.8 + 0.2 * Math.sin(now / 220);
+    const gl = ctx.createRadialGradient(tx * s, ty * s, 0, tx * s, ty * s, s * 1.1 * pulse); gl.addColorStop(0, "rgba(196,181,253,0.75)"); gl.addColorStop(1, "rgba(167,139,250,0)");
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx * s, ty * s, s * 1.1 * pulse, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(hx * s, hy * s); gemCompass(ctx, s * 1.3, Math.atan2(ty - hy, tx - hx), now); ctx.restore();
+  }
+  function drawAim(g, s, now) {
+    const gi = !LINE && g ? gemAim() : -1; if (gi < 0) return;
+    if (itemsHz()) { const gc = gi % WW, gr = (gi - gc) / WW, tx = gc + 0.5, ty = gr + 0.5, hx = HEADTOP.x, hy = HEADTOP.y - 0.55; ITM.fn.aim(ctx, ctx, FX, { s, now, pi: Math.PI }, tx, ty, hx, hy, Math.atan2(ty - hy, tx - hx)); return; }
+    drawAimJS(gi, s, now);
+  }
   // ---- items: end
   function draw() {
     fit();
@@ -7053,11 +7066,7 @@
     // (0.0.126) the gem finder, had: over the gnome's head, its needle toward the nearest gem still in the ground; and that gem glowing.
     // (0.0.138; Matthew: "the gem finder obscures our head sometimes", "by default it looks fine (no carpet, no rabbit)") It hangs
     // over the top of the gnome as drawn, as far above it as on foot: on Clover she lifts the gnome 0.6 of a tile, and it was not
-    { const gi = !LINE && g ? gemAim() : -1;
-      if (gi >= 0) { const gc = gi % WW, gr = (gi - gc) / WW, tx = gc + 0.5, ty = gr + 0.5, hx = HEADTOP.x, hy = HEADTOP.y - 0.55, pulse = 0.8 + 0.2 * Math.sin(now / 220);
-        const gl = ctx.createRadialGradient(tx * s, ty * s, 0, tx * s, ty * s, s * 1.1 * pulse); gl.addColorStop(0, "rgba(196,181,253,0.75)"); gl.addColorStop(1, "rgba(167,139,250,0)");
-        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(tx * s, ty * s, s * 1.1 * pulse, 0, 7); ctx.fill();
-        ctx.save(); ctx.translate(hx * s, hy * s); gemCompass(ctx, s * 1.3, Math.atan2(ty - hy, tx - hx), now); ctx.restore(); } }
+    drawAim(g, s, now);   // (2026-12-02: out of draw(): in Hazel, world/draw/Items.hz aim, or drawAimJS)
     if (!LINE && ((S.rainbows && S.rainbows.length) || (S.beams && S.beams.length))) rainbowsLayer(s, now, c0, c1, r0, r1);   // (0.0.140: in front of everything) (^ticket(908), 0.0.195: in JavaScript (drawRainbows) or in Hazel)
     drawPebbles(true, c0, c1, r0, r1);
     drawTalk(s);

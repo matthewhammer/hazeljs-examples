@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.314 (2026-12-02)
+
+- **Gnome world: the gem finder's aim is drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). The violet glow pulsing on the nearest gem and the compass over the gnome's cap, drawn inside draw(), are now drawAimJS, and world/draw/Items.hz's aim draws the same by call; where the gem is and the needle's angle stay the page's (Hazel has no atan2). The items check now draws the aim too, the gem anywhere and the gnome here and there: 12,485 calls, every one the same.
+
 ## 0.0.313 (2026-12-02)
 
 - **Gnome world: the things to find are drawn by Hazel** (the drawing toward 100%: draw()'s own drawing, moved out). Each thing not yet taken, its golden halo pulsing, five sparkles turning round it, its picture (the climbing gear, a carrot, the running shoes, the flippers, the super climbing gear, the carpet, the diving gear) and its label on a dark pill, was drawn inside draw() itself; it is now drawItemsJS, and world/draw/Items.hz draws the same on the canvas by call, each number as it is. The halo's radial gradient is set through the same canvas seen with a gradient for its fill (a field typed unknown counts as a hole in Hazel). The diggers, the cat tail, a cat head gem, the finder and the carpet's woven top stay the page's own pictures, called through its effects. A choice in ⚙️ Advanced (🎁), ?items=act. node/items-check.mjs (CI: items check): 60 frames of every kind of thing at five tile sizes, 12,185 calls on the canvas, every one the same.
