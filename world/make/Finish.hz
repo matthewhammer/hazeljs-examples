@@ -1,0 +1,47 @@
+# Making the world in Hazel, its fourth program (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): the scans at the end of the page's build. Where the super digger lies (the floor of the deepest cave in the limestone, not a cavern's; with none, a pocket made in a body of granite near the bedrock); where the gem finder lies (in the ground near home, where the most gems are near it, not too deep); the dry tiles (rooms' and the stair's); how many gems #
+# The super digger's tile: the last open limestone cave tile over solid ground, not a cavern's; or, with none, a pocket of granite carved near the bedrock, its middle #
+let superSpot : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32) -> Act(Int) = fun (ww, wh, mat, bg, wat, gem, stone, root, shape, cave, st) ->
+  let _ <- (st[0] := 0 - 1) in
+  let _ <- each(0, ww * wh - ww, fun i ->
+    let b <- bg[i] in let m <- mat[i] in
+    if b == 5 && m == 0 then (let under <- mat[i + ww] in let cv <- cave[i] in if under != 0 && cv == 0 then (st[0] := i) else pure(())) else pure(())) in
+  let best <- st[0] in
+  if best >= 0 then pure(best) else
+    (let c0 = int_of_float(floor(use Float in float_of_int(ww) * 0.62)) in let r0 = wh - 11 in
+      let _ <- each(c0 - 4, c0 + 5, fun c -> each(r0 - 3, r0 + 4, fun r -> (let i = r * ww + c in
+        let _ <- (mat[i] := 7) in let _ <- (bg[i] := 0) in let _ <- (wat[i] := 0.) in let _ <- (gem[i] := 0) in let _ <- (stone[i] := 0) in let _ <- (root[i] := 0) in shape[i] := 0))) in
+      let _ <- each(c0 - 1, c0 + 2, fun c -> each(r0 - 1, r0 + 1, fun r -> (let i = r * ww + c in let _ <- (mat[i] := 0) in bg[i] := 5))) in
+      pure(r0 * ww + c0));
+# how many gems within three tiles of (c, r) #
+let gemsNear : (Int, Int, Bytes, Int, Int, Ints32) -> Act(Int) = fun (ww, wh, gem, c, r, st) ->
+  let _ <- (st[3] := 0) in
+  let _ <- each(c - 3, c + 4, fun x -> each(r - 3, r + 4, fun y ->
+    if x < 0 || x >= ww || y < 0 || y >= wh then pure(()) else (let g <- gem[y * ww + x] in if g != 0 then (let n <- st[3] in st[3] := n + 1) else pure(())))) in
+  st[3];
+# The gem finder's tile (column and row to best; st[4] whether there is one): its score (gems times 4, less its depth, less a thirtieth of its column) compared as thirty times it, a whole number, so exactly: in the first quarter of the world past column 16, four to twelve rows into the ground, diggable and no gem, with gems near; the most gems, the shallowest, the nearest home #
+let finderSpot : (Int, Int, Bytes, Bytes, Ints32, Floats32, Ints32) -> Act(()) = fun (ww, wh, mat, gem, surf0, best, st) ->
+  let _ <- (st[4] := 0) in
+  each(16, int_of_float(floor(use Float in float_of_int(ww) / 4)), fun c ->
+    let s <- surf0[c] in
+    each(s + 4, s + 13, fun r ->
+      if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+        (let i = r * ww + c in let g <- gem[i] in let m <- mat[i] in
+          if g != 0 || m < 1 || m > 5 then pure(()) else
+            (let n <- gemsNear(ww, wh, gem, c, r, st) in
+              let key = 120 * n - 30 * (r - s) - c in
+              let had <- st[4] in let top <- st[6] in
+              if n > 0 && (had == 0 || key > top) then
+                (let _ <- (st[4] := 1) in let _ <- (best[0] := float_of_int(c)) in let _ <- (best[1] := float_of_int(r)) in st[6] := key)
+              else pure(())))));
+# The dry tiles (open, with a room's back or the stair's) to out, their count answered #
+let dryTiles : (Int, Bytes, Bytes, Ints32) -> Act(Int) = fun (nn, mat, bg, out) ->
+  let _ <- (out[nn] := 0) in
+  let _ <- each(0, nn, fun i ->
+    let m <- mat[i] in
+    if m != 0 then pure(()) else (let b <- bg[i] in if b == 2 || b == 3 || b == 4 then (let k <- out[nn] in let _ <- (out[k] := i) in out[nn] := k + 1) else pure(()))) in
+  out[nn];
+# How many tiles hold a gem #
+let gemCount : (Int, Bytes, Ints32) -> Act(Int) = fun (nn, gem, st) ->
+  let _ <- (st[5] := 0) in
+  let _ <- each(0, nn, fun i -> let g <- gem[i] in if g != 0 then (let k <- st[5] in st[5] := k + 1) else pure(())) in
+  st[5]

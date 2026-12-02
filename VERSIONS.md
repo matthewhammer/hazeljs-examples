@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.269 (2026-12-01)
+
+- **Gnome world: the last scans of the world's making in Hazel** (the making). A fourth program, make/Finish.hz, finds where the super digger lies (the floor of the deepest limestone cave, or a pocket it carves in the granite near the bedrock when there is none), where the gem finder lies (the richest spot near home, its score compared as a whole number so exactly as the page's), the dry tiles, and how many gems the world has. Checked: 12 made-up worlds, 4 with the pocket made (node/make-check.mjs, in CI); and both levels in the page, the same either way.
+
 ## 0.0.268 (2026-12-01)
 
 - **Gnome world: the level placed by hand carved by Hazel** (the making). make/Village.hz now carves a hand-placed level's caves where levels.json puts them (each one's tiles, lowest row, pond and floor), the shafts of ladder down from the land into them and the passages between them, and its pods (one-room gnome houses) as villages of one room. The page keeps the coins, the cat heads and the rainbow clouds, and makes the caves' and rooms' records from what Hazel hands back. Checked: 48 made-up caves with their shafts and passages (node/make-check.mjs, in CI); and in the page, both levels made the same either way, every part of the world's digest and its rooms, caves, lamps and things.
