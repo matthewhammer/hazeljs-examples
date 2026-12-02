@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.323 (2026-12-02)
+
+- **Gnome world: the power ups and the hearts in the villages and tree houses are placed by Hazel** (making the world toward 100%). As a world is made, the magic carpet goes in the last room of the easternmost village, the running shoes in the westernmost village's first room (clear of anything there), and in the tree houses (the lowest kept for the climbing pack) the flippers in the easternmost, the super climbing gear in the highest and the cat tail in the westernmost; a heart in each village's hall and one by each tree house's door. build() placed them; that is now placeGearJS and placeHeartsJS, and world/make/Placed.hz gear and hearts read the page's villages, rooms, houses and things where they are, choose the same (each of the page's "sorted, then the first" is the first best by the same comparison, JavaScript's sort being stable) and push new objects onto the page's lists. The placed check now also makes 60 towns with rooms and tree houses tied on purpose: 135 power ups and 206 hearts, all the same.
+
 ## 0.0.322 (2026-12-02)
 
 - **Gnome world: what a level places by hand is placed by Hazel** (making the world toward 100%, with Hazel's new objects). A level's coins, in groups over the land, each group a shape about its first column (an arc, a ring, a column, a wave, a row; one inside rock or under the land left out); its cat head gems, on a cave's floor in its middle or in the sky; and its rainbow clouds: handMade placed them; that is now placeHandJS, and world/make/Placed.hz works each place out and pushes a new object onto the page's own list (obj, and the list's push). The page fills in a plan's defaults (a group's count, a cloud's width, the counts and the points). A new check, node/placed-check.mjs (with its workflow): 40 made-up levels, 381 coins, 36 cat head gems, 41 rainbow clouds, every field the same.

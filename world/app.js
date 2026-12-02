@@ -276,30 +276,7 @@
     S.carpet = { have: false, on: false, vx: 0, vy: 0, face: 1, ph: 0, wisps: null };
     S.tail = { have: false, on: false, meter: 0, fly: 0, lift: 0, flut: 0, rep: 0 };   // (0.0.116: the cat tail, N's)
     S.jelly = { have: false, on: false, vx: 0, vy: 0, beat: 0, lean: 0, face: 1, glowAt: -1e9, rings: [] };   // (0.0.146: the flying jellyfish, N's; 0.0.152: found in a gnome house of the flying level)
-    { const v = [...S.villages].sort((a, b) => b.x1 - a.x1)[0], mine = v ? S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1) : [];
-      const R = mine.sort((a, b) => (b.x + b.w) - (a.x + a.w) || b.y - a.y)[0];
-      if (R) S.items.push({ kind: "carpet", x: R.x + R.w - 1.4, y: R.y + 3.35, taken: false }); }
-    // (0.0.109; Matthew: "a button on the RHS on the screen for dashing ... quicker with the running shoes (another item in the left
-    // underground gnome house)") the running shoes, in the nearest room of the gnome village farthest left, toward its near wall,
-    // clear of anything else there: now the last of the things (a save from before them has one fewer; restore lets it in)
-    if (!hand) { const v = [...S.villages].sort((a, b) => a.x0 - b.x0)[0], mine = v ? S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1) : [];
-      const R = mine.sort((a, b) => a.x - b.x || b.y - a.y)[0];
-      if (R) { const y = R.y + 3.35; let x = R.x + 1.4; while (x < R.x + R.w - 1 && S.items.some(it => Math.abs(it.x - x) < 1.2 && Math.abs(it.y - y) < 1.5)) x += 1.3;
-        S.items.push({ kind: "shoes", x, y, taken: false }); } }
-    // (0.0.114; Matthew: "swim flippers, shown only (1) as an item power up, in a right-hand tree house, somewhere"; "super climbing
-    // gear --- like climbing gear but 3x faster") the swim flippers in the tree house farthest right, and the super climbing gear in
-    // the highest tree house (neither the climbing pack's): now the last two of the things (a save from before them has two fewer;
-    // restore lets them in)
-    if (!hand) { const big = S.houses.filter(hs => !hs.small), pack = [...big].sort((a, b) => b.row - a.row)[0];
-      const fl = big.filter(hs => hs !== pack).sort((a, b) => b.x - a.x)[0];
-      if (fl) S.items.push({ kind: "flippers", x: fl.x + 0.5 - fl.side * 1.1, y: fl.row - 0.55, taken: false });
-      const hi = big.filter(hs => hs !== pack && hs !== fl).sort((a, b) => a.row - b.row)[0];
-      if (hi) S.items.push({ kind: "climber", x: hi.x + 0.5 - hi.side * 1.1, y: hi.row - 0.55, taken: false });
-      // (0.0.116; N's ask, through Matthew: "a power up like magic carpet, but appears like a tail on the gnome person ... a
-      // orange/red/yellow stripped cat tail") the cat tail, in the tree house farthest left (none of the three above): now the
-      // last of the things (a save from before it has one fewer; restore lets it in)
-      const lf = big.filter(hs => hs !== pack && hs !== fl && hs !== hi).sort((a, b) => a.x - b.x)[0];
-      if (lf) S.items.push({ kind: "tail", x: lf.x + 0.5 - lf.side * 1.1, y: lf.row - 0.55, taken: false }); }
+    placeGear(hand);   // (2026-12-02: the carpet, the running shoes, the flippers, the super climbing gear and the cat tail placed: in Hazel, make/Placed.hz gear, or placeGearJS)
     // (0.0.126; Matthew: "The gem finder is initially placed near a patch of gems, not too far down. Perhaps on the left part of
     // the world.") the gem finder: in the left quarter of the world, four to twelve tiles under the land, in ground a gnome digs
     // with no digger, beside the richest patch of gems there (the most within three tiles; nearer the top and home, the better): now the
@@ -332,9 +309,7 @@
     // in each tree house, toward the limb's end (the climbing pack lies toward the trunk); one taken comes back once its place is
     // out of sight
     S.heartItems = [];
-    for (const v of S.villages) { const mine = S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1), R = mine.find(R => R.kind === 1) || mine[0];
-      if (R) S.heartItems.push({ x: R.x + R.w * 0.5, y: R.y + 3.3, taken: false }); }
-    for (const hs of S.houses) if (!hs.small) S.heartItems.push({ x: hs.x + 0.5 + hs.side * 0.6, y: hs.row - 0.55, taken: false });
+    placeHearts();   // (2026-12-02: in Hazel, make/Placed.hz hearts, or placeHeartsJS)
     sweep = 1; wetFrom = 0;   // (0.0.153: the water's pass across goes the same way in every world made, so a run repeats exactly)
     S.works = new Map(); WK.fill(0); S.hearts = 5; S.hurtAt = -1e9; S.faintAt = 0; S.cam.set = false; S.smoke = []; S.parts = []; S.pebbles = []; S.piles = []; S.fallen = []; S.talk = null; hushTalk(); rootChunks.clear(); S.minimapAt = -1e9; S.rain = 0; S.rainAt = S.frame + 60 * 60; S.banner = { text: hand ? "🌈 " + LV.name : "🌍 Gnome world", t: performance.now() };
   }
@@ -398,6 +373,44 @@
   // (the coins, the cat head gems and the rainbow clouds a level places by hand, from its plan (LV): the coins in groups over the land,
   // each group a shape about its first column (an arc, a ring, a column, a wave, a row), one in something solid left out; the cat head
   // gems on a cave's floor in its middle, or in the sky; the rainbow clouds over the land. In Hazel, make/Placed.hz, or here)
+  // (the power ups found in the villages and the tree houses, placed as the world is made: the magic carpet in the last room of the
+  // easternmost village; the running shoes in the westernmost village's first room, clear of anything there; and in the tree houses
+  // (the lowest kept for the climbing pack) the flippers in the easternmost, the super climbing gear in the highest, the cat tail in the
+  // westernmost. In Hazel, make/Placed.hz gear (each "sorted, then the first" the first best, JavaScript's sort being stable), or here)
+  function placeGearJS(hand) {
+    { const v = [...S.villages].sort((a, b) => b.x1 - a.x1)[0], mine = v ? S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1) : [];
+      const R = mine.sort((a, b) => (b.x + b.w) - (a.x + a.w) || b.y - a.y)[0];
+      if (R) S.items.push({ kind: "carpet", x: R.x + R.w - 1.4, y: R.y + 3.35, taken: false }); }
+    // (0.0.109; Matthew: "a button on the RHS on the screen for dashing ... quicker with the running shoes (another item in the left
+    // underground gnome house)") the running shoes, in the nearest room of the gnome village farthest left, toward its near wall,
+    // clear of anything else there: now the last of the things (a save from before them has one fewer; restore lets it in)
+    if (!hand) { const v = [...S.villages].sort((a, b) => a.x0 - b.x0)[0], mine = v ? S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1) : [];
+      const R = mine.sort((a, b) => a.x - b.x || b.y - a.y)[0];
+      if (R) { const y = R.y + 3.35; let x = R.x + 1.4; while (x < R.x + R.w - 1 && S.items.some(it => Math.abs(it.x - x) < 1.2 && Math.abs(it.y - y) < 1.5)) x += 1.3;
+        S.items.push({ kind: "shoes", x, y, taken: false }); } }
+    // (0.0.114; Matthew: "swim flippers, shown only (1) as an item power up, in a right-hand tree house, somewhere"; "super climbing
+    // gear --- like climbing gear but 3x faster") the swim flippers in the tree house farthest right, and the super climbing gear in
+    // the highest tree house (neither the climbing pack's): now the last two of the things (a save from before them has two fewer;
+    // restore lets them in)
+    if (!hand) { const big = S.houses.filter(hs => !hs.small), pack = [...big].sort((a, b) => b.row - a.row)[0];
+      const fl = big.filter(hs => hs !== pack).sort((a, b) => b.x - a.x)[0];
+      if (fl) S.items.push({ kind: "flippers", x: fl.x + 0.5 - fl.side * 1.1, y: fl.row - 0.55, taken: false });
+      const hi = big.filter(hs => hs !== pack && hs !== fl).sort((a, b) => a.row - b.row)[0];
+      if (hi) S.items.push({ kind: "climber", x: hi.x + 0.5 - hi.side * 1.1, y: hi.row - 0.55, taken: false });
+      // (0.0.116; N's ask, through Matthew: "a power up like magic carpet, but appears like a tail on the gnome person ... a
+      // orange/red/yellow stripped cat tail") the cat tail, in the tree house farthest left (none of the three above): now the
+      // last of the things (a save from before it has one fewer; restore lets it in)
+      const lf = big.filter(hs => hs !== pack && hs !== fl && hs !== hi).sort((a, b) => a.x - b.x)[0];
+      if (lf) S.items.push({ kind: "tail", x: lf.x + 0.5 - lf.side * 1.1, y: lf.row - 0.55, taken: false }); }
+  }
+  function placeGear(hand) { if (!makeHz()) { placeGearJS(hand); return; } MKH.fn.gear(FX, hand, S.villages, S.rooms, S.houses, S.items); }
+  // (a heart in each village's hall (or its first room), and one in each tree house)
+  function placeHeartsJS() {
+    for (const v of S.villages) { const mine = S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1), R = mine.find(R => R.kind === 1) || mine[0];
+      if (R) S.heartItems.push({ x: R.x + R.w * 0.5, y: R.y + 3.3, taken: false }); }
+    for (const hs of S.houses) if (!hs.small) S.heartItems.push({ x: hs.x + 0.5 + hs.side * 0.6, y: hs.row - 0.55, taken: false });
+  }
+  function placeHearts() { if (!makeHz()) { placeHeartsJS(); return; } MKH.fn.hearts(FX, S.villages, S.rooms, S.houses); }
   function placeHandJS(LV, caves) {
     for (const G of (LV.coins && LV.coins.groups) || []) { const base = surf0[Math.min(WW - 1, G.x)] - G.up, n = G.n | 0;
       for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0.5, a = 2 * Math.PI * i / n;
@@ -1060,7 +1073,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
-      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed)", trim: true, needs: ["placed"] },
+      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts)", trim: true, needs: ["placed", "gear", "hearts"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)", trim: true, needs: ["mask", "greatGraph", "tallGraph"] }]);
   }
 
@@ -1140,7 +1153,7 @@
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
     pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
-    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },

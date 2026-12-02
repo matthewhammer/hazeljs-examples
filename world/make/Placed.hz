@@ -48,4 +48,81 @@ let rainbows : (Obj(PlaceFx), Ints32, Float, [RainbowAt]) -> Act(()) = fun (fx, 
       let _ <- call(rs, "push", obj((k = k, x = (use Float in p.x + 0.5), y = (use Float in s - p.up), w = p.w, gone = false, back = 0.))) in rainbows(fx, surf0, (use Float in k + 1), more))
   end;
 let placed : (Obj(PlaceFx), PlaceWorld, Bytes, Ints32, [CoinGroup], [CatAt], [CaveAt], [RainbowAt]) -> Act(()) = fun (fx, w, mat, surf0, gs, ps, caves, rs) ->
-  let _ <- groups(fx, w, mat, surf0, gs) in let _ <- cats(fx, surf0, caves, ps) in rainbows(fx, surf0, 0., rs)
+  let _ <- groups(fx, w, mat, surf0, gs) in let _ <- cats(fx, surf0, caves, ps) in rainbows(fx, surf0, 0., rs);
+# ---- the power ups in the villages and the tree houses (the page's placeGearJS), and the hearts (placeHeartsJS): the page's villages, rooms, houses and things read where they are; each "sorted, then the first" the first best by the same comparison (JavaScript's sort is stable) #
+let readVs : [Obj(VillageAt)] -> Act([VillageAt]) = fun vs ->
+  case vs | [] => pure([]) | v :: more => (let a <- get(field(v, "x0")) in let b <- get(field(v, "x1")) in let rest <- readVs(more) in pure((x0 = a, x1 = b) :: rest)) end;
+let readRs : [Obj(RoomAt)] -> Act([Room]) = fun rs ->
+  case rs | [] => pure([]) | r :: more => (let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let w <- get(field(r, "w")) in let k <- get(field(r, "kind")) in let rest <- readRs(more) in pure((found = true, x = x, y = y, w = w, kind = k) :: rest)) end;
+let readHs : ([Obj(HouseAt)], Float) -> Act([House]) = fun (hs, i) ->
+  case hs | [] => pure([]) | h :: more => (let sm <- get(field(h, "small")) in let rest <- readHs(more, (use Float in i + 1)) in
+      if sm then pure(rest) else (let x <- get(field(h, "x")) in let row <- get(field(h, "row")) in let sd <- get(field(h, "side")) in pure((i = i, found = true, x = x, row = row, side = sd) :: rest))) end;
+let readSs : [Obj(SpotAt)] -> Act([SpotAt]) = fun ss ->
+  case ss | [] => pure([]) | t :: more => (let x <- get(field(t, "x")) in let y <- get(field(t, "y")) in let rest <- readSs(more) in pure((x = x, y = y) :: rest)) end;
+let noRoom = (found = false, x = 0., y = 0., w = 0., kind = 0.);
+let noHouse = (i = (use Float in 0 - 1), found = false, x = 0., row = 0., side = 0.);
+# the village with the greatest x1 (east), or the least x0 (west); none: x0 = x1 = 0 and found false #
+let bestV : (Bool, [VillageAt], (found = Bool, x0 = Float, x1 = Float)) -> (found = Bool, x0 = Float, x1 = Float) = fun (east, vs, b) ->
+  case vs
+  | [] => b
+  | v :: more => bestV(east, more, (if !b.found || (if east then (use Float in b.x1 - v.x1 < 0) else (use Float in v.x0 - b.x0 < 0)) then (found = true, x0 = v.x0, x1 = v.x1) else b))
+  end;
+let inV : ((found = Bool, x0 = Float, x1 = Float), [Room]) -> [Room] = fun (v, rs) ->
+  case rs | [] => [] | r :: more => if v.found && (use Float in r.x >= v.x0) && (use Float in r.x < v.x1) then r :: inV(v, more) else inV(v, more) end;
+# the room farthest east by its far wall, then the lowest (the carpet's); or farthest west, then the lowest (the shoes') #
+let bestR : (Bool, [Room], Room) -> Room = fun (east, rs, b) ->
+  case rs
+  | [] => b
+  | r :: more =>
+    (let d = (if east then (use Float in (b.x + b.w) - (r.x + r.w)) else (use Float in r.x - b.x)) in let better = (if east then (use Float in d < 0) else (use Float in d < 0)) || ((use Float in d == 0) && (use Float in b.y - r.y < 0)) in
+     bestR(east, more, (if !b.found || better then r else b)))
+  end;
+let memberF : (Float, [Float]) -> Bool = fun (x, xs) -> case xs | [] => false | y :: more => (use Float in x == y) || memberF(x, more) end;
+# the tree house (not small) best by key: 0 lowest row (the pack's), 1 farthest east, 2 highest, 3 farthest west; skipping the ones taken #
+let bestH : (Int, [House], [Float], House) -> House = fun (key, hs, skip, b) ->
+  case hs
+  | [] => b
+  | h :: more =>
+    (let taken = memberF(h.i, skip) in
+     let better = (if key == 0 then (use Float in b.row - h.row < 0) else if key == 1 then (use Float in b.x - h.x < 0) else if key == 2 then (use Float in h.row - b.row < 0) else (use Float in h.x - b.x < 0)) in
+     bestH(key, more, skip, (if taken then b else if !b.found || better then h else b)))
+  end;
+let near : ([SpotAt], Float, Float) -> Bool = fun (ss, x, y) ->
+  case ss | [] => false | t :: more => ((use Float in abs_float(t.x - x) < 1.2) && (use Float in abs_float(t.y - y) < 1.5)) || near(more, x, y) end;
+let clearX : ([SpotAt], Room, Float, Float, Int) -> Float = fun (ss, r, x, y, guard) ->
+  if guard > 0 && (use Float in x < r.x + r.w - 1) && near(ss, x, y) then clearX(ss, r, (use Float in x + 1.3), y, guard - 1) else x;
+let push : (Obj(PlaceFx), String, Float, Float) -> Act(()) = fun (fx, kind, x, y) ->
+  let its <- call(fx, "itemsList", ()) in let _ <- call(its, "push", obj((kind = kind, x = x, y = y, taken = false))) in pure(());
+let atHouse : (Obj(PlaceFx), String, House) -> Act(()) = fun (fx, kind, h) ->
+  if h.found then push(fx, kind, (use Float in h.x + 0.5 - h.side * 1.1), (use Float in h.row - 0.55)) else pure(());
+let gear : (Obj(PlaceFx), Bool, [Obj(VillageAt)], [Obj(RoomAt)], [Obj(HouseAt)], [Obj(SpotAt)]) -> Act(()) = fun (fx, hand, vs0, rs0, hs0, its0) ->
+  let vs <- readVs(vs0) in let rs <- readRs(rs0) in let hs <- readHs(hs0, 0.) in let its <- readSs(its0) in
+  let noV = (found = false, x0 = 0., x1 = 0.) in
+  let cr = bestR(true, inV(bestV(true, vs, noV), rs), noRoom) in
+  let _ <- (if cr.found then push(fx, "carpet", (use Float in cr.x + cr.w - 1.4), (use Float in cr.y + 3.35)) else pure(())) in
+  let its2 = (if cr.found then (x = (use Float in cr.x + cr.w - 1.4), y = (use Float in cr.y + 3.35)) :: its else its) in
+  if hand then pure(()) else
+    (let sr = bestR(false, inV(bestV(false, vs, noV), rs), noRoom) in
+     let _ <- (if sr.found then (let y = (use Float in sr.y + 3.35) in push(fx, "shoes", clearX(its2, sr, (use Float in sr.x + 1.4), y, 1000), y)) else pure(())) in
+     let pack = bestH(0, hs, [], noHouse) in let fl = bestH(1, hs, [pack.i], noHouse) in
+     let _ <- atHouse(fx, "flippers", fl) in let hi = bestH(2, hs, [pack.i, fl.i], noHouse) in
+     let _ <- atHouse(fx, "climber", hi) in let lf = bestH(3, hs, [pack.i, fl.i, hi.i], noHouse) in atHouse(fx, "tail", lf));
+# the hearts: one in each village's hall (kind 1) or its first room, and one by each tree house's door #
+let hall : ([Room], Room) -> Room = fun (rs, first) ->
+  case rs | [] => first | r :: more => if (use Float in r.kind == 1) then r else hall(more, first) end;
+let heart : (Obj(PlaceFx), Float, Float) -> Act(()) = fun (fx, x, y) ->
+  let hs <- call(fx, "heartsList", ()) in let _ <- call(hs, "push", obj((x = x, y = y, taken = false))) in pure(());
+let villageHearts : (Obj(PlaceFx), [VillageAt], [Room]) -> Act(()) = fun (fx, vs, rs) ->
+  case vs
+  | [] => pure(())
+  | v :: more => (let mine = inV((found = true, x0 = v.x0, x1 = v.x1), rs) in let r = hall(mine, (case mine | [] => noRoom | m :: ms => m end)) in
+      let _ <- (if r.found then heart(fx, (use Float in r.x + r.w * 0.5), (use Float in r.y + 3.3)) else pure(())) in villageHearts(fx, more, rs))
+  end;
+let houseHearts : (Obj(PlaceFx), [House]) -> Act(()) = fun (fx, hs) ->
+  case hs
+  | [] => pure(())
+  | h :: more => (let _ <- heart(fx, (use Float in h.x + 0.5 + h.side * 0.6), (use Float in h.row - 0.55)) in houseHearts(fx, more))
+  end;
+let hearts : (Obj(PlaceFx), [Obj(VillageAt)], [Obj(RoomAt)], [Obj(HouseAt)]) -> Act(()) = fun (fx, vs0, rs0, hs0) ->
+  let vs <- readVs(vs0) in let rs <- readRs(rs0) in let hs <- readHs(hs0, 0.) in
+  let _ <- villageHearts(fx, vs, rs) in houseHearts(fx, hs)

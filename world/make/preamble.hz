@@ -37,3 +37,10 @@ type CatAt = (cave = Float, x = Float, up = Float) in
 type CaveAt = (x = Float, w = Float, low = Float) in
 type RainbowAt = (x = Float, up = Float, w = Float) in
 type PlaceFx = (fx = Bool) in
+# The villages, rooms, tree houses and things as the power ups' places need them (2026-12-02, read in place from the page's own objects) #
+type VillageAt = (x0 = Float, x1 = Float) in
+type RoomAt = (x = Float, y = Float, w = Float, kind = Float) in
+type HouseAt = (x = Float, row = Float, side = Float, small = Bool) in
+type SpotAt = (x = Float, y = Float) in
+type Room = (found = Bool, x = Float, y = Float, w = Float, kind = Float) in
+type House = (i = Float, found = Bool, x = Float, row = Float, side = Float) in
