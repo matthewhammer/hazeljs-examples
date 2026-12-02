@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.274",
- "base": 462890,
+ "version": "0.0.275",
+ "base": 460062,
  "baseBy": {
   "checks": 60676,
   "page": 108623,
-  "helpers": 53424,
-  "drawing": 71955,
+  "helpers": 53870,
+  "drawing": 70829,
   "update": 47325,
-  "making": 30789,
-  "glue": 90098
+  "making": 28238,
+  "glue": 90501
  },
  "parts": {
   "rules": {
@@ -57,7 +57,7 @@
   "folk": {
    "label": "villagers, squirrels, insects, hawks",
    "hazel": 16813,
-   "js": 8399,
+   "js": 8402,
    "cat": "rules"
   },
   "pebbles": {
@@ -91,9 +91,9 @@
    "cat": "update"
   },
   "make": {
-   "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles",
-   "hazel": 60967,
-   "js": 30245,
+   "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed",
+   "hazel": 76643,
+   "js": 34189,
    "cat": "making"
   },
   "takes": {
@@ -284,7 +284,7 @@
   },
   "make:types": {
    "label": "the making's types (with any of the making in Hazel)",
-   "hazel": 1688,
+   "hazel": 2481,
    "js": 0,
    "cat": "making"
   }
