@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.263 (2026-12-01)
+
+- **Gnome world: the rivers cut by Hazel** (the making). make/Ground.hz now cuts each river as build did: the banks sloping down to it, its channel (a half circle across, a tile deep at least) with a bed of sand under it, then its banks cut back a tile down for each across. Hazel writes each column's bed and each river's bank into arrays the page hands over, and the page makes the rivers' records from them. Checked with the ground: 22 rivers in 12 made-up worlds, every bed, bank and tile the same (node/make-check.mjs, in CI).
+
 ## 0.0.262 (2026-12-01)
 
 - **Gnome world: a fix to 0.0.260: the highest tile of each column (top) is an Int16Array again**, as its bytes are in every save (0.0.260 made it an Int32Array, which would have read old saves wrongly; CI's level check caught the change in the world's digest). The land's surface as made (surf0, never saved) stays an Int32Array for Hazel; the digest reads it as the Int16Array it was, so every recorded world is the same as before.

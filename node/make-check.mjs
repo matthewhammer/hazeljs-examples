@@ -14,13 +14,13 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const WW = 300, WH = 120, NN = WW * WH;
-const PAGE = new Function("WW", "WH", "NN", `const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, LIME = 6, GRANITE = 7, B_CAVE = 5; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
+const PAGE = new Function("WW", "WH", "NN", `const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, LIME = 6, GRANITE = 7, B_CAVE = 5, B_NONE = 0; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   let mat, gem, stone, wat, surf0, PORES, bg, seedRand = 1; const S = { rivers: [] };
-  ${grab(/const rand = \(\) => [^\n]*\n/)}${grab(/const blobJS = [^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("underJS")}
+  ${grab(/const rand = \(\) => [^\n]*\n/)}${grab(/const blobJS = [^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("underJS")}${grab(/const riverName = [^\n]*\n/)}${fn("slopeBanks")}${fn("riversJS")}
   ${grab(/const seededR = [^\n]*\n/)}${grab(/const planLerp = [^\n]*\n/)}${fn("landJS")}${fn("stonesJS")}${fn("wetJS")}
-  return { set: w => { ({ mat, gem, stone, wat, surf0, PORES, bg } = w); S.rivers = w.rivers; }, die: s => { if (s !== undefined) seedRand = s; return seedRand; }, landJS, stonesJS, wetJS, underJS };`)(WW, WH, NN);
+  return { set: w => { ({ mat, gem, stone, wat, surf0, PORES, bg } = w); S.rivers = w.rivers; }, die: s => { if (s !== undefined) seedRand = s; return seedRand; }, landJS, stonesJS, wetJS, underJS, riversJS };`)(WW, WH, NN);
 const pre = fs.readFileSync(new URL("make/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("make/Ground.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Ground", text: mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Ground", text: mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
 if (!(J && J.ok && J.compiled)) { console.log("Ground.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let seed = 1234; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const plan = () => { const sl = Math.ceil(WW / 8) + 1 + Math.floor(rnd() * 3), tl = Math.ceil(WW / 16) + 1;
@@ -32,7 +32,7 @@ const plc = () => { const one = kind => ({ kind, x: Math.floor(rnd() * WW) - 10,
   return [41, 42, 43, 40].flatMap(k => Array.from({ length: 2 + Math.floor(rnd() * 4) }, () => one(k))); };
 const world = () => ({ mat: new Uint8Array(NN), gem: new Uint8Array(NN), stone: new Uint8Array(NN), wat: new Float32Array(NN), surf0: new Int32Array(WW), PORES: Float32Array.from([0, 0.3, 0.1, 0.4, 0.2, 0.05, 0.15, 0, 0, 0]), bg: new Uint8Array(NN), rivers: [] });
 const same = (A, B) => ["mat", "bg", "gem", "stone", "wat", "surf0"].filter(k => !A[k].every((x, i) => Object.is(x, B[k][i])));
-let bad = 0, n = 0, tiles = 0, stones = 0, wets = 0;
+let bad = 0, n = 0, tiles = 0, stones = 0, wets = 0, rivs = 0;
 for (let w = 0; w < 12; w++) {
   const p = plan(), A = world(), B = world();
   // (the same gems and open tiles in both, as build makes before these passes)
@@ -40,20 +40,24 @@ for (let w = 0; w < 12; w++) {
   const rivers = Array.from({ length: Math.floor(rnd() * 4) }, () => ({ x: Math.floor(rnd() * (WW - 20)), w: 4 + Math.floor(rnd() * 12), level: 30 + Math.floor(rnd() * 30) }));
   const table = w % 4 === 3 ? 55 : -1, s2 = rnd() * 1000;
   // JavaScript
-  const places = plc(), hand = w % 5 === 4, die0 = 1 + Math.floor(rnd() * 2e9);
-  PAGE.set({ ...A, rivers }); PAGE.landJS(p); PAGE.die(die0); PAGE.underJS(places, hand); const dieA = PAGE.die(); for (const i of holes) A.mat[i] = 0; for (const i of gems) A.gem[i] = 1; PAGE.stonesJS(s2 * 31 + 5); PAGE.wetJS(p, table);
+  const rq = Array.from({ length: 1 + Math.floor(rnd() * 3) }, (_, k) => ({ kind: 10 + (k % 3), x: (w === 7 && k === 0 ? 0 : 20) + Math.floor(rnd() * (WW - 60)), y: 25 + Math.floor(rnd() * 15), w: 3 + Math.floor(rnd() * 14), h: 2 + Math.floor(rnd() * 5) })), places = plc(), hand = w % 5 === 4, die0 = 1 + Math.floor(rnd() * 2e9);
+  PAGE.set({ ...A, rivers }); PAGE.landJS(p); PAGE.die(die0); PAGE.underJS(places, hand); const dieA = PAGE.die(); const rA = PAGE.riversJS(rq); for (const i of holes) A.mat[i] = 0; for (const i of gems) A.gem[i] = 1; PAGE.stonesJS(s2 * 31 + 5); PAGE.wetJS(p, table);
   // Hazel
   const L = p.layers, kinds = Int32Array.from(L, l => l.kind), lens = Int32Array.from(L, l => l.thick.length), offs = new Int32Array(L.length); let m = 0;
   L.forEach((l, k) => { offs[k] = m; m += l.thick.length; }); const thick = new Float32Array(m); L.forEach((l, k) => thick.set(l.thick, offs[k]));
   J.value.land({ ww: WW, wh: WH, sl: p.surface.length, nl: L.length }, Float32Array.from(p.surface), kinds, offs, lens, thick, B.mat, B.surf0);
   const RW = new Float32Array(places.length * 6); places.forEach((q, k) => RW.set([q.kind, q.x, q.y, q.w, q.h, q.v], k * 6));
   const dieB = J.value.under({ ww: WW, wh: WH, hand, n: places.length }, RW, B.mat, B.bg, B.wat, B.surf0, die0); if (dieA !== dieB) { bad++; console.log("DIFFER die", w, dieA, dieB); }
+  const rows4 = new Float32Array(rq.length * 4), beds = new Int32Array(rq.reduce((n, q) => n + q.w, 0)), banks = new Int32Array(rq.length); rq.forEach((q, k) => rows4.set([q.x, q.y, q.w, q.h], k * 4));
+  J.value.rivers(WW, WH, rq.length, rows4, B.mat, B.bg, B.gem, B.surf0, beds, banks);
+  { let off = 0; const rB = rq.map((q, k) => { const bed = Array.from(beds.subarray(off, off + q.w)); off += q.w; return { bed, bank: banks[k] }; });
+    if (JSON.stringify(rA.map(R => ({ bed: R.bed, bank: R.bank }))) !== JSON.stringify(rB)) { bad++; console.log("DIFFER rivers", w, JSON.stringify(rA.map(R => [R.bed, R.bank])).slice(0, 300), JSON.stringify(rB).slice(0, 300)); } rivs += rq.length; }
   for (const i of holes) B.mat[i] = 0; for (const i of gems) B.gem[i] = 1;
   J.value.stones(WW, WH, s2 * 31 + 5, B.mat, B.gem, B.stone, B.surf0);
   const R = new Float32Array(rivers.length * 3); rivers.forEach((q, k) => R.set([q.x, q.w, q.level], k * 3));
   J.value.wet({ ww: WW, wh: WH, tl: p.table.length, table, nr: rivers.length }, Float32Array.from(p.table), R, B.PORES, B.mat, B.wat, B.surf0);
   n++; tiles += NN; stones += A.stone.filter(x => x).length; wets += A.wat.filter(x => x).length;
   const d = same(A, B); if (d.length) { bad++; if (bad <= 3) { const k = d[0], i = A[k].findIndex((x, j) => !Object.is(x, B[k][j])); console.log("DIFFER", w, k, "at", i, A[k][i], B[k][i]); } } }
-console.log(`${n} worlds' ground made both ways (${tiles} tiles; ${stones} stones, ${wets} wet), every array compared: ${bad ? bad + " DIFFER" : "all the same"}`);
+console.log(`${n} worlds' ground made both ways (${tiles} tiles; ${rivs} rivers, ${stones} stones, ${wets} wet), every array compared: ${bad ? bad + " DIFFER" : "all the same"}`);
 console.log(bad ? `MAKE-CHECK: ${bad} DIFFER` : "MAKE-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

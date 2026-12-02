@@ -90,4 +90,43 @@ let underFrom : (UnderView, Floats32, Bytes, Bytes, Floats32, Ints32, Int, Float
         else if v.hand then pure(s) else (let _ <- bowl(v.ww, v.wh, x, y, w, h, mat, wat, surf0) in pure(s))) in
       underFrom(v, rows, mat, bg, wat, surf0, j + 1, s2));
 # The places under the ground, in the page's order (rows of six: kind, x, y, w, h, v): the die as it stands in, as it is left out #
-let under : (UnderView, Floats32, Bytes, Bytes, Floats32, Ints32, Float) -> Act(Float) = fun (v, rows, mat, bg, wat, surf0, seed) -> underFrom(v, rows, mat, bg, wat, surf0, 0, seed)
+let under : (UnderView, Floats32, Bytes, Bytes, Floats32, Ints32, Float) -> Act(Float) = fun (v, rows, mat, bg, wat, surf0, seed) -> underFrom(v, rows, mat, bg, wat, surf0, 0, seed);
+# ---- the rivers (build's places 10 to 12): the banks sloping down to each, its channel (a half circle, no shallower than a tile), a bed of sand under it; then its banks cut back, a tile down for each across, from the bed's edge up to the land. Each column's bed written to beds (from off), its bank's height answered #
+let setAt : (Bytes, Int, Int, Int) -> Act(()) = fun (a, n, i, x) -> if i >= 0 && i < n then (a[i] := x) else pure(());
+let bankFrom : (Int, Int, Int, Int, Int, Int, Bytes, Bytes, Bytes, Ints32) -> Act(()) = fun (ww, wh, edge, dir, bed, j, mat, bg, gem, surf0) ->
+  let c = edge + dir * j in let want = bed - 1 - j in
+  if c < 0 || c >= ww then pure(()) else
+    (let s <- surf0[c] in
+      if want <= s then pure(()) else
+        (let _ <- each(s, want, fun r -> let i = r * ww + c in let _ <- setAt(mat, ww * wh, i, 0) in let _ <- setAt(bg, ww * wh, i, 0) in setAt(gem, ww * wh, i, 0)) in
+          let _ <- (surf0[c] := want) in bankFrom(ww, wh, edge, dir, bed, j + 1, mat, bg, gem, surf0)));
+let river : (Int, Int, Int, Int, Int, Int, Bytes, Bytes, Bytes, Ints32, Ints32, Int) -> Act(Int) = fun (ww, wh, qx, qy, qw, qh, mat, bg, gem, surf0, beds, off) ->
+  let nn = ww * wh in
+  let _ <- each(qx - 4, qx + qw + 4, fun c ->
+    if c < 0 || c >= ww || (c >= qx && c < qx + qw) then pure(()) else
+      (let d = (if c < qx then qx - c else c - (qx + qw - 1)) in let f = (4 - d) / 2 in let t = qy - 5 + (if f < 1 then f else 1) in
+        let s <- surf0[c] in let _ <- each(s, t, fun r -> setAt(mat, nn, r * ww + c, 0)) in
+        if s < t then (surf0[c] := t) else pure(()))) in
+  let _ <- each(qx, qx + qw, fun c ->
+    let dc = c - qx in let u = (use Float in (float_of_int(dc) + 0.5) / float_of_int(qw) * 2 - 1) in
+    let d0 = int_of_float(round(use Float in float_of_int(qh) * sqrt(float_max(0.05, 1 - u * u)))) in let d = (if d0 > 1 then d0 else 1) in
+    let bed = qy + d in let _ <- (beds[off + c - qx] := bed) in
+    let _ <- each(0, bed, fun r -> let i = r * ww + c in let _ <- setAt(mat, nn, i, 0) in setAt(bg, nn, i, 0)) in
+    let _ <- each(bed, bed + 2, fun r -> setAt(mat, nn, r * ww + c, 3)) in
+    if c >= 0 && c < ww then (surf0[c] := bed) else pure(())) in
+  let l <- (if qx - 1 >= 0 && qx - 1 < ww then surf0[qx - 1] else pure(qy - 4)) in
+  let rr <- (if qx + qw >= 0 && qx + qw < ww then surf0[qx + qw] else pure(qy - 4)) in
+  let b0 <- beds[off] in let b1 <- beds[off + qw - 1] in
+  let _ <- bankFrom(ww, wh, qx - 1, 0 - 1, b0, 0, mat, bg, gem, surf0) in
+  let _ <- bankFrom(ww, wh, qx + qw, 1, b1, 0, mat, bg, gem, surf0) in
+  pure(if l > rr then l else rr);
+# the rivers from the k-th on, their beds from off #
+let riversFrom : (Int, Int, Int, Floats32, Bytes, Bytes, Bytes, Ints32, Ints32, Ints32, Int, Int) -> Act(()) = fun (ww, wh, n, rows, mat, bg, gem, surf0, beds, banks, k, off) ->
+  if k >= n then pure(()) else
+    (let a <- rows[k * 4] in let b <- rows[k * 4 + 1] in let c <- rows[k * 4 + 2] in let d <- rows[k * 4 + 3] in
+      let (qx, qy, qw, qh) = (int_of_float(a), int_of_float(b), int_of_float(c), int_of_float(d)) in
+      let bank <- river(ww, wh, qx, qy, qw, qh, mat, bg, gem, surf0, beds, off) in let _ <- (banks[k] := bank) in
+      riversFrom(ww, wh, n, rows, mat, bg, gem, surf0, beds, banks, k + 1, off + qw));
+# The rivers, in the page's order (rows of four: x, y, w, h): their beds written one after another, each one's bank's height #
+let rivers : (Int, Int, Int, Floats32, Bytes, Bytes, Bytes, Ints32, Ints32, Ints32) -> Act(()) = fun (ww, wh, n, rows, mat, bg, gem, surf0, beds, banks) ->
+  riversFrom(ww, wh, n, rows, mat, bg, gem, surf0, beds, banks, 0, 0)
