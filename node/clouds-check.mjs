@@ -20,8 +20,8 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
 const P = new Function(`let ctx = null, T = 25, G = null; const TCAP = 56, LINE = false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, replayCalls };`)();
+  ${HELPERS}${fn("cloudArt")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -40,7 +40,7 @@ function recorder() {
     rect(...a) { path.push(["R", ...a]); }, roundRect(x, y, w, h, r) { path.push(["RR", x, y, w, h, Array.isArray(r) ? r : [r]]); },
     createLinearGradient(...a) { return grad("linear", a); }, createRadialGradient(...a) { return grad("radial", a); },
     save() { log.push({ op: "save" }); }, restore() { log.push({ op: "restore" }); }, clip() { log.push({ op: "clip", path: path.slice() }); },
-    translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); }, scale(x, y) { log.push({ op: "scale", x, y }); },
+    translate(x, y) { log.push({ op: "translate", x, y }); }, setTransform(...m) { log.push({ op: "setTransform", m }); }, rotate(a) { log.push({ op: "rotate", a }); }, scale(x, y) { log.push({ op: "scale", x, y }); },
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
@@ -53,7 +53,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -65,6 +65,11 @@ for (const T of [25, 56, 17.333333333333332, 40.5, 64]) for (let shape = 0; shap
   const b = recorder(); hazel(() => J.value.cloud(res, shape, w, storm, Math.PI, buf, at), b); pics++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++;
     console.log("DIFFER", JSON.stringify({ T, shape, w, storm, at: q, of: [a.log.length, b.log.length] }), "\n  js:   ", JSON.stringify(a.log[q]).slice(0, 600), "\n  hazel:", JSON.stringify(b.log[q]).slice(0, 600)); } } }
-console.log(`${pics} clouds painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
+// the lightning's flash, through its fading
+for (let age = 0; age < 460; age += 3.7) { const now = 50000 + age, W = 1280, H = 720;
+  const a = recorder(); P.setG(a.g); P.setCtx(a.g); P.setBolt({ at: 50000 }); P.skyFlashJS(now, W, H);
+  const b = recorder(); hazel(() => J.value.flash(now, 50000, W, H, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER flash", age, JSON.stringify(a.log).slice(0, 300), JSON.stringify(b.log).slice(0, 300)); } }
+console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

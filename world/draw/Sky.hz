@@ -129,4 +129,8 @@ let cloud : (Float, Float, Float, Bool, Float, Floats32, Ints32) -> Act(()) = fu
   let under = (if storm then [30., 34., 44., 600.] else [150., 170., 196., 550.]) in
   seqC([putC(bf, at, [14., 6., 47., 0., 0., wp, base, 15., 1., shade]), silhouette(bf, at, ls, wp, hp, base), putC(bf, at, [10., 14.]), silhouette(bf, at, ls, wp, hp, base),
     putC(bf, at, [15., 1., lit, 6.]), puffs(bf, at, ls, 0 - 0.1, 0 - 0.24, 0.9), putC(bf, at, [10., 61., 0., 0., base - hp * 0.4, 0., base, 2., 0., 0., 0., 0., 0., 1000.]), putC(bf, at, under),
-    putC(bf, at, [5., 0., 0., wp, base, 3., floor(rim / 65536), floor(rim / 256) - floor(rim / 65536) * 256, rim - floor(rim / 256) * 256, 1000., 4., float_max(1, res * 0.035), 32., 1.]), rims(bf, at, ls, pi), putC(bf, at, [16., 16.])])
+    putC(bf, at, [5., 0., 0., wp, base, 3., floor(rim / 65536), floor(rim / 256) - floor(rim / 65536) * 256, rim - floor(rim / 256) * 256, 1000., 4., float_max(1, res * 0.035), 32., 1.]), rims(bf, at, ls, pi), putC(bf, at, [16., 16.])]);
+# ---- the lightning's flash (the page's skyFlash: 2026-12-01, towards 100% of the drawing): the whole view washed pale for a moment after a bolt, fading over a third of a second: the page's clock, when the bolt struck, the view's size #
+let flash : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (now, at0, w, h, bf, at) -> use Float in
+  let age = now - at0 in let a = (if age < 90 then 0.32 else if age < 420 then 0.32 * (1 - (age - 90) / 330) else 0) in
+  if a <= 0 then pure(()) else putC(bf, at, [14., 62., 1., 0., 0., 1., 0., 0., 2., 235., 240., 255., round(a * 1000), 5., 0., 0., w, h, 16.])

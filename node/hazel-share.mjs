@@ -27,7 +27,7 @@ const C = [
   ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS)$/],
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
-  ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
+  ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
   ["rooms", "the rooms", ["draw/Rooms.hz"], /^roomsLayerJS$/], ["fixtures", "ladders, platforms, bridges", ["draw/Fixtures.hz"], /^(fixturesLayerJS|drawTreeLadders)$/],

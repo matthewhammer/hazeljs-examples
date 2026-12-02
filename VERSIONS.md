@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.249 (2026-12-02)
+
+- **Gnome world: the lightning's flash drawn by Hazel**, the last of the drawing that ports without a new technique. draw/Sky.hz now draws the pale wash over the whole view after a bolt, fading over a third of a second, with a new buffer call (62, setTransform). Checked: 125 moments of the fade (node/clouds-check.mjs). The drawing still in JavaScript is the frame's own order (draw()), the roots' chunks (canvases composed onto each other), the ground's textures and the vortex (a blend mode and text): each needs a new technique.
+
 ## 0.0.248 (2026-12-02)
 
 - **Gnome world: the stones set in the ground and the dug tiles' edges painted by Hazel** (towards 100% of the drawing). draw/Bits.hz now paints a tile's stones, the picture the page keeps for each kind and size (one, two or three stones, each with its dark edge, lit and shaded), and the three shaded edges of a dug tile (a fade from its top, its left, its right). Checked: 480 stone tiles (every kind at four tile sizes), the same calls as the JavaScript's (node/confetti-check.mjs).

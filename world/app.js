@@ -5179,7 +5179,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -5253,7 +5253,11 @@
     if (age < 160) { ctx.strokeStyle = "rgba(255,255,240,0.95)"; ctx.lineWidth = Math.max(2, s / 10); ctx.lineJoin = "round"; ctx.beginPath(); B.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
       ctx.strokeStyle = "rgba(200,220,255,0.45)"; ctx.lineWidth = Math.max(5, s / 4); ctx.stroke(); }
   }
-  const skyFlash = (now, W, Hh) => { const B = SKYC.bolt; if (!B) return; const age = now - B.at, a = age < 90 ? 0.32 : age < 420 ? 0.32 * (1 - (age - 90) / 330) : 0; if (a <= 0) return;
+  // (2026-12-01: drawn by Hazel when the sky is, Sky.hz's flash)
+  const skyFlash = (now, W, Hh) => { const B = SKYC.bolt; if (!B) return;
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.flash === "function") { const P = SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(ctx, P, () => SKYH.fn.flash(now, B.at, W, Hh, P.buf, P.at)); return; }
+    skyFlashJS(now, W, Hh); };
+  const skyFlashJS = (now, W, Hh) => { const B = SKYC.bolt; if (!B) return; const age = now - B.at, a = age < 90 ? 0.32 : age < 420 ? 0.32 * (1 - (age - 90) / 330) : 0; if (a <= 0) return;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(235,240,255,${a.toFixed(3)})`; ctx.fillRect(0, 0, W, Hh); ctx.restore(); };
   // ---- (0.0.127; Matthew: "special tiles that indicate cave features (stalagtites/mites) bats fish in the cave ponds that are
   // bright white, from being underground animals mushrooms that live in caves?") In the caverns, drawn tile by tile as they come
@@ -5805,6 +5809,7 @@
         case 53: { const x = b[i + 1] + b[i + 2], y = b[i + 3] + b[i + 4], gr = ctx.createRadialGradient(x, y, 0, x, y, b[i + 5] + b[i + 6]), n = b[i + 7];   // (53 a glow, its stops'
           for (let k = 0; k < n; k++) { const j = i + 8 + 7 * k; gr.addColorStop(b[j] / 1000, `rgba(${b[j + 1]},${b[j + 2]},${b[j + 3]},${b[j + 4] + b[j + 5] + b[j + 6]})`); }   // opacities as the
           ctx.fillStyle = gr; i += 8 + 7 * n; break; }                                                                                                            // page writes them, three floats each)
+        case 62: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // (2026-12-01, the sky's flash: 62 setTransform)
         case 60: ctx.roundRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4], [b[i + 5], b[i + 6], b[i + 7], b[i + 8]]); i += 9; break;   // (2026-12-01, the houses: 60 a box, each corner its own
         case 61: { const rad = b[i + 1] === 1, j0 = i + 2, gr = rad ? ctx.createRadialGradient(b[j0], b[j0 + 1], b[j0 + 2], b[j0 + 3], b[j0 + 4], b[j0 + 5])   // round; 61 a fill fading
             : ctx.createLinearGradient(b[j0], b[j0 + 1], b[j0 + 2], b[j0 + 3]); let j = j0 + (rad ? 6 : 4); const n = b[j++];                   // along a line (kind 0) or between two
