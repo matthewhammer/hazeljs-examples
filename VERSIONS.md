@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.272 (2026-12-01)
+
+- **Gnome world: the villagers made by Hazel** (the making). make/Plants.hz now makes the villagers as makeVillagers did, by their own chance, each one's dice from its number: two in each room six wide or more (else one), sixteen spread along the land (stepped off the rivers, some by the water), one on a platform by each house; each one's kind, way and look (cap, stripe, patch, beard, hair, coat, pants, what it carries, its size, its nose, its cheeks). Hazel hands back the villagers with their looks by number; the page takes the colours from its own lists. Checked: 331 villagers in 12 made-up worlds by the page's own makeVillagers both ways (node/make-check.mjs, in CI); and both levels in the page (80 and 51 villagers, the same).
+
 ## 0.0.271 (2026-12-01)
 
 - **Gnome world: the rivers' plants grown by Hazel** (the making). A fifth program, make/Plants.hz, grows each river's plants as plantRiver did, by the river's own chance: reeds and cattails by the banks, tape grass, pondweed and milfoil in the water, lilies with their pads and lotuses near the banks, none behind a lodge's dam. Hazel hands back the plants themselves (a list of records, which come back to the page as objects with every number exact); the page keeps each kind's own fields. Checked: 132 plants in 25 made-up rivers by the page's own plantRiver both ways (node/make-check.mjs, in CI); and both levels in the page, the frogs on the lilies' pads included.

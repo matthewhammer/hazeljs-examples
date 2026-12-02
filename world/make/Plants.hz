@@ -40,4 +40,64 @@ let plantsFrom : (Float, Float, Float, Float, [Float], [(a = Float, b = Float)],
   end;
 # A river's plants: its x, width and kind, its level, its bed by column, the spans its lodges' dams stand across #
 let plants : (Float, Float, Float, Float, [Float], [(a = Float, b = Float)]) -> [Plant] = fun (rx, rw, kind, level, beds, spans) -> use Float in
-  plantsFrom(rx * 31 + rw * 7 + kind, rx, rw, level, beds, spans, 0, 0)
+  plantsFrom(rx * 31 + rw * 7 + kind, rx, rw, level, beds, spans, 0, 0);
+# ---- the villagers (the page's makeVillagers), by their own chance (seed: the world's times 17, plus 3), each one's dice from its number: two in a room six wide or more, else one; sixteen out on the land, spread along it (stepped off a river), by the water or not; one on a platform by each house #
+let pick : (Float, Int) -> Int = fun (z, n) -> int_of_float(floor(use Float in z * float_of_int(n)));
+let villager : (Float, Looks, Int, Float, Float, Int, Float, Int) -> Villager = fun (seed, lk, k, x, y, where, bias, room) ->
+  let kf = float_of_int(k) in
+  let q : Float -> Float = fun j -> chance(seed, (use Float in kf * 31 + j)) in
+  let u = q(1.) in let kind = (if (use Float in u < 0.5 - bias) then 0 else if (use Float in u < 0.82) then 1 else 2) in let wife = kind == 1 in let child = kind == 2 in
+  (id = k, kind = kind, where = where, x = x, y = y, face = (if (use Float in q(2.) < 0.5) then 0 - 1 else 1),
+    cap = pick(q(3.), (if wife then lk.wife else lk.caps)), stripe = (use Float in q(4.) < 0.18), patch = (use Float in q(5.) < 0.15), droop = (use Float in (q(6.) - 0.5) * 0.5),
+    beard = pick(q(7.), lk.beards), beardLen = (use Float in 0.22 + 0.3 * q(8.)), hair = pick(q(9.), lk.hairs),
+    coat = pick(q(10.), (if wife then lk.dresses else lk.tunics)), pants = pick(q(11.), lk.pants), item = pick(q(12.), 9),
+    size = (use Float in if child then 0.7 + 0.08 * q(13.) else if wife then 0.92 + 0.06 * q(13.) else 0.96 + 0.1 * q(13.)), nose = (use Float in 0.055 + 0.025 * q(14.)), cheeks = (use Float in q(15.) < 0.6), room = room);
+# the rooms' villagers, from room ri on, numbered from k: in a room six wide or more two (a fifth and four fifths of the way in), else one in the middle #
+let roomsV : (Float, Looks, [(x = Float, y = Float, w = Float)], Int, Int) -> [Villager] = fun (seed, lk, rs, k, ri) ->
+  case rs
+  | [] => []
+  | r :: more =>
+    let two = (use Float in r.w >= 6) in let at = fun (j : Int) -> (let f = (if !two then 0.5 else if j == 0 then 0.2 else 0.8) in (use Float in r.x + 1 + (r.w - 2) * f + 0.5)) in
+    let y = (use Float in r.y + 4) in
+    let first = villager(seed, lk, k, at(0), y, 0, (use Float in 0 - 0.15), ri) in
+    if two then first :: villager(seed, lk, plus(k, 1), at(1), y, 0, (use Float in 0 - 0.15), ri) :: roomsV(seed, lk, more, plus(k, 2), plus(ri, 1))
+    else first :: roomsV(seed, lk, more, plus(k, 1), plus(ri, 1))
+  end;
+let riverAtF : ([(x = Float, w = Float)], Float) -> Bool = fun (rv, x) -> case rv | [] => false | r :: more => (use Float in x >= r.x - 0.5 && x < r.x + r.w + 0.5) || riverAtF(more, x) end;
+let nearWater : ([(x = Float, w = Float)], Float) -> Bool = fun (rv, c) -> case rv | [] => false | r :: more => (use Float in c > r.x - r.w / 2 - 8 && c < r.x + r.w * 1.5 + 8) || nearWater(more, c) end;
+let offRiver : ([(x = Float, w = Float)], Int, Int) -> Int = fun (rv, c, t) -> if t < 12 && riverAtF(rv, (use Float in float_of_int(c) + 0.5)) then offRiver(rv, plus(c, 2), plus(t, 1)) else c;
+# the land's top at column c, half a tile lower on a slope #
+let landY : (Int, Int, Ints32, Bytes, Int) -> Act(Float) = fun (ww, wh, surf0, shape, c) ->
+  let s <- surf0[c] in
+  if s < 0 || s >= wh then pure(float_of_int(s)) else (let sh <- shape[s * ww + c] in pure(if sh != 0 then (use Float in float_of_int(s) + 0.5) else float_of_int(s)));
+let landV : (Float, Looks, Int, Int, Ints32, Bytes, [(x = Float, w = Float)], Int, Int) -> Act([Villager]) = fun (seed, lk, ww, wh, surf0, shape, rv, j, k) ->
+  if j >= 16 then pure([]) else
+    (let c0 = int_of_float(floor(use Float in (float_of_int(j) + 0.5) * float_of_int(ww) / 16 + (chance(seed, float_of_int(plus(500, j))) - 0.5) * 12)) in
+      let lo = ww - 5 in let c1 = (if c0 < 4 then 4 else if c0 > lo then lo else c0) in let c = offRiver(rv, c1, 0) in
+      let y <- landY(ww, wh, surf0, shape, c) in
+      let v = villager(seed, lk, k, (use Float in float_of_int(c) + 0.5), y, (if nearWater(rv, float_of_int(c)) then 3 else 1), 0., 0 - 1) in
+      let more <- landV(seed, lk, ww, wh, surf0, shape, rv, plus(j, 1), plus(k, 1)) in pure(v :: more));
+# a house's platform villager: the first of 2.4, 1.8 and 3 tiles from its door, toward its tree, on a platform #
+let houseSpot : (Int, Int, Bytes, Float, Float, Float, [Float]) -> Act(Float) = fun (ww, wh, fx, hx, row, side, ds) ->
+  case ds
+  | [] => pure(use Float in 0 - 1)
+  | d :: more =>
+    let x = (use Float in hx + 0.5 - side * d) in let c = int_of_float(floor(x)) in let r = int_of_float(row) in
+    if c < 0 || c >= ww || r < 0 || r >= wh then houseSpot(ww, wh, fx, hx, row, side, more) else
+      (let f <- fx[r * ww + c] in if f == 2 then pure(x) else houseSpot(ww, wh, fx, hx, row, side, more))
+  end;
+let housesV : (Float, Looks, Int, Int, Bytes, [(x = Float, row = Float, side = Float, small = Bool)], Int) -> Act([Villager]) = fun (seed, lk, ww, wh, fx, hs, k) ->
+  case hs
+  | [] => pure([])
+  | h :: more =>
+    if h.small then housesV(seed, lk, ww, wh, fx, more, k) else
+      (let x <- houseSpot(ww, wh, fx, h.x, h.row, h.side, [2.4, 1.8, 3.]) in
+        if (use Float in x < 0) then housesV(seed, lk, ww, wh, fx, more, k) else
+          (let rest <- housesV(seed, lk, ww, wh, fx, more, plus(k, 1)) in pure(villager(seed, lk, k, x, h.row, 2, 0., 0 - 1) :: rest)))
+  end;
+let count : [Villager] -> Int = fun vs -> case vs | [] => 0 | _ :: more => plus(1, count(more)) end;
+# The villagers: their chance, the looks' lists' lengths, the rooms, the world's size and land, the rivers, the houses and the built things #
+let villagers : (Float, Looks, [(x = Float, y = Float, w = Float)], Int, Int, Ints32, Bytes, [(x = Float, w = Float)], Bytes, [(x = Float, row = Float, side = Float, small = Bool)]) -> Act([Villager]) = fun (seed, lk, rooms, ww, wh, surf0, shape, rv, fx, hs) ->
+  let a = roomsV(seed, lk, rooms, 0, 0) in let n = count(a) in
+  let b <- landV(seed, lk, ww, wh, surf0, shape, rv, 0, n) in
+  let c <- housesV(seed, lk, ww, wh, fx, hs, plus(n, 16)) in pure(a @ b @ c)

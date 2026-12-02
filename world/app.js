@@ -1015,10 +1015,10 @@
       J2 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
       J3 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
       J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" });
-      J5 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants)" }); }
+      J5 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value } : null;
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value } : null;
     if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
     return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
@@ -3225,6 +3225,16 @@
   const V_TUNIC = ["#1e5aa8", "#2f6b3a", "#7a4a26", "#b8860b", "#3e5f8a", "#8b3a3a"], V_DRESS = ["#4a5a7a", "#6b3a3a", "#3f5f3a", "#5a4a6a"], V_PANTS = ["#5d4037", "#6b6b6b", "#4e5d3a"];
   function makeVillagers() {
     S.villagers = []; const r = seededR(S.seed * 17 + 3); let id = 0;
+    // (2026-12-01: made in Hazel, make/Plants.hz villagers: their looks by number into the page's lists, their rooms by number)
+    if (makeHz()) { const lk = { wife: V_WIFE.length, caps: V_CAPS.length, beards: V_BEARD.length, hairs: V_HAIR.length, dresses: V_DRESS.length, tunics: V_TUNIC.length, pants: V_PANTS.length };
+      const vs = MKH.fn.villagers(S.seed * 17 + 3, lk, S.rooms.map(R => ({ x: R.x, y: R.y, w: R.w })), WW, WH, surf0, shape, S.rivers.map(R => ({ x: R.x, w: R.w })), fix,
+        S.houses.map(hs => ({ x: hs.x, row: hs.row, side: hs.side, small: !!hs.small })));
+      for (const v of vs) { const wife = v.kind === 1, o = { id: v.id, kind: v.kind, where: v.where, x: v.x, y: v.y, n: 0, nextAt: 0, face: v.face,
+          look: { cap: wife ? V_WIFE[v.cap] : V_CAPS[v.cap], stripe: v.stripe, patch: v.patch, droop: v.droop, beard: V_BEARD[v.beard], beardLen: v.beardLen, hair: V_HAIR[v.hair],
+            coat: wife ? V_DRESS[v.coat] : V_TUNIC[v.coat], pants: V_PANTS[v.pants], item: v.item, size: v.size, nose: v.nose, cheeks: v.cheeks } };
+        if (v.room >= 0) o.room = S.rooms[v.room]; S.villagers.push(o); }
+      const per = {}; for (const v of S.villagers) v.rank = per[v.where] = (per[v.where] ?? -1) + 1; for (const v of S.villagers) v.count = per[v.where] + 1;
+      return; }
     const add = (x, y, where, kindBias = 0) => { const k = id++, q = j => r(k * 31 + j), u = q(1);
       const kind = u < 0.5 - kindBias ? 0 : u < 0.82 ? 1 : 2;
       S.villagers.push({ id: k, kind, where, x, y, n: 0, nextAt: 0, face: q(2) < 0.5 ? -1 : 1,

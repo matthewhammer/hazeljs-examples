@@ -6,3 +6,6 @@ type UnderView = (ww = Int, wh = Int, hand = Bool, n = Int) in
 # a river's plant as Hazel makes it (one shape for every kind; the page keeps each kind's fields): a reed, a tape grass, a pondweed, a milfoil or a lily (its pads, its lotus, "" for none) #
 type Pad = (x = Float, rx = Float, notch = Float, seed = Float) in
 type Plant = (kind = String, k = Int, x = Float, n = Int, cat = Bool, hgt = Float, seed = Float, pads = [Pad], lotus = String, lx = Float) in
+# a villager as Hazel makes one: who, what kind (0 a gnome, 1 a wife, 2 a child), where (0 a room, 1 the land, 2 a platform, 3 by the water), where it stands, its way, its look by numbers (the page's lists of caps, beards, hairs, coats, pants), its room's number in the page's list (or -1); the lists' lengths #
+type Villager = (id = Int, kind = Int, where = Int, x = Float, y = Float, face = Int, cap = Int, stripe = Bool, patch = Bool, droop = Float, beard = Int, beardLen = Float, hair = Int, coat = Int, pants = Int, item = Int, size = Float, nose = Float, cheeks = Bool, room = Int) in
+type Looks = (wife = Int, caps = Int, beards = Int, hairs = Int, dresses = Int, tunics = Int, pants = Int) in
