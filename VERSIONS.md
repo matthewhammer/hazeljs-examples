@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.293 (2026-12-02)
+
+- **Gnome world: the speed run's agenda just above the frame-rate box, as wide** (Matthew: "position the speedrun relative to the top of the FPS HUD element, not relative to the bottom of the stuff that keeps changing height. Put it just above the FPS HUD bubble"; "and equally wide"). Its bottom, left edge and width are the frame-rate box's own (its top, its left, its width, set as the box is drawn), so it stays put while the lines at the top come and go; with the box off, it sits at the bottom.
+
 ## 0.0.292 (2026-12-02)
 
 - **Gnome world: the speed run's agenda in the frame rate's type, under the HUD's lines** (Matthew: "use a font size like the FPS HUD please"). The agenda's letters are the frame-rate box's own, its size and its face (monospace, a sixtieth of the canvas's height at least 11 of its pixels, in the page's pixels), and it sits just under the HUD's last line on the left, wherever that ends (the lines' count changes: the ground underfoot, the air, the work going on behind, a second tab), not at a fixed height that could cover them.

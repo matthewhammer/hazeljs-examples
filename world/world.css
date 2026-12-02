@@ -226,8 +226,8 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 @keyframes balance-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #gw-hazel-js .balance-pinwheel { animation-duration: 3s; } }
 
-/* (2026-12-02) the speed run's agenda, over the world on its left (Matthew: "on the LHS, between existing HUD elements (FPS below, and in-game status stuff above)"): its parts, done, now and to come; pause and cancel */
-.gw-agenda { position: absolute; left: 12px; top: 31%; max-width: min(24rem, 46vw); max-height: 44%; overflow: auto; background: rgba(16, 20, 26, 0.78); color: #f4f1e8;
+/* (2026-12-02) the speed run's agenda, over the world on its left, just above the frame-rate box and as wide (its place and width set as the box is drawn): its parts, done, now and to come; pause and cancel */
+.gw-agenda { position: absolute; left: 10px; box-sizing: border-box; max-width: calc(100% - 20px); max-height: 50%; overflow: auto; background: rgba(16, 20, 26, 0.78); color: #f4f1e8;
   font: 12px/1.35 ui-monospace, monospace; border-radius: 10px; padding: 8px 12px 10px; z-index: 6; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .gw-agenda[hidden] { display: none; }
 .gw-agenda-top { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
@@ -243,7 +243,6 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
 /* (Matthew: "let's have it be more narrow when the vertical space provides enough space") with height to spare, narrow: the counts
    under each part's name, the buttons under the title */
 @media (min-height: 560px) {
-  .gw-agenda { max-width: 14.5rem; }
   .gw-agenda-top { flex-wrap: wrap; }
   .gw-agenda-n { display: block; margin-left: 0; }
 }

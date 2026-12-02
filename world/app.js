@@ -49,7 +49,7 @@
   // or whatever else", and "just add another line, below everything else, with a timer for how that's been happening") the work
   // going on behind the game, each with when it began (the real clock: a test ties performance.now to the steps); the HUD's last line
   const BG = new Map();
-  const HUDB = { y: 0 };   // (2026-12-02: where the HUD's lines end on the canvas, so the speed run's agenda goes under them)
+  const HUDB = { y: 0, fpsTop: 0, fpsW: 0 };   // (2026-12-02: where the HUD's lines end on the canvas, so the speed run's agenda goes under them)
   const bgStart = (k, what) => { const b = BG.get(k); if (b) b.what = what; else BG.set(k, { what, t0: Date.now() }); };
   const bgEnd = k => BG.delete(k);
   // (2026-12-01; Matthew, his fps 9 with three Gnome world tabs open, 54 with one: "Is there a way for Gnome World to warn about
@@ -7242,6 +7242,7 @@
     rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); row(glue, "all the code running", hz, js, true); inv(glue + 1, rows[glue][0], rows[glue][2]);
   }
   function drawPerf() {
+    HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const fr = avg(PERF.frames), fps = 1000 / Math.max(1, fr), worst = Math.max(...PERF.frames), top = Object.entries(PERF.parts).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const lines = [`${fps.toFixed(0)} fps · ${fr.toFixed(1)} ms a frame · worst ${worst.toFixed(0)} ms`, `world ${avg(PERF.ticks).toFixed(1)} ms · drawing ${avg(PERF.draws).toFixed(1)} ms`, top.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(" · ")];
@@ -7252,6 +7253,7 @@
     const w = PERF.boxW = Math.max(PERF.boxW, ...lines.map(l => c.measureText(l).width + 16));
     if (S.frame - SHARE.at > 30 || SHARE.at < 0) { SHARE.at = S.frame; try { SHARE.pct = hazelShare(); } catch (e) { SHARE.pct = null; } }
     const bh = SHARE.pct == null ? 0 : Math.round(lh * 0.85), y1 = y - bh;   // (the box grows up by the bar's row)
+    HUDB.fpsTop = y1; HUDB.fpsW = w;   // (the speed run's agenda sits just above this box, as wide)
     c.fillStyle = "rgba(0,0,0,0.6)"; c.beginPath(); c.roundRect(x, y1, w, lh * lines.length + 8 + bh, 6); c.fill();
     c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
     if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
@@ -7760,7 +7762,10 @@
     const el = AGENDA.el, on = BOT.on; if (!on) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
     { const cv = $("world"), k = cv && cv.clientHeight ? cv.height / cv.clientHeight : 1, fs = (cv ? Math.max(11, cv.height / 60) : 12) / k;   // (Matthew: "use a font size like the FPS HUD please": its size and its face, in the page's pixels)
       const f = `${fs.toFixed(1)}px ui-monospace, monospace`; if (el.style.font !== f) el.style.font = f;
-      const top = Math.round(HUDB.y / k + 10) + "px"; if (el.style.top !== top) el.style.top = top; }   // (under the HUD's last line, whatever lines it shows)
+      // (Matthew: "position the speedrun relative to the top of the FPS HUD element ... just above the FPS HUD bubble"; "and equally wide")
+      const bottom = cv && cv.clientHeight ? Math.round(cv.clientHeight - HUDB.fpsTop / k + 6) + "px" : "12px", width = HUDB.fpsW ? Math.round(HUDB.fpsW / k) + "px" : "";
+      const left = Math.round(10 / k) + "px";
+      if (el.style.bottom !== bottom) { el.style.bottom = bottom; el.style.top = "auto"; } if (el.style.width !== width) el.style.width = width; if (el.style.left !== left) el.style.left = left; }
     const digOnly = BOT.phase === "dig" && BOT.partsAll === 0 && BOT.items === 0 && !BOT.report, order = digOnly ? ["dig"] : ["items", "trees", "gems", "dig"], at = order.indexOf(BOT.phase);
     const taken = S.items.filter(it => it.taken).length, pct = (a, b) => b ? Math.round(100 * a / b) : 0, out = BOT.skipped.length;
     const rows = { items: ["🎁 Things to find", `${taken} of ${S.items.length}`], trees: ["🌳 Visits: every part of every big tree", BOT.partsAll ? `${BOT.parts} of ${BOT.partsAll}` : ""],
