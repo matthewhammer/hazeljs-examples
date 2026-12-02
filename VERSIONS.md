@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.340 (2026-12-02)
+
+- **Gnome world: the drawing's small helpers by Hazel** (Matthew: "push draw category to 100%"). world/draw/Small.hz: a tile's stones (stonesIn), the ground's colors (groundCol, with hexRGB and the bands by depth, filling the page's cache of colors), the wind's sway, the carpet's bob, the great tree a ladder climbs, and whether the frame may paint another picture. node/small-check.mjs asks each both ways 7,718 times (every tile look's stones, every material at every depth, every wind, every carpet speed, a forest of 40 great trees): all the same. The drawing's JavaScript left: lineScene, and two declarations of its state.
+- **The 🌰 shares' column wider** (Matthew: "the extra decimal for percents needs more space between it and the bar next to it"): measured on "100.0%", in the table and on the 🌰 line.
+
 ## 0.0.339 (2026-12-02)
 
 - **Gnome world: the 🌰 shares to a tenth of a percent** (Matthew, of the drawing's 612k Hazel and 2k JavaScript shown as 100%: "is that rounding up?", "please add a decimal point so we show 99.7% then"). The HUD's 🌰 line and every row of its table read 99.7%, 81.3%, 72.0%, and 100% only when a part is all Hazel (99.96% reads 99.9%). The developer box's line is drawn by Hud.hz too, and the HUD check now runs it on shares of 100, 99.7, 99.96 and 0, both ways the same.

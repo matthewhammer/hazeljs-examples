@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.339",
- "base": 381640,
+ "version": "0.0.340",
+ "base": 381915,
  "baseBy": {
-  "helpers": 129771,
+  "helpers": 130228,
   "checks": 30539,
   "page": 76248,
-  "glue": 93113,
+  "glue": 94343,
   "update": 21282,
   "making": 13993,
-  "drawing": 2019,
+  "drawing": 607,
   "bot": 14675
  },
  "parts": {
@@ -148,7 +148,7 @@
   "hud": {
    "label": "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box",
    "hazel": 8819,
-   "js": 7387,
+   "js": 7389,
    "cat": "drawing"
   },
   "pick": {
@@ -191,6 +191,12 @@
    "label": "line art: the booklet's and the zine's line canvas, each shape outlined and the shading left out, and its colors' tests",
    "hazel": 7807,
    "js": 3311,
+   "cat": "drawing"
+  },
+  "small": {
+   "label": "the drawing's small helpers: a tile's stones, the ground's colors, the wind's sway, the carpet's bob, the ladder's tree, the painting budget",
+   "hazel": 5722,
+   "js": 1426,
    "cat": "drawing"
   },
   "frame": {
@@ -298,7 +304,7 @@
   "bits": {
    "label": "boulders, hearts, bits",
    "hazel": 23531,
-   "js": 16602,
+   "js": 16611,
    "cat": "drawing"
   },
   "magic": {
@@ -375,7 +381,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 15074,
+   "hazel": 15310,
    "js": 0,
    "cat": "drawing"
   },
