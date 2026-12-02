@@ -1,0 +1,21 @@
+# Gnome world's wild bunnies: the page's bunniesStep with its JavaScript and with world/step/Bunnies.hz writing the bunnies in place, every field of every bunny and the die the same after every step. Node only.
+name: bunnies check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Bunnies.hz", "world/step/bunny-preamble.hz", "world/app.js", "node/bunnies-check.mjs", ".github/workflows/bunnies-check.yml"]
+jobs:
+  bunnies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 12,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/bunnies-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

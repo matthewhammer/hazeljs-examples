@@ -1,0 +1,5 @@
+# The wild bunnies' own types (step/Bunnies.hz; a preamble of their own). A hop (whether it is hopping, from x0 y0 to x1 y1, how far along, in how many steps, how high); a bunny (where it is, its home, its way, its wait, its nibbling, its ears, whether it flees, its hop); a river as a bunny sees it (where it starts, how wide); the step's view (the gnome, whether it rides, the camera's left and the view's width, the world's size); what the step gives back: the die #
+type BunnyHop = (on = Bool, x0 = Float, x1 = Float, y0 = Float, y1 = Float, t = Float, dur = Float, h = Float) in
+type Bunny = (x = Float, home = Float, face = Float, wait = Float, nib = Float, ear = Float, flee = Bool, hop = Obj(BunnyHop)) in
+type BunnyRiver = (x = Float, w = Float) in
+type BunnyView = (gx = Float, gy = Float, riding = Bool, camX = Float, vw = Float, ww = Int, wh = Int) in
