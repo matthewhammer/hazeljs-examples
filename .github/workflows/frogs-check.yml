@@ -1,0 +1,21 @@
+# Gnome world's frogs: the page's frogsStep with its JavaScript and with world/step/Frogs.hz writing the frogs in place, every field of every frog, every bug's gone and the die the same after every step. Node only.
+name: frogs check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Frogs.hz", "world/step/frog-preamble.hz", "world/app.js", "node/frogs-check.mjs", ".github/workflows/frogs-check.yml"]
+jobs:
+  frogs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 10,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/frogs-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

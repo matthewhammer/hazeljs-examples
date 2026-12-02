@@ -1,0 +1,8 @@
+# The frogs' own types (step/Frogs.hz; a preamble of their own, so the other step programs' stay as small as they were). A lily pad (where it is across); a river as a frog sees it (where it starts, how wide, its water's level; its lilies' pads, in the page's order, come as a list of their own, since a list read from an object's field is not made a list); a jump (from x0 y0 to x1 y1, how far along, in how many steps, how high, and what the frog does after: "sit" or "swim"); a frog (its river by number, where it is, "sit", "jump" or "swim", its way, its wait, its pad by number or -1, its bank or -1, the frames it last croaked and licked, where its tongue went, its jump); a bug as a frog sees it (where, and the frame it was eaten, or 0); the step's view (the gnome, the clock in ms, the wind, the frame, the camera's left and the view's width, the world's size); what the page plays after (any plop), and the die #
+type LilyPad = (x = Float) in
+type FrogRiver = (x = Float, w = Float, level = Float) in
+type FrogJump = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, t = Float, dur = Float, h = Float, into = String) in
+type Frog = (ri = Float, x = Float, y = Float, mode = String, face = Float, wait = Float, padI = Float, bank = Float, croak = Float, tongue = Float, tx = Float, ty = Float, jump = Obj(FrogJump)) in
+type FrogBug = (x = Float, y = Float, gone = Float) in
+type FrogView = (gx = Float, gy = Float, wet = Bool, now = Float, wind = Float, frame = Float, camX = Float, vw = Float, ww = Int, wh = Int, pi = Float) in
+type FrogsOut = (die = Float, plop = Bool) in

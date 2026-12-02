@@ -1,0 +1,147 @@
+# The frogs' minds writing the page's own frogs in place (2026-12-02, the world's update; Matthew's list, "the creatures' minds writing page objects in place"): what rules/Frog.hz's step decides, done here on the frog itself, with nothing made for it and read back. Each frog in view, in the page's order, throws the page's die five times (a, the wait after a jump; b, how far it jumps away; c, whether it croaks; d, the wait on a pad; e, which pad next) and then: jumping, goes on along its arc, and landing waits; swimming, makes for the pad farthest from the gnome (or its bank) and, there with the gnome more than four tiles off and its wait run out, jumps up onto it; sitting (on its pad, riding the waves, or on its bank), jumps away into the river with the gnome near, croaks now and then, eats a bug in front of it with its tongue ready, and, its wait run out on a pad, jumps to another near it. The page plays the sounds after: a plop, and a croak for each frog whose croak is this frame #
+let dieNext : Float -> Float = fun s -> use Float in let p = s * 1103515245 + 12345 in p - floor(p / 2147483648) * 2147483648;
+let die : Float -> Float = fun s -> use Float in s / 2147483647;
+let ab : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
+let trunc : Float -> Float = fun v -> use Float in if v < 0 then 0 - floor(0 - v) else floor(v);
+# the water's top at x, as it is drawn: the same waves (the page's waterY) #
+let waterY : (Float, Float, Float, Float) -> Float = fun (level, x, now, wind) -> use Float in
+  let amp = 0.02 + 0.09 * float_min(1.2, ab(wind)) in let ph = now / 380 * (if wind >= 0 then 0 - 1 else 1) in
+  level + amp * sin(x * 1.9 + ph) + amp * 0.4 * sin(x * 4.3 + ph * 1.7);
+# the land's top at column c, half a tile down on a slope (the page's landY) #
+let landY : (Int, Int, Ints32, Bytes, Int) -> Act(Float) = fun (ww, wh, surf0, shape, c) ->
+  if c < 0 || c >= ww then pure(0.) else
+    (let s <- surf0[c] in
+      if s < 0 || s >= wh then pure(float_of_int(s)) else (let sh <- shape[s * ww + c] in pure(if sh != 0 then (use Float in float_of_int(s) + 0.5) else float_of_int(s))));
+# the river's lilies' pads where they ride on the waves now #
+let padsOf : ([Obj(LilyPad)], Float, Float, Float) -> Act([(Float, Float)]) = fun (ps, level, now, wind) ->
+  case ps
+  | [] => pure([])
+  | p :: more => (let x <- get(field(p, "x")) in let rest <- padsOf(more, level, now, wind) in pure((x, (use Float in waterY(level, x, now, wind) - 0.04)) :: rest))
+  end;
+let padAt : ([(Float, Float)], Float) -> (Float, Float) = fun (ps, k) ->
+  case ps | [] => (0., 0.) | p :: more => (if (use Float in k <= 0) then p else padAt(more, (use Float in k - 1))) end;
+let count : [(Float, Float)] -> Float = fun ps -> case ps | [] => 0. | _ :: more => (use Float in 1 + count(more)) end;
+let riverAt : (Obj(FrogRiver), [Obj(FrogRiver)], Float) -> Obj(FrogRiver) = fun (r, rs, k) ->
+  if (use Float in k <= 0) then r else (case rs | [] => r | q :: more => riverAt(q, more, (use Float in k - 1)) end);
+let pX : (Float, Float) -> Float = fun (a, _) -> a;
+let pY : (Float, Float) -> Float = fun (_, b) -> b;
+# the pad farthest across from the gnome (the first on a tie), or -1 with none #
+let farthest : ([(Float, Float)], Float, Float, Float, Float) -> Float = fun (ps, gx, k, best, d) ->
+  case ps
+  | [] => best
+  | (x, _) :: more => (if (use Float in ab(x - gx) > d) then farthest(more, gx, (use Float in k + 1), k, ab(use Float in x - gx)) else farthest(more, gx, (use Float in k + 1), best, d))
+  end;
+# the pads other than the frog's own within 2.6 across, by number #
+let others : ([(Float, Float)], Float, Float, Float) -> [Float] = fun (ps, own, x, k) ->
+  case ps
+  | [] => []
+  | (px, _) :: more => (if (use Float in k != own && ab(px - x) < 2.6) then k :: others(more, own, x, (use Float in k + 1)) else others(more, own, x, (use Float in k + 1)))
+  end;
+let nthF : ([Float], Float) -> Float = fun (xs, k) -> case xs | [] => 0. -. 1. | x :: more => (if (use Float in k <= 0) then x else nthF(more, (use Float in k - 1))) end;
+let countF : [Float] -> Float = fun xs -> case xs | [] => 0. | _ :: more => (use Float in 1 + countF(more)) end;
+# the bugs not eaten within three across of x, in order #
+let nearBugs : ([Obj(FrogBug)], Float) -> Act([Obj(FrogBug)]) = fun (bs, x) ->
+  case bs
+  | [] => pure([])
+  | b :: more => (let gone <- get(field(b, "gone")) in let bx <- get(field(b, "x")) in let rest <- nearBugs(more, x) in
+      pure(if (use Float in gone == 0 && ab(bx - x) < 3) then b :: rest else rest))
+  end;
+# the first of them just in front of the frog (at x, y, facing face) #
+let bugAhead : ([Obj(FrogBug)], Float, Float, Float) -> Act(Float) = fun (bs, x, y, face) ->
+  case bs
+  | [] => pure(0. -. 1.)
+  | b :: more => (let bx <- get(field(b, "x")) in let by <- get(field(b, "y")) in
+      if (use Float in ab(bx - (x + face * 0.5)) < 0.7 && y - by > 0 - 0.2 && y - by < 1.2) then pure(0.) else (let k <- bugAhead(more, x, y, face) in pure(if (use Float in k < 0) then k else (use Float in k + 1))))
+  end;
+let bugAt : (Obj(FrogBug), [Obj(FrogBug)], Float) -> Obj(FrogBug) = fun (b, bs, k) ->
+  if (use Float in k <= 0) then b else (case bs | [] => b | q :: more => bugAt(q, more, (use Float in k - 1)) end);
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+# a jump set going #
+let leap : (Obj(FrogJump), Float, Float, Float, Float, Float, Float, String) -> Act(()) = fun (j, x0, y0, x1, y1, dur, h, into) ->
+  seq([field(j, "x0") := x0, field(j, "y0") := y0, field(j, "x1") := x1, field(j, "y1") := y1, field(j, "t") := 0., field(j, "dur") := dur, field(j, "h") := h, field(j, "into") := into]);
+let place : (Obj(Frog), Float, Float, String, Float, Float) -> Act(()) = fun (f, x, y, mode, face, wait) ->
+  seq([field(f, "x") := x, field(f, "y") := y, field(f, "mode") := mode, field(f, "face") := face, field(f, "wait") := wait]);
+# Jumping: on along the arc; landed, it waits (a). Answers whether it plopped into the water near the gnome (d2, its distance squared) #
+let jumped : (FrogView, Obj(Frog), Obj(FrogJump), Float, Float, Float, Float) -> Act(Bool) = fun (v, f, j, face, wait, d2, ra) ->
+  let jx0 <- get(field(j, "x0")) in let jy0 <- get(field(j, "y0")) in let jx1 <- get(field(j, "x1")) in let jy1 <- get(field(j, "y1")) in
+  let jt <- get(field(j, "t")) in let dur <- get(field(j, "dur")) in let h <- get(field(j, "h")) in let into <- get(field(j, "into")) in
+  let t = (use Float in jt + 1 / dur) in let _ <- (field(j, "t") := t) in
+  if (use Float in t >= 1) then (let _ <- place(f, jx1, jy1, into, face, (use Float in 40 + trunc(ra * 200))) in pure(into == "swim" && (use Float in d2 < 100)))
+  else (let _ <- place(f, (use Float in jx0 + (jx1 - jx0) * t), (use Float in jy0 + (jy1 - jy0) * t - sin(v.pi * t) * h), "jump", face, wait) in pure(false));
+# Swimming: towards the pad farthest from the gnome, or its bank (bank, banky); there, the gnome four tiles off and its wait run out, up onto it #
+let swam : (FrogView, Obj(Frog), Obj(FrogJump), [(Float, Float)], Float, Float, Float, Float, Float, Float, Float) -> Act(Bool) = fun (v, f, j, pads, level, x0, y0, wait, bank, banky, d2) ->
+  let n = count(pads) in
+  let aim = (if (use Float in n > 0) then (case pads | (px, _) :: _ => farthest(pads, v.gx, 0., 0., ab(use Float in px - v.gx)) | [] => 0. -. 1. end) else 0. -. 1.) in
+  let at = padAt(pads, aim) in
+  let tx = (if (use Float in aim >= 0) then pX(at) else bank) in let ty = (use Float in level + 0.55) in let to = (use Float in tx - x0) in
+  let x = (use Float in x0 + (if to > 0 then 1 else if to < 0 then 0 - 1 else 0) * (if 0.035 < ab(to) then 0.035 else ab(to))) in
+  let y = (use Float in y0 + (ty - y0) * 0.08) in let fc = (if (use Float in tx >= x0) then 1. else 0. -. 1.) in
+  let there = (use Float in ab(tx - x) < 0.05 && d2 > 16) in
+  if there && (use Float in wait - 1 <= 0) then
+    (let _ <- place(f, x, y, "jump", fc, (use Float in wait - 1)) in let _ <- (field(f, "padI") := aim) in
+      let _ <- leap(j, x, y, tx, (if (use Float in aim >= 0) then pY(at) else banky), 24., 0.6, "sit") in pure(false))
+  else (let _ <- place(f, x, y, "swim", fc, (if there then (use Float in wait - 1) else wait)) in pure(false));
+# Sitting, at (x, y), the gnome not near: a croak now and then (c); a bug in front of it eaten, its tongue ready; its wait run out on a pad, off to another near it (d, e) #
+let sat : (FrogView, Obj(Frog), Obj(FrogJump), [(Float, Float)], [Obj(FrogBug)], Float, Float, Float, Float, Float, Float, Bool, Float, Float, Float) -> Act(Bool) = fun (v, f, j, pads, near, x, y, face, wait, padI, tongue, on, rc, rd, re) ->
+  let lick = (use Float in v.frame - tongue > 60) in
+  let _ <- (if (use Float in rc < 0.0035) then (field(f, "croak") := v.frame) else pure(())) in
+  let ate <- (if lick then bugAhead(near, x, y, face) else pure(0. -. 1.)) in
+  let _ <- (if (use Float in ate >= 0) then
+      (case near | [] => pure(()) | b0 :: bmore => (let b = bugAt(b0, bmore, ate) in let bx <- get(field(b, "x")) in let by <- get(field(b, "y")) in
+        seq([field(f, "tongue") := v.frame, field(f, "tx") := bx, field(f, "ty") := by, field(b, "gone") := v.frame])) end)
+    else pure(())) in
+  let w1 = (use Float in wait - 1) in
+  if (use Float in w1 <= 0) && on then
+    (let os = others(pads, padI, x, 0.) in let m = countF(os) in let rest = (use Float in 300 + trunc(rd * 600)) in
+      if (use Float in m > 0) then
+        (let k = nthF(os, trunc(use Float in re * m)) in let q = padAt(pads, k) in
+          let _ <- place(f, x, y, "jump", (if (use Float in pX(q) >= x) then 1. else 0. -. 1.), rest) in let _ <- (field(f, "padI") := k) in
+          let _ <- leap(j, x, y, pX(q), pY(q), 28., 0.75, "sit") in pure(false))
+      else (let _ <- place(f, x, y, "sit", face, rest) in pure(false)))
+  else (let _ <- place(f, x, y, "sit", face, w1) in pure(false));
+# Sitting with the gnome near (within 2.5, or 3.5 if it is in the water): away into the river (b), and swims #
+let fled : (FrogView, Obj(Frog), Obj(FrogJump), Float, Float, Float, Float, Float, Float) -> Act(Bool) = fun (v, f, j, x, y, level, rx, rw, rb) ->
+  let away = (if (use Float in x >= v.gx) then 1. else 0. -. 1.) in let want = (use Float in x + away * (0.8 + rb * 0.8)) in
+  let lo = (use Float in rx + 0.4) in let hi = (use Float in rx + rw - 0.4) in let m = (if (use Float in hi < want) then hi else want) in
+  let _ <- place(f, x, y, "jump", away, 90.) in let _ <- (field(f, "padI") := 0. -. 1.) in
+  let _ <- leap(j, x, y, (if (use Float in lo > m) then lo else m), (use Float in level + 0.4), 26., 0.7, "swim") in pure(false);
+# One frog's step in its river (rv), its dice a to e. Answers whether it plopped into the water near the gnome #
+let frogIn : (FrogView, Obj(FrogRiver), [Obj(LilyPad)], [Obj(FrogBug)], Ints32, Bytes, Obj(Frog), Float, Float, Float, Float, Float) -> Act(Bool) = fun (v, rv, lp, bugs, surf0, shape, f, ra, rb, rc, rd, re) ->
+  let level <- get(field(rv, "level")) in let rx <- get(field(rv, "x")) in let rw <- get(field(rv, "w")) in
+  let pads <- padsOf(lp, level, v.now, v.wind) in
+  let x0 <- get(field(f, "x")) in let y0 <- get(field(f, "y")) in let mode <- get(field(f, "mode")) in let face <- get(field(f, "face")) in let wait <- get(field(f, "wait")) in
+  let padI <- get(field(f, "padI")) in let bank0 <- get(field(f, "bank")) in let tongue <- get(field(f, "tongue")) in let j <- get(field(f, "jump")) in
+  let bank = (if (use Float in bank0 >= 0) then bank0 else x0) in
+  let near <- nearBugs(bugs, x0) in
+  let land <- landY(v.ww, v.wh, surf0, shape, int_of_float(floor(x0))) in
+  let banky = (use Float in waterY(level, bank, v.now, v.wind) - 0.04) in
+  let dx = (use Float in x0 - v.gx) in let dy = (use Float in y0 - v.gy) in let d2 = (use Float in dx * dx + dy * dy) in
+  if mode == "jump" then jumped(v, f, j, face, wait, d2, ra)
+  else if mode == "swim" then swam(v, f, j, pads, level, x0, y0, wait, bank, banky, d2)
+  else
+    (let on = (use Float in padI >= 0) in let p = padAt(pads, padI) in
+      let x = (if on then pX(p) else x0) in let y = (if on then pY(p) else land) in
+      if (use Float in d2 < (if v.wet then 12.25 else 6.25)) then fled(v, f, j, x, y, level, rx, rw, rb)
+      else sat(v, f, j, pads, near, x, y, face, wait, padI, tongue, on, rc, rd, re));
+let padsAt : ([[Obj(LilyPad)]], Float) -> [Obj(LilyPad)] = fun (pss, k) -> case pss | [] => [] | ps :: more => (if (use Float in k <= 0) then ps else padsAt(more, (use Float in k - 1))) end;
+let frog : (FrogView, [Obj(FrogRiver)], [[Obj(LilyPad)]], [Obj(FrogBug)], Ints32, Bytes, Obj(Frog), Float, Float, Float, Float, Float) -> Act(Bool) = fun (v, rivers, pss, bugs, surf0, shape, f, ra, rb, rc, rd, re) ->
+  let ri <- get(field(f, "ri")) in
+  case rivers | [] => pure(false) | r0 :: rmore => frogIn(v, riverAt(r0, rmore, ri), padsAt(pss, ri), bugs, surf0, shape, f, ra, rb, rc, rd, re) end;
+# The frogs in view (within eight tiles of the camera's view), each in the page's order, the die (the page's seedRand) in and out #
+let frogsFrom : (FrogView, [Obj(FrogRiver)], [[Obj(LilyPad)]], [Obj(FrogBug)], Ints32, Bytes, [Obj(Frog)], Float, Bool) -> Act(FrogsOut) = fun (v, rivers, pss, bugs, surf0, shape, fs, s, plop) ->
+  case fs
+  | [] => pure((die = s, plop = plop))
+  | f :: more => (let x <- get(field(f, "x")) in
+      if (use Float in x > v.camX - 8 && x < v.camX + v.vw + 8) then
+        (let s1 = dieNext(s) in let s2 = dieNext(s1) in let s3 = dieNext(s2) in let s4 = dieNext(s3) in let s5 = dieNext(s4) in
+          let p <- frog(v, rivers, pss, bugs, surf0, shape, f, die(s1), die(s2), die(s3), die(s4), die(s5)) in
+          frogsFrom(v, rivers, pss, bugs, surf0, shape, more, s5, plop || p))
+      else frogsFrom(v, rivers, pss, bugs, surf0, shape, more, s, plop))
+  end;
+# The frogs, their rivers and each river's lilies' pads, the bugs, the land's top and its slopes, the die #
+let frogs : (FrogView, [Obj(FrogRiver)], [[Obj(LilyPad)]], [Obj(FrogBug)], Ints32, Bytes, [Obj(Frog)], Float) -> Act(FrogsOut) = fun (v, rivers, pss, bugs, surf0, shape, fs, s) ->
+  frogsFrom(v, rivers, pss, bugs, surf0, shape, fs, s, false)
