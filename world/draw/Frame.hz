@@ -1,0 +1,230 @@
+# The frame, in Hazel (2026-12-02; Matthew: "let's push draw category to 100%"): the page's drawJS. The camera eased after the gnome and kept in the world; the sky's drift; each layer in the page's order, the things in view of each kind found here; the stair tree's hollow opening as the gnome goes in; the gnome's pose and the sparks it leaves; then the HUD. Every layer is the page's own drawing function, called by name (d); what the page may lack it hands over with a default (v) #
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+let rnd : Float -> Float = fun x -> use Float in floor(x + 0.5);
+let ceilF : Float -> Float = fun x -> use Float in 0 - floor(0 - x);
+let sgn : Float -> Float = fun x -> if (use Float in x > 0) then 1. else if (use Float in x < 0) then neg(1.) else 0.;
+let mark : (Obj(FmDraws), String) -> Act(()) = fun (d, k) -> let _ <- call(d, "pmark", k) in pure(());
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let gnomeOf : Obj(FmDraws) -> Act(Obj(FmOpq)) = fun d -> call(d, "g", ());
+let landY : (Obj(FmDraws), Float) -> Act(Float) = fun (d, x) -> call(d, "landY", x);
+let sway : (Obj(FmDraws), Float, Float) -> Act(Float) = fun (d, seed, k) -> call(d, "sway", (seed, k));
+let camOf : Obj(FmDraws) -> Act(Obj(FmCam)) = fun d -> call(d, "cam", ());
+let rowsOf : Obj(FmDraws) -> Act(Obj(FmRows)) = fun d -> call(d, "view", ());
+let skyOf : Obj(FmDraws) -> Act(Obj(FmSky)) = fun d -> call(d, "skyc", ());
+let headOf : Obj(FmDraws) -> Act(Obj(FmHead)) = fun d -> call(d, "headTop", ());
+let partsOf : Obj(FmDraws) -> Act(Obj(FmOpq)) = fun d -> call(d, "parts", ());
+let listOf : Obj(FmDraws) -> Act(Obj(FmOpq)) = fun d -> call(d, "newList", ());
+# ---- the camera (as the page's: eased after the gnome, a little ahead the way it faces, kept inside the world; the tests' fixed view); where it is, rounded to the pixel, and the tiles in view #
+let camGo : (Obj(FmDraws), FmView) -> Act(FmBox) = fun (d, v) ->
+  let c <- camOf(d) in
+  let gy = (use Float in v.gyRaw - 0.45) in let tx = (use Float in v.gx + v.face * 1.2 - v.vw / 2) in let ty = (use Float in gy - v.vh / 2) in
+  let _ <- (if v.camSet then pure(()) else (let _ <- (field(c, "x") := tx) in let _ <- (field(c, "y") := ty) in field(c, "set") := true)) in
+  let _ <- (if v.camStepped then pure(()) else (let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in let _ <- (field(c, "x") := (use Float in x + (tx - x) * 0.12)) in field(c, "y") := (use Float in y + (ty - y) * 0.12))) in
+  let _ <- call(d, "camStepped", ()) in
+  let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in
+  let _ <- (field(c, "x") := (use Float in float_max(0, float_min(v.ww - v.vw, x)))) in let _ <- (field(c, "y") := (use Float in float_max(0, float_min(v.wh - v.vh, y)))) in
+  let _ <- (if v.camFix then (let _ <- (field(c, "x") := v.fixX) in field(c, "y") := v.fixY) else pure(())) in
+  let x2 <- get(field(c, "x")) in let y2 <- get(field(c, "y")) in
+  let s = v.s in let camX = (use Float in rnd(x2 * s) / s) in let camY = (use Float in rnd(y2 * s) / s) in
+  pure((c0 = (use Float in float_max(0, floor(camX) - 1)), c1 = (use Float in float_min(v.ww - 1, ceilF(camX + v.vw) + 1)), r0 = (use Float in float_max(0, floor(camY) - 1)), r1 = (use Float in float_min(v.wh - 1, ceilF(camY + v.vh) + 1)), camX = camX, camY = camY));
+let rows : (Obj(FmDraws), FmView, FmBox) -> Act(()) = fun (d, v, b) ->
+  let r <- rowsOf(d) in let _ <- (field(r, "y0") := (use Float in b.camY * v.s)) in field(r, "y1") := (use Float in (b.camY + v.vh) * v.s);
+# ---- the sky: its clouds' drift with the wind (a calm one drifts east), then the page's sky, its lightning and its birds #
+let sky : (Obj(FmDraws), FmView, FmBox) -> Act(()) = fun (d, v, b) ->
+  let now = v.now in let dts = (use Float in float_min(0.05, float_max(0, (now - v.skyAt) / 1000))) in let w = v.wind in
+  let k <- skyOf(d) in let dr <- get(field(k, "drift")) in
+  let _ <- (field(k, "drift") := (use Float in dr + dts * ((if w == 0 then 1 else sgn(w)) * (0.25 + abs_float(w) * 1.6)))) in
+  let _ <- call(d, "skyLayer", (now, v.s, v.w, v.h, b.camX, b.camY, v.storm)) in let _ <- call(d, "skyLightning", (now, v.s, v.w, v.h, v.storm)) in
+  let _ <- call(d, "skyBirds", (now, v.s, v.w, v.h, b.camX, b.camY)) in field(k, "at") := now;
+# ---- above the land: the trees in view (each with its prop roots), a tree just out of view painted ahead, the bushes swaying #
+let reach : (Obj(FmDraws), Obj(FmTree)) -> Act(Float) = fun (d, t) ->
+  let tall <- call(d, "isTall", t) in
+  if tall then (let ox <- call(d, "tallOx", t) in pure(use Float in ox + 1))
+  else (let h <- get(field(t, "h")) in let kind <- get(field(t, "kind")) in pure(use Float in h * (if kind == 1 then 0.4 else 0.75) + 2));
+let trees : (Obj(FmDraws), Float, FmBox, [Obj(FmTree)]) -> Act(()) = fun (d, s, b, ts) ->
+  case ts
+  | [] => pure(())
+  | t :: more => (let x <- get(field(t, "x")) in let m <- reach(d, t) in
+      let _ <- (if (use Float in x >= b.c0 - m) && (use Float in x <= b.c1 + m) then
+        (let ly <- landY(d, x) in let _ <- call(d, "drawTree", (t, (use Float in (x + 0.5) * s), (use Float in ly * s))) in
+          let ly2 <- landY(d, x) in let _ <- call(d, "drawPropRoots", (t, (use Float in (x + 0.5) * s), (use Float in ly2 * s), s)) in pure(()))
+        else pure(())) in trees(d, s, b, more))
+  end;
+let bushes : (Obj(FmDraws), Float, FmBox, [Obj(FmBush)]) -> Act(()) = fun (d, s, b, bs) ->
+  case bs
+  | [] => pure(())
+  | u :: more => (let x <- get(field(u, "x")) in
+      let _ <- (if (use Float in x >= b.c0 - 6) && (use Float in x <= b.c1 + 6) then
+        (let ly <- landY(d, x) in let lean <- sway(d, (use Float in x * 3), 0.9) in let _ <- call(d, "bush", (u, (use Float in (x + 0.5) * s), (use Float in ly * s), lean)) in pure(()))
+        else pure(())) in bushes(d, s, b, more))
+  end;
+let fallen : (Obj(FmDraws), FmView, FmBox, [Obj(FmFallen)]) -> Act(()) = fun (d, v, b, fs) ->
+  case fs
+  | [] => pure(())
+  | f :: more => (let x <- get(field(f, "x")) in
+      let _ <- (if (use Float in x >= b.c0 - 16) && (use Float in x <= b.c1 + 16) then
+        (let t <- get(field(f, "t")) in let at <- get(field(t, "fallAt")) in
+          if (use Float in v.frame - at >= 50) then (let _ <- call(d, "drawFallen", (f, v.s)) in pure(())) else pure(()))
+        else pure(())) in fallen(d, v, b, more))
+  end;
+# ---- the great trees in view, swaying; the stair tree's hollow, opening while the gnome is in its trunk #
+let hollow : (Obj(FmDraws), FmView, Obj(FmGreat), Float, Float) -> Act(()) = fun (d, v, g, x, y) ->
+  let s = v.s in let lt <- call(d, "limbTop", g) in let gx0 <- get(field(g, "x")) in let half <- get(field(g, "half")) in let foot <- get(field(g, "foot")) in
+  let top0 = (use Float in y - (lt + 1.2) * s) in let iw = (use Float in (half + 0.2) * 2 * s * 0.75) in
+  let inTrunk = (use Float in abs_float(v.gx - (gx0 + 0.5)) <= half + 0.3) && (use Float in v.gyRaw <= foot + 0.2) && (use Float in v.gyRaw >= foot - lt - 2) in
+  let o <- call(d, "openOf", g) in let _ <- call(d, "open", (g, (use Float in o + ((if inTrunk then 1 else 0) - o) * 0.15))) in
+  let _ <- call(d, "drawHollow", (g, x, y, s, top0, iw)) in pure(());
+let greats : (Obj(FmDraws), FmView, FmBox, [Obj(FmGreat)]) -> Act(()) = fun (d, v, b, gs) ->
+  case gs
+  | [] => pure(())
+  | g :: more => (let ox <- call(d, "greatOx", g) in let gx0 <- get(field(g, "x")) in let gm = (use Float in ox + 1) in
+      let _ <- (if (use Float in gx0 + gm < b.c0) || (use Float in gx0 - gm > b.c1) then pure(()) else
+        (let foot <- get(field(g, "foot")) in let sv <- get(field(g, "v")) in let kind <- get(field(g, "kind")) in let x = (use Float in (gx0 + 0.5) * v.s) in let y = (use Float in foot * v.s) in
+          let lean <- sway(d, sv, 0.18) in let _ <- call(d, "great", (g, x, y, lean)) in
+          if (use Float in kind == 31) then hollow(d, v, g, x, y) else pure(()))) in greats(d, v, b, more))
+  end;
+# ---- the houses, the villagers (in view, not away), the frogs swimming #
+let houses : (Obj(FmDraws), Float, FmBox, [Obj(FmHouse)]) -> Act(()) = fun (d, s, b, hs) ->
+  case hs
+  | [] => pure(())
+  | h :: more => (let x <- get(field(h, "x")) in
+      let _ <- (if (use Float in x > b.c0 - 4) && (use Float in x < b.c1 + 4) then (let row <- get(field(h, "row")) in let _ <- call(d, "drawHouse", (h, (use Float in (x + 0.5) * s), (use Float in row * s))) in pure(())) else pure(())) in
+      houses(d, s, b, more))
+  end;
+let folk : (Obj(FmDraws), Obj(FmOpq), FmBox, [Obj(FmVillager)]) -> Act(()) = fun (d, l, b, vs) ->
+  case vs
+  | [] => pure(())
+  | u :: more => (let x <- get(field(u, "x")) in let y <- get(field(u, "y")) in
+      let _ <- (if (use Float in x > b.c0 - 2) && (use Float in x < b.c1 + 2) && (use Float in y > b.r0 - 2) && (use Float in y < b.r1 + 3) then
+        (let away <- call(d, "villagerAway", u) in if away then pure(()) else (let _ <- call(l, "push", u) in pure(()))) else pure(())) in folk(d, l, b, more))
+  end;
+let frogs : (Obj(FmDraws), FmView, FmBox, [Obj(FmFrog)]) -> Act(()) = fun (d, v, b, fs) ->
+  case fs
+  | [] => pure(())
+  | f :: more => (let m <- get(field(f, "mode")) in let x <- get(field(f, "x")) in
+      let _ <- (if m == "swim" && (use Float in x > b.c0 - 1) && (use Float in x < b.c1 + 1) then (let _ <- call(d, "drawFrog", (f, v.s, v.now)) in pure(())) else pure(())) in frogs(d, v, b, more))
+  end;
+# ---- the layers behind the gnome, in the page's order #
+let back1 : (Obj(FmDraws), FmView, FmBox, [Obj(FmTree)], [Obj(FmBush)], [Obj(FmFallen)]) -> Act(()) = fun (d, v, b, ts, bs, fs) ->
+  let s = v.s in
+  let _ <- mark(d, "trees") in let p0 <- call(d, "paintedNow", ()) in let _ <- trees(d, s, b, ts) in let _ <- call(d, "prepaintNear", (p0, b.c0, b.c1)) in
+  let _ <- mark(d, "bushes") in let _ <- bushes(d, s, b, bs) in
+  let _ <- mark(d, "shrooms") in let _ <- call(d, "shroomsLayer", (s, b.c0, b.c1)) in
+  let _ <- mark(d, "fallen") in let _ <- fallen(d, v, b, fs) in
+  let _ <- mark(d, "piles") in let _ <- call(d, "pilesLayer", (s, b.c0, b.c1)) in
+  let _ <- mark(d, "flowers") in let _ <- call(d, "flowersLayer", (s, b.c0, b.c1, v.now)) in
+  let _ <- mark(d, "bunnies") in let _ <- call(d, "drawBunnies", (b.c0, b.c1, v.now)) in pure(());
+let back2 : (Obj(FmDraws), FmView, FmBox, Obj(FmOpq), [Obj(FmGreat)]) -> Act(Float) = fun (d, v, b, g, gs) ->
+  let s = v.s in
+  let _ <- mark(d, "greats") in let _ <- greats(d, v, b, gs) in
+  let _ <- mark(d, "ground") in let _ <- call(d, "groundLayer", (s, b.c0, b.c1, b.r0, b.r1)) in
+  let _ <- mark(d, "roots") in let _ <- call(d, "drawRootChunks", (b.c0, b.c1, b.r0, b.r1, s, "ground")) in
+  let _ <- mark(d, "walls") in let _ <- call(d, "wallsLayer", (s, b.c0, b.c1, b.r0, b.r1)) in
+  let _ <- mark(d, "tunnels") in let dug <- call(d, "tunnelsLayer", (s, b.c0, b.c1, b.r0, b.r1)) in
+  let _ <- call(d, "drawPebbles", (false, b.c0, b.c1, b.r0, b.r1)) in let _ <- call(d, "drawCaves", (b.c0, b.c1, b.r0, b.r1, s, v.now)) in
+  let _ <- mark(d, "surface") in let _ <- call(d, "surfaceLayer", (s, b.c0, b.c1, b.r0, b.r1, v.now, g)) in pure(use Float in dug + 0);
+let back3 : (Obj(FmDraws), FmView, FmBox, [Obj(FmHouse)], [Obj(FmVillager)], [Obj(FmFrog)]) -> Act(()) = fun (d, v, b, hs, vs, fs) ->
+  let s = v.s in
+  let _ <- mark(d, "rooms") in let _ <- call(d, "roomsLayer", (s, b.c0, b.c1, b.r0, b.r1)) in
+  let _ <- mark(d, "ladders") in let _ <- call(d, "fixturesLayer", (s, b.c0, b.c1, b.r0, b.r1)) in let _ <- call(d, "treeLaddersLayer", (b.c0, b.c1, s)) in
+  let _ <- houses(d, s, b, hs) in let _ <- call(d, "drawSquirrels", (b.c0, b.c1)) in
+  let _ <- (if v.villagers then (let l <- listOf(d) in let _ <- folk(d, l, b, vs) in let _ <- call(d, "villagersLayer", (l, s, v.now)) in pure(())) else pure(())) in
+  let _ <- call(d, "worksLayer", (s, b.c0, b.c1)) in
+  let _ <- mark(d, "lodges") in let _ <- call(d, "lodgesLayer", (s, b.c0, b.c1, b.r0, b.r1)) in
+  let _ <- mark(d, "plants") in let _ <- call(d, "plantsLayer", (s, b.c0, b.c1, v.now)) in
+  if v.frogs then frogs(d, v, b, fs) else pure(());
+let back4 : (Obj(FmDraws), FmView, FmBox) -> Act(()) = fun (d, v, b) ->
+  let s = v.s in
+  let _ <- mark(d, "creatures") in let _ <- call(d, "beavers", (b.c0, b.c1, s)) in let _ <- call(d, "bouldersLayer", (s, b.c0, b.c1, b.r0, b.r1, v.now)) in
+  let _ <- (if v.vortex then (let _ <- call(d, "vortexDraw", (s, v.now)) in pure(())) else pure(())) in
+  let _ <- (if v.coins then (let _ <- call(d, "coinsLayer", (s, v.now, b.c0, b.c1, b.r0, b.r1)) in pure(())) else pure(())) in
+  let _ <- call(d, "drawItems", (s, v.now)) in let _ <- call(d, "drawClover", (b.c0, b.c1, v.now)) in pure(());
+# ---- the gnome: on the carpet, as the jellyfish, riding Clover, or on foot (sliding, striding, standing), blinking while hurt; the sparks from the cat tail flying, the dust of a slide or a run #
+let fireSpark : (Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (ps, x, y, vx, vy, life) ->
+  let _ <- call(ps, "push", obj((fire = true, x = x, y = y, vx = vx, vy = vy, life = life, life0 = 28., col = "#fde047"))) in pure(());
+let dustSpark : (Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (ps, x, y, vx, vy, life) ->
+  let _ <- call(ps, "push", obj((fire = false, x = x, y = y, vx = vx, vy = vy, life = life, col = "#c8b48a"))) in pure(());
+let tailSpark : (Obj(FmDraws), FmView, Obj(FmOpq), Float, Float) -> Act(()) = fun (d, v, ps, tx, ty) ->
+  let a <- call(d, "random", ()) in let b <- call(d, "random", ()) in let c <- call(d, "random", ()) in let e <- call(d, "random", ()) in let f <- call(d, "random", ()) in
+  fireSpark(ps, (use Float in tx + (a - 0.5) * 0.12), (use Float in ty + (b - 0.5) * 0.1), (use Float in neg(v.face) * (0.01 + 0.02 * c) - v.vx / 4000), (use Float in neg(0.01) - 0.02 * e), (use Float in 16 + f * 12));
+let tailFire : (Obj(FmDraws), FmView) -> Act(()) = fun (d, v) ->
+  let w <- call(d, "tailWag", v.now) in let tx = (use Float in v.gx - v.face * (0.42 + 0.1 * cos(w))) in let ty = (use Float in v.gyRaw - 0.78 + 0.12 * sin(w)) in
+  let ps <- partsOf(d) in let _ <- tailSpark(d, v, ps, tx, ty) in tailSpark(d, v, ps, tx, ty);
+let pose : (Obj(FmDraws), (Bool, Float, Float, Float, Float, Bool, Bool, Float, Float, Bool, Bool, Bool, Bool, Float, Bool, Float)) -> Act(()) = fun (d, a) -> let _ <- call(d, "pose", a) in pure(());
+let slide : (Obj(FmDraws), ItemCtx, FmView, Float, Float) -> Act(()) = fun (d, c, v, lp, sw) ->
+  let s = v.s in let dir = sgn(v.vx) in
+  let _ <- k0(c, "save") in let _ <- call(c, "translate", ((use Float in (v.gx + lp) * s), (use Float in v.gyRaw * s))) in let _ <- call(c, "rotate", (use Float in neg(dir) * 0.32)) in let _ <- call(c, "scale", (1., 0.8)) in
+  let _ <- pose(d, (true, 0., (use Float in neg(0.48) * s), (use Float in s * 0.98), dir, false, true, 0., v.now, v.gear, false, true, false, 0., false, v.now)) in let _ <- k0(c, "restore") in
+  if (use Float in float_mod(v.frame, 2) == 0) then
+    (let ps <- partsOf(d) in let a <- call(d, "rand", ()) in let b <- call(d, "rand", ()) in let e <- call(d, "rand", ()) in
+      dustSpark(ps, (use Float in v.gx - dir * 0.25), (use Float in v.gyRaw - 0.05), (use Float in neg(dir) * (0.01 + 0.03 * a)), (use Float in neg(0.02) - 0.03 * b), (use Float in 18 + e * 10)))
+  else pure(());
+let dust : (Obj(FmDraws), FmView) -> Act(()) = fun (d, v) ->
+  let dir = sgn(v.vx) in let ps <- partsOf(d) in let a <- call(d, "random", ()) in let b <- call(d, "random", ()) in let e <- call(d, "random", ()) in
+  dustSpark(ps, (use Float in v.gx - dir * 0.3), (use Float in v.gyRaw - 0.05), (use Float in neg(dir) * (0.01 + 0.025 * a)), (use Float in neg(0.015) - 0.025 * b), (use Float in 14 + e * 10));
+let stride : (Obj(FmDraws), ItemCtx, FmView, Float, Float) -> Act(()) = fun (d, c, v, lp, sw) ->
+  let s = v.s in let now = v.now in
+  let fast = (if v.ground && !v.climb && (use Float in sw == 0) then (use Float in float_max(0, float_min(1, (abs_float(v.vx) - 100) / 176))) else 0.) in
+  let dts = (use Float in float_min(100, float_max(0, now - v.strideAt))) in let st = (use Float in v.stride + dts * (1 + 1.4 * fast)) in
+  let _ <- call(d, "stride", (now, st)) in
+  let fx = (use Float in (v.gx + lp) * s) in let fy = (use Float in v.gyRaw * s) in
+  let _ <- (if (use Float in fast > 0) then (let _ <- k0(c, "save") in let _ <- call(c, "translate", (fx, fy)) in let _ <- call(c, "rotate", (use Float in v.face * 0.18 * fast)) in let _ <- call(c, "translate", (neg(fx), neg(fy))) in pure(())) else pure(())) in
+  let stroke = (if (use Float in sw == 1) then (use Float in abs_float(v.vx) > 10) else true) in
+  let _ <- pose(d, (true, fx, (use Float in fy - 0.48 * s), (use Float in s * 0.98), v.face, (use Float in abs_float(v.vx) > 10), v.ground || v.climb, v.vy, st, v.gear, false, true, false, sw, stroke, now)) in
+  let _ <- (if (use Float in fast > 0) then k0(c, "restore") else pure(())) in
+  if (use Float in fast > 0.2) && (use Float in float_mod(v.frame, 3) == 0) then dust(d, v) else pure(());
+let onFoot : (Obj(FmDraws), ItemCtx, FmView, Obj(FmOpq)) -> Act(()) = fun (d, c, v, g) ->
+  let s = v.s in let now = v.now in
+  let moving = (use Float in abs_float(v.vx) > 10) || (v.climb && (v.up || v.down)) in let dd = (if v.climb && !v.ground then 0. else if (use Float in v.face > 0) then 1. else 3.) in
+  let _ <- (if v.tailFly && !v.ground && !v.faint then tailFire(d, v) else pure(())) in
+  let sw = (if v.swim && !v.gear then 1. else if v.under then 2. else 0.) in let stroke = (if (use Float in sw == 1) then (use Float in abs_float(v.vx) > 10) else true) in
+  let lateral = ((use Float in abs_float(v.vx) > 10) && !(v.climb && (v.up || v.down))) || (!v.climb && !v.ground) in
+  let lp <- call(d, "ladderPush", (v.gx, v.gyRaw, v.climb)) in
+  let sliding = v.ground && v.down && !v.dig && (use Float in abs_float(v.vx) > 60) in
+  let _ <- (if sliding then slide(d, c, v, lp, sw) else if lateral then stride(d, c, v, lp, sw)
+    else pose(d, (false, (use Float in (v.gx + lp) * s), (use Float in v.gyRaw * s - 0.48 * s), (use Float in s * 0.98), dd, true, moving, 0., now, v.gear, false, true, v.party && (use Float in now - v.partyT < 6000) && (use Float in sw == 0), sw, stroke, now))) in
+  let _ <- call(d, "drawSwimMarks", (g, v.gx, s, now)) in pure(());
+let gnome : (Obj(FmDraws), ItemCtx, FmView, Obj(FmOpq)) -> Act(()) = fun (d, c, v, g) ->
+  let s = v.s in let now = v.now in let pn <- call(d, "perfNow", ()) in
+  let blink = (use Float in pn - v.hurtAt < 1500) && (use Float in float_mod(floor(now / 100), 2) == 0) in
+  let flying = v.carpetOn && !v.faint in let jellied = v.jellyOn && !v.faint in
+  let bob <- (if flying then call(d, "carpetBob", now) else pure(0.)) in
+  let ht <- headOf(d) in let _ <- (field(ht, "x") := v.gx) in let _ <- (field(ht, "y") := (use Float in v.gyRaw - 1.31 + bob)) in
+  let _ <- (if flying then (let _ <- call(d, "drawCarpet", (g, now, s)) in pure(())) else pure(())) in
+  if jellied then (let _ <- (field(ht, "y") := (use Float in v.gyRaw - 1.35)) in if blink then pure(()) else (let _ <- call(d, "drawJelly", (g, now, s)) in pure(())))
+  else if !v.faint && !blink && v.rideOn then (let _ <- call(d, "drawRider", (g, now)) in pure(()))
+  else if !blink && flying then
+    (let b2 <- call(d, "carpetBob", now) in let gy0 = (use Float in (v.gyRaw + b2) * s - 0.48 * s) in
+      if (use Float in abs_float(v.carpetVx) > 20) then pose(d, (true, (use Float in v.gx * s), gy0, (use Float in s * 0.98), v.carpetFace, false, true, 0., now, v.gear, false, true, false, 0., false, now))
+      else pose(d, (false, (use Float in v.gx * s), gy0, (use Float in s * 0.98), 2., true, false, 0., now, v.gear, false, true, false, 0., false, now)))
+  else if !v.faint && !blink then onFoot(d, c, v, g)
+  else pure(());
+# ---- the layers in front of the gnome, then the HUD #
+let front : (Obj(FmDraws), FmView, FmBox, Obj(FmOpq), Float) -> Act(()) = fun (d, v, b, g, dug) ->
+  let s = v.s in let now = v.now in
+  let _ <- call(d, "drawAim", (g, s, now)) in
+  let _ <- (if v.rainbows then (let _ <- call(d, "rainbowsLayer", (s, now, b.c0, b.c1, b.r0, b.r1)) in pure(())) else pure(())) in
+  let _ <- call(d, "drawPebbles", (true, b.c0, b.c1, b.r0, b.r1)) in let _ <- call(d, "drawTalk", s) in let _ <- call(d, "bitsLayer", s) in
+  let _ <- (if (use Float in dug != 0) then (let _ <- call(d, "drawRootChunks", (b.c0, b.c1, b.r0, b.r1, s, "front")) in pure(())) else pure(())) in
+  let _ <- mark(d, "water") in let _ <- call(d, "waterLayer", (s, b.c0, b.c1, b.r0, b.r1, now)) in let _ <- call(d, "liliesLayer", (s, b.c0, b.c1, now)) in
+  let _ <- mark(d, "wildlife") in let _ <- call(d, "drawWild", (s, now, b.c0, b.c1, b.r0, b.r1)) in pure(());
+let front2 : (Obj(FmDraws), ItemCtx, FmView, FmBox) -> Act(()) = fun (d, c, v, b) ->
+  let s = v.s in let now = v.now in
+  let _ <- (if v.rain then (let _ <- call(d, "rainLayer", (s, b.c0, b.c1, b.r0, b.r1)) in pure(())) else pure(())) in
+  let _ <- call(d, "skyFlash", (now, v.w, v.h)) in let _ <- call(d, "leavesLayer", s) in
+  let _ <- mark(d, "dark") in let _ <- call(d, "darkLayer", (s, b.c0, b.c1, b.r0, b.r1, v.gx, (use Float in v.gyRaw - 0.45))) in
+  let _ <- mark(d, "hud") in let _ <- call(d, "drawWords", (s, now)) in k0(c, "restore");
+let overlay : (Obj(FmDraws), ItemCtx, FmView, FmBox) -> Act(()) = fun (d, c, v, b) ->
+  let s = v.s in let now = v.now in
+  let _ <- call(d, "drawPointers", (s, now, b.camX, b.camY)) in
+  let _ <- (field(c, "textAlign") := "left") in let _ <- (field(c, "textBaseline") := "alphabetic") in
+  let _ <- k0(c, "save") in let _ <- call(c, "translate", ((use Float in neg(b.camX) * s), (use Float in neg(b.camY) * s))) in let _ <- call(d, "drawParty", (s, now)) in let _ <- k0(c, "restore") in
+  if v.noHud then pure(()) else (let _ <- call(d, "hud", now) in pure(()));
+# The frame (the page's drawJS, out of its booklet mode) #
+let frame : (ItemCtx, Obj(FmDraws), FmView, [Obj(FmTree)], [Obj(FmBush)], [Obj(FmFallen)], [Obj(FmGreat)], [Obj(FmHouse)], [Obj(FmVillager)], [Obj(FmFrog)]) -> Act(()) = fun (c, d, v, ts, bs, fs, gs, hs, vs, frs) ->
+  let b <- camGo(d, v) in let _ <- rows(d, v, b) in
+  let _ <- mark(d, "sky") in let _ <- sky(d, v, b) in
+  let _ <- k0(c, "save") in let _ <- call(c, "translate", ((use Float in neg(b.camX) * v.s), (use Float in neg(b.camY) * v.s))) in
+  let g <- gnomeOf(d) in
+  let _ <- back1(d, v, b, ts, bs, fs) in let dug <- back2(d, v, b, g, gs) in let _ <- back3(d, v, b, hs, vs, frs) in let _ <- back4(d, v, b) in
+  let _ <- gnome(d, c, v, g) in let _ <- front(d, v, b, g, dug) in let _ <- front2(d, c, v, b) in overlay(d, c, v, b)
