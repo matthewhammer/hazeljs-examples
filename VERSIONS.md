@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.296 (2026-12-02)
+
+- **Gnome world: the HUD's Hazel share counts tables as their own** (node/hazel-share.mjs). The page was cut into functions and arrow constants, each running to the next; a table (a constant holding an object or a list, such as the items' ITEM) started no piece of its own and was counted with the function above it (hurt's 3.2k was mostly ITEM's). Every top-level constant starts its own piece now, and the tables count with the helpers. So the rows read truer: the world's update 68%, the drawing 89%, the page 15%, helpers more.
+
 ## 0.0.295 (2026-12-02)
 
 - **Gnome world: a villager's words by Hazel** (the page's row, component by component). draw/Talk.hz does the page's drawTalk, drawing on the canvas itself with `call` and the canvas's own fields (its font, colours, alignment): the words wrapped to five tiles and a fifth, measured as the canvas measures them (FX.textWidth), the speaker's name in bold, the cream bubble and its tail, the listen button with its speaker's waves pulsing while it reads, and the button's place kept for a tap (FX.talkBtn, which needs the canvas's transform). A holder, 💬 (?talk=act), counted in the page's row. node/talk-check.mjs (CI: talk check) draws 96 bubbles both ways (words short and long, with and without a name, the button still and speaking, four sizes): every call, its text, fonts and alignment, and the button's place the same.

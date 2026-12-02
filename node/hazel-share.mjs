@@ -11,9 +11,10 @@ const ROOT = new URL("../world/", import.meta.url), OUT = process.argv[2] || new
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8"), version = JSON.parse(fs.readFileSync(new URL("../version.json", ROOT), "utf8")).number;
 const jsCode = t => t.replace(/(^|[ \t])\/\/[^\n]*/gm, "$1").replace(/\n\n/g, "\n").length;
 const hzCode = f => fs.readFileSync(new URL(f, ROOT), "utf8").replace(/#[^#]*#/g, "").length;
-// (world/app.js's top-level functions and arrow consts, each up to the next)
+// (world/app.js's top-level functions and consts, each up to the next)
 const lines = app.split("\n"), items = [];
-lines.forEach((l, i) => { const m = l.match(/^  (?:async )?function (\w+)\(|^  const (\w+) = (?:\(|\w+ =>|async)/); if (m) items.push([i, m[1] || m[2]]); });
+// (2026-12-02: every top-level const starts its own piece, a table too: before, a table such as ITEM was counted with the function above it, hurt's 3.2k mostly the items' table)
+lines.forEach((l, i) => { const m = l.match(/^  (?:async )?function (\w+)\(|^  const (\w+) = /); if (m) items.push([i, m[1] || m[2]]); });
 const fns = items.map(([i, n], k) => [n, jsCode(lines.slice(i, k + 1 < items.length ? items[k + 1][0] : lines.length).join("\n"))]);
 // (the JavaScript kept only as the other choice or as a check's reference, with no part of its own below: not counted at all)
 const ALTS = /(JS$|Same$|Ref$|^bouldersStep$|LayerJS$)/;
