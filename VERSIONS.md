@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.305 (2026-12-02)
+
+- **Gnome world: a canvas let go of is given again** (the drawing-cost hunt, after 0.0.302). With the roots painted in place, the draw-parts job still saw the picture caches make some 1,400 canvases and let go of 1,000 in 90 s of his save's speed run (the trees', bushes' and strips' pictures coming and going as the run crosses the world). Now a canvas let go of waits in a pool, up to 16 million pixels, and the next one asked for at its size is that one, cleared (reset), so the browser is asked for less new memory; a purge empties the pool. 🐞's report says how many were given again and how big the pool is.
+
 ## 0.0.304 (2026-12-02)
 
 - **Gnome world: the jellyfish's bursts are made by Hazel too** (the world's update, toward 100%). step/Takes.hz's jellyPoof (24 silver sparks flung round the gnome as the jellyfish comes or goes, and a flash) and jellyPulse (a bloop, the pulse's ring on the jellyfish's list, and eight sparks shed downward, rainbow-coloured while it glows) make their own sparks and ring; where the pulse is and its tilt stay the page's (Hazel has no atan2). node/jelly-check.mjs (CI: jelly check): 1,200 poofs and pulses both ways on the same die and clock, the sparks, rings and sounds the same.

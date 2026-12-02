@@ -101,8 +101,16 @@
   const CANVAS = { px: 0, peak: 0, made: 0, freed: 0, fails: 0, failPx: 0, firstFail: null, lastFail: null, purges: 0, lastPurge: null, purgeFrame: -1,
                    cap: (() => { const q = new URLSearchParams(location.search).get("canvasCap"); return q ? Number(q) * 1e6 / 4 : Infinity; })(),
                    hard: IOS ? 64e6 : Infinity };   // (pixels: the page's own limit, 256 MB on iOS, past which the caches let go first)
+  // (2026-12-02; Matthew: "drawing seems especially expensive now", "oh, maybe a memory leak", "restarting the page helped": the
+  // draw-parts job found the caches making and letting go of a thousand canvases a minute and a half in a speed run, and Firefox
+  // gives such memory back late) A canvas let go of waits in a pool, up to 16 million pixels, for the next one of its size, and
+  // is given again cleared (reset): the browser is not asked for new memory for it. A purge empties the pool
+  const POOL = new Map(); let poolPx = 0; const POOL_MAX = IOS ? 0 : 16e6;
   function newCanvas(w, h) {
     w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); const px = w * h;
+    { const L = POOL.get(w + "x" + h); if (L && L.length) { const cv = L.pop(); poolPx -= px; const g = cv.getContext("2d"); g.reset(); cv._px = px; CANVAS.px += px; CANVAS.reused = (CANVAS.reused || 0) + 1; if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px;
+        if (CANVAS.by) { const k = ((new Error().stack || "").split("\n").find((l, i) => i > 1 && !/newCanvas/.test(l)) || "?").trim().replace(/\?[^:]*/, ""); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }
+        return cv; } }
     if (CANVAS.px + px > CANVAS.hard) purgePictures("past the page's own limit");
     for (let k = 0; k < 2; k++) {
       let cv = null, g = null;
@@ -116,7 +124,11 @@
     }
     const b = document.createElement("canvas"); b.width = b.height = 1; b._blank = true; return b;   // (drawn as next to nothing; let go of with the caches)
   }
-  function dropCanvas(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; if (CANVAS.by && cv._by) CANVAS.by[cv._by] -= cv._px; cv._px = 0; cv.width = cv.height = 0; CANVAS.freed++; }
+  function dropCanvas(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; if (CANVAS.by && cv._by) CANVAS.by[cv._by] -= cv._px; const px = cv._px; cv._px = 0; CANVAS.freed++;
+    const g = poolPx + px <= POOL_MAX ? cv.getContext("2d") : null;
+    if (g && g.reset) { const k = cv.width + "x" + cv.height; (POOL.get(k) || (POOL.set(k, []), POOL.get(k))).push(cv); poolPx += px; return; }
+    cv.width = cv.height = 0; }
+  function emptyPool() { for (const L of POOL.values()) for (const cv of L) cv.width = cv.height = 0; POOL.clear(); poolPx = 0; }
   const SND = window.DigSound || null;
   // (^ticket(902)) numbers with their thousands marked, by one formatter made as the page loads: the first toLocaleString sets up
   // the browser's number formats (12 ms in Node on the laptop), and the HUD's first line of the speed run's dig took a 70 ms frame
@@ -2848,6 +2860,7 @@
     each(() => { if (edgeSet) { dropCanvas(edgeSet.top); dropCanvas(edgeSet.left); dropCanvas(edgeSet.right); edgeSet = null; } if (carpetArt) { dropCanvas(carpetArt.cv); carpetArt = null; } });
     each(() => { for (const t of propLRU) if (t.props) { dropCanvas(t.props.cv); t.props = null; } propLRU.length = 0; });
     each(() => { for (const fl of S.fallen || []) if (fl.pic) { dropCanvas(fl.pic.cv); fl.pic = null; } fallenLRU.length = 0; for (const L of S.lodges || []) if (L.cache) { dropCanvas(L.cache.cv); L.cache = null; } });
+    emptyPool();   // (what was let go goes back to the browser too)
   }
   function sprite(key, wT, hT, ox, oy, paint) {
     if (LINE) key = "line:" + key;
@@ -8331,7 +8344,7 @@
       `pictures: whole ${f2(wholePx / 1e6)} of ${WHOLE_BUDGET / 1e6} Mpx · strips ${f2(stripPx / 1e6)} of ${STRIP_BUDGET / 1e6} Mpx · ${spriteCache.size} pictures, ${strips.size} strips · painted ${SPRITES.painted}`,
       (() => { const mb = px => `${Math.round(px * 4 / 1e6)} MB`, ago = t => t ? t.slice(11, 19) + " UTC" : "never";
         const screens = [cv, ...layerCv, darkCv, mapCv, map2Cv].reduce((n, c) => n + (c ? c.width * c.height : 0), 0), fps = med(PERF.frames) ? 1000 / med(PERF.frames) : 0;
-        return `canvas memory (0.0.115): ${mb(CANVAS.px)} of pictures kept now, peak ${mb(CANVAS.peak)}, the screen's own ${mb(screens)}${CANVAS.cap < Infinity ? ` · test cap ${mb(CANVAS.cap)}` : ""} · ${IOS ? "iPad/iPhone budgets" : "full budgets"} · made ${CANVAS.made}, let go ${CANVAS.freed} · could not make ${CANVAS.fails}${CANVAS.fails ? ` (first ${ago(CANVAS.firstFail)}, last ${ago(CANVAS.lastFail)}, wanting ${(CANVAS.failPx / 1e6).toFixed(2)} Mpx)` : ""} · everything let go ${CANVAS.purges} times${CANVAS.lastPurge ? `, last ${CANVAS.lastPurge}` : ""} · ${fps.toFixed(0)} fps now${fps > 26 && fps < 34 ? " (a steady 30: Safari's Low Power Mode?)" : ""}`; })(),
+        return `canvas memory (0.0.115): ${mb(CANVAS.px)} of pictures kept now, peak ${mb(CANVAS.peak)}, the screen's own ${mb(screens)}${CANVAS.cap < Infinity ? ` · test cap ${mb(CANVAS.cap)}` : ""} · ${IOS ? "iPad/iPhone budgets" : "full budgets"} · made ${CANVAS.made}, given again from the pool ${CANVAS.reused || 0} (the pool ${mb(poolPx)}), let go ${CANVAS.freed} · could not make ${CANVAS.fails}${CANVAS.fails ? ` (first ${ago(CANVAS.firstFail)}, last ${ago(CANVAS.lastFail)}, wanting ${(CANVAS.failPx / 1e6).toFixed(2)} Mpx)` : ""} · everything let go ${CANVAS.purges} times${CANVAS.lastPurge ? `, last ${CANVAS.lastPurge}` : ""} · ${fps.toFixed(0)} fps now${fps > 26 && fps < 34 ? " (a steady 30: Safari's Low Power Mode?)" : ""}`; })(),
       `canvas trouble kept in this browser from any visit: ${JSON.stringify(kept("canvasTrouble", null))}`,
       `hazel: ${S.rules === "plain" ? "⚡ the rules in plain JavaScript · " : ""}${S.built ? `${S.built.ok ? "ready" : "NOT ready"}${S.built.compiled ? ", compiled" : ""}${S.built.threw ? ", threw: " + S.built.threw : ""}` : "not built"} · ${S.lib || "?"}`,
       WATCH.errors.length ? "errors: " + WATCH.errors.map(e => `${e.msg}${e.where ? " @ " + e.where : ""} ×${e.n} (first ${ago(e.first)}, last ${ago(e.last)})`).join(" | ") : "errors: none",

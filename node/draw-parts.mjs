@@ -38,8 +38,8 @@ for (const U of SETUPS) {
     await p.send("Profiler.enable"); await p.send("Profiler.setSamplingInterval", { interval: SAMPLE_US }); await p.send("Profiler.start");
     await p.eval(`(() => { const T = WorldTest; T.PERF.rec = []; T.bot(true); return T.BOT.on; })()`);
     // (Matthew: "oh, maybe a memory leak"; "restarting the page helped") the pictures kept, every 5 s of the run: how many pixels, made, let go
-    const mem = []; for (let t = 0; t < RUN_MS; t += 5000) { await sleep(5000); mem.push(await p.eval(`(() => { const C = WorldTest.CANVAS; return { s: ${t / 1000 + 5}, mpx: +(C.px / 1e6).toFixed(2), made: C.made, freed: C.freed }; })()`)); }
-    log(`  pictures kept (Mpx) every 5 s: ` + mem.map(m => m.mpx).join(" ") + `; made ${mem[mem.length - 1].made}, let go ${mem[mem.length - 1].freed}`);
+    const mem = []; for (let t = 0; t < RUN_MS; t += 5000) { await sleep(5000); mem.push(await p.eval(`(() => { const C = WorldTest.CANVAS; return { s: ${t / 1000 + 5}, mpx: +(C.px / 1e6).toFixed(2), made: C.made, freed: C.freed, reused: C.reused || 0 }; })()`)); }
+    log(`  pictures kept (Mpx) every 5 s: ` + mem.map(m => m.mpx).join(" ") + `; made ${mem[mem.length - 1].made}, given again ${mem[mem.length - 1].reused}, let go ${mem[mem.length - 1].freed}`);
     const by = await p.eval(`JSON.stringify(Object.entries(WorldTest.CANVAS.by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => [k.replace(/^at /, "").replace(/ \\(.*\\/world\\//, " ("), +(v / 1e6).toFixed(2)]))`);
     log(`  who keeps them (Mpx): ` + JSON.parse(by).map(([k, v]) => `${k} ${v}`).join(" · "));
     const R = await p.eval(`(() => { const T = WorldTest; const rec = T.PERF.rec; T.PERF.rec = null; T.bot(false); return { rec, phase: T.BOT.phase, dug: T.S.g ? T.S.g.x : 0 }; })()`);
