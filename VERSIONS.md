@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.258 (2026-12-01)
+
+- **Gnome world: the vortex drawn by Hazel, with four new buffer calls** (Matthew: "do those other things you said to get to 100%"). draw/Magic.hz now draws the swirling vortex: its glow, five arms of light winding in, added light on light, the sparks drawn into it, the dark eye, and over it the level it goes to, in words. The buffer gained 63 (a blend: lighter, destination-in, back to normal), 64 (a font), 65 (the text's alignment) and 66 (writing a string the page hands over, named by number; the page measures the label's width in its font). Checked: 160 vortices at four tile sizes, in view and out, with and without a label, every call the same (node/magic-check.mjs, in CI).
+
 ## 0.0.257 (2026-12-01)
 
 - **Gnome world: the ground's textures painted by Hazel** (Matthew: "do those other things you said to get to 100%"). draw/Bits.hz now paints each kind of ground's tile texture, the picture the page keeps for each kind and variant: its colour, then specks, layers, sand grains, a limestone's crack, granite's flecks, bricks, planks and the stair's stones, from the same seeded die the page throws. Checked: every kind and variant at five tile sizes, every call the same (node/confetti-check.mjs, in CI).

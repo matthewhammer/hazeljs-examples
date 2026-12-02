@@ -18,8 +18,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, gemCompassJS, catHeadGemJS, replayCalls };`)();
+const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawVortexJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -30,17 +30,20 @@ function recorder() {
   const grad = (kind, args) => ({ kind, args, stops: [], addColorStop(o, c) { this.stops.push([o, colour(c)]); } });
   const style = v => v && typeof v === "object" ? { grad: v.kind, args: v.args, stops: v.stops } : colour(v);
   const g = {
-    fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, lineCap: "butt", lineJoin: "miter", globalAlpha: 1,
+    fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, lineCap: "butt", lineJoin: "miter", globalAlpha: 1, globalCompositeOperation: "source-over", font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic",
+    measureText(t) { return { width: [...t].length * parseFloat(this.font.replace(/^bold /, "")) * 0.55 }; },
+    fillText(text, x, y) { log.push({ op: "fillText", text, x, y, font: this.font, align: this.textAlign, base: this.textBaseline, fill: style(this.fillStyle), alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     beginPath() { path = []; }, closePath() { path.push(["Z"]); },
     moveTo(x, y) { path.push(["M", x, y]); }, lineTo(x, y) { path.push(["L", x, y]); },
     quadraticCurveTo(...a) { path.push(["Q", ...a]); }, bezierCurveTo(...a) { path.push(["B", ...a]); },
     arc(x, y, r, a0, a1, ccw) { path.push(["A", x, y, r, a0, a1, !!ccw]); }, ellipse(...a) { path.push(["E", ...a.slice(0, 7), !!a[7]]); },
     rect(...a) { path.push(["R", ...a]); }, roundRect(x, y, w, h, r) { path.push(["RR", x, y, w, h, Array.isArray(r) ? r : [r]]); },
     createLinearGradient(...a) { return grad("linear", a); }, createRadialGradient(...a) { return grad("radial", a); },
-    save() { log.push({ op: "save" }); }, restore() { log.push({ op: "restore" }); }, clip() { log.push({ op: "clip", path: path.slice() }); },
+    save() { this.$st = [...(this.$st || []), [this.font, this.textAlign, this.textBaseline, this.globalCompositeOperation, this.lineCap, this.globalAlpha, this.fillStyle, this.strokeStyle, this.lineWidth]]; log.push({ op: "save" }); },
+    restore() { const t = (this.$st || []).pop(); if (t) [this.font, this.textAlign, this.textBaseline, this.globalCompositeOperation, this.lineCap, this.globalAlpha, this.fillStyle, this.strokeStyle, this.lineWidth] = t; log.push({ op: "restore" }); }, clip() { log.push({ op: "clip", path: path.slice() }); },
     translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); }, scale(x, y) { log.push({ op: "scale", x, y }); },
-    fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
-    stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
+    fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
+    stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin, alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
   };
   return { g, log };
@@ -50,7 +53,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's magic
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)" });
 if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 11); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -61,6 +64,13 @@ const cmp = (what, js, hz) => { const a = recorder(); P.setCtx(a.g); js(a.g); co
 for (const u of [25, 32.5, 56 * 1.3, 17.333333333333332]) for (let i = 0; i < 60; i++) { const now = 1000 + i * 977.3, ang = i * 0.731 - 3;
   cmp({ compass: u, i }, g => P.gemCompassJS(g, u, ang, now), () => J.value.compass(u, ang, now, Math.PI, buf, at));
   cmp({ cathead: u, i }, g => P.catHeadGemJS(g, u, now * 1.37), () => J.value.cathead(u, now * 1.37, buf, at)); }
-console.log(`${n} compasses and cat heads drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
+// ---- (2026-12-01) the vortex, with and without its label, in view and out of it
+const VSEEN = [0, 0];
+for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332]) for (let i = 0; i < 40; i++) { const now = 1000 + i * 977.3, to = String(1 + (i % 3)), V = { x: 10 + (i % 7) * 4.3, y: 30 + (i % 5) * 1.7, to };
+  const cx = (i % 11) * 3 - 5, cy = 20 + (i % 4) * 4; P.setView(cx, cy, 25, 14);
+  const L = P.levelOf(to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "", tw = [...label].length * Math.round(0.5 * s) * 0.55;
+  const ra = recorder(); P.setCtx(ra.g); P.drawVortexJS(V, s, now); VSEEN[0] += ra.log.length > 0; VSEEN[1] += ra.log.some(e => e.op === "fillText");
+  cmp({ vortex: s, i }, g => P.drawVortexJS(V, s, now), () => { P.setStrs([label]); return J.value.vortex(V.x, V.y, s, now, cx, cy, 25, 14, !!label, tw, buf, at); }); }
+console.log(`${n} compasses, cat heads and vortices (${VSEEN[0]} in view, ${VSEEN[1]} labelled) drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `MAGIC-CHECK: ${bad} DIFFER` : "MAGIC-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

@@ -1494,6 +1494,17 @@
   }
   // (0.0.140) the swirling vortex: arms of light winding in to a dark eye, turning, sparks drawn into it
   function drawVortex(V, s, now) {
+    // (2026-12-01; Matthew: "do those other things you said to get to 100%") drawn by Hazel when the magic is, Magic.hz's vortex, with
+    // the new buffer calls (63 the blend, 64 the font, 65 the text's alignment, 66 a string the page hands over); the label's width
+    // measured here, in its font, as drawVortexJS measures it
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.vortex === "function") {
+      const L = levelOf(V.to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "";
+      let tw = 0; if (label) { ctx.save(); ctx.font = `bold ${Math.round(0.5 * s)}px sans-serif`; tw = ctx.measureText(label).width; ctx.restore(); }
+      const P = magicPic(); REPLAY_STRS = [label]; try { hzPaint(ctx, P, () => MGH.fn.vortex(V.x, V.y, s, now, S.cam.x, S.cam.y, VW, VH, !!label, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; }
+      return; }
+    drawVortexJS(V, s, now);
+  }
+  function drawVortexJS(V, s, now) {
     const x = V.x * s, y = V.y * s, R = s * 1.7, t = now / 1000, c = ctx;
     if (x < (S.cam.x - 3) * s || x > (S.cam.x + VW + 3) * s || y < (S.cam.y - 3) * s || y > (S.cam.y + VH + 3) * s) return;
     c.save(); c.translate(x, y);
@@ -5800,6 +5811,7 @@
   const rgbTexts = new Map(), rgbaTexts = new Map();
   const rgbText = k => { let v = rgbTexts.get(k); if (v === undefined) { v = `rgb(${k >> 16},${(k >> 8) & 255},${k & 255})`; rgbTexts.set(k, v); } return v; };
   const rgbaText = (r, g, b, a) => { const k = ((r * 256 + g) * 256 + b) * 1024 + a; let v = rgbaTexts.get(k); if (v === undefined) { v = `rgba(${r},${g},${b},${a / 1000})`; rgbaTexts.set(k, v); } return v; };
+  let REPLAY_STRS = [];   // (2026-12-01: the strings a part's buffer names by number, call 66)
   function replayCalls(b, n, i0 = 0) {   // (0.0.183: from i0, the tunnels' second pass)
     const P = [new Path2D(), new Path2D(), new Path2D()]; let EG = null;
     for (let i = i0; i < n;) {
@@ -5870,6 +5882,10 @@
         case 53: { const x = b[i + 1] + b[i + 2], y = b[i + 3] + b[i + 4], gr = ctx.createRadialGradient(x, y, 0, x, y, b[i + 5] + b[i + 6]), n = b[i + 7];   // (53 a glow, its stops'
           for (let k = 0; k < n; k++) { const j = i + 8 + 7 * k; gr.addColorStop(b[j] / 1000, `rgba(${b[j + 1]},${b[j + 2]},${b[j + 3]},${b[j + 4] + b[j + 5] + b[j + 6]})`); }   // opacities as the
           ctx.fillStyle = gr; i += 8 + 7 * n; break; }                                                                                                            // page writes them, three floats each)
+        case 63: ctx.globalCompositeOperation = b[i + 1] === 1 ? "lighter" : b[i + 1] === 2 ? "destination-in" : "source-over"; i += 2; break;   // (2026-12-01, the vortex: 63 a blend,
+        case 64: ctx.font = `${b[i + 2] ? "bold " : ""}${b[i + 1]}px sans-serif`; i += 3; break;                                                 // 64 a font (its size, bold), 65 the text's
+        case 65: ctx.textAlign = b[i + 1] === 1 ? "center" : b[i + 1] === 2 ? "right" : "left"; ctx.textBaseline = b[i + 2] === 1 ? "middle" : b[i + 2] === 2 ? "top" : "alphabetic"; i += 3; break;   // alignment,
+        case 66: ctx.fillText(REPLAY_STRS[b[i + 1]] ?? "", b[i + 2], b[i + 3]); i += 4; break;                                                   // 66 the page's string k, written at x, y)
         case 62: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // (2026-12-01, the sky's flash: 62 setTransform)
         case 60: ctx.roundRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4], [b[i + 5], b[i + 6], b[i + 7], b[i + 8]]); i += 9; break;   // (2026-12-01, the houses: 60 a box, each corner its own
         case 61: { const rad = b[i + 1] === 1, j0 = i + 2, gr = rad ? ctx.createRadialGradient(b[j0], b[j0 + 1], b[j0 + 2], b[j0 + 3], b[j0 + 4], b[j0 + 5])   // round; 61 a fill fading
@@ -5981,7 +5997,7 @@
     try { if (!MGH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Magic.hz?v=" + Date.now())]); MGH.src = { pre, mod }; } }
     catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(MGH.src.pre, MGH.src.mod), modules: [{ name: "Magic", text: MGH.src.mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead)" }); }
+    try { J = jitPart({ preamble: preambleFor(MGH.src.pre, MGH.src.mod), modules: [{ name: "Magic", text: MGH.src.mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)" }); }
     catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
     MGH.ms = TNOW() - t0; MGH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" ? J.value : null;
     if (!MGH.fn) MGH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
