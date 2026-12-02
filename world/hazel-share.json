@@ -1,14 +1,14 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.344",
- "base": 379887,
+ "version": "0.0.345",
+ "base": 378001,
  "baseBy": {
-  "helpers": 131198,
+  "helpers": 131607,
   "checks": 30539,
   "page": 76278,
-  "glue": 96676,
-  "update": 16528,
-  "making": 13993,
+  "glue": 97845,
+  "update": 13058,
+  "making": 13999,
   "bot": 14675
  },
  "parts": {
@@ -184,6 +184,12 @@
    "label": "Clover not ridden (her hop out of the water, settling, nibbling, her ears) and the wild bunnies each step",
    "hazel": 6734,
    "js": 1757,
+   "cat": "update"
+  },
+  "village": {
+   "label": "the villagers each step: their walks and reach, turning to the gnome, the greeting",
+   "hazel": 11981,
+   "js": 3478,
    "cat": "update"
   },
   "cache": {

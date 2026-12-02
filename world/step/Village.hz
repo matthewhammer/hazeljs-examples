@@ -1,0 +1,120 @@
+# The villagers each step, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's villagersStepJS, villagerMoveJS, villagerReachJS and villagerInitJS. Their walks: by Hazel's Villagers (each set up the first time it is in view) or each in view by the folk's walk or, failing that, here: standing, then walking to a place in its reach, then busy at its room's work or standing again; turned to the gnome when near. Then, every sixth step, the nearest villager not in the water greets the gnome, by the rules' greeting (a host's exception caught by try_act) or a smile. Its reach: its room, or the platform or the land it stands on, three tiles each way at most. The page's objects read as they are and written by Reflect #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let strOr : (Obj(TkOpq), String, String) -> Act(String) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let same : (Obj(TkOpq), Obj(TkOpq)) -> Act(Bool) = fun (a, b) -> let o <- host("Object") in call(o, "is", (a, b));
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setS : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let absF : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+# ---- its reach: its room's width (less 0.6 each side); on a platform or a bridge, along it; on the land, along land level with it, dry, open over it #
+let platOK : (Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, c, r) ->
+  let ins <- call(d, "inside", (c, r)) in if !ins then pure(false) else (let f <- call(d, "fixAt", (c, r)) in let fp <- numOr(d, "plat", 0.) in let fb <- numOr(d, "bridge", 0.) in pure((use Float in f == fp) || (use Float in f == fb)));
+let landOK : (Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, c, h0) ->
+  let ins <- call(d, "inside", (c, 1.)) in
+  if !ins then pure(false)
+  else (let rv <- call(d, "riverAt", (use Float in c + 0.5)) in let wet <- truthy(rv) in
+    if wet then pure(false)
+    else (let h <- call(d, "landY", c) in if (use Float in absF(h - h0) <= 1.01) then (let h2 <- call(d, "landY", c) in let m <- call(d, "matAt", (c, (use Float in floor(h2 - 0.5)))) in pure(use Float in m == 0)) else pure(false)));
+let spread : (Obj(TkOpq), Float, Float, Float, Bool, Float) -> Act(Float) = fun (d, c, k, lim, plat, rh) ->
+  if (use Float in (if k < 0 then c <= lim else c >= lim)) then pure(c)
+  else (let ok <- (if plat then platOK(d, (use Float in c + k), rh) else landOK(d, (use Float in c + k), rh)) in if ok then spread(d, (use Float in c + k), k, lim, plat, rh) else pure(c));
+let reach : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, v) ->
+  let ar <- host("Array") in let hr <- has(v, "room") in
+  if hr then (let rm <- objOf(v, "room") in let rx <- numOr(rm, "x", 0.) in let rw <- numOr(rm, "w", 0.) in construct(ar, ((use Float in rx + 0.6), (use Float in rx + rw - 0.6))))
+  else
+    (let x <- numOr(v, "x", 0.) in let c0 = (use Float in floor(x)) in let wh <- numOr(v, "where", 0.) in
+      let plat = (use Float in wh == 2) in let y <- numOr(v, "y", 0.) in let mt <- host("Math") in let rh <- (if plat then call(mt, "round", y) else call(d, "landY", c0)) in
+      let lo <- spread(d, c0, (use Float in 0 - 1), (use Float in c0 - 3), plat, rh) in let hi <- spread(d, c0, 1., (use Float in c0 + 3), plat, rh) in
+      construct(ar, ((use Float in lo + 0.5), (use Float in hi + 0.5))));
+# ---- set up: its reach and its ends, its work (by its room's kind, else sweeping; none outside a room), busy or not, on the land or not; where it goes, its steps, its timer, its mode where it had none #
+let init : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, v) ->
+  let r <- reach(d, v) in let _ <- setO(v, "reach", r) in let hr <- has(v, "room") in
+  let act <- (if hr then (let rm <- objOf(v, "room") in let k <- numOr(rm, "kind", 0.) in let tbl <- objOf(d, "acts") in let a <- field_or(tbl, js_string(k), "") in pure(if a == "" then "sweep" else a)) else pure("")) in
+  let _ <- (if hr then setS(v, "act", act) else (let n <- nul(()) in setO(v, "act", n))) in
+  let ra <- numOr(r, "0", 0.) in let rb <- numOr(r, "1", 0.) in let _ <- setF(v, "ra", ra) in let _ <- setF(v, "rb", rb) in
+  let _ <- setB(v, "busy", hr) in let wh <- numOr(v, "where", 0.) in let _ <- setB(v, "onLand", (use Float in wh == 1) || (use Float in wh == 3)) in let _ <- setB(v, "fresh", false) in
+  let dt <- defined(v, "to") in let x <- numOr(v, "x", 0.) in let _ <- (if dt then pure(()) else setF(v, "to", x)) in
+  let ds <- defined(v, "step") in let _ <- (if ds then pure(()) else setF(v, "step", 0.)) in
+  let dm <- defined(v, "timer") in let _ <- (if dm then pure(()) else setF(v, "timer", 0.)) in
+  let dd <- defined(v, "mode") in if dd then pure(()) else setS(v, "mode", "stand");
+# ---- its walk, where the folk's rules do not walk it: to its place, then busy or standing a while, then a new place in its reach #
+let arrive : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, v) ->
+  let to <- numOr(v, "to", 0.) in let _ <- setF(v, "x", to) in let busy <- has(v, "act") in let _ <- setS(v, "mode", (if busy then "busy" else "stand")) in
+  let a <- call(d, "rand", ()) in setF(v, "timer", (use Float in (if busy then 300 else 120) + floor(a * 300)));
+let walkOn : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, v) ->
+  let to <- numOr(v, "to", 0.) in let x <- numOr(v, "x", 0.) in let dx = (use Float in to - x) in
+  let _ <- (if (use Float in absF(dx) <= 0.022) then arrive(d, v)
+    else (let sg = (use Float in if dx > 0 then 1 else if dx < 0 then 0 - 1 else 0) in let _ <- setF(v, "x", (use Float in x + sg * 0.022)) in setF(v, "face", sg))) in
+  let wh <- numOr(v, "where", 0.) in
+  let _ <- (if (use Float in wh == 1) || (use Float in wh == 3) then (let x2 <- numOr(v, "x", 0.) in let y <- call(d, "landY", (use Float in floor(x2))) in setF(v, "y", y)) else pure(())) in
+  let st <- numOr(v, "step", 0.) in setF(v, "step", (use Float in st + 1));
+let next : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, v) ->
+  let r <- objOf(v, "reach") in let a <- numOr(r, "0", 0.) in let b <- numOr(r, "1", 0.) in
+  if (use Float in b - a < 0.6) then setF(v, "timer", 400.)
+  else (let u <- call(d, "rand", ()) in let to = (use Float in a + (b - a) * u) in let x <- numOr(v, "x", 0.) in
+    let to2 = (use Float in if absF(to - x) < 0.5 then (if x < (a + b) / 2 then b else a) else to) in let _ <- setF(v, "to", to2) in setS(v, "mode", "walk"));
+let move : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, v) ->
+  let hr <- has(v, "reach") in
+  let _ <- (if hr then pure(()) else (let _ <- init(d, v) in let _ <- setS(v, "mode", "stand") in let a <- call(d, "rand", ()) in setF(v, "timer", (use Float in 60 + floor(a * 300))))) in
+  let s <- objOf(d, "world") in let ht <- has(s, "talk") in let tk <- (if ht then (let t <- objOf(s, "talk") in let tv <- objOf(t, "v") in same(tv, v)) else pure(false)) in
+  if tk then (let _ <- setS(v, "mode", "stand") in let tm <- numOr(v, "timer", 0.) in setF(v, "timer", (use Float in float_max(tm, 90))))
+  else
+    (let md <- strOr(v, "mode", "") in
+      if md == "walk" then walkOn(d, v)
+      else (let tm <- numOr(v, "timer", 0.) in let _ <- setF(v, "timer", (use Float in tm - 1)) in if (use Float in tm - 1 > 0) then pure(()) else next(d, v)));
+# ---- the villagers' walks this step, and each turned to the gnome when near and not walking #
+let walks : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float) -> Act(()) = fun (d, vs, gx, gy, mid, vw) ->
+  let fz <- call(d, "frogsHz", ()) in let n <- lenOf(vs) in
+  if fz then
+    (let _ <- each(0, int_of_float(n), fun i -> let v <- call(vs, "at", i) in let hr <- has(v, "reach") in let x <- numOr(v, "x", 0.) in
+        if !hr && (use Float in absF(x - mid) < vw) then (let _ <- init(d, v) in setB(v, "fresh", true)) else pure(())) in
+      let _ <- call(d, "villagersHz", (gx, gy, mid)) in pure(()))
+  else
+    (let fh <- call(d, "folkH", ()) in let hf <- truthy(fh) in
+      each(0, int_of_float(n), fun i -> let v <- call(vs, "at", i) in let x <- numOr(v, "x", 0.) in
+        let _ <- (if (use Float in absF(x - mid) < vw) then (if hf then (let _ <- call(d, "moveHazel", (fh, v)) in pure(())) else move(d, v)) else pure(())) in
+        let md <- strOr(v, "mode", "") in let x2 <- numOr(v, "x", 0.) in let y <- numOr(v, "y", 0.) in
+        if !(md == "walk") && (use Float in absF(x2 - gx) < 4) && (use Float in absF(y - gy) < 2) then setF(v, "face", (if (use Float in gx > x2) then 1. else (use Float in 0 - 1))) else pure(())));
+# ---- the nearest villager to talk to: not in the water, within 1.7 across and 1.3 up or down #
+let nearest : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float, Float, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, vs, n, i, gx, gy, bd, best) ->
+  if (use Float in i >= n) then pure(best)
+  else
+    (let v <- call(vs, "at", i) in let away <- call(d, "away", v) in
+      if away then nearest(d, vs, n, (use Float in i + 1), gx, gy, bd, best)
+      else (let x <- numOr(v, "x", 0.) in let y <- numOr(v, "y", 0.) in let dx = absF(use Float in x - gx) in let dy = absF(use Float in y - gy) in
+        if (use Float in dx < 1.7) && (use Float in dy < 1.3) && (use Float in dx < bd) then nearest(d, vs, n, (use Float in i + 1), gx, gy, dx, v) else nearest(d, vs, n, (use Float in i + 1), gx, gy, bd, best)));
+let greet : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(Bool) = fun (d, h, s, best, frame) ->
+  let gf <- objOf(h, "greet") in let fp <- host("Function") in let pr <- objOf(fp, "prototype") in let isF <- call(pr, "isPrototypeOf", (gf, 0.)) in
+  if !isF then pure(false)
+  else
+    (let id <- objOf(best, "id") in let kd <- objOf(best, "kind") in let wh <- objOf(best, "where") in let n <- numOr(best, "n", 0.) in let rk <- field_or(best, "rank", 0.) in let ct <- field_or(best, "count", 1.) in
+      let none <- nul(()) in let t <- try_act(call(h, "greet", (id, kd, wh, n, rk, ct)), none) in let ok <- truthy(t) in let hl <- (if ok then has(t, "line") else pure(false)) in
+      if hl then
+        (let nm <- objOf(t, "name") in let ln <- objOf(t, "line") in let _ <- call(d, "talkTo", (best, nm, ln, (use Float in frame + 60 * 5))) in
+          let _ <- setF(best, "n", (use Float in n + 1)) in let _ <- setF(best, "nextAt", (use Float in frame + 60 * 10)) in pure(true))
+      else pure(false));
+let talk : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (d, h, s, vs, gx, gy) ->
+  let frame <- numOr(s, "frame", 0.) in let none <- nul(()) in let n <- lenOf(vs) in let best <- nearest(d, vs, n, 0., gx, gy, (use Float in 1000 * 1000 * 1000), none) in let hb <- truthy(best) in
+  let ht <- has(s, "talk") in let tb <- (if ht && hb then (let t <- objOf(s, "talk") in let tv <- objOf(t, "v") in same(tv, best)) else pure(false)) in
+  let hn <- (if hb then defined(best, "nextAt") else pure(false)) in let na <- (if hn then numOr(best, "nextAt", 0.) else pure(0.)) in
+  let g <- objOf(s, "g") in let vx <- numOr(g, "vx", 0.) in
+  if !hb || tb || (hn && (use Float in frame < na)) || (use Float in absF(vx) > 40) then pure(())
+  else (let done <- greet(d, h, s, best, frame) in
+    if done then pure(()) else (let _ <- setF(best, "nextAt", (use Float in frame + 60 * 4)) in let _ <- call(d, "talkTo", (best, "", "🙂", (use Float in frame + 60 * 1.5))) in pure(())));
+let villagers : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let hv <- has(s, "villagers") in let hg <- has(s, "g") in
+  if !hv || !hg then pure(())
+  else
+    (let g <- objOf(s, "g") in let gx0 <- numOr(g, "x", 0.) in let gy0 <- numOr(g, "y", 0.) in let gx = (use Float in gx0 / 1000) in let gy = (use Float in gy0 / 1000) in
+      let cam <- objOf(s, "cam") in let cx <- numOr(cam, "x", 0.) in let vw <- numOr(d, "vw", 0.) in let mid = (use Float in cx + vw / 2) in
+      let vs <- objOf(s, "villagers") in let _ <- walks(d, vs, gx, gy, mid, vw) in
+      let ht <- has(s, "talk") in let frame <- numOr(s, "frame", 0.) in
+      let _ <- (if ht then (let t <- objOf(s, "talk") in let un <- numOr(t, "until", 0.) in let sp <- has(t, "speaking") in if (use Float in frame > un) && !sp then (let n <- nul(()) in setO(s, "talk", n)) else pure(())) else pure(())) in
+      let ht2 <- has(s, "talk") in let sp2 <- (if ht2 then (let t <- objOf(s, "talk") in has(t, "speaking")) else pure(false)) in
+      if !(use Float in float_mod(frame, 6) == 0) || sp2 then pure(()) else talk(d, h, s, vs, gx, gy))

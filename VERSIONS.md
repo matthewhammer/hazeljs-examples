@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.345 (2026-12-02)
+
+- **Gnome world: the villagers each step by Hazel** (the update toward 100%). world/step/Village.hz does what the page's villagersStep, villagerMove, villagerReach and villagerInit did: their walks (by Hazel's Villagers, each set up the first time it is in view; or by the folk's walk; or here: standing, walking to a place in its reach, busy at its room's work), each turned to the gnome when near; its reach (its room, or the platform, bridge or dry level land it stands on, three tiles each way at most); and every sixth step the nearest villager not in the water greeting the gnome, by the rules' greeting (a host's exception caught by try_act) or a smile. node/village-check.mjs runs 1,500 scripted steps both ways (2,657 calls, every walk, greetings answering, silent, throwing and missing): all the same.
+
 ## 0.0.344 (2026-12-02)
 
 - **Gnome world: Clover and the wild bunnies each step by Hazel** (the update toward 100%). world/step/Mount.hz does what the page's bunniesStep did: Clover, not ridden, along her hop out of the water (seven steps a tile, rounded as Math.round), else looking for dry land from the water (and again in sixty steps if there is no way), settled onto what is under her, nibbling, waiting, turning to the gnome, her ears twitching, by the page's own random numbers in their order; then the wild bunnies, by Hazel's Bunnies or the page's bunnyStep. node/mount-check.mjs runs 900 scripted steps both ways in a small world of floors and water (3,500 calls, 7 hops out of the water, ridden and not, Clover gone and back): all the same.

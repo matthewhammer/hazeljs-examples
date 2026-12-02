@@ -1,0 +1,21 @@
+# Gnome world's villagers: the page's villagersStepJS, villagerMoveJS, villagerReachJS and villagerInitJS and world/step/Village.hz, every call and count the same. Node only.
+name: village check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Village.hz", "world/step/preamble.hz", "world/app.js", "node/village-check.mjs", ".github/workflows/village-check.yml"]
+jobs:
+  village:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: the villagers each step, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/village-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
