@@ -86,4 +86,207 @@ let bush : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (u, p
     put(bf, at, [2., 0., 0., 0., 160., 6., 29., 0., 3., 140., 9., 0., 0., 7., 10., 32., 1., 3., 90., 65., 40., 1000.]),
     stems(bf, at, seed, 0), pads(bf, at, pi, seed, v, 0),
     put(bf, at, [20., 0.75]), leaves(bf, at, pi, seed, v, 0), put(bf, at, [20., 1.]),
-    (if v == 2 then berries(bf, at, pi, seed, 0) else if v == 1 then blossoms(bf, at, pi, seed, 0) else pure(()))])
+    (if v == 2 then berries(bf, at, pi, seed, 0) else if v == 1 then blossoms(bf, at, pi, seed, 0) else pure(()))]);
+# ---- the limbs (the page's growLimbs and drawLimbs): grown as wood grows, each a cubic curve forking at its end; drawn as wood is lit #
+# a packed colour mixed towards another by t, each part rounded (the page's mixHex) #
+let mix : (Float, Float, Float) -> Float = fun (c, d, t) -> use Float in
+  let cr = floor(c / 65536) in let cg = floor(c / 256) - cr * 256 in let cb = c - floor(c / 256) * 256 in
+  let dr = floor(d / 65536) in let dg = floor(d / 256) - dr * 256 in let db = d - floor(d / 256) * 256 in
+  (round(cr + (dr - cr) * t) * 256 + round(cg + (dg - cg) * t)) * 256 + round(cb + (db - cb) * t);
+let atan2h : (Float, Float, Float) -> Float = fun (pi, y, x) -> use Float in
+  if x > 0 then atan(y / x) else if x < 0 then (if y >= 0 then atan(y / x) + pi else atan(y / x) - pi) else if y > 0 then pi / 2 else if y < 0 then (0 - pi) / 2 else 0;
+let hyp : (Float, Float) -> Float = fun (x, y) -> use Float in sqrt(x * x + y * y);
+let wrapUp : (Float, Float) -> Float = fun (pi, d) -> use Float in if d > pi then wrapUp(pi, d - 2 * pi) else d;
+let wrapDown : (Float, Float) -> Float = fun (pi, d) -> use Float in if d < 0 - pi then wrapDown(pi, d + 2 * pi) else d;
+let toward : (Float, Float, Float, Float) -> Float = fun (pi, a, b, f) -> use Float in a + wrapDown(pi, wrapUp(pi, b - a)) * f;
+let cubicAt : (Limb, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (m * m * m * p.x0 + 3 * m * m * t * p.x1 + 3 * m * t * t * p.x2 + t * t * t * p.x3, m * m * m * p.y0 + 3 * m * m * t * p.y1 + 3 * m * t * t * p.y2 + t * t * t * p.y3);
+let cubicTan : (Limb, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (3 * m * m * (p.x1 - p.x0) + 6 * m * t * (p.x2 - p.x1) + 3 * t * t * (p.x3 - p.x2), 3 * m * m * (p.y1 - p.y0) + 6 * m * t * (p.y2 - p.y1) + 3 * t * t * (p.y3 - p.y2));
+let grow : (Float, Float, Growth, Limbs, Float, Float, Float, Float, Float, Float, Float) -> Limbs = fun (pi, seed, o, st, x, y, a, len, w, lvl, flare) -> use Float in
+  let id = st.id + 1 in let k = id * 23 in
+  let aE = toward(pi, a, (0 - pi) / 2, o.up) + (rnd(seed, k) - 0.5) * 0.45 in let am = toward(pi, a, aE, 0.5) in
+  let ex = x + cos(am) * len * 0.96 in let ey = y + sin(am) * len * 0.96 in
+  let px = 0 - sin(am) in let py = cos(am) in let v1 = (rnd(seed, k + 1) - 0.5) * 2 * o.wob * len in let v2 = (rnd(seed, k + 2) - 0.5) * 2 * o.wob * len in
+  let w1 = w * (if lvl == 0 then 0.42 else 0.72) in
+  let sg = (x0 = x, y0 = y, x1 = x + cos(a) * len * 0.36 + px * v1, y1 = y + sin(a) * len * 0.36 + py * v1, x2 = ex - cos(aE) * len * 0.34 + px * v2, y2 = ey - sin(aE) * len * 0.34 + py * v2, x3 = ex, y3 = ey, w0 = w * flare, w1 = w1, k = k) in
+  if lvl == 0 then (id = id, segs = sg :: st.segs, tips = (ex, ey, aE) :: st.tips, mids = st.mids, joints = st.joints)
+  else
+    (let st1 = (id = id, segs = sg :: st.segs, tips = st.tips, mids = (if lvl == 1 then (ex, ey) :: st.mids else st.mids), joints = (ex, ey, w1 * 0.58) :: st.joints) in
+      let bx = ex - cos(aE) * w1 * 0.3 in let by = ey - sin(aE) * w1 * 0.3 in let side = (if rnd(seed, k + 6) < 0.5 then 0 - 1 else 1) in let two = rnd(seed, k + 5) < 0.55 in
+      let st2 = grow(pi, seed, o, st1, bx, by, aE + (rnd(seed, k + 3) - 0.5) * 0.35, len * (0.72 + 0.12 * rnd(seed, k + 4)), w1 * 0.86, lvl - 1, 1.12) in
+      let st3 = grow(pi, seed, o, st2, bx, by, aE + side * (o.spread + 0.35 * rnd(seed, k + 7)), len * (o.shrink + 0.1 * rnd(seed, k + 9)), w1 * 0.64, lvl - 1, 1.2) in
+      let st4 = (if two then grow(pi, seed, o, st3, bx, by, aE + (0 - side) * (o.spread + 0.35 * rnd(seed, k + 8)), len * (o.shrink + 0.1 * rnd(seed, k + 10)), w1 * 0.64, lvl - 1, 1.2) else st3) in
+      if lvl >= 2 && rnd(seed, k + 12) < 0.7 then
+        (let t = 0.4 + 0.25 * rnd(seed, k + 13) in let s = cubicAt(sg, t) in let tg = cubicTan(sg, t) in let sd = (if rnd(seed, k + 14) < 0.5 then 0 - 1 else 1) in let wt = w + (w1 - w) * t in
+          case (s, tg)
+          | ((sx, sy), (tx, ty)) => grow(pi, seed, o, st4, sx, sy, atan2h(pi, ty, tx) + sd * (0.75 + 0.3 * rnd(seed, k + 15)), len * 0.5, wt * 0.46, lvl - 2, 1.3)
+          end)
+      else st4);
+# the limbs in the order they are drawn: widest first, the same widths kept in the order grown (as the page's sort) #
+let byWidth : (Limb, [Limb]) -> [Limb] = fun (s, ls) ->
+  case ls
+  | [] => [s]
+  | l :: more => (if (use Float in l.w0 >= s.w0) then l :: byWidth(s, more) else s :: ls)
+  end;
+let sortLimbs : ([Limb], [Limb]) -> [Limb] = fun (ls, acc) ->
+  case ls
+  | [] => acc
+  | l :: more => sortLimbs(more, byWidth(l, acc))
+  end;
+let rev : ([(Float, Float, Float, Float, Float)], [(Float, Float, Float, Float, Float)]) -> [(Float, Float, Float, Float, Float)] = fun (xs, acc) ->
+  case xs
+  | [] => acc
+  | x :: more => rev(more, x :: acc)
+  end;
+# a limb's outline: seventeen points along it, each with its normal (toward the shade) and its half width #
+let outline : (Limb, Float, Float) -> [(Float, Float, Float, Float, Float)] = fun (sg, flip, i) -> use Float in
+  if i > 16 then []
+  else (let t = i / 16 in
+    case (cubicAt(sg, t), cubicTan(sg, t))
+    | ((x, y), (dx, dy)) => (let d0 = hyp(dx, dy) in let d = (if d0 == 0 then 1 else d0) in
+        (x, y, (0 - dy) / d * flip, dx / d * flip, (sg.w0 + (sg.w1 - sg.w0) * (t ** 0.7)) / 2) :: outline(sg, flip, i + 1))
+    end);
+let pointsOf : Limb -> [(Float, Float, Float, Float, Float)] = fun sg -> use Float in
+  case cubicTan(sg, 0.5)
+  | (mx, my) => (let md0 = hyp(mx, my) in let md = (if md0 == 0 then 1 else md0) in
+      outline(sg, (if (0 - my) / md * 0.45 + mx / md * (0 - 0.89) > 0 then 0 - 1 else 1), 0))
+  end;
+let side : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Float, Bool) -> Act(()) = fun (bf, at, c, f, first) ->
+  case c
+  | [] => pure(())
+  | (x, y, nx, ny, w) :: more => (let _ <- put(bf, at, [(if first then 7. else 8.), (use Float in x + nx * w * f), (use Float in y + ny * w * f)]) in side(bf, at, more, f, false))
+  end;
+let band : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Float, Float, [Float]) -> Act(()) = fun (bf, at, c, a, b, st) ->
+  seq([put(bf, at, st), put(bf, at, [6.]), side(bf, at, c, a, true), side(bf, at, rev(c, []), b, false), put(bf, at, [9., 10.])]);
+let nth : ([(Float, Float, Float, Float, Float)], Float) -> (Float, Float, Float, Float, Float) = fun (c, i) ->
+  case c
+  | [] => (0., 0., 0., 0., 0.)
+  | p :: more => (if (use Float in i <= 0) then p else nth(more, (use Float in i - 1)))
+  end;
+# a line in a packed colour #
+let sc : Float -> [Float] = fun c -> use Float in [3., floor(c / 65536), floor(c / 256) - floor(c / 65536) * 256, c - floor(c / 256) * 256, 1000.];
+let barks : (Floats32, Ints32, [Limb], Float) -> Act(()) = fun (bf, at, ls, bark) -> use Float in
+  case ls
+  | [] => pure(())
+  | sg :: more => (let _ <- band(bf, at, pointsOf(sg), 0 - 1, 1, [1., bark]) in barks(bf, at, more, bark))
+  end;
+let joints : (Floats32, Ints32, [(Float, Float, Float)], Float) -> Act(()) = fun (bf, at, js, bark) ->
+  case js
+  | [] => pure(())
+  | (x, y, r) :: more => (let _ <- put(bf, at, [1., bark, 6., 29., x, y, r, r, 0., 0., 7., 10.]) in joints(bf, at, more, bark))
+  end;
+let shades : (Floats32, Ints32, [Limb], Float, Float) -> Act(()) = fun (bf, at, ls, px, lt) -> use Float in
+  case ls
+  | [] => pure(())
+  | sg :: more => (let _ <- (if (use Float in sg.w0 * px < 2.5) then pure(())
+      else (case pointsOf(sg)
+        | [] => pure(())
+        | _ :: cb => seq([band(bf, at, cb, 0.2, 1, [2., 30., 18., 8., 200.]), band(bf, at, cb, 0.6, 1, [2., 30., 18., 8., 200.]), put(bf, at, [51.]), wp(bf, at, 0.4), band(bf, at, cb, 0 - 0.9, 0 - 0.42, [1., lt]), put(bf, at, [51.]), wp(bf, at, 1.)])
+        end)) in shades(bf, at, more, px, lt))
+  end;
+let glows : (Floats32, Ints32, [(Float, Float, Float)], Float) -> Act(()) = fun (bf, at, js, px) ->
+  case js
+  | [] => pure(())
+  | (x, y, r) :: more => (let _ <- (if (use Float in r * px < 2) then pure(())
+      else put(bf, at, [61., 1., (use Float in x + 0.45 * r * 0.4), (use Float in y + (0 - 0.89) * r * 0.4), (use Float in r * 0.1), x, y, (use Float in r * 1.05), 3.,
+        0., 255., 240., 214., 160., 550., 0., 0., 0., 0., 1000., 30., 18., 8., 300., 6., 29., x, y, r, r, 0., 0., 7., 10.])) in glows(bf, at, more, px))
+  end;
+# the bark's furrows along a limb, one: from where the limb is wide enough, to t1 #
+let furrow : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Float, Float, Float, Float, Float, Float, Bool) -> Act(()) = fun (bf, at, c, i, f, t1, j, k, tile, on) -> use Float in
+  case c
+  | [] => pure(())
+  | (x, y, nx, ny, w) :: more =>
+    (let t = i / 16 in
+      if t < 0.15 || t > t1 || w * 2 < 0.07 * tile then furrow(bf, at, more, i + 1, f, t1, j, k, tile, on)
+      else (let q = f * w + sin(t * 9 + j * 1.7 + k) * w * 0.07 in let _ <- put(bf, at, [(if on then 8 else 7), x + nx * q, y + ny * q]) in furrow(bf, at, more, i + 1, f, t1, j, k, tile, true)))
+  end;
+let furrows : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Limb, Float, Float, Float) -> Act(()) = fun (bf, at, c, sg, n, j, tile) -> use Float in
+  if j < n then (let f = (0 - 0.8) + 1.6 * (j + 0.5) / n + (rnd(sg.k + 3, j) - 0.5) * 0.15 in let t1 = 0.55 + 0.45 * rnd(sg.k + 3, j + 9) in
+    seq([put(bf, at, [6.]), furrow(bf, at, c, 0, f, t1, j, sg.k, tile, false), put(bf, at, [11.]), furrows(bf, at, c, sg, n, j + 1, tile)]))
+  else pure(());
+let mosses : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Limb, Float, Float, Float) -> Act(()) = fun (bf, at, c, sg, q, tile, pi) -> use Float in
+  if q < 9 then
+    (case nth(c, floor(16 * (0.08 + 0.6 * rnd(sg.k + 3, 31 + q))))
+      | (x, y, nx, ny, w) => (let m = q - floor(q / 3) * 3 in
+          let _ <- put(bf, at, [1., (if m == 0 then 5929514. else if m == 1 then 7049010. else 5073698.), 6., 29., x - nx * w * 0.82, y - ny * w * 0.82, (0.05 + 0.07 * rnd(sg.k + 3, 40 + q)) * tile, 0.035 * tile, atan2h(pi, ny, nx) + pi / 2, 0., 7., 10.]) in
+          mosses(bf, at, c, sg, q + 1, tile, pi))
+      end)
+  else pure(());
+let knot : (Floats32, Ints32, [(Float, Float, Float, Float, Float)], Limb, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, c, sg, tile, thin, dk, lt, pi) -> use Float in
+  case nth(c, floor(16 * (0.3 + 0.4 * rnd(sg.k + 3, 21))))
+  | (x, y, nx, ny, w) => (let a = atan2h(pi, ny, nx) + pi / 2 in
+      seq([put(bf, at, [1., dk, 51.]), wp(bf, at, 0.6), put(bf, at, [6., 29., x + nx * w * 0.1, y + ny * w * 0.1, w * 0.3, w * 0.18, a, 0., 7., 10., 51.]), wp(bf, at, 0.5),
+        put(bf, at, sc(lt)), put(bf, at, [4., float_max(thin, 0.03 * tile), 6., 29., x + nx * w * 0.1, y + ny * w * 0.1, w * 0.42, w * 0.28, a, 0., 7., 11., 51.]), wp(bf, at, 1.)]))
+  end;
+let markOne : (Floats32, Ints32, Limb, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, sg, tile, thin, dk, lt, pi) -> use Float in
+  let c = pointsOf(sg) in let n = float_min(6, float_max(2, floor(sg.w0 / (0.11 * tile)))) in
+  let _ <- seq([put(bf, at, sc(dk)), put(bf, at, [51.]), wp(bf, at, 0.42), put(bf, at, [4., float_max(thin, 0.028 * tile)]), furrows(bf, at, c, sg, n, 0, tile), put(bf, at, [51.]), wp(bf, at, 1.)]) in
+  let _ <- (if sg.w0 > 0.3 * tile && rnd(sg.k + 3, 20) < 0.45 then knot(bf, at, c, sg, tile, thin, dk, lt, pi) else pure(())) in
+  if sg.w0 > 0.35 * tile && rnd(sg.k + 3, 30) < 0.5 then mosses(bf, at, c, sg, 0, tile, pi) else pure(());
+let marks : (Floats32, Ints32, [Limb], Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, ls, tile, thin, dk, lt, pi) -> use Float in
+  case ls
+  | [] => pure(())
+  | sg :: more => (let _ <- (if sg.w0 < 0.18 * tile then pure(()) else markOne(bf, at, sg, tile, thin, dk, lt, pi)) in marks(bf, at, more, tile, thin, dk, lt, pi))
+  end;
+let twig : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x, y, a, i, j, tile, thin) -> use Float in
+  let b = a + (j - 1) * 0.6 + (rnd(i * 7 + 5, j) - 0.5) * 0.3 in let l = (0.25 + 0.25 * rnd(i * 7 + 5, j + 3)) * tile in
+  put(bf, at, [4., float_max(thin, 0.04 * tile), 6., 7., x, y, 19., x + cos(b) * l * 0.5, y + sin(b) * l * 0.5 - 0.05 * tile, x + cos(b + 0.25) * l, y + sin(b + 0.25) * l, 11.]);
+let twigs : (Floats32, Ints32, [(Float, Float, Float)], Float, Float, Float) -> Act(()) = fun (bf, at, ts, i, tile, thin) ->
+  case ts
+  | [] => pure(())
+  | (x, y, a) :: more => seq([twig(bf, at, x, y, a, i, 0., tile, thin), twig(bf, at, x, y, a, i, 1., tile, thin), twig(bf, at, x, y, a, i, 2., tile, thin), twigs(bf, at, more, (use Float in i + 1), tile, thin)])
+  end;
+let revSegs : ([Limb], [Limb]) -> [Limb] = fun (xs, acc) -> case xs | [] => acc | x :: more => revSegs(more, x :: acc) end;
+let revTips : ([(Float, Float, Float)], [(Float, Float, Float)]) -> [(Float, Float, Float)] = fun (xs, acc) -> case xs | [] => acc | x :: more => revTips(more, x :: acc) end;
+# The limbs drawn (the page's drawLimbs): the bark, the joints, the shade and light along each, the joints' glow, the furrows, knots and moss, the twigs; segs and joints in the order grown #
+let drawLimbs : (Floats32, Ints32, [Limb], [(Float, Float, Float)], [(Float, Float, Float)], Float, Float, Float, Float) -> Act(()) = fun (bf, at, segs, joints0, tips, bark, tile, px, pi) -> use Float in
+  let dk = mix(bark, 0, 0.5) in let lt = mix(bark, 16773590., 0.4) in let thin = 0.8 / px in let ls = sortLimbs(segs, []) in
+  seq([barks(bf, at, ls, bark), joints(bf, at, joints0, bark), shades(bf, at, ls, px, lt), glows(bf, at, joints0, px), marks(bf, at, ls, tile, thin, dk, lt, pi),
+    put(bf, at, sc(mix(bark, 0, 0.2))), put(bf, at, [32., 1.]), twigs(bf, at, tips, 0, tile, thin), put(bf, at, [32., 0.])]);
+# ---- a broadleaf tree (the page's leafyFrame and leafyTree): a trunk flaring at the roots, limbs forking up and out, leaf pads clustered at their tips; a birch's dark marks; bare, for the tree's back #
+let leafyGreen : (Float, Float) -> Float = fun (kind, i) -> use Float in
+  if kind == 2 then (if i == 0 then 5078031. else if i == 1 then 5934890. else if i == 2 then 6989874. else if i == 3 then 8175418. else 9687114.)
+  else if kind == 3 then (if i == 0 then 5929503. else if i == 1 then 7311912. else if i == 2 then 8824890. else if i == 3 then 10732110. else 12769386.)
+  else (if i == 0 then 2645546. else if i == 1 then 3112242. else if i == 2 then 3836476. else if i == 3 then 4694087. else 5812304.);
+let crownPads : ([(Float, Float, Float, Float)], (Float, Float, Float, Float)) -> [(Float, Float, Float, Float)] = fun (ps, p) ->
+  case (ps, p)
+  | ([], _) => [p]
+  | ((x, y, s, l) :: more, (px, py, ps0, pl)) => (if (use Float in l < pl || (l == pl && y <= py)) then (x, y, s, l) :: crownPads(more, p) else p :: ps)
+  end;
+let sortPads : ([(Float, Float, Float, Float)], [(Float, Float, Float, Float)]) -> [(Float, Float, Float, Float)] = fun (xs, acc) ->
+  case xs
+  | [] => acc
+  | p :: more => sortPads(more, crownPads(acc, p))
+  end;
+let tipPads : ([(Float, Float, Float)], Float, Float) -> [(Float, Float, Float, Float)] = fun (ts, seed, i) -> use Float in
+  case ts
+  | [] => []
+  | (x, y, a) :: more => (x + (rnd(seed, 40 + i) - 0.5) * 30, y - 16, 0.42 + 0.16 * rnd(seed, 50 + i), 1) :: (x + (rnd(seed, 60 + i) - 0.5) * 40, y + 8, 0.36 + 0.14 * rnd(seed, 70 + i), 2) :: tipPads(more, seed, i + 1)
+  end;
+let drawPads : (Floats32, Ints32, [(Float, Float, Float, Float)], Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, ps, seed, wide, kind, pi, i) -> use Float in
+  case ps
+  | [] => pure(())
+  | (x, y, sc, layer) :: more => (let j = floor(rnd(seed, 80 + i) * 8) in let sx = sc * (if rnd(seed, 90 + i) < 0.5 then 0 - 1 else 1) * wide in
+      let _ <- pad(bf, at, pi, j, x, y, sx, sc, [1., leafyGreen(kind, float_min(4, layer + floor(rnd(seed, 100 + i) * 3)))]) in drawPads(bf, at, more, seed, wide, kind, pi, i + 1))
+  end;
+let birch : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (bf, at, tx, h2, i) -> use Float in
+  if i < 7 then (let q = 0.08 + i * 0.12 in let x = tx * q * 0.9 in let y = (0 - h2) * 0.44 * q - 6 in let _ <- put(bf, at, [5., x - 8 + (i - floor(i / 2) * 2) * 6, y, 9., 3.]) in birch(bf, at, tx, h2, i + 1))
+  else pure(());
+# A leafy tree's picture (the page's treeSprite for kinds other than pines and willows): u, a tile in pixels; its height in tiles (hT); its seed; its kind (2 a birch, 3 a pale one, else a broadleaf); bare, for its back #
+let leafy : (Float, Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = fun (u, pi, hT, seed, kind, bare, bf, at) -> use Float in
+  let sc = hT * u / 330 in let tile = 330 / hT in let h2 = 320 in
+  let wide = (if kind == 2 then 0.8 else if kind == 3 then 0.75 else 1.05) in let bark = (if kind == 2 then 15328476. else if kind == 3 then 13223859. else 7031339.) in
+  let lean = (rnd(seed, 1) - 0.5) * 0.18 in let tx = sin(lean) * h2 * 0.45 in let ty = (0 - h2) * 0.44 in
+  let o = (up = 0.22, spread = 0.55 * wide, shrink = 0.7, wob = 0.15) in
+  let start = fun (st, k) -> grow(pi, seed, o, st, tx + (k - 1) * 3, ty + 10 + 8 * rnd(seed, 25 + k), (0 - pi) / 2 + (k - 1) * 0.7 * wide + (rnd(seed, 10 + k) - 0.5) * 0.3, h2 * (0.21 + 0.05 * rnd(seed, 20 + k)), 15, 1, 1.25) in
+  let st = start(start(start((id = 0, segs = [], tips = [], mids = [], joints = []), 0), 1), 2) in
+  let trunk = (x0 = 0, y0 = 2, x1 = tx * 0.15 + 4 * (rnd(seed, 3) - 0.5), y1 = (0 - h2) * 0.15, x2 = tx * 0.75 - 4 * (rnd(seed, 4) - 0.5), y2 = (0 - h2) * 0.3, x3 = tx, y3 = ty, w0 = 30, w1 = 19, k = seed) in
+  let segs = revSegs(st.segs, [trunk]) in let tips = revTips(st.tips, []) in let js = revTips(st.joints, []) in
+  let root = fun e -> put(bf, at, [1., bark, 6., 7., e * 10, 0 - 24, 19., e * 16, 0 - 4, e * (30 + 8 * rnd(seed, 2 + e)), 2., 8., e * 6, 2., 9., 10.]) in
+  seq([put(bf, at, [43.]), wp(bf, at, sc), wp(bf, at, sc), put(bf, at, [2., 0., 0., 0., 150., 6., 29., 0., 2., 70 * wide, 11., 0., 0., 7., 10.]), root(0 - 1), root(1),
+    drawLimbs(bf, at, segs, js, tips, bark, tile, sc, pi),
+    (if kind == 2 then (let _ <- put(bf, at, [1., 2696484.]) in birch(bf, at, tx, h2, 0)) else pure(())),
+    (if bare then pure(())
+      else (let crown = fun i -> (tx + (rnd(seed, 30 + i) - 0.5) * 140 * wide, ty - 60 - 70 * rnd(seed, 34 + i), 0.55 + 0.2 * rnd(seed, 38 + i), 0) in
+        drawPads(bf, at, sortPads(crown(0) :: crown(1) :: crown(2) :: crown(3) :: tipPads(tips, seed, 0), []), seed, wide, kind, pi, 0)))])

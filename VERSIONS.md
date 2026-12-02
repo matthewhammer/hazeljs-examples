@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.234 (2026-12-01)
+
+- **Gnome world: the leafy trees painted by Hazel.** draw/Trees.hz now grows and paints the broadleaf trees, the birches and the pale trees as the page does: the trunk flaring at its roots, limbs grown as wood grows (each a curve forking at its end, bending to the light), lit as wood is (bark, shade and light along each limb, the joints' glow, furrows, knots, moss, twigs), the leaf pads clustered at the tips, a birch's dark marks; and the bare back seen from under the tree. Checked: 720 tree pictures, front and back, of every kind at three tile sizes, the same calls as the JavaScript's (with the 896 bushes, 400,000 calls; node/trees-check.mjs); in the page, every pixel the same. Pines, willows and the tall trees next.
+- **Both versions changed together, where it eased the port** (Matthew: "if it's helpful to revise both versions to help ease the port challenges, please let me know"): Hazel has no atan2 or hypot, so the limbs' JavaScript now uses the page's own `hyp` (a square root, as the folk's) and a new `atan2h` (atan and its quadrant), written the same way in Hazel. Each differs from Math's by a last bit at most; no pixel shows it.
+
 ## 0.0.233 (2026-12-01)
 
 - **Gnome world: the bushes painted by Hazel, the first of the trees** (Matthew: "Yes, the trees"). draw/Trees.hz paints the bushes' pictures: the woody stems and their twigs, the dome of leaf pads (the eight pad shapes the trees share, made in Hazel as the page makes them), the small lit leaves, red berries or white blossoms; replayed into the picture the page keeps, as the houses' are. Checked: 896 bushes of every kind at four tile sizes, 245,000 calls, the same as the JavaScript's (node/trees-check.mjs, now in CI); in the page, every pixel the same. On under 🌰 Most Hazel; its box under 🎛️ Mixture. Next in the same module: the leafy trees and their limbs, the pines, the willows.

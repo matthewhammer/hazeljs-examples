@@ -19,10 +19,12 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const block = (start, end) => { const a = app.indexOf(start); if (a < 0) throw new Error("not in app.js: " + start); return app.slice(a, app.indexOf(end, a) + end.length); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = [^\n]*\n/), block("  const PADS = [", "\n  });\n"), fn("pad"), grab(/const BUSH_GREENS = [^\n]*\n/),
-  block("  const bushSpriteJS = b => sprite(", " } });\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
+  block("  const bushSpriteJS = b => sprite(", " } });\n"),
+  grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const hyp = [^\n]*\n/), grab(/const atan2h = [^\n]*\n/), grab(/const cubicAt = [^\n]*\n/), grab(/const cubicTan = [^\n]*\n/),
+  fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (sprite: the painter handed back, to be called with a recording canvas)
 const P = new Function(`let ctx = null; const S = {}; const sprite = (key, w, h, ox, oy, paint) => paint; ${HELPERS}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls };`)();
+  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls, leafy: (g, t, u, part) => { const hT = t.h, sc = hT * u / 330; g.scale(sc, sc); leafyTree(g, t.seed + 1, { ...(TREE_LOOK[t.kind] || TREE_LOOK[0]), bare: part === "back", tile: 330 / hT, px: sc }); } };`)();
 
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
@@ -55,7 +57,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Trees.hz", ROOT), "utf8");
 const k = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k, app.indexOf("\n  }\n", k) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy)" });
 if (!(J && J.ok && J.compiled)) { console.log("Trees.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Trees.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 16); const at = new Int32Array(1);
@@ -68,6 +70,9 @@ const one = (what, js, hz) => { const a = recorder(); js(a.g); const b = recorde
 // the bushes: every kind, at tile sizes, at columns across the world
 for (const u of [25, 56, 17.333333333333332, 40.5]) for (let x = 0; x < 896; x += 4) { const v = x % 3, b = { x, v };
   one({ bush: b, u }, g => P.bushSprite(b)(g, u), () => J.value.bush(u, Math.PI, x, v, buf, at)); }
+// the leafy trees: every kind but pines and willows, front and back (bare), heights and seeds, at tile sizes
+for (const u of [25, 56, 17.333333333333332]) for (let i = 0; i < 120; i++) { const t = { kind: [0, 2, 3, 5][i % 4], h: 6 + (i * 7) % 9, seed: 1000 + i * 37 };
+  for (const part of ["front", "back"]) one({ leafy: t, u, part }, g => P.leafy(g, t, u, part), () => J.value.leafy(u, Math.PI, t.h, t.seed + 1, t.kind, part === "back", buf, at)); }
 console.log(`${pics} pictures painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}; the most buffer one took, ${most} numbers`);
 console.log(bad ? `TREES-CHECK: ${bad} DIFFER` : "TREES-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

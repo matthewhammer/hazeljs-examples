@@ -2231,6 +2231,10 @@
   // collar of wood swelling over the join; a big limb puts out a side shoot partway along it, too. Drawn as wood is lit (from
   // above and the east): the bark, the shade along each limb's underside, the light along its top, the furrows of the bark
   // following the limb, a knot here and there and moss on the big ones, and twigs at the ends
+  // (2026-12-01, towards 100% Hazel: the trees' limbs. Hazel has no atan2 or hypot, so both versions use hyp (the folk's, below)
+  // and atan2h, written the same way in draw/Trees.hz: a length by sqrt, an angle by atan and its quadrant; Matthew: "if it's helpful to revise both versions to
+  // help ease the port challenges, please let me know". Either differs from Math's by a last bit at most, which no pixel shows)
+  const atan2h = (y, x) => x > 0 ? Math.atan(y / x) : x < 0 ? (y >= 0 ? Math.atan(y / x) + Math.PI : Math.atan(y / x) - Math.PI) : y > 0 ? Math.PI / 2 : y < 0 ? -Math.PI / 2 : 0;
   const cubicAt = (P, t) => { const m = 1 - t; return [m * m * m * P[0][0] + 3 * m * m * t * P[1][0] + 3 * m * t * t * P[2][0] + t * t * t * P[3][0], m * m * m * P[0][1] + 3 * m * m * t * P[1][1] + 3 * m * t * t * P[2][1] + t * t * t * P[3][1]]; };
   const cubicTan = (P, t) => { const m = 1 - t; return [3 * m * m * (P[1][0] - P[0][0]) + 6 * m * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]), 3 * m * m * (P[1][1] - P[0][1]) + 6 * m * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1])]; };
   function growLimbs(r, starts, o = {}) {
@@ -2248,7 +2252,7 @@
       grow(bx, by, aE + (r(k + 3) - 0.5) * 0.35, len * (0.72 + 0.12 * r(k + 4)), w1 * 0.86, lvl - 1, 1.12, me);
       for (let j = 0; j < n; j++) grow(bx, by, aE + (j === 0 ? side : -side) * (spread + 0.35 * r(k + 7 + j)), len * (shrink + 0.1 * r(k + 9 + j)), w1 * 0.64, lvl - 1, 1.2, me);
       if (lvl >= 2 && r(k + 12) < 0.7) { const t = 0.4 + 0.25 * r(k + 13), [sx, sy] = cubicAt(P, t), [tx, ty] = cubicTan(P, t), sd = r(k + 14) < 0.5 ? -1 : 1, wt = w + (w1 - w) * t;
-        grow(sx, sy, Math.atan2(ty, tx) + sd * (0.75 + 0.3 * r(k + 15)), len * 0.5, wt * 0.46, lvl - 2, 1.3, me); }
+        grow(sx, sy, atan2h(ty, tx) + sd * (0.75 + 0.3 * r(k + 15)), len * 0.5, wt * 0.46, lvl - 2, 1.3, me); }
     };
     for (const s0 of starts) grow(s0.x, s0.y, s0.a, s0.len, s0.w, s0.lvl, s0.flare || 1);
     return L;
@@ -2256,8 +2260,8 @@
   function drawLimbs(g, L, bark, tile, px = 1) {
     const dk = mixHex(bark, "#000000", 0.5), lt = mixHex(bark, "#fff1d6", 0.4), N = 16, thin = 0.8 / px, LX = 0.45, LY = -0.89;
     const segs = [...L.segs].sort((a, b) => b.w0 - a.w0);
-    for (const sg of segs) { const [mx, my] = cubicTan(sg.P, 0.5), md = Math.hypot(mx, my) || 1, flip = (-my / md) * LX + (mx / md) * LY > 0 ? -1 : 1, C = [];
-      for (let i = 0; i <= N; i++) { const t = i / N, [x, y] = cubicAt(sg.P, t), [dx, dy] = cubicTan(sg.P, t), d = Math.hypot(dx, dy) || 1;
+    for (const sg of segs) { const [mx, my] = cubicTan(sg.P, 0.5), md = hyp(mx, my) || 1, flip = (-my / md) * LX + (mx / md) * LY > 0 ? -1 : 1, C = [];
+      for (let i = 0; i <= N; i++) { const t = i / N, [x, y] = cubicAt(sg.P, t), [dx, dy] = cubicTan(sg.P, t), d = hyp(dx, dy) || 1;
         C.push([x, y, -dy / d * flip, dx / d * flip, (sg.w0 + (sg.w1 - sg.w0) * Math.pow(t, 0.7)) / 2]); }
       sg.C = C; }
     const band = (C, a, b, fill) => { g.fillStyle = fill; g.beginPath(); C.forEach(([x, y, nx, ny, w], i) => i ? g.lineTo(x + nx * w * a, y + ny * w * a) : g.moveTo(x + nx * w * a, y + ny * w * a));
@@ -2273,11 +2277,11 @@
       for (let j = 0; j < n; j++) { const f = -0.8 + 1.6 * (j + 0.5) / n + (rr(j) - 0.5) * 0.15, t1 = 0.55 + 0.45 * rr(j + 9); let on = false; g.beginPath();
         sg.C.forEach(([x, y, nx, ny, w], i) => { const t = i / N; if (t < (sg.base ?? 0.15) || t > t1 || w * 2 < 0.07 * tile) return; const q = f * w + Math.sin(t * 9 + j * 1.7 + sg.k) * w * 0.07; if (on) g.lineTo(x + nx * q, y + ny * q); else { g.moveTo(x + nx * q, y + ny * q); on = true; } }); g.stroke(); }
       g.globalAlpha = 1;
-      if (sg.w0 > 0.3 * tile && rr(20) < 0.45) { const [x, y, nx, ny, w] = sg.C[Math.floor(N * (0.3 + 0.4 * rr(21)))], a = Math.atan2(ny, nx) + Math.PI / 2;
+      if (sg.w0 > 0.3 * tile && rr(20) < 0.45) { const [x, y, nx, ny, w] = sg.C[Math.floor(N * (0.3 + 0.4 * rr(21)))], a = atan2h(ny, nx) + Math.PI / 2;
         g.fillStyle = dk; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(x + nx * w * 0.1, y + ny * w * 0.1, w * 0.3, w * 0.18, a, 0, 7); g.fill();
         g.globalAlpha = 0.5; g.strokeStyle = lt; g.lineWidth = Math.max(thin, 0.03 * tile); g.beginPath(); g.ellipse(x + nx * w * 0.1, y + ny * w * 0.1, w * 0.42, w * 0.28, a, 0, 7); g.stroke(); g.globalAlpha = 1; }
       if (sg.w0 > 0.35 * tile && rr(30) < 0.5) for (let q = 0; q < 9; q++) { const [x, y, nx, ny, w] = sg.C[Math.floor(N * (0.08 + 0.6 * rr(31 + q)))];
-        g.fillStyle = ["#5a7a2a", "#6b8f32", "#4d6b22"][q % 3]; g.beginPath(); g.ellipse(x - nx * w * 0.82, y - ny * w * 0.82, (0.05 + 0.07 * rr(40 + q)) * tile, 0.035 * tile, Math.atan2(ny, nx) + Math.PI / 2, 0, 7); g.fill(); } }
+        g.fillStyle = ["#5a7a2a", "#6b8f32", "#4d6b22"][q % 3]; g.beginPath(); g.ellipse(x - nx * w * 0.82, y - ny * w * 0.82, (0.05 + 0.07 * rr(40 + q)) * tile, 0.035 * tile, atan2h(ny, nx) + Math.PI / 2, 0, 7); g.fill(); } }
     g.strokeStyle = mixHex(bark, "#000000", 0.2); g.lineCap = "round";
     L.tips.forEach(([x, y, a], i) => { const rr = seededR(i * 7 + 5); for (let j = 0; j < 3; j++) { const b = a + (j - 1) * 0.6 + (rr(j) - 0.5) * 0.3, l = (0.25 + 0.25 * rr(j + 3)) * tile;
       g.lineWidth = Math.max(thin, 0.04 * tile); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(b) * l * 0.5, y + Math.sin(b) * l * 0.5 - 0.05 * tile, x + Math.cos(b + 0.25) * l, y + Math.sin(b + 0.25) * l); g.stroke(); } });
@@ -2567,6 +2571,9 @@
     const hT = t.h * (t.tall ? 1.45 : 1) * (t.kind === 4 ? 1.1 : 1), wT = (t.tall ? 0.75 : t.kind === 1 ? 0.5 : t.kind === 4 ? 1.05 : 0.95 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT + 2;
     if (t.tall) { const B = tallBox(t); return sprite(`tree:${t.kind}:${t.h}:${t.seed}:1:${part}`, B.w, B.h, B.ox, B.oy, (g, u) => paintTall(g, t, hT, u, part)); }
     const half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT + 1.5, up = (t.kind === 1 ? 1.2 : 1.08) * hT + 1.5;
+    // (2026-12-01: a leafy tree, every kind but the pines and the willows, painted by Hazel when the trees are; draw/Trees.hz's leafy)
+    if (t.kind !== 1 && t.kind !== 4 && treesHz()) return sprite(`tree:${t.kind}:${t.h}:${t.seed}:0:${part}:hz`, half * 2, up + 1, half, up,
+      (g, u) => treesPaint(g, () => TRH.fn.leafy(u, Math.PI, hT, t.seed + 1, t.kind, part === "back", TRH.buf, TRH.at)));
     return sprite(`tree:${t.kind}:${t.h}:${t.seed}:0:${part}`, half * 2, up + 1, half, up, (g, u) => {
       if (t.kind === 4) { weepingWillow(g, t, hT, u, part); return; }
       if (t.kind === 1) { const sc = hT * 1.1 * u / 200; g.scale(sc, sc);
@@ -2626,9 +2633,9 @@
     try { if (!TRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now())]); TRH.src = { pre, mod }; } }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush)" }); }
+    try { J = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy)" }); }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.bush === "function" ? J.value : null;
+    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.bush === "function" && typeof J.value.leafy === "function" ? J.value : null;
     if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
   }
@@ -7974,7 +7981,7 @@
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
-  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the bushes painted by Hazel (draw/Trees.hz): stems, leaf pads, berries and blossoms, into the picture the page keeps; the trees next; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
+  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the bushes and the leafy trees painted by Hazel (draw/Trees.hz): stems, limbs grown and lit as wood, leaf pads, berries and blossoms, into the pictures the page keeps; pines, willows and tall trees next; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
   const hzHouses = hzBox("houses-hazel", HSH.mode !== "js", "🏠 the houses painted by Hazel (draw/Houses.hz): walls, roofs, windows, doors and each one’s thing more, into the picture the page keeps; every call the same as the JavaScript’s", on => drawMode(HSH, "houses", on));
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
   const hzBeavers = hzBox("beavers-hazel", BVH.mode !== "js", "🦫 the beavers stepped by Hazel (rules/Beavers.hz, in the rules’ program): felling, cutting each fallen tree onto its pile, carrying logs to the dams, the rivers rising, the trees growing again; the page’s own trees, beavers, dams and rivers written in place; every one the same as the JavaScript’s, to the bit", on => drawMode(BVH, "beavers", on));

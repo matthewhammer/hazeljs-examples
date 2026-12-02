@@ -131,5 +131,9 @@ type House = (seed = Float, roof = Float, more = Float, clad = Float, win = Floa
 type SmallHouse = (seed = Float, style = Float) in
 # A house's picture as it is being painted: the tile size, pi, its width, left side and the top of its walls in pixels, the walls' height, the eaves' overhang in pixels and the half width in tiles; its roof, one thing more, cladding, windows and seed; its colours: walls, trim, roof, the timber, the curtains, the shutters; whether it has shutters, ivy, moss by name; its chimney's place in tiles and the side its downspout is not on #
 type HG = (s = Float, pi = Float, w = Float, l = Float, top0 = Float, hh = Float, ov = Float, hw = Float, roof = Float, more = Float, clad = Float, win = Float, seed = Float, walls = Float, trim = Float, roofc = Float, timber = Float, curtain = Float, shut = Float, shutters = Bool, ivy = Bool, moss = Bool, chx = Float, chy = Float, sign = Float) in
+# A tree's limbs as they grow (2026-12-01, the trees ported): a limb, its curve's four points and its width at each end, and its number (k, for its dice); the limbs grown so far, the count of limbs begun (id), the limbs, their tips (where, and the way each points), the ends of the first forks (mids) and the joints (where, how big), each list newest first; how a crown grows (up: how much each limb bends to the sky; spread: how far forks open; shrink: how much shorter a fork; wob: how much a limb wavers) #
+type Limb = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Float, x3 = Float, y3 = Float, w0 = Float, w1 = Float, k = Float) in
+type Limbs = (id = Float, segs = [Limb], tips = [(Float, Float, Float)], mids = [(Float, Float)], joints = [(Float, Float, Float)]) in
+type Growth = (up = Float, spread = Float, shrink = Float, wob = Float) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
