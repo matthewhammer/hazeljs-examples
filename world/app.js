@@ -7032,7 +7032,7 @@
   // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
   const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 the update around them: the world’s state"], ["drawing", "🎨 the drawing"],
-    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["glue", "🔌 calling Hazel"], ["checks", "💾 saves, checks, the test bot"], ["helpers", "🧰 helpers"]];
+    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["checks", "💾 saves, checks, the test bot"], ["helpers", "🧰 helpers"], ["glue", "🔌 calling Hazel (goal: none)"]];
   function hazelShareBy() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
     for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };
@@ -7065,7 +7065,7 @@
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
-    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100% ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k Hazel · 000k JS").width;
+    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100% ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k JS of all · goal 0").width;
     const w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
@@ -7074,7 +7074,15 @@
       c.fillStyle = "#ffb02e"; c.fillText(`${Math.round(p * 100)}%`, x + 8 + lw + 12, ty);
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, byy, Math.round(bw * p), bt);
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); };
-    rows.forEach(([l, a, b], i) => row(i, l, a, b, false)); row(rows.length, "all the code running", hz, js, true);
+    // (2026-12-01; Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a
+    // different color") the page's side of calling Hazel, last, under the whole: its share of all the code running, which should
+    // go to none (one program, call in place of the replay), a cyan bar filling from the right
+    const glue = rows.length - 1, inv = (i, label, b) => { const ty = y + 4 + (i + 1) * lh, p = b / Math.max(1, hz + js); c.fillStyle = "#e8e2d0"; c.fillText(label, x + 8, ty);
+      c.fillStyle = "#5ad8ff"; c.fillText(`${Math.round(p * 100)}%`, x + 8 + lw + 12, ty);
+      const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32), fw = Math.max(1, Math.round(bw * p));
+      c.fillStyle = "#3d4a55"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#5ad8ff"; c.fillRect(bx + bw - fw, byy, fw, bt);
+      c.fillStyle = "#c9c3b3"; c.fillText(`${K(b)} JS of all · goal 0`, bx + bw + 12, ty); };
+    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); row(glue, "all the code running", hz, js, true); inv(glue + 1, rows[glue][0], rows[glue][2]);
   }
   function drawPerf() {
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.256 (2026-12-01)
+
+- **Gnome world: 🔌 calling Hazel last in the Hazel share's bubble, counting down** (Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a different color"). The page's side of calling Hazel (building each part, calling it, replaying its buffer, choosing the way) is not to be ported but to go away (one program; call in place of the replay): its row now comes last, under the whole, with its share of all the code running, a cyan bar filling from the right, and "goal 0".
+
 ## 0.0.255 (2026-12-01)
 
 - **Gnome world: a fix: hearts come back again under Hazel's drift.** Since 0.0.250, with the drift in Hazel (🌰 Most Hazel), a heart once taken never came back: the page's loop that brings a taken heart back once its place is out of sight had slipped inside the drift's JavaScript branch. Now it runs either way.
