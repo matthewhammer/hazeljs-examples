@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.299 (2026-12-02)
+
+- **Gnome world: the birds' step, in Hazel too** (the world's update, toward 100%). step/Birds.hz goes through the birds in the page's order: a duck or a swan near the view swims in place (what rules/Bird.hz's swim decides, written on the bird itself: making for the far end of its river with the gnome near, a new place and wait when its wait runs out, a duck dabbling a while, a call now and then); a hawk's step and a songbird's stay the page's, called through its effects (FX: hawk, song, wildCall), so the die is thrown in the same order. Each bird's river is handed beside it (Hazel cannot name a field R). node/birds-check.mjs (CI: birds check): 16,000 steps both ways, every bird, every call and the die the same.
+- **Gnome world: the FPS box shows the speed run's own cost** (Matthew: "the FPS hud never lists the speedrun bot as a main cost --- is that accurate?"). It was: the box's third line is the drawing's costliest parts, and the bot draws nothing; its time was inside the world's. During a run the world line now says it, "world 4.8 ms (🏃 bot 1.0)": the bot's planning each frame, out of all the world's steps that frame (which during a run fill what the frame leaves, 4 to 12 ms, by design).
+
 ## 0.0.298 (2026-12-02)
 
 - **Gnome world: the vortex, a heart lost and the camera's step, in Hazel too** (the world's update, toward 100%). step/Takes.hz's vortexGo (the vortex touched: Clover turned away, or the trip) and hurtNow (a heart lost, fainting and waking at home), and step/Drift.hz's camGo (the camera following the gnome) do the page's vortexStep, hurt and camStep, calling the page's effects (FX: banner, travelVortex, now). node/steps-check.mjs (CI: steps check) runs 12,000 steps both ways, the gnome by the vortex, riding or not, hit again and again till it faints, and finds every field and every effect the same, in order. A trap found on the way: Hazel's vortexGo, ending on `if ... then call(fx, "travelVortex", ())`, travelled twice in one step; every effect call in Takes.hz now ends `let _ <- call(...) in pure(())`.

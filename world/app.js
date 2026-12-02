@@ -1084,7 +1084,8 @@
   function frogsBuild() {
     return partsBuild(FGH, [{ pre: "step/frog-preamble.hz", mod: "step/Frogs.hz", name: "Frogs", tail: "(frogs = Frogs.frogs)", trim: false, needs: ["frogs"] },
       { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] },
-      { pre: "step/villager-preamble.hz", mod: "step/Villagers.hz", name: "Villagers", tail: "(villagers = Villagers.villagers)", trim: false, needs: ["villagers"] }]);
+      { pre: "step/villager-preamble.hz", mod: "step/Villagers.hz", name: "Villagers", tail: "(villagers = Villagers.villagers)", trim: false, needs: ["villagers"] },
+      { pre: "step/bird-preamble.hz", mod: "step/Birds.hz", name: "Birds", tail: "(birds = Birds.birds)", trim: false, needs: ["birds"] }]);
   }
 
   const frogsHz = () => FGH.mode !== "js" && !!FGH.fn;
@@ -1100,7 +1101,11 @@
   function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk, search = Bot.search)", false, ["headway", "steer", "digCount", "digChunk", "search"]); }
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
-  const FX = { rand: () => rand(), dirtyRootsAt: (c, r) => dirtyRootsAt(c, r), dropStones: (c, r, v) => dropStones(c, r, v), gemFound: () => gemFound(),
+  const FX = { rand: () => rand(),
+    // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
+    hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
+    song: b => { if (!viewNear(b.mode === "fly" ? b.fly.x1 : b.x, 14) && !viewNear(b.x, 14)) return; const g = S.g; songStep(H(), b, g.x / 1000, g.y / 1000 - 0.5); },
+    wildCall: (n, x, y) => wildCall(n, x, y), dirtyRootsAt: (c, r) => dirtyRootsAt(c, r), dropStones: (c, r, v) => dropStones(c, r, v), gemFound: () => gemFound(),
     popWord: (t, x, y) => popWord(t, x, y), keep: (k, v) => keep(k, v), sound: name => { if (SND && SND[name]) SND[name](); }, hasSound: () => !!SND,
     digFill: () => { S.lastFill = SND.digFill ? SND.digFill() : (SND.dig(), null); },
     worksHas: i => S.works.has(i), worksSet: (i, kind) => { S.works.set(i, kind); }, topAt: c => top[c], setTop: (c, v) => { top[c] = v; },
@@ -2095,7 +2100,7 @@
     if (S.faintAt && S.jelly && S.jelly.on) S.jelly.on = false;
     if (S.faintAt && S.tail && S.tail.on) Object.assign(S.tail, { fly: 0, lift: 0, flut: 0, meter: 0, rep: 0 });
     if (S.faintAt) { if (performance.now() - S.faintAt > 1800) { S.faintAt = 0; S.hearts = 5; S.g = { ...S.g, x: S.start.x, y: top[Math.floor(S.start.x / 1000)] * 1000, vx: 0, vy: 0, air: 600 }; S.cam.set = false; } }
-    else { if (BOT.on && !BOT.paused) { BOT.frames++; botStep(); tmark("the speed run's way"); } gnomeStep(h); tmark("the gnome"); rainbowsStep(); coinsStep(); vortexStep(); tmark("rainbows, the vortex"); }
+    else { if (BOT.on && !BOT.paused) { BOT.frames++; const tb = performance.now(); botStep(); PERF.botAcc += performance.now() - tb; tmark("the speed run's way"); } gnomeStep(h); tmark("the gnome"); rainbowsStep(); coinsStep(); vortexStep(); tmark("rainbows, the vortex"); }
     bouldersStep(h); tmark("boulders");
     waterStep(); tmark("water");
     if (S.frame % 6 === 0) beaversStep(h); tmark("beavers");
@@ -3887,7 +3892,15 @@
     frogsStep(h, gx, gy, wet);
     // insects
     { const fh = folkH(); if (fh) bugsHazel(fh, gx, gy); else bugsJS(gx, gy); }
-    // birds
+    birdsStep(h, gx, gy, wet);
+  }
+  // (2026-12-02, the world's update toward 100%: the birds' step, in the page's order, in Hazel (step/Birds.hz): a duck or a
+  // swan near the view swims in place there; a hawk's step and a songbird's are the page's, called through FX (hawk, song))
+  // (each bird's river beside it, for Hazel, which cannot name a field R; a stand-in for a bird with none; made again when the list is)
+  const NO_RIVER = { x: 0, w: 0, level: 0 }; let birdRiversOf = null, birdRiversN = -1, birdRiversL = null;
+  const birdRivers = () => { if (birdRiversOf !== S.birds || birdRiversN !== S.birds.length) { birdRiversOf = S.birds; birdRiversN = S.birds.length; birdRiversL = S.birds.map(b => b.R || NO_RIVER); } return birdRiversL; };
+  function birdsStep(h, gx, gy, wet) {
+    if (frogsHz() && FGH.fn.birds) { FGH.fn.birds(FX, { gx, gy, wet: !!wet, camX: S.cam.x, vw: VW }, S.birds, birdRivers()); return; }
     const fh = folkH();
     for (const b of S.birds) {
       if (b.kind === "hawk") { if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); continue; }
@@ -7201,7 +7214,7 @@
   // (Matthew: "it seems like there are performance challenges now with gnome world"; "can we add a FPS HUD please?") The frame's
   // times: frames a second, the frame's time from one to the next, the world's steps in it and its drawing, the worst frame of the
   // last second; and the drawing in parts (pmark: each part's time, smoothed over a second), the three costliest shown. ⚙️ Advanced, 📊 Developer, hides it (0.0.298; Matthew, 12-02, of a key pressed by chance: "Let's remove that key binding, and just put the toggle under advanced ... in its own category --- extra dev HUD")
-  const PERF = { on: kept("perf-box", true), frames: [], ticks: [], draws: [], parts: {}, last: 0, name: null };
+  const PERF = { bots: [], botAcc: 0, on: kept("perf-box", true), frames: [], ticks: [], draws: [], parts: {}, last: 0, name: null };
   function pmark(name) { if (PERF.flush) realCtx.getImageData(0, 0, 1, 1);   // (testing: the GPU's work finished before each section is timed)
     const t = performance.now(); if (PERF.name) { PERF.parts[PERF.name] = (PERF.parts[PERF.name] || 0) * 0.95 + (t - PERF.last) * 0.05; if (PERF.raw) PERF.raw[PERF.name] = (PERF.raw[PERF.name] || 0) + t - PERF.last; } PERF.name = name; PERF.last = t; }
   // (2026-12-01; Matthew: "can you put a very slim progress bar at the bottom of the FPS metrics part of the HUD that says what
@@ -7272,7 +7285,7 @@
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const fr = avg(PERF.frames), fps = 1000 / Math.max(1, fr), worst = Math.max(...PERF.frames), top = Object.entries(PERF.parts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const lines = [`${fps.toFixed(0)} fps · ${fr.toFixed(1)} ms a frame · worst ${worst.toFixed(0)} ms`, `world ${avg(PERF.ticks).toFixed(1)} ms · drawing ${avg(PERF.draws).toFixed(1)} ms`, top.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(" · ")];
+    const lines = [`${fps.toFixed(0)} fps · ${fr.toFixed(1)} ms a frame · worst ${worst.toFixed(0)} ms`, `world ${avg(PERF.ticks).toFixed(1)} ms${BOT.on ? ` (🏃 bot ${avg(PERF.bots).toFixed(1)})` : ""} · drawing ${avg(PERF.draws).toFixed(1)} ms`, top.map(([k, v]) => `${k} ${v.toFixed(1)}`).join(" · ")];
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.font = `${Math.round(Math.max(11, cv.height / 60))}px ui-monospace, monospace`; const lh = Math.max(13, cv.height / 50), x = 10, y = cv.height - 10 - lh * lines.length - 8;
     // (2026-12-01; Matthew: "let's avoid resizing that FPS HUD collection -- when we do, the bar resizes and it's confusing to watch")
     // the box as wide as its longest usual line from the start, never narrower; wider only if a line needs it, and then it stays
@@ -7339,7 +7352,7 @@
     const h = H();
     if (!h || !S.g || document.hidden || S.asking || S.menu || (P && P.paused())) { lastT = t; timedDraw(); return; }
     acc += Math.min(100, t - (lastT || t)) * 60 / 1000; lastT = t;
-    let n = 0; const tt = performance.now();
+    let n = 0; const tt = performance.now(); PERF.botAcc = 0;
     // (^ticket(902): a test's record of each frame, PERF.rec an array: its steps, the slowest of them and, with ⏱'s parts on
     // (TP.on), where that one's time went; the drawing's parts; the speed run's phase. Off, a step is only tick(h))
     const REC = PERF.rec; let tmax = 0, tpart = null;
@@ -7352,6 +7365,7 @@
     try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
+    PERF.bots.push(PERF.botAcc); if (PERF.bots.length > 60) PERF.bots.shift();   // (0.0.299; Matthew: "the FPS hud never lists the speedrun bot as a main cost --- is that accurate?": its share of the world's time, each frame)
     if (REC) PERF.raw = {};
     const d0 = performance.now(), a = BOT.on ? 1 : acc, lp = lerpOn(a); try { timedDraw(); } finally { lerpOff(lp, a); }
     if (REC) { REC.push({ t: +t.toFixed(1), gap: PERF.frames.length ? +PERF.frames[PERF.frames.length - 1].toFixed(1) : 0, n, ticks: +tms.toFixed(2), tmax: +tmax.toFixed(2), tpart, draw: +(performance.now() - d0).toFixed(2),

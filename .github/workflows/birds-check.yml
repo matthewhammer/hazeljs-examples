@@ -1,0 +1,21 @@
+# Gnome world's birds: the page's birdsStep with its JavaScript and with world/step/Birds.hz writing the ducks and swans in place (hawks and songbirds through the page's effects), every bird, every call and the die the same after every step. Node only.
+name: birds check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Birds.hz", "world/step/bird-preamble.hz", "world/app.js", "node/birds-check.mjs", ".github/workflows/birds-check.yml"]
+jobs:
+  birds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 16,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/birds-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

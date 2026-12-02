@@ -1,0 +1,40 @@
+# The birds' step writing the page's own birds in place (2026-12-02, the world's update toward 100%): in the page's order, a hawk's step is the page's (hawk), a songbird's too (song, which looks first whether it is near the view); a duck or a swan near the view throws the page's die six times (a, a call with the gnome near; b, its next wait; c, where it makes for next; d, whether a duck dabbles; e, how long; f, a call as it turns) and then does what rules/Bird.hz's swim decides, on the bird itself: with the gnome near (closer than 3.5 tiles swimming, 2.2 not, and not far above the water), it makes for the far end of its river, stops dabbling, and calls now and then; else, its wait run out, it picks a new place and wait, a duck maybe dabbling a while, and calls now and then; dabbling, it stays; else it swims toward its place, quicker with the gnome near, a swan a little slower; a call is the page's (wildCall) #
+let ab : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
+let trunc : Float -> Float = fun v -> use Float in if v < 0 then 0 - floor(0 - v) else floor(v);
+let swim : (Obj(BirdFx), BirdView, Obj(Bird), Obj(BirdRiver), Bool) -> Act(()) = fun (fx, v, b, rv, swan) ->
+  let ra <- call(fx, "rand", ()) in let rb <- call(fx, "rand", ()) in let rc <- call(fx, "rand", ()) in
+  let rd <- call(fx, "rand", ()) in let re <- call(fx, "rand", ()) in let rf <- call(fx, "rand", ()) in
+  let wx <- get(field(rv, "x")) in let ww <- get(field(rv, "w")) in let level <- get(field(rv, "level")) in
+  let x <- get(field(b, "x")) in let tx0 <- get(field(b, "tx")) in let dab0 <- get(field(b, "dab")) in let wait0 <- get(field(b, "wait")) in
+  let near = (use Float in ab(x - v.gx) < (if v.wet then 3.5 else 2.2) && v.gy > level - 2.5) in
+  let wait1 = (use Float in wait0 - 1) in
+  let turn = (near == false) && (use Float in wait1 <= 0) in
+  let tx = (if near then (if (use Float in v.gx < wx + ww / 2) then (use Float in wx + ww - 0.6) else (use Float in wx + 0.6))
+    else if turn then (use Float in wx + 0.7 + rc * (ww - 1.4)) else tx0) in
+  let dab = (if near then 0. else if turn && (swan == false) && (use Float in rd < 0.35) then (use Float in 70 + trunc(re * 60)) else dab0) in
+  let wait = (if near then wait0 else if turn then (use Float in 120 + trunc(rb * 400)) else wait1) in
+  let calls = (if near then (use Float in ra < 0.02) else turn && (use Float in rf < 0.15)) in
+  let _ <- (field(b, "tx") := tx) in let _ <- (field(b, "wait") := wait) in
+  let _ <- (if (use Float in dab > 0) then (field(b, "dab") := (use Float in dab - 1))
+    else (let _ <- (field(b, "dab") := dab) in
+      let sp = (use Float in (if near then 0.04 else 0.012) * (if swan then 0.8 else 1)) in let to = (use Float in tx - x) in
+      if (use Float in ab(to) > 0.05) then
+        (let _ <- (field(b, "face") := (if (use Float in to > 0) then 1. else (use Float in 0 - 1))) in
+          field(b, "x") := (use Float in x + (if to > 0 then 1 else 0 - 1) * (if sp < ab(to) then sp else ab(to))))
+      else pure(()))) in
+  if calls then (let _ <- call(fx, "wildCall", ((if swan then "honk" else "quack"), x, level)) in pure(())) else pure(());
+let step : (Obj(BirdFx), BirdView, Obj(Bird), Obj(BirdRiver)) -> Act(()) = fun (fx, v, b, rv) ->
+  let kind <- get(field(b, "kind")) in
+  if kind == "hawk" then (let _ <- call(fx, "hawk", b) in pure(()))
+  else if kind == "duck" || kind == "swan" then
+    (let wx <- get(field(rv, "x")) in let ww <- get(field(rv, "w")) in
+      let m = (use Float in wx + ww / 2) in
+      if (use Float in m > v.camX - 14 && m < v.camX + v.vw + 14) then swim(fx, v, b, rv, kind == "swan") else pure(()))
+  else (let _ <- call(fx, "song", b) in pure(()));
+let stepAll : (Obj(BirdFx), BirdView, [Obj(Bird)], [Obj(BirdRiver)]) -> Act(()) = fun (fx, v, bs, rs) ->
+  case (bs, rs)
+  | (b :: more, rv :: rest) => (let _ <- step(fx, v, b, rv) in stepAll(fx, v, more, rest))
+  | _ => pure(())
+  end;
+# The birds, each in the page's order, and beside each its river (a stand-in for a bird with none) #
+let birds : (Obj(BirdFx), BirdView, [Obj(Bird)], [Obj(BirdRiver)]) -> Act(()) = fun (fx, v, bs, rs) -> stepAll(fx, v, bs, rs)

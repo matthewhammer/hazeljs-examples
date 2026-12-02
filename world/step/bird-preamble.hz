@@ -1,0 +1,5 @@
+# The birds' own types (step/Birds.hz; a preamble of their own). A river as a duck or a swan sees it (where it starts, how wide, its level); a bird of the page's (a duck's and a swan's fields, its river given beside it, since a field named R cannot be named here; the others' are the page's to read); what a bird sees of the gnome and the view; the page's effects #
+type BirdRiver = (x = Float, w = Float, level = Float) in
+type Bird = (kind = String, x = Float, tx = Float, face = Float, dab = Float, wait = Float) in
+type BirdView = (gx = Float, gy = Float, wet = Bool, camX = Float, vw = Float) in
+type BirdFx = (fx = Bool) in
