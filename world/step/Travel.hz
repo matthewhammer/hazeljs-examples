@@ -1,0 +1,77 @@
+# Through the vortex, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's travelJS. What the gnome carries is kept (its hearts, its rides had and on, its points, its hero); the level it leaves is kept as it is (snapshot), and the level it goes to made again as it was left (restore), or made fresh if it is new or was left in an earlier shape (build); if that throws (a host's exception, caught by try_catch, its message in the banner), the level it left back as it was. Then the gnome at the vortex's way out (or the start), its own kit with it; its hearts, points and rides as they were, the hero it was; the camera, the dig button, a banner, a sound, the world kept, and the level's welcome. The page's objects read as they are and written by Reflect #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let strOr : (Obj(TkOpq), String, String) -> Act(String) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setS : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let drop : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let r <- host("Reflect") in let _ <- call(r, "deleteProperty", (o, k)) in pure(());
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let now : () -> Act(Float) = fun () -> let pf <- host("performance") in call(pf, "now", ());
+let banner : (Obj(TkOpq), String) -> Act(()) = fun (s, text) -> let t <- now(()) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "banner", obj((text = text, t = t)))) in pure(());
+let rideHas : (Obj(TkOpq), String, String) -> Act(Bool) = fun (s, ride, k) -> let o <- field_or(s, ride, false) in has(o, k);
+# ---- the level made: as it was left, or fresh; if that throws, the level left back as it was, and false #
+let arrive : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, String, Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Bool) = fun (d, h, s, from, to, lv, here, away) ->
+  let there0 <- (let n <- nul(()) in field_or(away, to, n)) in let _ <- drop(away, to) in
+  let ht <- truthy(there0) in let tv <- (if ht then numOr(there0, "levelV", 0.) else pure(0.)) in let lvv <- numOr(lv, "v", 0.) in
+  let there = there0 in let keepThere = ht && (use Float in float_of_int(int_of_float(tv)) == float_of_int(int_of_float(lvv))) in
+  try_catch(
+    (let _ <- (if keepThere then (let o <- obj_with(there, (level = to, away = away)) in call(d, "restore", (h, o)))
+        else (let _ <- setS(s, "level", to) in let sd <- objOf(lv, "seed") in let _ <- setO(s, "seed", sd) in let sd2 <- objOf(s, "seed") in let _ <- call(d, "build", (h, sd2)) in setO(s, "away", away))) in pure(true)),
+    fun m -> (let _ <- call(d, "consoleError", m) in let a0 <- objOf(s, "away") in let o <- obj_with(here, (level = from, away = a0)) in let _ <- call(d, "restore", (h, o)) in
+      let _ <- banner(s, "🌀 The vortex would not take you: " ++ m) in pure(false)));
+# ---- the gnome at the way out: the new level's gnome, its own kit (tool, kit, gear, climbing pack, air, those it had) over it, then where and how it stands #
+let kit : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (mine, g, k) -> let dd <- defined(g, k) in if dd then (let v <- objOf(g, k) in setO(mine, k, v)) else pure(());
+let placed : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, g) ->
+  let v <- objOf(s, "vortex") in let hv <- truthy(v) in
+  let a <- (if hv then objOf(v, "arrive")
+    else (let st <- objOf(s, "start") in let sx <- numOr(st, "x", 0.) in let ty <- call(d, "topAt", (use Float in floor(sx / 1000))) in
+      let ob <- host("Object") in let e <- construct(ob, ()) in let _ <- setF(e, "x", (use Float in sx / 1000)) in let _ <- setF(e, "y", ty) in let _ <- setF(e, "face", 1.) in pure(e))) in
+  let ob <- host("Object") in let mine <- construct(ob, ()) in
+  let _ <- kit(mine, g, "tool") in let _ <- kit(mine, g, "kit") in let _ <- kit(mine, g, "gear") in let _ <- kit(mine, g, "climbPack") in let _ <- kit(mine, g, "air") in
+  let ax <- numOr(a, "x", 0.) in let ay <- numOr(a, "y", 0.) in let af <- numOr(a, "face", 0.) in let mt <- host("Math") in let x <- call(mt, "round", (use Float in ax * 1000)) in let y <- call(mt, "round", (use Float in ay * 1000)) in
+  let sg <- objOf(s, "g") in let e2 <- construct(ob, ()) in
+  let g2 <- call(ob, "assign", (e2, sg, mine, obj((x = x, y = y, vx = 0., vy = 0., face = (if (use Float in af == 0) then 1. else af), ground = false, climb = false, swim = false, under = false, dc = (use Float in 0 - 1), dr = (use Float in 0 - 1), dt = 0., ev = 0.)))) in
+  setO(s, "g", g2);
+# ---- the rides carried: had if had here or there, on if on here and had #
+let carried : (Obj(TkOpq), String, Bool, Bool) -> Act(()) = fun (s, ride, had, on) ->
+  let o <- objOf(s, ride) in let h0 <- has(o, "have") in let _ <- (if h0 then pure(()) else setB(o, "have", had)) in
+  if on then (let hv <- objOf(o, "have") in setO(o, "on", hv)) else setB(o, "on", false);
+let carry : (Obj(TkOpq), Obj(TkOpq), Float, Bool, Bool, Bool, Bool, Bool, Bool) -> Act(()) = fun (s, hearts, points, cp, cpOn, tl, tlOn, jl, jlOn) ->
+  let _ <- setO(s, "hearts", hearts) in let _ <- setF(s, "points", points) in let _ <- carried(s, "carpet", cp, cpOn) in let _ <- carried(s, "tail", tl, tlOn) in
+  let hj <- has(s, "jelly") in
+  let _ <- (if hj then (let _ <- carried(s, "jelly", jl, jlOn) in let j <- objOf(s, "jelly") in let _ <- setF(j, "lean", 0.) in let _ <- setF(j, "beat", 0.) in let _ <- setF(j, "vy", 0.) in setF(j, "vx", 0.)) else pure(())) in
+  let hr <- has(s, "ride") in if hr then (let r <- objOf(s, "ride") in setB(r, "on", false)) else pure(());
+# ---- the banner: home, or the level by its name (whose, and no digging where there is none) #
+let named : (Obj(TkOpq), String) -> Act(String) = fun (lv, to) ->
+  let nm <- objOf(lv, "name") in let g <- host("globalThis") in let name <- call(g, "String", (nm, 0.)) in
+  if to == "1" then pure("🌀 Home again: 🌍 " ++ name)
+  else
+    (let hb <- has(lv, "by") in let by <- (if hb then (let b <- objOf(lv, "by") in let parts <- call(b, "split", " ") in let p0 <- call(parts, "at", 0.) in pure(", " ++ p0 ++ "'s level")) else pure("")) in
+      let dg <- field_or(lv, "dig", true) in pure("🌀 🌈 " ++ name ++ by ++ (if dg then "" else ": no digging here. Fly!")));
+let after : (Obj(TkOpq), Obj(TkOpq), String, Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, to, lv, hero) ->
+  let heroes <- objOf(d, "heroes") in let ob <- host("Object") in let hs <- call(ob, "hasOwn", (heroes, hero)) in let cur <- objOf(s, "hero") in let same <- call(ob, "is", (cur, hero)) in
+  let _ <- (if hs && !same then (let _ <- setO(s, "hero", hero) in let _ <- call(d, "keep", ("hero", hero)) in let _ <- call(d, "heroPicker", ()) in pure(())) else pure(())) in
+  let v <- objOf(s, "vortex") in let hv <- truthy(v) in let _ <- (if hv then setB(v, "armed", false) else pure(())) in
+  let cam <- objOf(s, "cam") in let _ <- setB(cam, "set", false) in let _ <- call(d, "digButton", ()) in
+  let text <- named(lv, to) in let _ <- banner(s, text) in
+  let snd <- objOf(d, "snd") in let sn <- truthy(snd) in let _ <- (if sn then (let _ <- call(snd, "gem", ()) in pure(())) else pure(())) in let _ <- call(d, "keepWorld", ()) in
+  let hw <- has(lv, "welcome") in let bot <- call(d, "botOn", ()) in
+  if hw && !bot then (let w <- objOf(lv, "welcome") in let la <- objOf(w, "label") in let tx <- objOf(w, "text") in let n <- nul(()) in let _ <- call(d, "powerNote", (n, la, tx)) in pure(())) else pure(());
+# ---- the trip #
+let trip : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (d, h, s, to, lv) ->
+  let from <- strOr(s, "level", "") in let g <- objOf(s, "g") in let hearts <- objOf(s, "hearts") in
+  let cp <- rideHas(s, "carpet", "have") in let cpOn <- rideHas(s, "carpet", "on") in let tl <- rideHas(s, "tail", "have") in let tlOn <- rideHas(s, "tail", "on") in
+  let jl <- rideHas(s, "jelly", "have") in let jlOn <- rideHas(s, "jelly", "on") in let p0 <- numOr(s, "points", 0.) in let points <- (let m <- host("Math") in call(m, "trunc", p0)) in let hero <- objOf(s, "hero") in
+  let here <- call(d, "snapshot", ()) in let _ <- drop(here, "away") in
+  let a0 <- objOf(s, "away") in let ob <- host("Object") in let e <- construct(ob, ()) in let away <- call(ob, "assign", (e, a0)) in let _ <- setO(away, from, here) in
+  let ok <- arrive(d, h, s, from, to, lv, here, away) in
+  if !ok then pure(())
+  else (let _ <- placed(d, s, g) in let _ <- carry(s, hearts, points, cp, cpOn, tl, tlOn, jl, jlOn) in after(d, s, to, lv, hero));
+let travel : (Obj(TkOpq), String) -> Act(()) = fun (d, to) ->
+  let h <- call(d, "H", ()) in let lv <- call(d, "levelOf", to) in let s <- objOf(d, "world") in
+  let hh <- truthy(h) in let hg <- has(s, "g") in let hl <- truthy(lv) in
+  if !hh || !hg || !hl then pure(()) else trip(d, h, s, to, lv)

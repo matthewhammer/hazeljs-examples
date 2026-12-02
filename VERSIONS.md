@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.346 (2026-12-02)
+
+- **Gnome world: through the vortex by Hazel** (the update toward 100%). world/step/Travel.hz does what the page's travel did: what the gnome carries kept (hearts, rides had and on, points, hero); the level left kept as it is; the level gone to made again as it was left, or fresh if it is new or was left in an earlier shape; if that throws (try_catch), the level left back as it was and the vortex's refusal in the banner; then the gnome at the way out (or the start) with its own kit, its rides, the hero it was, the camera, a banner, a sound, the world kept and the level's welcome. node/travel-check.mjs makes 60 trips both ways (332 calls; levels known and not, made fresh and again, left in an earlier shape, throwing; a vortex or none; the bot on and off): all the same.
+
 ## 0.0.345 (2026-12-02)
 
 - **Gnome world: the villagers each step by Hazel** (the update toward 100%). world/step/Village.hz does what the page's villagersStep, villagerMove, villagerReach and villagerInit did: their walks (by Hazel's Villagers, each set up the first time it is in view; or by the folk's walk; or here: standing, walking to a place in its reach, busy at its room's work), each turned to the gnome when near; its reach (its room, or the platform, bridge or dry level land it stands on, three tiles each way at most); and every sixth step the nearest villager not in the water greeting the gnome, by the rules' greeting (a host's exception caught by try_act) or a smile. node/village-check.mjs runs 1,500 scripted steps both ways (2,657 calls, every walk, greetings answering, silent, throwing and missing): all the same.
