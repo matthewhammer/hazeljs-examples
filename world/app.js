@@ -144,7 +144,7 @@
   const wakeAll = () => wakeTill.fill(S.frame + 300);
   const F_LADDER = 1, F_PLAT = 2, F_STAIR = 3, F_BRIDGE = 4, F_HATCH = 5, F_DOOR = 6;
   const mat = new Uint8Array(NN), wat = new Float32Array(NN), bg = new Uint8Array(NN), fix = new Uint8Array(NN), gem = new Uint8Array(NN), root = new Uint8Array(NN), stone = new Uint8Array(NN), shape = new Uint8Array(NN), treeMask = new Uint8Array(NN);
-  const surf0 = new Int32Array(WW), top = new Int32Array(WW);   // (the land's surface as made; the highest solid tile now; 2026-12-01: Int32Arrays, as Hazel's arrays are, so they cross as they are)
+  const surf0 = new Int32Array(WW), top = new Int16Array(WW);   // (the land's surface as made; the highest solid tile now; 2026-12-01: surf0 an Int32Array, as Hazel's arrays are, so it crosses as it is; top stays an Int16Array, its bytes in every save)
   const at = (c, r) => r * WW + c;
   const inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   // each kind of ground, from Hazel (World.ground): its pores (0 to 1), water's flow through it (a share of the pores a step), the
@@ -7776,7 +7776,7 @@
     const arr = A => fnv(bytesOf(A)), js = v => fnv(new TextEncoder().encode(JSON.stringify(plain(v))));
     return { seed: S.seed, hero: S.hero, frame: S.frame, rand: seedRand, damAt: S.damAt, hearts: S.hearts, found: S.found || 0, gemTotal: S.gemTotal,
       ground: arr(mat), back: arr(bg), built: arr(fix), gems: arr(gem), stones: arr(stone), slopes: arr(shape), roots: arr(root), tops: arr(top), water: arr(wat),
-      surface: arr(surf0), treeMask: arr(treeMask), gnome: js(S.g), weather: js({ wind: S.wind || null, windNow: S.windNow, rain: S.rain, rainAt: S.rainAt, leaves: S.leaves }),
+      surface: arr(Int16Array.from(surf0)), treeMask: arr(treeMask), gnome: js(S.g), weather: js({ wind: S.wind || null, windNow: S.windNow, rain: S.rain, rainAt: S.rainAt, leaves: S.leaves }),
       rivers: js(S.rivers.map(R => R.level)), dams: js(S.dams.map(d => d.logs)), works: js([...S.works]), things: js(S.items.map(it => [it.kind, it.x, it.y, !!it.taken])), heartItems: js((S.heartItems || []).map(hh => [hh.x, hh.y, !!hh.taken])),
       trees: js(S.trees.map(t => [t.x, t.alive, t.grow, t.fallAt, t.fallDir || null, t.regrow])), fallen: js(S.fallen.map(f => [f.x, S.trees.indexOf(f.t), f.k, f.F.trunk, [...f.F.gone]])),
       piles: js(S.piles), beavers: js(S.beavers.map(B => [B.b, B.px, B.py])), boulders: js(S.boulders), pebbles: js(S.pebbles),
