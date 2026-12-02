@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.265 (2026-12-01)
+
+- **Gnome world: the caverns and their ponds made by Hazel** (the making). A new make/Caverns.hz (the making's second program: one grew past the browser's stack) cuts the caverns as build did, by their own chance (sixteen or so, deep in the rock, a chamber off one side, away from villages, rivers and great trees, which the page hands over by column), and fills each one's pond in its lowest row; the gems, boulders and slopes moved into it too. Checked with the rest of the ground: 188 caverns in 12 made-up worlds, every tile, cavern and pond the same (node/make-check.mjs, in CI).
+
 ## 0.0.264 (2026-12-01)
 
 - **Gnome world: the gems, the boulders and the land's slopes made by Hazel** (the making). make/Ground.hz now lays the gems in their veins (the page's die thrown as before, handed back), opens the boulders' tiles in the ground (the page makes their records from the ones taken), and shapes the land's top as shapeSurface did: a one-tile bump levelled, each step of one tile sloped, where nothing stands (the page works out which columns are busy and hands them over, and sets the levelled columns' tops). Checked with the rest of the ground: 12 made-up worlds, 225 boulders, 15 bumps, 1,162 slopes, every tile and the die the same (node/make-check.mjs, in CI).

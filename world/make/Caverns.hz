@@ -1,0 +1,115 @@
+# Making the world in Hazel, its second program (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"; split from make/Ground.hz, whose one program grew past the browser's stack): the gems in their veins, the boulders' tiles, the land's top shaped, the caverns and their ponds, written in place in the page's own arrays #
+# the page's die (each throw the last times 1103515245, plus 12345, its last 31 bits, over 2^31 - 1), and its seededR (a chance for each i, from a seed) #
+let dieNext : Float -> Float = fun s -> use Float in let p = s * 1103515245 + 12345 in p - floor(p / 2147483648) * 2147483648;
+let die : Float -> Float = fun s -> use Float in s / 2147483647;
+let chance : (Float, Int) -> Float = fun (seed, i) -> use Float in let x = sin(seed * 71.3 + float_of_int(i) * 13.7) * 43758.5453 in x - floor(x);
+# ---- gems in veins and boulders in the ground (build's places 44 and 45), never in a room's walls: only in soil to shale (1 to 5), below the turf #
+let diggable : Int -> Bool = fun m -> m >= 1 && m <= 5;
+# a vein's gems, k to n, each placed by two throws of the die and, if it lands in the ground, its kind by a third #
+let veinFrom : (Int, Int, Int, Int, Int, Int, Int, Int, Float, Bytes, Bytes, Ints32) -> Act(Float) = fun (ww, wh, qx, qy, qw, qh, k, n, s0, mat, gem, surf0) ->
+  if k >= n then pure(s0) else
+    (let w2 = qw + 2 in let h2 = qh + 2 in let s1 = dieNext(s0) in let c = qx + int_of_float(floor(use Float in die(s1) * float_of_int(w2))) - 1 in
+      let s2 = dieNext(s1) in let r = qy + int_of_float(floor(use Float in die(s2) * float_of_int(h2))) - 1 in
+      let s3 <- (if c < 0 || c >= ww || r < 0 || r >= wh then pure(s2) else
+        (let s <- surf0[c] in let m <- mat[r * ww + c] in
+          if r > s + 1 && diggable(m) then (let s3 = dieNext(s2) in let _ <- (gem[r * ww + c] := 1 + int_of_float(floor(use Float in die(s3) * 5))) in pure(s3)) else pure(s2))) in
+      veinFrom(ww, wh, qx, qy, qw, qh, k + 1, n, s3, mat, gem, surf0));
+let veinsFrom : (Int, Int, Int, Floats32, Int, Float, Bytes, Bytes, Ints32) -> Act(Float) = fun (ww, wh, n, rows, j, s, mat, gem, surf0) ->
+  if j >= n then pure(s) else
+    (let a <- rows[j * 5] in let b <- rows[j * 5 + 1] in let c <- rows[j * 5 + 2] in let d <- rows[j * 5 + 3] in let e <- rows[j * 5 + 4] in
+      let s2 <- veinFrom(ww, wh, int_of_float(a), int_of_float(b), int_of_float(c), int_of_float(d), 0, int_of_float(e), s, mat, gem, surf0) in
+      veinsFrom(ww, wh, n, rows, j + 1, s2, mat, gem, surf0));
+# The veins (rows of five: x, y, w, h, how many gems), the die as it stands in, as it is left out #
+let gems : (Int, Int, Int, Floats32, Float, Bytes, Bytes, Ints32) -> Act(Float) = fun (ww, wh, n, rows, seed, mat, gem, surf0) -> veinsFrom(ww, wh, n, rows, 0, seed, mat, gem, surf0);
+# The boulders (rows of two: column, row): each where it is in the ground with ground under it, its tile opened for it; the tiles taken written to out, their count answered #
+let boulders : (Int, Int, Int, Floats32, Bytes, Bytes, Bytes, Ints32, Ints32) -> Act(Int) = fun (ww, wh, n, rows, mat, bg, gem, surf0, out) ->
+  let _ <- (out[0] := 0) in
+  let _ <- each(0, n, fun j ->
+    let a <- rows[j * 2] in let b <- rows[j * 2 + 1] in let c = int_of_float(a) in let r = int_of_float(b) in
+    if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+      (let i = r * ww + c in let s <- surf0[c] in let m <- mat[i] in
+        if r > s + 1 && diggable(m) && r + 1 < wh then
+          (let m2 <- mat[i + ww] in
+            if diggable(m2) then (let _ <- (mat[i] := 0) in let _ <- (bg[i] := 1) in let _ <- (gem[i] := 0) in let k <- out[0] in let _ <- (out[k + 1] := j) in out[0] := k + 1) else pure(()))
+        else pure(()))) in
+  out[0];
+# ---- the land's top shaped (the page's shapeSurface): a one-tile bump levelled, then each step of one tile sloped (a tile's shape 1 or 2), where not busy (a column under a great tree, a tall tree, a door, a lodge, a thing, the start, a dam), the tile under open air with nothing built in it; a tile that would slope both ways stays square. The columns levelled written to out (their count first) for the page's tops #
+let surfOk : (Int, Int, Bytes, Bytes, Bytes, Bytes, Int, Int) -> Act(Bool) = fun (ww, wh, busy, mat, fx, bg, c, r) ->
+  if c < 0 || c >= ww || r < 1 || r >= wh then pure(false) else
+    (let b <- busy[c] in let m <- mat[r * ww + c] in let up <- mat[(r - 1) * ww + c] in let f <- fx[(r - 1) * ww + c] in let g <- bg[(r - 1) * ww + c] in
+      let solid = m >= 1 && m <= 7 in let open = up == 0 && f == 0 in let free = b == 0 && g == 0 in pure(solid && open && free));
+let shapeSurface : (Int, Int, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Ints32) -> Act(()) = fun (ww, wh, busy, mat, fx, bg, gem, stone, root, shape, surf0, out) ->
+  let _ <- (out[0] := 0) in
+  let _ <- each(1, ww - 1, fun c ->
+    let a <- surf0[c - 1] in let s <- surf0[c] in let b <- surf0[c + 1] in
+    if a == s + 1 && b == s + 1 then
+      (let ok <- surfOk(ww, wh, busy, mat, fx, bg, c, s) in let g <- (if ok then gem[s * ww + c] else pure(1)) in
+        if ok && g == 0 then (let i = s * ww + c in let _ <- (mat[i] := 0) in let _ <- (stone[i] := 0) in let _ <- (root[i] := 0) in let _ <- (surf0[c] := s + 1) in
+          let k <- out[0] in let _ <- (out[k + 1] := c) in out[0] := k + 1) else pure(()))
+    else pure(())) in
+  let _ <- each(0, ww - 1, fun c ->
+    let a <- surf0[c] in let b <- surf0[c + 1] in
+    let _ <- (if b == a - 1 then (let ok <- surfOk(ww, wh, busy, mat, fx, bg, c + 1, b) in if ok then (let i = b * ww + c + 1 in let w <- shape[i] in shape[i] := (if w != 0 then 3 else 1)) else pure(())) else pure(())) in
+    if b == a + 1 then (let ok <- surfOk(ww, wh, busy, mat, fx, bg, c, a) in if ok then (let i = a * ww + c in let w <- shape[i] in shape[i] := (if w != 0 then 3 else 2)) else pure(())) else pure(())) in
+  each(0, ww, fun c ->
+    let s <- surf0[c] in
+    if s < 0 || s >= wh then pure(()) else
+      (let i = s * ww + c in let w <- shape[i] in
+        if w == 3 then (shape[i] := 0) else if w != 0 then (let _ <- (stone[i] := 0) in gem[i] := 0) else pure(())));
+# ---- the caverns (0.0.127): sixteen or so, ten to twenty-five tiles across and five to nine high, with a smaller chamber off one side, deep in the rock (fourteen tiles under the land at least, ten over the bedrock), not by a village, a river or a great tree (busy, the page's, by column), nor near each other; by a chance of their own (seed, the world's times 101, plus 7). A cavern of fewer than 24 tiles is not kept, though its tiles stay cut #
+# whether a tile is in a place's rough ellipse, under the turf (s, the column's surface) and over the bedrock #
+let inBlob : (Int, Int, Int, Int, Int, Int, Int, Int, Int) -> Bool = fun (wh, x, y, w, h, c, r, s, z) ->
+  if r < s + 3 || r >= wh - 4 then false else
+    (let cf = float_of_int(c) in let rf = float_of_int(r) in
+      let cx = (use Float in float_of_int(x) + float_of_int(w) / 2) in let cy = (use Float in float_of_int(y) + float_of_int(h) / 2) in
+      let u = (use Float in (cf + 0.5 - cx) / (float_of_int(w) / 2)) in let v = (use Float in (rf + 0.5 - cy) / (float_of_int(h) / 2)) in
+      (use Float in u * u + v * v <= 1 + 0.25 * sin(cf * 1.7 + rf)));
+# a cavern's tiles cut: solid ground with nothing behind it opened as cave, marked, and written to cells (st[1] where the cavern's start, st[2] how many) #
+let caveCut : (Int, Int, Int, Int, Int, Int, Bytes, Bytes, Bytes, Ints32, Ints32, Ints32) -> Act(()) = fun (ww, wh, x, y, w, h, mat, bg, cave, surf0, cells, st) ->
+  each(x, x + w, fun c -> each(y, y + h, fun r ->
+    if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+      (let s <- surf0[c] in
+        if !inBlob(wh, x, y, w, h, c, r, s, 0) then pure(()) else
+          (let i = r * ww + c in let m <- mat[i] in let b <- bg[i] in
+            if m >= 1 && m <= 7 && b == 0 then
+              (let _ <- (mat[i] := 0) in let _ <- (bg[i] := 5) in let _ <- (cave[i] := 1) in let o <- st[1] in let k <- st[2] in let _ <- (cells[o + k] := i) in st[2] := k + 1)
+            else pure(())))));
+# whether a box overlaps a kept cavern, from the k-th on, with room between them #
+let caveNear : (Ints32, Int, Int, Int, Int, Int, Int) -> Act(Bool) = fun (caves, n, k, x, y, w, h) ->
+  if k >= n then pure(false) else
+    (let cx <- caves[k * 6] in let cy <- caves[k * 6 + 1] in let cw <- caves[k * 6 + 2] in let ch <- caves[k * 6 + 3] in
+      if x < cx + cw + 10 && x + w + 10 > cx && y < cy + ch + 6 && y + h + 6 > cy then pure(true) else caveNear(caves, n, k + 1, x, y, w, h));
+let cavernsFrom : (Int, Int, Float, Bytes, Bytes, Bytes, Bytes, Ints32, Ints32, Ints32, Ints32, Int, Int) -> Act(()) = fun (ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, t, j) ->
+  let n <- st[0] in let (j1, j2, j3, j4) = (j + 1, j + 2, j + 3, j + 4) in let (j5, j6, j7, j8) = (j + 5, j + 6, j + 7, j + 8) in
+  if n >= 16 || t >= 400 then pure(()) else
+    (let w = 10 + int_of_float(floor(use Float in chance(seed, j) * 16)) in let h = 5 + int_of_float(floor(use Float in chance(seed, j1) * 5)) in
+      let room = ww - 16 - w in let x = 8 + int_of_float(floor(use Float in chance(seed, j2) * float_of_int(room))) in let mid = x + w / 2 in
+      let b1 <- busy[x] in let b2 <- busy[x + w] in let b3 <- busy[mid] in
+      if b1 != 0 || b2 != 0 || b3 != 0 then cavernsFrom(ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, t + 1, j + 3) else
+        (let sm <- surf0[mid] in let top0 = sm + 14 in let bot = wh - 10 - h in
+          if bot <= top0 then cavernsFrom(ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, t + 1, j + 3) else
+            (let span = bot - top0 in let y = top0 + int_of_float(floor(use Float in chance(seed, j3) * float_of_int(span))) in
+              let near <- caveNear(caves, n, 0, x, y, w, h) in
+              if near then cavernsFrom(ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, t + 1, j + 4) else
+                (let pond = (use Float in chance(seed, j4) < 0.6) in
+                  let sw = 5 + int_of_float(floor(use Float in chance(seed, j5) * 6)) in let sh = 3 + int_of_float(floor(use Float in chance(seed, j6) * 3)) in
+                  let left = (use Float in chance(seed, j7) < 0.5) in let yo = int_of_float(floor(use Float in chance(seed, j8) * 2)) in
+                  let _ <- (st[2] := 0) in let _ <- caveCut(ww, wh, x, y, w, h, mat, bg, cave, surf0, cells, st) in
+                  let _ <- caveCut(ww, wh, (if left then x - sw + 3 else x + w - 3), y + h - sh - 1 + yo, sw, sh, mat, bg, cave, surf0, cells, st) in
+                  let k <- st[2] in
+                  let _ <- (if k >= 24 then (let o <- st[1] in let _ <- (caves[n * 6] := x) in let _ <- (caves[n * 6 + 1] := y) in let _ <- (caves[n * 6 + 2] := w) in let _ <- (caves[n * 6 + 3] := h) in
+                      let _ <- (caves[n * 6 + 4] := k) in let _ <- (caves[n * 6 + 5] := (if pond then 1 else 0)) in let _ <- (st[1] := o + k) in st[0] := n + 1) else pure(())) in
+                  cavernsFrom(ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, t + 1, j + 9)))));
+# The caverns: the kept ones' boxes, tile counts and ponds written to caves (rows of six), their tiles one after another to cells, how many to st[0] #
+let caverns : (Int, Int, Float, Bytes, Bytes, Bytes, Bytes, Ints32, Ints32, Ints32, Ints32) -> Act(()) = fun (ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st) ->
+  let _ <- (st[0] := 0) in let _ <- (st[1] := 0) in cavernsFrom(ww, wh, seed, busy, mat, bg, cave, surf0, caves, cells, st, 0, 0);
+# The caverns' water: each one's lowest row; a pond in it (if it has one), the rest dry. Each one's lowest row and pond's top written to out #
+let lowFrom : (Ints32, Int, Int, Int, Int) -> Act(Int) = fun (cells, ww, a, b, acc) ->
+  if a >= b then pure(acc) else (let i <- cells[a] in let r = i / ww in lowFrom(cells, ww, a + 1, b, (if r > acc then r else acc)));
+let pondsFrom : (Int, Int, Ints32, Ints32, Floats32, Ints32, Int, Int) -> Act(()) = fun (ww, n, caves, cells, wat, out, k, o) ->
+  if k >= n then pure(()) else
+    (let cnt <- caves[k * 6 + 4] in let pond <- caves[k * 6 + 5] in let low <- lowFrom(cells, ww, o, o + cnt, 0) in
+      let top = (if pond == 1 then low else low + 1) in let _ <- (out[k * 2] := low) in let _ <- (out[k * 2 + 1] := top) in
+      let _ <- each(o, o + cnt, fun q -> let i <- cells[q] in wat[i] := (if i / ww >= top then 1. else 0.)) in
+      pondsFrom(ww, n, caves, cells, wat, out, k + 1, o + cnt));
+let ponds : (Int, Int, Ints32, Ints32, Floats32, Ints32) -> Act(()) = fun (ww, n, caves, cells, wat, out) -> pondsFrom(ww, n, caves, cells, wat, out, 0, 0)
