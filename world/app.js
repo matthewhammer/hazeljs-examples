@@ -1073,7 +1073,7 @@
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
-    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts"] },
+    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
   }
 
@@ -1106,6 +1106,8 @@
     worksHas: i => S.works.has(i), worksSet: (i, kind) => { S.works.set(i, kind); }, topAt: c => top[c], setTop: (c, v) => { top[c] = v; },
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
+    random: () => Math.random(), partsN: () => S.parts.length, coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
+    rainbowBurst: (x, y, w) => rainbowBurst(x, y, w), jellyGlow: () => { if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); },
     textWidth: t => ctx.measureText(t).width, noTalkBtn: () => { S.talkBtn = null; },
     talkBtn: (cx, cy, R) => { const c = ctx; if (!c.getTransform) return; const m = c.getTransform(), p0 = m.transformPoint(new DOMPoint(cx - R * 1.4, cy - R * 1.4)), p1 = m.transformPoint(new DOMPoint(cx + R * 1.4, cy + R * 1.4));
       S.talkBtn = { x0: Math.min(p0.x, p1.x), y0: Math.min(p0.y, p1.y), x1: Math.max(p0.x, p1.x), y1: Math.max(p0.y, p1.y), talk: S.talk }; },
@@ -2025,7 +2027,8 @@
     // its word, its burst, a sound, a jellyfish's glow
     const g = S.g, touching = !!g && !S.faintAt, was = S.rainbows.map(R => R.gone);
     const v = { touching, gx: g ? g.x / 1000 : 0, gy: g ? g.y / 1000 - 0.5 : 0, frame: S.frame, back: S.rainbowBack || 3600, camSet: !!S.cam.set, cx: S.cam.x, cy: S.cam.y, vw: VW, vh: VH };
-    if (takesHz()) TKH.fn.rainbows(v, S.rainbows); else rainbowsStepJS(v, S.rainbows);
+    if (takesHz()) { if (S.points === undefined) S.points = 0; TKH.fn.rainbowsBurst(FX, S, v, S.rainbows, S.rainbowPts || 100); return; }   // (2026-12-02: all of it in Hazel, step/Takes.hz rainbowsBurst)
+    rainbowsStepJS(v, S.rainbows);
     S.rainbows.forEach((R, i) => { if (!R.gone || was[i]) return; S.points = (S.points | 0) + (S.rainbowPts || 100);
       popWord(`🌈 +${S.rainbowPts || 100}`, R.x, R.y - 1.2); rainbowBurst(R.x, R.y, R.w); if (SND) SND.gem();
       if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); });   // (0.0.146: a jellyfish soaks up its colours)
@@ -2042,7 +2045,9 @@
   function coinsStep() {
     const g = S.g; if (!g || !S.coins || !S.coins.length || S.faintAt) return;
     // (2026-12-01) which are taken, in Hazel (step/Takes.hz) or JavaScript; then each one taken this step: counted, a ding, a glint
-    const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now(), was = S.coins.map(C => C.taken);
+    const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
+    if (takesHz()) { if (S.coinsGot === undefined) S.coinsGot = 0; TKH.fn.coinsTaken(FX, S, S.coins, gx, gy, now); return; }   // (2026-12-02: all of it in Hazel, step/Takes.hz coinsTaken)
+    const was = S.coins.map(C => C.taken);
     if (takesHz()) TKH.fn.coins(S.coins, gx, gy, now); else coinsStepJS(S.coins, gx, gy, now);
     S.coins.forEach((C, i) => { if (!C.taken || was[i]) return; S.coinsGot = (S.coinsGot | 0) + 1;
       if (SND && SND.coin) SND.coin(); else if (SND) SND.gem();

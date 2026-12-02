@@ -1,0 +1,21 @@
+# Gnome world's takes and what follows them: the page's coinsStep and rainbowsStep with their JavaScript and with world/step/Takes.hz calling the page's effects, everything the same in order. Node only.
+name: takes effects check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Takes.hz", "world/step/preamble.hz", "world/app.js", "node/takes-effects-check.mjs", ".github/workflows/takes-effects-check.yml"]
+jobs:
+  takes-effects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 6,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/takes-effects-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

@@ -32,4 +32,41 @@ let hearts : ([Obj(HeartAt)], Float, Float, Float, Float) -> Act(()) = fun (hs, 
   | [] => pure(())
   | h :: more => (let taken <- get(field(h, "taken")) in let x <- get(field(h, "x")) in let y <- get(field(h, "y")) in
       let _ <- (if taken && (use Float in x < cx - 1 || x > cx + vw + 1 || y < cy - 1 || y > cy + vh + 1) then (field(h, "taken") := false) else pure(())) in hearts(more, cx, cy, vw, vh))
-  end
+  end;
+# ---- (2026-12-02, the world's update to 100%) what follows a take, in Hazel too: the page's effects called (call) in its order #
+let takenFlags : [Obj(Coin)] -> Act([Bool]) = fun cs -> case cs | [] => pure([]) | c :: more => (let t <- get(field(c, "taken")) in let rest <- takenFlags(more) in pure(t :: rest)) end;
+let goneFlags : [Obj(Rainbow)] -> Act([Bool]) = fun rs -> case rs | [] => pure([]) | r :: more => (let t <- get(field(r, "gone")) in let rest <- goneFlags(more) in pure(t :: rest)) end;
+let glints : (Obj(TakeFx), Float, Float, Int) -> Act(()) = fun (fx, x, y, i) ->
+  if i >= 6 then pure(()) else
+    (let n <- call(fx, "partsN", ()) in
+      if n >= 400 then pure(()) else
+        (let a <- call(fx, "random", ()) in let b <- call(fx, "random", ()) in let c <- call(fx, "random", ()) in let d <- call(fx, "random", ()) in
+          let _ <- call(fx, "spark", ((use Float in x + (a - 0.5) * 0.3), y, (use Float in (b - 0.5) * 0.06), (use Float in 0 - 0.05 - c * 0.05), (use Float in 14 + d * 10), (if i - (i / 2) * 2 == 1 then "#fde047" else "#f59e0b"))) in
+          glints(fx, x, y, i + 1)));
+let coinsAfter : (Obj(TakeFx), Obj(TakeWorld), [Obj(Coin)], [Bool]) -> Act(()) = fun (fx, w, cs, was) ->
+  case (cs, was)
+  | (c :: more, b :: bs) => (let t <- get(field(c, "taken")) in
+      let _ <- (if t && (b == false) then
+          (let n <- get(field(w, "coinsGot")) in let _ <- (field(w, "coinsGot") := (use Float in n + 1)) in let _ <- call(fx, "coinSound", ()) in
+            let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in glints(fx, x, y, 0))
+        else pure(())) in coinsAfter(fx, w, more, bs))
+  | _ => pure(())
+  end;
+# The coins a step takes, and each one taken: counted, a ding, six glints (while the sparks are fewer than 400) #
+let coinsTaken : (Obj(TakeFx), Obj(TakeWorld), [Obj(Coin)], Float, Float, Float) -> Act(()) = fun (fx, w, cs, gx, gy, now) ->
+  let was <- takenFlags(cs) in let _ <- coins(cs, gx, gy, now) in coinsAfter(fx, w, cs, was);
+let burstsAfter : (Obj(TakeFx), Obj(TakeWorld), [Obj(Rainbow)], [Bool], Int) -> Act(()) = fun (fx, w, rs, was, pts) ->
+  case (rs, was)
+  | (r :: more, b :: bs) => (let g <- get(field(r, "gone")) in
+      let _ <- (if g && (b == false) then
+          (let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + float_of_int(pts))) in
+            let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let wd <- get(field(r, "w")) in
+            let _ <- call(fx, "popWord", ("🌈 +" ++ string_of_int(pts), x, (use Float in y - 1.2))) in let _ <- call(fx, "rainbowBurst", (x, y, wd)) in
+            let _ <- call(fx, "sound", "gem") in call(fx, "jellyGlow", ()))
+        else pure(())) in burstsAfter(fx, w, more, bs, pts))
+  | _ => pure(())
+  end;
+# The rainbow clouds a step takes, and each one burst: its points, its word, its burst, a sound, a jellyfish's glow #
+let rainbowsBurst : (Obj(TakeFx), Obj(TakeWorld), SkyView, [Obj(Rainbow)], Int) -> Act(()) = fun (fx, w, v, rs, pts) ->
+  let was <- goneFlags(rs) in let _ <- rainbows(v, rs) in burstsAfter(fx, w, rs, was, pts)
+

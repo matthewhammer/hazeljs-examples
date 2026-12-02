@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.297 (2026-12-02)
+
+- **Gnome world: what follows a coin or a rainbow cloud taken, in Hazel too** (the world's update, toward 100%: Matthew, "why not finish one of the other categories to 100%? ... world update?"). step/Takes.hz's coinsTaken and rainbowsBurst do the whole of the page's coinsStep and rainbowsStep: the take itself (as before) and then, calling the page's effects in its order (FX), each coin taken counted, its ding and six glints while the sparks are fewer than 400 (Math.random through FX, so the same draws), each cloud burst: its points, its word, its burst, a sound, a jellyfish's glow. node/takes-effects-check.mjs (CI: takes effects check) runs both page functions both ways for 6,000 steps: the coins, the clouds, the counts, the sparks and every effect in order the same.
+
 ## 0.0.296 (2026-12-02)
 
 - **Gnome world: the HUD's Hazel share counts tables as their own** (node/hazel-share.mjs). The page was cut into functions and arrow constants, each running to the next; a table (a constant holding an object or a list, such as the items' ITEM) started no piece of its own and was counted with the function above it (hurt's 3.2k was mostly ITEM's). Every top-level constant starts its own piece now, and the tables count with the helpers. So the rows read truer: the world's update 68%, the drawing 89%, the page 15%, helpers more.
