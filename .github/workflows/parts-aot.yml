@@ -36,7 +36,7 @@ jobs:
         env:
           LIB: ${{ inputs.lib || 'https://build.hazel.org/hazeljs/hazel-lib.js' }}
         run: |
-          curl -sfL -A "Mozilla/5.0" "$LIB" -o "$RUNNER_TEMP/hazel-lib.js"
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "$LIB" -o "$RUNNER_TEMP/hazel-lib.js"
           node --stack-size=8000 node/parts-aot.mjs http://127.0.0.1:8000/ "$RUNNER_TEMP/hazel-lib.js" world/parts-aot.json "$LIB"
       # (Matthew, 2026-12-01: "as a rule, we will re-estimate as we go, and update this bar for each release")
       - name: Re-estimate the HUD's Hazel share

@@ -7009,8 +7009,50 @@
     if (hudHz()) { HDH.fn.banner(ctx, FX, { cw: W, ch: Hh, k, now, t: S.banner.t }, String(S.banner.text).split(" ")); return; }
     hudBannerJS(W, Hh, k, now);
   }
+  // (the status lines: the hearts, the gems, what the gnome carries, the wind, where it is, the speed run's line; in as many lines as
+  // keep clear of the overview map, each piece whole, a piece too long for a line broken at its dots; under the buttons where they
+  // would cover it. The line and its pieces (split at runs of spaces) the page's; the rest Hazel's, in Hud.hz status)
+  function hudStatusJS(W, k, line) {
+    const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
+    const mapL = S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W, room = mapL - 40 * k, raw = line.split(/ {2,}/).filter(Boolean), parts = [], sl = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === "·" && i + 1 < raw.length) { parts.push("· " + raw[++i]); continue; }
+      if (ctx.measureText(raw[i]).width > room) parts.push(...raw[i].split(" · ").map((x, j, a) => j < a.length - 1 ? x + " ·" : x)); else parts.push(raw[i]); }
+    for (const p of parts) { const last = sl[sl.length - 1]; if (last !== undefined && ctx.measureText(last + "  " + p).width <= room) sl[sl.length - 1] = last + "  " + p; else sl.push(p); }
+    if (!sl.length) sl.push("");
+    const tw = Math.max(...sl.map(l => ctx.measureText(l).width));
+    // (0.0.164: under the buttons over the game where they would cover it, as in a phone's narrow window; S.hudBox, in the canvas's pixels)
+    const hb = S.hudBox, y0 = hb && hb.left < 10 * k + tw + 20 * k ? Math.max(10 * k, hb.bottom + 6 * k) : 10 * k;
+    pill(10 * k, y0, tw + 20 * k, (6 + 24 * sl.length) * k); ctx.fillStyle = "#fff"; sl.forEach((l, j) => ctx.fillText(l, 20 * k, y0 + (5 + 24 * j) * k));
+    return { y0, tw, n: sl.length, below: y0 + (12 + 24 * sl.length) * k };
+  }
+  function hudStatus(W, k, line) {
+    if (hudHz()) { const hb = S.hudBox, out = { y0: 0, tw: 0, n: 0, below: 0 };
+      HDH.fn.status(ctx, FX, { w: W, k, map: !!S.map, box: !!hb, boxLeft: hb ? hb.left : 0, boxBottom: hb ? hb.bottom : 0 }, line.split(/ {2,}/).filter(Boolean), out); return out; }
+    return hudStatusJS(W, k, line);
+  }
+  // (the cell's words under them: what the tile the gnome is in holds, in lines keeping clear of the map; the next free place returned)
+  function hudCellJS(W, k, cw, below) {
+    const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
+    ctx.font = `${Math.round(14 * k)}px sans-serif`;
+        const room = (S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W) - 40 * k, lines = [];
+        for (const part of cw.split("  ·  ")) { const last = lines[lines.length - 1]; if (last && ctx.measureText(last + "  ·  " + part).width <= room) lines[lines.length - 1] = last + "  ·  " + part; else lines.push(part); }
+        const w2 = Math.max(...lines.map(l => ctx.measureText(l).width)); pill(10 * k, below, w2 + 20 * k, (6 + 18 * lines.length) * k); ctx.fillStyle = "#f5f5dc";
+        lines.forEach((l, j) => ctx.fillText(l, 20 * k, below + (4 + 18 * j) * k)); below += (12 + 18 * lines.length) * k; ctx.font = `${Math.round(18 * k)}px sans-serif`;
+    return below;
+  }
+  function hudCell(W, k, cw, below) {
+    if (hudHz()) { const out = { y0: 0, tw: 0, n: 0, below: 0 }; HDH.fn.cell(ctx, FX, { w: W, k, map: !!S.map, box: false, boxLeft: 0, boxBottom: 0 }, cw, below, out); return out.below; }
+    return hudCellJS(W, k, cw, below);
+  }
+  // (under water without the diving gear: the air left, a bar, red when under a quarter)
+  function hudAirJS(k, below, air) {
+    const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
+    const f = air / 600; pill(10 * k, below, 160 * k, 16 * k); ctx.fillStyle = f < 0.25 ? "#ef4444" : "#7dd3fc"; ctx.fillRect(14 * k, below + 4 * k, 152 * k * f, 8 * k);
+  }
+  function hudAir(k, below, air) { if (hudHz()) { HDH.fn.air(ctx, k, below, air); return; } hudAirJS(k, below, air); }
   const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
-  function hudBuild() { return partBuild(HDH, "draw/preamble.hz", "draw/Hud.hz", "Hud", "(mapMarks = Hud.mapMarks, banner = Hud.banner)", true, ["mapMarks", "banner"]); }
+  function hudBuild() { return partBuild(HDH, "draw/preamble.hz", "draw/Hud.hz", "Hud", "(mapMarks = Hud.mapMarks, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air)", true, ["mapMarks", "banner", "status", "cell", "air"]); }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   function hudMapMarks(mx, my, mw, mh, k, now, gx, gy) {
     if (hudHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0;
@@ -7339,25 +7381,12 @@
     // (0.0.176; Matthew: "let's line-wrap that status bar, and avoid overlapping behind the overview map") the line in as many lines
     // as it needs to keep clear of the map in the top right corner, each piece whole (the hearts, the gems, the wind, where), a
     // piece too long for a line (the speed run's) broken at its dots
-    const mapL = S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W, room = mapL - 40 * k, raw = line.split(/ {2,}/).filter(Boolean), parts = [], sl = [];
-    for (let i = 0; i < raw.length; i++) {
-      if (raw[i] === "·" && i + 1 < raw.length) { parts.push("· " + raw[++i]); continue; }
-      if (ctx.measureText(raw[i]).width > room) parts.push(...raw[i].split(" · ").map((x, j, a) => j < a.length - 1 ? x + " ·" : x)); else parts.push(raw[i]); }
-    for (const p of parts) { const last = sl[sl.length - 1]; if (last !== undefined && ctx.measureText(last + "  " + p).width <= room) sl[sl.length - 1] = last + "  " + p; else sl.push(p); }
-    if (!sl.length) sl.push("");
-    const tw = Math.max(...sl.map(l => ctx.measureText(l).width));
-    // (0.0.164: under the buttons over the game where they would cover it, as in a phone's narrow window; S.hudBox, in the canvas's pixels)
-    const hb = S.hudBox, y0 = hb && hb.left < 10 * k + tw + 20 * k ? Math.max(10 * k, hb.bottom + 6 * k) : 10 * k;
-    pill(10 * k, y0, tw + 20 * k, (6 + 24 * sl.length) * k); ctx.fillStyle = "#fff"; sl.forEach((l, j) => ctx.fillText(l, 20 * k, y0 + (5 + 24 * j) * k));
-    let below = y0 + (12 + 24 * sl.length) * k;
-    S.hudLayout = { status: { x0: 10 * k, y0, x1: 10 * k + tw + 20 * k, y1: y0 + (6 + 24 * sl.length) * k, lines: sl.length }, map: null };   // (for the save check: no overlap)
+    const st = hudStatus(W, k, line);   // (2026-12-02: the status lines, out of hud(): in Hazel, world/draw/Hud.hz status, or hudStatusJS)
+    let below = st.below;
+    S.hudLayout = { status: { x0: 10 * k, y0: st.y0, x1: 10 * k + st.tw + 20 * k, y1: st.y0 + (6 + 24 * st.n) * k, lines: st.n }, map: null };   // (for the save check: no overlap)
     // (the cell's words, as many lines as they need to keep clear of the map in the top right corner)
-    { const cw = g ? cellWords(g) : ""; if (cw) { ctx.font = `${Math.round(14 * k)}px sans-serif`;
-        const room = (S.map ? W - Math.min(W * 0.3, 340 * k) - 10 * k : W) - 40 * k, lines = [];
-        for (const part of cw.split("  ·  ")) { const last = lines[lines.length - 1]; if (last && ctx.measureText(last + "  ·  " + part).width <= room) lines[lines.length - 1] = last + "  ·  " + part; else lines.push(part); }
-        const w2 = Math.max(...lines.map(l => ctx.measureText(l).width)); pill(10 * k, below, w2 + 20 * k, (6 + 18 * lines.length) * k); ctx.fillStyle = "#f5f5dc";
-        lines.forEach((l, j) => ctx.fillText(l, 20 * k, below + (4 + 18 * j) * k)); below += (12 + 18 * lines.length) * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; } }
-    if (g && g.under && !g.gear) { const f = g.air / 600; pill(10 * k, below, 160 * k, 16 * k); ctx.fillStyle = f < 0.25 ? "#ef4444" : "#7dd3fc"; ctx.fillRect(14 * k, below + 4 * k, 152 * k * f, 8 * k); }
+    { const cw = g ? cellWords(g) : ""; if (cw) below = hudCell(W, k, cw, below); }   // (2026-12-02: in Hazel, Hud.hz cell, or hudCellJS)
+    if (g && g.under && !g.gear) hudAir(k, below, g.air);   // (2026-12-02: in Hazel, Hud.hz air, or hudAirJS)
     if (BG.size) { ctx.font = `${Math.round(14 * k)}px sans-serif`; const t = Date.now();
       const line = "⏳ " + [...BG.values()].map(b => `${b.what} · ${((t - b.t0) / 1000).toFixed(1)} s`).join("   ⏳ ");
       const w3 = ctx.measureText(line).width; pill(10 * k, below, w3 + 20 * k, 24 * k); ctx.fillStyle = "#fde68a"; ctx.fillText(line, 20 * k, below + 4 * k); below += 30 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
@@ -8663,7 +8692,7 @@
   const hzItems = hzBox("items-hazel", ITM.mode !== "js", "🎁 the things to find by Hazel (draw/Items.hz): each one's halo, sparkles, picture and label, on the canvas itself; every call the same as the JavaScript's", on => drawMode(ITM, "items", on));
   const hzHollow = hzBox("hollow-hazel", HLW.mode !== "js", "🪜 the stair tree's hollow by Hazel (draw/Hollow.hz): the trunk cut away as the gnome goes in, its post and winding stair, the doors to the limbs; every call the same as the JavaScript's", on => drawMode(HLW, "hollow", on));
   const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view and the words floating up by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; the gnome's air bubbles and swimming ripples; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
-  const hzHud = hzBox("hud-hazel", HDH.mode !== "js", "🗺️ the HUD by Hazel (draw/Hud.hz): the overview map's marks, the banner; every call the same as the JavaScript's", on => drawMode(HDH, "hud", on));
+  const hzHud = hzBox("hud-hazel", HDH.mode !== "js", "🗺️ the HUD by Hazel (draw/Hud.hz): the overview map's marks, the banner, the status lines, the cell's words and the air bar; every call the same as the JavaScript's", on => drawMode(HDH, "hud", on));
   const hzPick = hzBox("pick-hazel", PKH.mode !== "js", "⛏️ the diggers' picture by Hazel (draw/Pick.hz): the pick, its bound handle, the head, the super digger's glow and glint; every call the same as the JavaScript's", on => drawMode(PKH, "pick", on));
   const hzClover = hzBox("clover-hazel", CLH.mode !== "js", "🐇 Clover's way to dry land by Hazel (step/Clover.hz): out of the water, through open air, to the nearest dry floor; the same way as the JavaScript's", on => drawMode(CLH, "clover", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));

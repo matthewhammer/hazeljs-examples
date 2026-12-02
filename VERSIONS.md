@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.320 (2026-12-02)
+
+- **Gnome world: the HUD's status lines, the cell's words and the air bar are drawn by Hazel** (the drawing toward 100%: hud()'s drawing, piece by piece). The status (the hearts, the gems, what the gnome carries, the wind, where it is, the speed run's line) in as many lines as keep clear of the overview map, a lone dot joined to the piece after it, a piece too long for a line broken at its dots, under the buttons where they would cover it; the cell's words under it, wrapped the same way; and under water the air bar. They were drawn inside hud(); they are now hudStatusJS, hudCellJS and hudAirJS, and world/draw/Hud.hz's status, cell and air do the same by call (Hazel's string_split, which hazel-jit makes JavaScript's split; each line measured on the canvas). The line itself, with its numbers written out, and its first split (at runs of spaces) stay the page's. The HUD check now draws 180 status boxes (370 lines), 165 cell boxes and as many air bars, at widths from a phone's to a wide screen, the map up or not, under the buttons or not: 3,682 calls and every box's place and size, all the same.
+- **CI: every check's Hazel library download retries** (curl --retry 5, all errors): two checks of 0.0.318 (lodges, bot) failed at the download (curl's 56) before running; the lodges check, rerun, passed.
+
 ## 0.0.319 (2026-12-02)
 
 - **Gnome world: the diggers are drawn by Hazel** (the drawing toward 100%). The good and the super digger, as found: the pick, its ash handle bound in leather, the head (iron, or steel with a gold collar), and the super one's glow, diamond point and twinkling glint; the page's pick is now pickJS, and world/draw/Pick.hz draws the same by call (a new program). The head's outline the page keeps in a Path2D, which Hazel cannot make: Hazel draws the same path on the canvas itself, the same picture. The glint's alpha is written as the page writes it (toFixed(2), a page call: Hazel has no float formatting). A new check, node/pick-check.mjs (with its workflow), logs a Path2D by its path: 240 pictures, 2,880 calls, all the same. ⚙️ Advanced has a ⛏️ switch for it.

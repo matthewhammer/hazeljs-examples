@@ -46,6 +46,8 @@ function recorder() {
 const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.fround(v) : v));
 
 const BANNERS = ["🎉 All the gems!", "You found the super climbing gear — now up the great trees, and into the crowns, and across the limbs to the next tree", "", "a  double  spaced banner", "🧞 The magic carpet!", "word"];
+const LINES = ["🏃 1:23 · ⛏️ 1,234 of 50,000 · 12 chunks · pass 2  ❤️❤️❤️🤍🤍  💎 3 of 40  🥕 2  🧞  →→ windy  🕳️ 4 m down", "❤️❤️❤️❤️❤️  💎 0 of 12  ·  🌿 on the land", "", "a", "🏃 0:05 · items · 3/13 · the stair tree: limb 12 m up · a very long piece of words indeed to break  ·  tail", "·  lone  ·", "x   y    z"];
+const CELLS = ["soil  ·  2 roots  ·  a gem!", "", "  ·  the second part only", "one very long cell word list  ·  that must wrap  ·  over lines  ·  more and more  ·  and more"];
 const KINDS = ["climb", "good", "super", "carrot", "shoes", "tail", "cathead", "finder", "flippers", "climber", "carpet", "gear", "jelly"];
 const BODY = `let ctx = REC.g; const S = W0.S; const LINE = false, WW = 896, WH = 220; let VW = W0.VW, VH = W0.VH;
   const ITEM = new Proxy({}, { get: (o, k) => ({ icon: "i" + String(k).length + String(k)[0], label: String(k) }) });
@@ -53,27 +55,33 @@ const BODY = `let ctx = REC.g; const S = W0.S; const LINE = false, WW = 896, WH 
   const words = [], GEMAIM = W0.GEMAIM, gem = W0.gem, hasFinder = () => W0.finder;
   const HDH = { fn: HH, mode: HH ? "act" : "js" }; const hudHz = () => !!HDH.fn;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("hudMapMarksJS")}${fn("hudMapMarks")}${fn("hudBannerJS")}${fn("hudBanner")}
-  return { hudMapMarks, hudBanner };`;
+  ${fn("hudMapMarksJS")}${fn("hudMapMarks")}${fn("hudBannerJS")}${fn("hudBanner")}${fn("hudStatusJS")}${fn("hudStatus")}${fn("hudCellJS")}${fn("hudCell")}${fn("hudAirJS")}${grab(/  function hudAir\(k, below, air\) [^\n]*\n/)}
+  return { hudMapMarks, hudBanner, hudStatus, hudCell, hudAir };`;
 const page = (HH, REC, W0) => new Function("HH", "REC", "W0", BODY)(HH, REC, W0);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Hud.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Hud", text: mod }], tail: "(mapMarks = Hud.mapMarks, banner = Hud.banner)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Hud", text: mod }], tail: "(mapMarks = Hud.mapMarks, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
-let bad = 0, calls = 0, n = 0, marks = 0, banners = 0;
+let bad = 0, calls = 0, n = 0, marks = 0, banners = 0, statuses = 0, lines = 0, cells = 0;
 for (const k of [1, 1.37, 2.2]) for (let m = 0; m < 20; m++) {
   const W = 700 + m * 97, mw = Math.min(W * 0.3, 340 * k), mh = mw * 220 / 896, mx = W - mw - 10 * k, my = 10 * k + (m % 3) * 31.5;
   const VW = 20 + (m % 5) * 3.7, VH = 11 + (m % 3) * 2.9, gx = 30 + m * 41.3, gy = 20 + m * 9.1;
   const world = () => { const gi = m % 4 === 3 ? -1 : (40 + m * 7) * 896 + 300 + m * 977;
     const gem = new Uint8Array(896 * 220); if (gi >= 0 && m % 4 !== 2) gem[gi] = 1;
     return { VW, VH, GEMAIM: { i: gi }, gem, finder: m % 5 !== 4,
-      S: { banner: { t: 900 + m * 401.3, text: BANNERS[m % BANNERS.length] }, cam: { x: gx - VW / 2 + 0.37, y: gy - VH / 2 - 0.21 }, items: KINDS.map((kind, j) => ({ kind, x: 10 + j * 61.7 + m, y: 15 + (j * 37 + m * 11) % 190, taken: (j + m) % 6 === 0 })) } }; };
+      S: { map: m % 4 !== 1, hudBox: m % 3 === 0 ? { left: 40 + m * 30, bottom: 50 + m } : null, banner: { t: 900 + m * 401.3, text: BANNERS[m % BANNERS.length] }, cam: { x: gx - VW / 2 + 0.37, y: gy - VH / 2 - 0.21 }, items: KINDS.map((kind, j) => ({ kind, x: 10 + j * 61.7 + m, y: 15 + (j * 37 + m * 11) % 190, taken: (j + m) % 6 === 0 })) } }; };
   const ra = recorder(), rb = recorder(), A = page(null, ra, world()), B = page(J.value, rb, world());
   const now = 1000 + m * 437.7; A.hudMapMarks(mx, my, mw, mh, k, now, gx, gy); B.hudMapMarks(mx, my, mw, mh, k, now, gx, gy); n++;
   A.hudBanner(W, 400 + m * 23, k, now); B.hudBanner(W, 400 + m * 23, k, now); banners++;
+  for (const Wv of [W, 300 + m * 11, 1600]) { const line = LINES[(m + Wv) % LINES.length], cw = CELLS[(m + Wv) % CELLS.length];
+    for (const R of [ra, rb]) R.g.font = `${Math.round(18 * k)}px sans-serif`;
+    const sa = A.hudStatus(Wv, k, line), sb = B.hudStatus(Wv, k, line); statuses++; lines += sa.n;
+    if (JSON.stringify([sa.y0, sa.tw, sa.n, sa.below]) !== JSON.stringify([sb.y0, sb.tw, sb.n, sb.below])) { bad++; if (bad < 4) console.log("status", JSON.stringify(line), "W", Wv, "\n JS", JSON.stringify(sa), "\n HZ", JSON.stringify(sb)); }
+    if (cw) { const ba = A.hudCell(Wv, k, cw, sa.below), bb = B.hudCell(Wv, k, cw, sb.below); cells++; if (ba !== bb) { bad++; console.log("cell below", ba, bb); } }
+    const airv = (m * 97 + Wv) % 600; A.hudAir(k, sa.below, airv); B.hudAir(k, sb.below, airv); }
   const la = f32(ra.log), lb = f32(rb.log); calls += ra.log.length; marks += ra.log.filter(e => e.op === "text").length;
   if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 4) console.log("frame", n, "k", k, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 300), i + 200) + "\n HZ " + lb.slice(Math.max(0, i - 300), i + 200)); }
 }
-console.log(n, "frames of the map,", marks, "marks and", banners, "banners,", calls, "calls:", bad ? bad + " differ" : "all the same");
+console.log(n, "frames of the map,", marks, "marks,", banners, "banners,", statuses, "status boxes (" + lines + " lines),", cells, "cell boxes and as many air bars,", calls, "calls:", bad ? bad + " differ" : "all the same");
 process.exit(bad || !marks ? 1 : 0);

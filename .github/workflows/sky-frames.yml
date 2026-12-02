@@ -35,7 +35,7 @@ jobs:
         # (the library saved outside the repository as .cjs: inside it, package.json's "type": "module" would load it as a module)
         run: |
           set -o pipefail
-          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/$LIBAT/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
           ls -l "$RUNNER_TEMP/hazel-lib.cjs"
           node --stack-size=8000 node/sky-check.mjs "$RUNNER_TEMP/hazel-lib.cjs" sky-frames/sky-check.json 2>&1 | tee sky-frames/sky-check.txt
       - name: Serve the site

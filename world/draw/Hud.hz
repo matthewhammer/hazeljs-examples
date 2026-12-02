@@ -65,4 +65,69 @@ let banner : (ItemCtx, Obj(ItemFx), BannerView, [String]) -> Act(()) = fun (c, f
   let wmax <- widest(fx, 0., ls) in let bw = (use Float in float_min(v.cw - 24 * k, wmax)) in let y0 = (use Float in v.ch * 0.18) in
   let _ <- fs(c, "rgba(0,0,0,0.35)") in let _ <- k0(c, "beginPath") in
   let _ <- call(c, "roundRect", ((use Float in v.cw / 2 - bw / 2 - 16 * k), y0, (use Float in bw + 32 * k), (use Float in (10 + 30 * count(0., ls)) * k), (use Float in 10 * k))) in let _ <- k0(c, "fill") in
-  let _ <- fs(c, "#fff") in let _ <- lines(c, v, y0, 0., ls) in field(c, "globalAlpha") := 1.
+  let _ <- fs(c, "#fff") in let _ <- lines(c, v, y0, 0., ls) in field(c, "globalAlpha") := 1.;
+# The HUD's lines (the page's hudStatusJS, hudCellJS): room across, clear of the map; a pill behind #
+let room : LinesView -> Float = fun v -> use Float in (if v.map then v.w - float_min(v.w * 0.3, 340 * v.k) - 10 * v.k else v.w) - 40 * v.k;
+let pill : (ItemCtx, Float, Float, Float, Float, Float) -> Act(()) = fun (c, k, x, y, w, h) ->
+  let _ <- fs(c, "rgba(0,0,0,0.35)") in let _ <- k0(c, "beginPath") in let _ <- call(c, "roundRect", (x, y, w, h, (use Float in 10 * k))) in k0(c, "fill");
+let width : (Obj(ItemFx), String) -> Act(Float) = fun (fx, t) -> call(fx, "textWidth", t);
+let hd : [String] -> String = fun xs -> case xs | [] => "" | x :: more => x end;
+let tl : [String] -> [String] = fun xs -> case xs | [] => [] | x :: more => more end;
+let isCons : [String] -> Bool = fun xs -> case xs | [] => false | x :: more => true end;
+# A piece too long for a line, broken at its dots, each but the last keeping its dot; onto acc (newest first) #
+let tagDots : ([String], [String]) -> [String] = fun (xs, acc) ->
+  case xs
+  | [] => acc
+  | x :: more => if isCons(more) then tagDots(more, (x ++ " ·") :: acc) else x :: acc
+  end;
+# The pieces: a lone dot joined to the piece after it; a piece wider than the room broken at its dots #
+let pieces : (Obj(ItemFx), Float, [String], [String]) -> Act([String]) = fun (fx, rm, raw, acc) ->
+  case raw
+  | [] => pure(acc)
+  | r :: more =>
+    (if r == "·" && isCons(more) then pieces(fx, rm, tl(more), ("· " ++ hd(more)) :: acc)
+     else (let w <- width(fx, r) in pieces(fx, rm, more, (if (use Float in w > rm) then tagDots(string_split(" · ", r), acc) else r :: acc))))
+  end;
+# The pieces into lines (newest first), each onto the line before it, joined by sep, while the two fit; strict: an empty line before takes nothing #
+let fill : (Obj(ItemFx), Float, String, Bool, [String], [String]) -> Act([String]) = fun (fx, rm, sep, strict, ps, acc) ->
+  case ps
+  | [] => pure(acc)
+  | p :: more =>
+    (if isCons(acc) && !(strict && hd(acc) == "") then
+       (let t = hd(acc) ++ sep ++ p in let w <- width(fx, t) in fill(fx, rm, sep, strict, more, (if (use Float in w <= rm) then t :: tl(acc) else p :: acc)))
+     else fill(fx, rm, sep, strict, more, p :: acc))
+  end;
+let statusTexts : (ItemCtx, Float, Float, Float, [String]) -> Act(()) = fun (c, k, y0, j, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let _ <- call(c, "fillText", (l, (use Float in 20 * k), (use Float in y0 + (5 + 24 * j) * k))) in statusTexts(c, k, y0, (use Float in j + 1), more))
+  end;
+let cellTexts : (ItemCtx, Float, Float, Float, [String]) -> Act(()) = fun (c, k, y0, j, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let _ <- call(c, "fillText", (l, (use Float in 20 * k), (use Float in y0 + (4 + 18 * j) * k))) in cellTexts(c, k, y0, (use Float in j + 1), more))
+  end;
+# The status lines (hudStatusJS): under the buttons if they would cover the widest; what they came to, into out #
+let status : (ItemCtx, Obj(ItemFx), LinesView, [String], Obj(LinesOut)) -> Act(()) = fun (c, fx, v, raw, out) ->
+  let k = v.k in let rm = room(v) in
+  let back <- pieces(fx, rm, raw, []) in let ps = rev([], back) in
+  let lback <- fill(fx, rm, "  ", false, ps, []) in let ls0 = rev([], lback) in let ls = (if isCons(ls0) then ls0 else [""]) in
+  let tw <- widest(fx, 0., ls) in let n = count(0., ls) in
+  let y0 = (if v.box && (use Float in v.boxLeft < 10 * k + tw + 20 * k) then (use Float in float_max(10 * k, v.boxBottom + 6 * k)) else (use Float in 10 * k)) in
+  let _ <- pill(c, k, (use Float in 10 * k), y0, (use Float in tw + 20 * k), (use Float in (6 + 24 * n) * k)) in let _ <- fs(c, "#fff") in
+  let _ <- statusTexts(c, k, y0, 0., ls) in
+  let _ <- (field(out, "y0") := y0) in let _ <- (field(out, "tw") := tw) in let _ <- (field(out, "n") := n) in field(out, "below") := (use Float in y0 + (12 + 24 * n) * k);
+# The cell's words (hudCellJS): in lines split at their dots, a line taking the next part while the two fit; the next free place, into out #
+let cell : (ItemCtx, Obj(ItemFx), LinesView, String, Float, Obj(LinesOut)) -> Act(()) = fun (c, fx, v, cw, below, out) ->
+  let k = v.k in let _ <- (field(c, "font") := px("", (use Float in 14 * k))) in
+  let lback <- fill(fx, room(v), "  ·  ", true, string_split("  ·  ", cw), []) in let ls = rev([], lback) in
+  let w2 <- widest(fx, 0., ls) in let n = count(0., ls) in
+  let _ <- pill(c, k, (use Float in 10 * k), below, (use Float in w2 + 20 * k), (use Float in (6 + 18 * n) * k)) in let _ <- fs(c, "#f5f5dc") in
+  let _ <- cellTexts(c, k, below, 0., ls) in
+  let _ <- (field(out, "below") := (use Float in below + (12 + 18 * n) * k)) in field(c, "font") := px("", (use Float in 18 * k));
+# The air bar (hudAirJS): a quarter or less, red #
+let air : (ItemCtx, Float, Float, Float) -> Act(()) = fun (c, k, below, a) ->
+  let f = (use Float in a / 600) in
+  let _ <- pill(c, k, (use Float in 10 * k), below, (use Float in 160 * k), (use Float in 16 * k)) in
+  let _ <- fs(c, (if (use Float in f < 0.25) then "#ef4444" else "#7dd3fc")) in
+  let _ <- call(c, "fillRect", ((use Float in 14 * k), (use Float in below + 4 * k), (use Float in 152 * k * f), (use Float in 8 * k))) in pure(())

@@ -175,5 +175,8 @@ type SwimView = (s = Float, now = Float, gx = Float, gy = Float, air = Float, un
 type HudView = (k = Float, now = Float, mx = Float, my = Float, mw = Float, mh = Float, camX = Float, camY = Float, vw = Float, vh = Float, ww = Float, wh = Float, gx = Float, gy = Float, gem = Bool, gemX = Float, gemY = Float) in
 # The banner as a frame draws it: the canvas's size, the HUD's scale, the clock and when the banner went up #
 type BannerView = (cw = Float, ch = Float, k = Float, now = Float, t = Float) in
+# The HUD's lines as a frame draws them: the canvas's width, the HUD's scale, whether the overview map is up (the lines keep clear of it), and the buttons' box over the game if there is one (its left, its bottom); and what the lines came to (where they start, their widest, how many, the next free place under them) #
+type LinesView = (w = Float, k = Float, map = Bool, box = Bool, boxLeft = Float, boxBottom = Float) in
+type LinesOut = (y0 = Float, tw = Float, n = Float, below = Float) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

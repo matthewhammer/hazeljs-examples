@@ -39,7 +39,7 @@ const C = [
   ["items", "the things to find and the finder's aim", ["draw/Items.hz"], /^(drawItemsJS|drawAimJS)$/],
   ["hollow", "the stair tree's hollow", ["draw/Hollow.hz"], /^drawHollowJS$/],
   ["pointers", "the pointers at the edge of the view, the words floating up and the gnome's swimming marks", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS|drawWordsJS|drawSwimMarksJS)$/],
-  ["hud", "the HUD: the overview map's marks and the banner", ["draw/Hud.hz"], /^(hudMapMarksJS|hudBannerJS)$/],
+  ["hud", "the HUD: the overview map's marks, the banner, the status lines, the cell's words and the air bar", ["draw/Hud.hz"], /^(hudMapMarksJS|hudBannerJS|hudStatusJS|hudCellJS|hudAirJS)$/],
   ["pick", "the diggers' picture", ["draw/Pick.hz"], /^pickJS$/],
   ["clover", "Clover's way to dry land", ["step/Clover.hz"], /^dryLandJS$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz", "step/Party.hz", "step/party-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed|partyMoveJS|spray|PARTY)$/],
