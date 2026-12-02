@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
  "version": "0.0.315",
- "base": 407260,
+ "base": 406931,
  "baseBy": {
-  "helpers": 124731,
+  "helpers": 125311,
   "checks": 30075,
   "page": 73881,
-  "drawing": 48768,
+  "drawing": 47638,
   "update": 26986,
   "making": 25049,
-  "glue": 61913,
+  "glue": 62134,
   "bot": 15857
  },
  "parts": {
@@ -137,6 +137,12 @@
    "label": "the stair tree's hollow",
    "hazel": 2518,
    "js": 1052,
+   "cat": "drawing"
+  },
+  "pointers": {
+   "label": "the pointers at the edge of the view",
+   "hazel": 3882,
+   "js": 1760,
    "cat": "drawing"
   },
   "takes": {
@@ -315,7 +321,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 10250,
+   "hazel": 10449,
    "js": 0,
    "cat": "drawing"
   },

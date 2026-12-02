@@ -1,0 +1,48 @@
+# The pointers at the edge of the view, in Hazel (2026-12-02, the drawing toward 100%: draw()'s own drawing moved out): drawn on the canvas by call, as the page's drawPointersJS; the arrow's angle and the distance are the page's (Hazel has no atan2 or hypot) #
+let neg : Float -> Float = fun v -> use Float in 0 - v;
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let mv : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "moveTo", (x, y)) in pure(());
+let ln : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "lineTo", (x, y)) in pure(());
+let fs : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "fillStyle") := col;
+let ss : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "strokeStyle") := col;
+let lw : (ItemCtx, Float) -> Act(()) = fun (c, w) -> field(c, "lineWidth") := w;
+let px : (String, Float) -> String = fun (bold, v) -> bold ++ string_of_int(int_of_float(use Float in floor(v + 0.5))) ++ "px sans-serif";
+# Its picture and, under it, how far (the canvas still moved to the ring; restored after) #
+let words : (ItemCtx, Obj(ItemFx), PtrView, Float, Float, String) -> Act(()) = fun (c, fx, v, tx, ty, icon) ->
+  let s = v.s in
+  let _ <- (field(c, "font") := px("", (use Float in 0.6 * s))) in let _ <- (field(c, "textAlign") := "center") in let _ <- (field(c, "textBaseline") := "middle") in
+  let _ <- fs(c, "#fff") in let _ <- call(c, "fillText", (icon, 0., (use Float in neg(s) * 0.02))) in
+  let _ <- (field(c, "font") := px("bold ", (use Float in 0.28 * s))) in let _ <- fs(c, "#fff8d0") in
+  let d <- call(fx, "hypot", ((use Float in tx - v.gx), (use Float in ty - v.gy))) in
+  let _ <- call(c, "fillText", (string_of_int(int_of_float(use Float in floor(d + 0.5))) ++ " m", 0., (use Float in s * 0.85))) in k0(c, "restore");
+# A thing out of view (tx, ty, in tiles): on the line from the middle of the view toward it, just inside the edge, a ring (fill, rimmed ring) pulsing, an arrow out of it pointing the way, its picture (icon) and under it how far, in whole metres; nothing if it is in view #
+let shown : (ItemCtx, Obj(ItemFx), PtrView, Float, Float, Float, Float, String, String, String) -> Act(()) = fun (c, fx, v, tx, ty, dx, dy, icon, ring, fill) ->
+  let s = v.s in let hw = (use Float in v.vw / 2) in let hh = (use Float in v.vh / 2) in
+  let k = (use Float in float_min((hw - 1.4) / float_max(0.001, abs_float(dx)), (hh - 1.4) / float_max(0.001, abs_float(dy)))) in
+  let x = (use Float in (hw + dx * k) * s) in let y = (use Float in (hh + dy * k) * s) in
+  let a <- call(fx, "atan2", (dy, dx)) in let pulse = (use Float in 1 + 0.08 * sin(v.now / 200)) in
+  let _ <- k0(c, "save") in let _ <- call(c, "translate", (x, y)) in let _ <- fs(c, fill) in let _ <- k0(c, "beginPath") in
+  let _ <- call(c, "arc", (0., 0., (use Float in s * 0.62 * pulse), 0., 7.)) in let _ <- k0(c, "fill") in
+  let _ <- ss(c, ring) in let _ <- lw(c, (use Float in float_max(2, s / 14))) in let _ <- k0(c, "stroke") in
+  let _ <- k0(c, "save") in let _ <- call(c, "rotate", a) in let _ <- fs(c, ring) in let _ <- k0(c, "beginPath") in
+  let _ <- mv(c, (use Float in s * 0.95 * pulse), 0.) in let _ <- ln(c, (use Float in s * 0.62), (use Float in neg(s) * 0.22)) in let _ <- ln(c, (use Float in s * 0.62), (use Float in s * 0.22)) in
+  let _ <- k0(c, "closePath") in let _ <- k0(c, "fill") in let _ <- k0(c, "restore") in
+  words(c, fx, v, tx, ty, icon);
+let pointer : (ItemCtx, Obj(ItemFx), PtrView, Float, Float, String, String, String) -> Act(()) = fun (c, fx, v, tx, ty, icon, ring, fill) ->
+  let dx = (use Float in tx - (v.camX + v.vw / 2)) in let dy = (use Float in ty - (v.camY + v.vh / 2)) in
+  if (use Float in abs_float(dx) < v.vw / 2 - 0.5) && (use Float in abs_float(dy) < v.vh / 2 - 0.5) then pure(()) else shown(c, fx, v, tx, ty, dx, dy, icon, ring, fill);
+let ptrItem : (ItemCtx, Obj(ItemFx), PtrView, Obj(ItemAt)) -> Act(()) = fun (c, fx, v, it) ->
+  let taken <- get(field(it, "taken")) in
+  if taken then pure(()) else
+    (let x <- get(field(it, "x")) in let y <- get(field(it, "y")) in let kind <- get(field(it, "kind")) in
+      let icon <- call(fx, "itemIcon", kind) in pointer(c, fx, v, x, y, icon, "#fde68a", "rgba(30,20,8,0.7)"));
+let ptrItems : (ItemCtx, Obj(ItemFx), PtrView, [Obj(ItemAt)]) -> Act(()) = fun (c, fx, v, its) ->
+  case its
+  | [] => pure(())
+  | it :: more => (let _ <- ptrItem(c, fx, v, it) in ptrItems(c, fx, v, more))
+  end;
+let vortexPtr : (ItemCtx, Obj(ItemFx), PtrView) -> Act(()) = fun (c, fx, v) -> if v.vortex then pointer(c, fx, v, v.vx, v.vy, "🌀", "#c4b5fd", "rgba(46,16,101,0.78)") else pure(());
+let gemPtr : (ItemCtx, Obj(ItemFx), PtrView) -> Act(()) = fun (c, fx, v) -> if v.gem then pointer(c, fx, v, v.gemX, v.gemY, "💎", "#c4b5fd", "rgba(46,16,101,0.78)") else pure(());
+# Each thing still to find, in the page's order; then the vortex; then the gem #
+let pointers : (ItemCtx, Obj(ItemFx), PtrView, [Obj(ItemAt)]) -> Act(()) = fun (c, fx, v, its) ->
+  let _ <- ptrItems(c, fx, v, its) in let _ <- vortexPtr(c, fx, v) in gemPtr(c, fx, v)

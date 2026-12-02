@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.316 (2026-12-02)
+
+- **Gnome world: the pointers at the edge of the view are drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). Toward each thing still to find, the vortex and (with the finder) the gem, a pointer at the view's edge, a ring pulsing, an arrow turned the way, its picture and how far in metres, was drawn inside draw() itself; it is now drawPointersJS, and world/draw/Pointers.hz draws the same by call, in a program of its own. The arrow's angle and the distance are the page's (Hazel has no atan2 or hypot); where on the edge, the rounding of the metres and every stroke are Hazel's. A new check, node/pointers-check.mjs (with its workflow), draws 80 frames both ways, things in view and out of it on every side, some taken, with and without the vortex and the gem: 625 pointers, 6,875 calls, all the same. ⚙️ Advanced has a 🧭 switch for it; the 🌰 bar counts it with the drawing.
+
 ## 0.0.315 (2026-12-02)
 
 - **Gnome world: the stair tree's hollow is drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). Inside the great tree with a stair (kind 31), the trunk cut away as the gnome walks in (fading open), its post, the winding stair lit on the side it turns toward us, and a door out to each limb were drawn inside draw() itself; they are now drawHollowJS, and world/draw/Hollow.hz draws the same by call, in a program of its own (Items.hz, with the hollow too, ran the compile out of stack). How open the hollow is stays the page's (it eases each frame). One new page effect, rrTop, rounds a box's top two corners (Hazel has no arrays to hand the canvas). The items check now also draws three hollow trees each frame, trunks of several widths, limbs either side, from shut to wide open: 17,723 calls, all the same. ⚙️ Advanced has its own 🪜 switch for it; the 🌰 bar counts it with the drawing (68% Hazel overall).

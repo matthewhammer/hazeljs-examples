@@ -164,3 +164,5 @@ type ItemView = (s = Float, now = Float, pi = Float) in
 type ItemAt = (x = Float, y = Float, kind = String, taken = Bool) in
 # The stair tree's hollow as a frame draws it (2026-12-02): the tile (s), the trunk's foot on screen (x, y), the top of the hollow (top0), its width (iw) and how open it is (alpha, eased toward 1 while the gnome is in the trunk) #
 type HollowAt = (s = Float, x = Float, y = Float, top0 = Float, iw = Float, alpha = Float) in
+# The pointers at the edge of the view as a frame draws them (2026-12-02): the tile (s), the clock (now), the view's top left and size in tiles (camX, camY, vw, vh), the gnome (gx, gy, in tiles), the vortex if there is one (vortex; vx, vy) and the gem the finder aims at if it does (gem; gemX, gemY) #
+type PtrView = (s = Float, now = Float, camX = Float, camY = Float, vw = Float, vh = Float, gx = Float, gy = Float, vortex = Bool, vx = Float, vy = Float, gem = Bool, gemX = Float, gemY = Float) in
