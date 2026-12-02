@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.236 (2026-12-01)
+
+- **Gnome world: the 🌰 share by part of the code** (Matthew: "when we hover over the bar that says what % is Hazel, let's have another bubble next to its FPS bubble, to the right, that breaks down each category for Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories make sense and line up with the code itself"). Over the bar (or tapped, on a touch screen), a bubble to the right of the frame times: for what is chosen now, the share of Hazel in each part of the code, with a bar and the characters each way: the rules (the game's logic each step), the update around them (the world's state), the drawing, making the world, the page (HUD, menus, input, sound: the events), calling Hazel, saves and checks, helpers, and all of it. The parts are ^report(77)'s groups, by the functions' names (node/hazel-share.mjs, re-estimated by the parts aot job each release). Under 🌰 Most Hazel: the rules 100%, the update 30%, the drawing 80%, the rest 0%; all, 53%.
+
 ## 0.0.235 (2026-12-01)
 
 - **Gnome world: every tree painted by Hazel** (Matthew: "Yes, keep going"). With the bushes and leafy trees: the pines (the furrowed trunk, four low limbs forking into the needles, tiers of boughs with hanging tufts and lit needles, cones), the weeping willows (curtains of tassels in layers, the gnarled trunk and its sinuous limbs, moss, silvery one in three), and the tall trees by the great ones (their crowns grown as the limbs are, leaf pads at the forks); each front and back. Checked: 2,936 pictures, 1.1 million calls, the same as the JavaScript's (node/trees-check.mjs); in the page every pixel the same, pines, willows and tall trees among them. The great trees are next.

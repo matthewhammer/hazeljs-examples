@@ -1,212 +1,262 @@
 {
- "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out; base, the JavaScript with no Hazel counterpart. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.235",
- "base": 503801,
+ "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
+ "version": "0.0.236",
+ "base": 506936,
+ "baseBy": {
+  "checks": 60134,
+  "page": 106465,
+  "helpers": 52245,
+  "drawing": 113581,
+  "update": 48458,
+  "making": 45433,
+  "glue": 80620
+ },
  "parts": {
   "rules": {
    "label": "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds",
    "hazel": 76662,
-   "js": 13045
+   "js": 13045,
+   "cat": "rules"
   },
   "water:act": {
    "label": "the water, as one action",
    "hazel": 4993,
-   "js": 0
+   "js": 0,
+   "cat": "rules"
   },
   "water:hazel": {
    "label": "the water, step by step",
    "hazel": 3760,
-   "js": 0
+   "js": 0,
+   "cat": "rules"
   },
   "water": {
    "label": "the water's JavaScript",
    "hazel": 0,
-   "js": 5970
+   "js": 5970,
+   "cat": "rules"
   },
   "rivers": {
    "label": "the rivers and rain",
    "hazel": 2227,
-   "js": 1110
+   "js": 1110,
+   "cat": "rules"
   },
   "plan": {
    "label": "the speed run's plan",
    "hazel": 12137,
-   "js": 2491
+   "js": 2491,
+   "cat": "rules"
   },
   "way": {
    "label": "the speed run's way",
    "hazel": 5336,
-   "js": 3888
+   "js": 3888,
+   "cat": "rules"
   },
   "folk": {
    "label": "villagers, squirrels, insects, hawks",
    "hazel": 16813,
-   "js": 8399
+   "js": 8399,
+   "cat": "rules"
   },
   "pebbles": {
    "label": "the pebbles",
    "hazel": 5323,
-   "js": 1296
+   "js": 1296,
+   "cat": "update"
   },
   "boulders": {
    "label": "the boulders' step",
    "hazel": 4068,
-   "js": 1266
+   "js": 1266,
+   "cat": "update"
   },
   "cavelife": {
    "label": "the caverns' bats and fish",
    "hazel": 5375,
-   "js": 1907
+   "js": 1907,
+   "cat": "update"
   },
   "beavers": {
    "label": "the beavers' step",
    "hazel": 5089,
-   "js": 2163
+   "js": 2163,
+   "cat": "update"
   },
   "sky": {
    "label": "the sky",
    "hazel": 6575,
-   "js": 3729
+   "js": 3729,
+   "cat": "drawing"
   },
   "ground": {
    "label": "the ground",
    "hazel": 7145,
-   "js": 2091
+   "js": 2091,
+   "cat": "drawing"
   },
   "wet": {
    "label": "the open water",
    "hazel": 5405,
-   "js": 2332
+   "js": 2332,
+   "cat": "drawing"
   },
   "walls": {
    "label": "the walls",
    "hazel": 979,
-   "js": 796
+   "js": 796,
+   "cat": "drawing"
   },
   "tunnels": {
    "label": "the tunnels",
    "hazel": 3514,
-   "js": 1440
+   "js": 1440,
+   "cat": "drawing"
   },
   "surface": {
    "label": "the land's top",
    "hazel": 12571,
-   "js": 4707
+   "js": 4707,
+   "cat": "drawing"
   },
   "dark": {
    "label": "the dark",
    "hazel": 1345,
-   "js": 2079
+   "js": 2079,
+   "cat": "drawing"
   },
   "rooms": {
    "label": "the rooms",
    "hazel": 3630,
-   "js": 1236
+   "js": 1236,
+   "cat": "drawing"
   },
   "fixtures": {
    "label": "ladders, platforms, bridges",
    "hazel": 8668,
-   "js": 4091
+   "js": 4091,
+   "cat": "drawing"
   },
   "lodges": {
    "label": "lodges and dams",
    "hazel": 3811,
-   "js": 1206
+   "js": 1206,
+   "cat": "drawing"
   },
   "works": {
    "label": "the village's works",
    "hazel": 6822,
-   "js": 2571
+   "js": 2571,
+   "cat": "drawing"
   },
   "plants": {
    "label": "the rivers' plants and lilies",
    "hazel": 24070,
-   "js": 11022
+   "js": 11022,
+   "cat": "drawing"
   },
   "flowers": {
    "label": "the flowers",
    "hazel": 9348,
-   "js": 3549
+   "js": 3549,
+   "cat": "drawing"
   },
   "props": {
    "label": "mushrooms and piles",
    "hazel": 7531,
-   "js": 2773
+   "js": 2773,
+   "cat": "drawing"
   },
   "weather": {
    "label": "rain and falling leaves",
    "hazel": 3466,
-   "js": 1109
+   "js": 1109,
+   "cat": "drawing"
   },
   "bits": {
    "label": "boulders, hearts, bits",
    "hazel": 6133,
-   "js": 2362
+   "js": 2362,
+   "cat": "drawing"
   },
   "magic": {
    "label": "coins and rainbows",
    "hazel": 10887,
-   "js": 4070
+   "js": 4070,
+   "cat": "drawing"
   },
   "caves": {
    "label": "the caverns, bats, fish",
    "hazel": 22969,
-   "js": 8495
+   "js": 8495,
+   "cat": "drawing"
   },
   "wild": {
    "label": "frogs and bugs",
    "hazel": 16118,
-   "js": 7893
+   "js": 7893,
+   "cat": "drawing"
   },
   "birds": {
    "label": "the birds",
    "hazel": 28301,
-   "js": 12716
+   "js": 12716,
+   "cat": "drawing"
   },
   "critters": {
    "label": "squirrels and beavers",
    "hazel": 12960,
-   "js": 5637
+   "js": 5637,
+   "cat": "drawing"
   },
   "rabbits": {
    "label": "the rabbits, Clover",
    "hazel": 16450,
-   "js": 11459
+   "js": 11459,
+   "cat": "drawing"
   },
   "villagers": {
    "label": "the villagers",
    "hazel": 35352,
-   "js": 16584
+   "js": 16584,
+   "cat": "drawing"
   },
   "rides": {
    "label": "the carpet and the jellyfish",
    "hazel": 22161,
-   "js": 11938
+   "js": 11938,
+   "cat": "drawing"
   },
   "gnome": {
    "label": "the gnome",
    "hazel": 57799,
-   "js": 30212
+   "js": 30212,
+   "cat": "drawing"
   },
   "houses": {
    "label": "the houses' pictures",
    "hazel": 51594,
-   "js": 36525
+   "js": 36525,
+   "cat": "drawing"
   },
   "trees": {
    "label": "the trees’ and bushes’ pictures (the great trees next)",
    "hazel": 48654,
-   "js": 17299
+   "js": 17299,
+   "cat": "drawing"
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
    "hazel": 8511,
-   "js": 0
+   "js": 0,
+   "cat": "drawing"
   },
   "step:types": {
    "label": "the update's types (with any part of the update in Hazel)",
    "hazel": 571,
-   "js": 0
+   "js": 0,
+   "cat": "update"
   }
  }
 }

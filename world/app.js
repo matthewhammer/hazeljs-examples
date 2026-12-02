@@ -6857,19 +6857,51 @@
   // the share is the Hazel running now over all the code running now, by what is chosen (a part chosen counts before it is built)
   const SHARE = { d: null, at: -1, pct: null };
   fetch("hazel-share.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => { SHARE.d = d; }).catch(() => {});
-  function hazelShare() {
-    const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts; let hz = 0, js = d.base || 0;
-    const add = (key, on) => { const c = P[key]; if (!c) return; if (on) hz += c.hazel; else js += c.js; };
+  // (2026-12-01; Matthew: "when we hover over the bar that says what % is Hazel, let's have another bubble next to its FPS bubble, to
+  // the right, that breaks down each category for Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories
+  // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
+  // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
+  const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 the update around them: the world’s state"], ["drawing", "🎨 the drawing"],
+    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["glue", "🔌 calling Hazel"], ["checks", "💾 saves, checks, the test bot"], ["helpers", "🧰 helpers"]];
+  function hazelShareBy() {
+    const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
+    for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };
+    const add = (key, on) => { const c = P[key]; if (!c) return; const b = by[c.cat] || by.drawing; if (on) b.hz += c.hazel; else b.js += c.js; };
     add("rules", S.rules === "hazel");
-    if (WATER.act) hz += (P["water:act"] || { hazel: 0 }).hazel; else if (WATER.hazel) hz += (P["water:hazel"] || { hazel: 0 }).hazel; else add("water", false);
+    if (WATER.act) add("water:act", true); else if (WATER.hazel) add("water:hazel", true); else add("water", false);
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
       houses: HSH, trees: TRH };
     let drawOn = false, stepOn = false;
     for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife"].includes(k)) stepOn = true; else if (on && k !== "beavers") drawOn = true; }
-    if (drawOn) hz += (P["draw:types"] || { hazel: 0 }).hazel; if (stepOn) hz += (P["step:types"] || { hazel: 0 }).hazel;
-    return hz / Math.max(1, hz + js);
+    if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true);
+    return by;
+  }
+  function hazelShare() { const by = hazelShareBy(); if (!by) return null; let hz = 0, js = 0; for (const b of Object.values(by)) { hz += b.hz; js += b.js; } return hz / Math.max(1, hz + js); }
+  // (where the pointer is over the canvas, in its pixels, for the share bar's bubble: shown while over the bar, or, on a touch
+  // screen, tapped open and tapped closed)
+  { const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+    const over = p => { const b = PERF.barBox; return !!b && p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1; };
+    cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse") PERF.shareHover = over(at(e)); }, { passive: true });
+    cv.addEventListener("pointerleave", () => { PERF.shareHover = false; }, { passive: true });
+    cv.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && over(at(e))) PERF.shareOpen = !PERF.shareOpen; }, { passive: true }); }
+  // (the bubble: to the right of the frame times, its foot level with theirs; a row a category, its share of Hazel in the code
+  // running now, a bar as the HUD's, and the characters each way)
+  function shareBubble(c, x, foot, lh) {
+    const by = hazelShareBy(); if (!by) return; const K = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+    const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
+    const title = "🌰 Hazel and JavaScript in the code running now, by part (characters)";
+    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100% ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k Hazel · 000k JS").width;
+    const w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
+    x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
+    c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
+    c.fillStyle = "#ffb02e"; c.fillText(title, x + 8, y + 4);
+    const row = (i, label, a, b, bold) => { const ty = y + 4 + (i + 1) * lh, p = a / Math.max(1, a + b); c.fillStyle = bold ? "#ffffff" : "#e8e2d0"; c.fillText(label, x + 8, ty);
+      c.fillStyle = "#ffb02e"; c.fillText(`${Math.round(p * 100)}%`, x + 8 + lw + 12, ty);
+      const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, byy, Math.round(bw * p), bt);
+      c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); };
+    rows.forEach(([l, a, b], i) => row(i, l, a, b, false)); row(rows.length, "all the code running", hz, js, true);
   }
   function drawPerf() {
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
@@ -6888,6 +6920,8 @@
       const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
       c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
       const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
+    PERF.barBox = bh ? { x0: x, y0: y1 + 4 + lines.length * lh - 2, x1: x + w, y1: y1 + lh * lines.length + 8 + bh } : null;
+    if (bh && (PERF.shareHover || PERF.shareOpen)) shareBubble(c, x + w + 8, y1 + lh * lines.length + 8 + bh, lh);
     c.restore();
   }
   // ---- the loop: a step each sixtieth of a second (several to catch up, at most four a frame), then the picture

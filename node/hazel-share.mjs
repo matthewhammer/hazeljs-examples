@@ -55,8 +55,24 @@ for (const [key, label, files, pat] of C) {
   parts[key] = { label, hazel: hz, js: names.reduce((a, [, c]) => a + c, 0) };
 }
 const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)), base = rest.reduce((a, [, c]) => a + c, 0);
-const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out; base, the JavaScript with no Hazel counterpart. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
-  version, base, parts };
+// (2026-12-01; Matthew: "when we hover over the bar ... another bubble next to its FPS bubble ... that breaks down each category for
+// Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories make sense and line up with the code itself") the
+// JavaScript with no counterpart, by ^report(77)'s groups (077/survey.py's patterns on the functions' names, in its order): the page
+// (HUD, menus, input, sound: the events), saves and checks, calling Hazel (with the ported drawing's glue), making the world, the
+// update, the drawing; what no pattern takes is helpers
+const BASE_CATS = [
+  ["page", new RegExp("(^drawMode$|^touch|^hud|^minimap|map2|[Pp]ad|^typing|^tour|^song|^music|^sound|^status|^drawStatus|^building|^loadLib|^say|^menu|[Dd]ialog|^ride[A-Z]|Pop$|^fit$|^text$|^load$|^frameBody|^drawTalk|^talk|^hush|^speak|^voice|^key|^button|^show|^hide|^banner|^toast|^help|^zine|^volume|^levelOf|^heroPicker|^codeView|^fsAnchor|^buildRulesNow$|^useAotRules$|^restartNow$|^readNote|^loadText|^cellWords|^buildHeads|Note$)")],
+  ["checks", new RegExp("(^restore|[Ss]ave|^digest|^timeSpeedRun|^bot|^snapshot|^bugReport|^noteError|^plain$|^shapeOf|^keep|^kept|^resume|^tmark|^pmark|^TP|^perf)")],
+  ["glue", new RegExp("(Build$|Call$|^replayCalls$|^preambleFor$|^drawPorts|^rgba?Text$|^hzBox$|Layer$)|(LayerJS$|^replayCalls$|^preambleFor$|Build$|Call$|Layer$|^drawPorts|^rgba?Text|^drawRiverUnder$|^drawRiverOver$|^lotus$|^drawCoins$|^drawRainbows$|^drawFlowers$|^drawShroom$|^drawPile$|^drawTreeLadders$|^paintHouse$|^paintSmallHouse$|^roofPath$|^houseGeom$|^leafyTree$|^leafyFrame$|^pineTree$|^weepingWillow$|^taper3$|^tallCrown$|^paintTall$|^taper$|^poly$|^plantsRivers$|^darkImg$|^skyPaint|^(drawVillager|drawVillagerProfile|drawBusy|drawRabbit|drawBunnies|drawClover|drawRider|birdBody|drawBird|skyBirds|drawFrog|drawBug|drawWild|squirrelBody|drawSquirrels|drawBeaver|drawBat|drawCaveFish|drawCaves|caveShrooms|stalactite|stalagmite|carpetTop|drawCarpet|drawJelly|gnome|gnomeProfile|gnomeLook|catTail)$)")],
+  ["making", new RegExp("(^build$|^handMade|^village|^make|^plan|^plant|^grow|^carve|^place|^byKind|^furnish|^ensureRoots|^setLevel|^riverAt|^natural|^slopeBanks|^buildTreeMask|^dryLand|^lodgeBeavers|^vortexOf)")],
+  ["update", new RegExp("(^tick$|Step$|^hurt|^travel|^dig|^move|^fall|^jump|^climb|^swim|^pickup|^take|^gem|^wind|^water|^wild|^frog|^bird|^bunn|^beaver|^squirrel|^villager|^folk|^boulder|^jelly|^ride$|^land|^camStep|^houseSmoke|^pebbles|^stepFlight|^nextRide|^fallen)")],
+  ["drawing", new RegExp("(?!.*Step$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
+const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
+// and each component's category: the rules (the game's logic each step), the update around them, the drawing
+const CAT_OF = k => ["pebbles", "boulders", "cavelife", "beavers", "step:types"].includes(k) ? "update" : ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk"].includes(k) ? "rules" : "drawing";
+for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
+const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
+  version, base, baseBy, parts };
 fs.writeFileSync(OUT, JSON.stringify(doc, null, 1) + "\n");
 const all = Object.values(parts), hzAll = all.reduce((a, p) => a + p.hazel, 0) - parts["water:hazel"].hazel, jsMost = 0;
 console.log(`${version}: base JavaScript ${(base / 1000).toFixed(0)}k; ${Object.keys(parts).length} components, Hazel ${(hzAll / 1000).toFixed(0)}k (WaterAct way), the JavaScript they replace ${(all.reduce((a, p) => a + p.js, 0) / 1000).toFixed(0)}k; all Hazel but the base: ${(100 * hzAll / (hzAll + base)).toFixed(0)}%`);
