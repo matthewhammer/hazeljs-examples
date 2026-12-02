@@ -17,7 +17,6 @@ let held : (Obj(Held), Obj(Game), Obj(KeyEvent), String, String) -> Act(()) = fu
 # another key the game knows: the page's own function for it, the browser's default stopped where the page stops it #
 let other : (Obj(Host), Obj(KeyEvent), String) -> Act(()) = fun (page, e, k) ->
   if k == "m" || k == "M" then call(page, "toggleMap", ())
-  else if k == "f" || k == "F" then call(page, "togglePerf", ())
   else if k == "b" || k == "B" then (let _ <- call(e, "preventDefault", ()) in call(page, "buildHere", ()))
   else if k == "r" || k == "R" || k == "e" || k == "E" then (let _ <- call(e, "preventDefault", ()) in call(page, "mount", ()))
   else if k == "c" || k == "C" then (let _ <- call(e, "preventDefault", ()) in call(page, "mountCarpet", ()))

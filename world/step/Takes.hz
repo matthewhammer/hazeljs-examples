@@ -62,11 +62,22 @@ let burstsAfter : (Obj(TakeFx), Obj(TakeWorld), [Obj(Rainbow)], [Bool], Int) -> 
           (let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + float_of_int(pts))) in
             let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let wd <- get(field(r, "w")) in
             let _ <- call(fx, "popWord", ("🌈 +" ++ string_of_int(pts), x, (use Float in y - 1.2))) in let _ <- call(fx, "rainbowBurst", (x, y, wd)) in
-            let _ <- call(fx, "sound", "gem") in call(fx, "jellyGlow", ()))
+            let _ <- call(fx, "sound", "gem") in let _ <- call(fx, "jellyGlow", ()) in pure(()))
         else pure(())) in burstsAfter(fx, w, more, bs, pts))
   | _ => pure(())
   end;
 # The rainbow clouds a step takes, and each one burst: its points, its word, its burst, a sound, a jellyfish's glow #
 let rainbowsBurst : (Obj(TakeFx), Obj(TakeWorld), SkyView, [Obj(Rainbow)], Int) -> Act(()) = fun (fx, w, v, rs, pts) ->
-  let was <- goneFlags(rs) in let _ <- rainbows(v, rs) in burstsAfter(fx, w, rs, was, pts)
+  let was <- goneFlags(rs) in let _ <- rainbows(v, rs) in burstsAfter(fx, w, rs, was, pts);
+# The vortex touched (the page's vortexStep): armed, told or through; then the banner (Clover will not go in) or the journey #
+let vortexGo : (Obj(TakeFx), Obj(Vortex), Float, Float, Bool) -> Act(()) = fun (fx, v, gx, gy, riding) ->
+  let r <- vortex(v, gx, gy, riding) in
+  if r == 1 then (let _ <- call(fx, "banner", "🐇 Clover will not go into the vortex: hop off (R), then in you go") in pure(())) else if r == 2 then (let _ <- call(fx, "travelVortex", ()) in pure(())) else pure(());
+# A heart lost (the page's hurt), why, the gnome at (gx, gy) in thousandths: none within a second and a half of the last; a sound, its word over the gnome; with none left, it faints. The clock asked each time, as the page reads it #
+let hurtNow : (Obj(TakeFx), Obj(HurtWorld), String, Float, Float) -> Act(()) = fun (fx, w, why, gx, gy) ->
+  let now <- call(fx, "now", ()) in let at <- get(field(w, "hurtAt")) in
+  if (use Float in now - at < 1500) then pure(()) else
+    (let t <- call(fx, "now", ()) in let _ <- (field(w, "hurtAt") := t) in let h <- get(field(w, "hearts")) in let _ <- (field(w, "hearts") := (use Float in h - 1)) in
+      let _ <- call(fx, "sound", "caught") in let _ <- call(fx, "popWord", (why, (use Float in gx / 1000), (use Float in gy / 1000 - 1.6))) in
+      if (use Float in h - 1 <= 0) then (let f <- call(fx, "now", ()) in let _ <- (field(w, "faintAt") := f) in let _ <- call(fx, "banner", "💫 The gnome fainted, and wakes up back home") in pure(())) else pure(()))
 

@@ -31,4 +31,7 @@ type HeartAt = (x = Float, y = Float, taken = Bool) in
 # the world's counts the takes add to (step/Takes.hz coinsTaken, rainbowsBurst): coins got, points; the page's effects #
 type TakeWorld = (coinsGot = Float, points = Float) in
 type TakeFx = (fx = Bool) in
+# a heart lost (step/Takes.hz hurtNow): when last hurt, the hearts, when it fainted; the camera's world (step/Drift.hz camGo): whether the camera stepped this frame #
+type HurtWorld = (hurtAt = Float, hearts = Float, faintAt = Float) in
+type CamWorld = (camStepped = Bool) in
 

@@ -246,3 +246,6 @@ html.gw-code .touchpad { left: var(--gw-game-left, 0); }
   .gw-agenda-top { flex-wrap: wrap; }
   .gw-agenda-n { display: block; margin-left: 0; }
 }
+/* (0.0.298) ⚙️ Advanced, 📊 Developer: the FPS box's row, box and words side by side as in ⚖️ */
+#advanced .dev-row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: baseline; margin: 6px 0; }
+#advanced .dev-row .rules-words { flex: 1; min-width: 0; }

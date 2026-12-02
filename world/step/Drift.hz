@@ -41,4 +41,9 @@ let blow : ([Obj(Leaf)], Float) -> Act(()) = fun (ls, wind) ->
   | l :: more => (let x <- get(field(l, "x")) in let y <- get(field(l, "y")) in let vy <- get(field(l, "vy")) in let a <- get(field(l, "a")) in let life <- get(field(l, "life")) in
       let _ <- (field(l, "x") := (use Float in x + (wind * 0.06 + sin(a) * 0.01))) in let _ <- (field(l, "y") := (use Float in y + (vy + cos(a * 0.7) * 0.004))) in
       let _ <- (field(l, "a") := (use Float in a + 0.08)) in let _ <- (field(l, "life") := (use Float in life + 1)) in blow(more, wind))
-  end
+  end;
+# The camera's step (the page's camStep): it aims a little ahead of the gnome's way, centred on it, and eases there (cam); it stepped #
+let camGo : (Obj(Cam), Obj(CamWorld), Float, Float, Float, Float, Float) -> Act(()) = fun (c, w, gx, gy, face, vw, vh) ->
+  let tx = (use Float in gx / 1000 + face * 1.2 - vw / 2) in let ty = (use Float in gy / 1000 - 0.45 - vh / 2) in
+  let _ <- cam(c, tx, ty) in field(w, "camStepped") := true
+

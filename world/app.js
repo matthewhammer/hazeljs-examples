@@ -1066,14 +1066,14 @@
     if (!H.fn) H.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!H.fn, compiled: !!(J && J.compiled), ms: Math.round(H.ms), err: H.err };
   }
-  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow)", false, ["early", "late", "cam", "blow"]); }
+  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo)", false, ["early", "late", "cam", "blow", "camGo"]); }
 
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
-    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst"] },
+    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
   }
 
@@ -1106,6 +1106,7 @@
     worksHas: i => S.works.has(i), worksSet: (i, kind) => { S.works.set(i, kind); }, topAt: c => top[c], setTop: (c, v) => { top[c] = v; },
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
+    banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
     random: () => Math.random(), partsN: () => S.parts.length, coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
     rainbowBurst: (x, y, w) => rainbowBurst(x, y, w), jellyGlow: () => { if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); },
     textWidth: t => ctx.measureText(t).width, noTalkBtn: () => { S.talkBtn = null; },
@@ -1173,6 +1174,7 @@
   const words = [];
   const popWord = (t, x, y) => words.push({ t, x, y, at: performance.now() });
   function hurt(why) {
+    if (takesHz()) { TKH.fn.hurtNow(FX, S, why, S.g.x, S.g.y); return; }   // (2026-12-02: in Hazel, step/Takes.hz hurtNow)
     if (performance.now() - S.hurtAt < 1500) return;
     S.hurtAt = performance.now(); S.hearts--; if (SND) SND.caught();
     popWord(why, S.g.x / 1000, S.g.y / 1000 - 1.6);
@@ -1979,7 +1981,8 @@
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
     // (2026-12-01) armed, told, or through, in Hazel (step/Takes.hz) or JavaScript; then the banner or the journey
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);   // (a gnome walking by, its middle half a tile up, touches it)
-    const r = takesHz() ? TKH.fn.vortex(V, gx, gy, riding) : vortexStepJS(V, gx, gy, riding);
+    if (takesHz()) { TKH.fn.vortexGo(FX, V, gx, gy, riding); return; }   // (2026-12-02: in Hazel, step/Takes.hz vortexGo)
+    const r = vortexStepJS(V, gx, gy, riding);
     if (r === 1) S.banner = { text: "🐇 Clover will not go into the vortex: hop off (R), then in you go", t: performance.now() };
     else if (r === 2) travel(V.to);
   }
@@ -7197,8 +7200,8 @@
 
   // (Matthew: "it seems like there are performance challenges now with gnome world"; "can we add a FPS HUD please?") The frame's
   // times: frames a second, the frame's time from one to the next, the world's steps in it and its drawing, the worst frame of the
-  // last second; and the drawing in parts (pmark: each part's time, smoothed over a second), the three costliest shown. F hides it
-  const PERF = { on: true, frames: [], ticks: [], draws: [], parts: {}, last: 0, name: null };
+  // last second; and the drawing in parts (pmark: each part's time, smoothed over a second), the three costliest shown. ⚙️ Advanced, 📊 Developer, hides it (0.0.298; Matthew, 12-02, of a key pressed by chance: "Let's remove that key binding, and just put the toggle under advanced ... in its own category --- extra dev HUD")
+  const PERF = { on: kept("perf-box", true), frames: [], ticks: [], draws: [], parts: {}, last: 0, name: null };
   function pmark(name) { if (PERF.flush) realCtx.getImageData(0, 0, 1, 1);   // (testing: the GPU's work finished before each section is timed)
     const t = performance.now(); if (PERF.name) { PERF.parts[PERF.name] = (PERF.parts[PERF.name] || 0) * 0.95 + (t - PERF.last) * 0.05; if (PERF.raw) PERF.raw[PERF.name] = (PERF.raw[PERF.name] || 0) + t - PERF.last; } PERF.name = name; PERF.last = t; }
   // (2026-12-01; Matthew: "can you put a very slim progress bar at the bottom of the FPS metrics part of the HUD that says what
@@ -7296,7 +7299,8 @@
   function camStep() {
     const g = S.g; if (!g || S.camFix) return;
     const tx = g.x / 1000 + g.face * 1.2 - VW / 2, ty = g.y / 1000 - 0.45 - VH / 2;
-    if (driftHz()) DFH.fn.cam(S.cam, tx, ty); else camStepJS(S.cam, tx, ty);   // (2026-12-01: in Hazel, step/Drift.hz cam)
+    if (driftHz()) { if (S.camStepped === undefined) S.camStepped = false; DFH.fn.camGo(S.cam, S, g.x, g.y, g.face, VW, VH); return; }   // (2026-12-02: all of it in Hazel, step/Drift.hz camGo)
+    camStepJS(S.cam, tx, ty);
     S.camStepped = true;
   }
   function camStepJS(cam, tx, ty) {
@@ -7372,7 +7376,6 @@
     const k = KEYS[e.key];
     if (k) { if (e.key.startsWith("Arrow")) e.preventDefault(); if (k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = true; }
     else if (e.key === "m" || e.key === "M") toggleMap();
-    else if (e.key === "f" || e.key === "F") PERF.on = !PERF.on;
     else if (e.key === "b" || e.key === "B") { e.preventDefault(); buildHere(); }
     else if (e.key === "r" || e.key === "R" || e.key === "e" || e.key === "E") { e.preventDefault(); mountToggle(); }
     else if (e.key === "c" || e.key === "C") { e.preventDefault(); mountToggle("carpet"); }   // (the booklet's key for the carpet)
@@ -7380,7 +7383,7 @@
   }
   function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
   const KEYH = { on: Q.get("keys") === "hazel", installed: false, err: "" };
-  const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), togglePerf: () => { PERF.on = !PERF.on; }, buildHere: () => buildHere(),
+  const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), buildHere: () => buildHere(),
     mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
@@ -8435,6 +8438,9 @@
   const hzBox = (id, on, words, set) => { const row = document.createElement("label"); row.className = "speed-row rules-row"; const box = document.createElement("input"); box.type = "checkbox"; box.id = id; box.checked = on;
     const w = document.createElement("span"); w.className = "rules-words"; w.textContent = words;   // (2026-12-01: the words beside the box, wrapping there, not under it)
     row.append(box, w); box.addEventListener("change", () => set(box.checked)); return row; };
+  // (0.0.298; Matthew: developer, "maybe as the heading") 📊 Developer: the FPS box, on or off (it was the F key), kept for this browser
+  const devCap = document.createElement("h3"); devCap.className = "advanced-cap"; devCap.textContent = "📊 Developer";
+  const devPerf = hzBox("perf-box", PERF.on, "the FPS box, bottom left: frames a second, the world's and the drawing's time, the costliest parts, and the 🌰 Hazel share", on => { PERF.on = on; keep("perf-box", on); }); devPerf.classList.add("dev-row");
   const waterKeep = () => keep("water", WATER.act ? "act" : WATER.hazel ? "hazel" : "js");
   // (2026-12-01; Matthew, of the two water boxes: "please rewrite this option and make it more clear. It's a toggle between two things
   // that makes sense for Mixture, but not otherwise") The water, one choice of three ways; under 🌰 Most Hazel the action, under 🟨 All
@@ -8502,7 +8508,7 @@
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
   { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

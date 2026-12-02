@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.298 (2026-12-02)
+
+- **Gnome world: the vortex, a heart lost and the camera's step, in Hazel too** (the world's update, toward 100%). step/Takes.hz's vortexGo (the vortex touched: Clover turned away, or the trip) and hurtNow (a heart lost, fainting and waking at home), and step/Drift.hz's camGo (the camera following the gnome) do the page's vortexStep, hurt and camStep, calling the page's effects (FX: banner, travelVortex, now). node/steps-check.mjs (CI: steps check) runs 12,000 steps both ways, the gnome by the vortex, riding or not, hit again and again till it faints, and finds every field and every effect the same, in order. A trap found on the way: Hazel's vortexGo, ending on `if ... then call(fx, "travelVortex", ())`, travelled twice in one step; every effect call in Takes.hz now ends `let _ <- call(...) in pure(())`.
+- **Gnome world: the FPS box's switch moves from the F key to ⚙️ Advanced, 📊 Developer** (Matthew: "my FPS hud disappeared", then "Let's remove that key binding, and just put the toggle under advanced ... in its own category"; "developer maybe as the heading"). F hid the box without a word, so a key pressed by chance looked like the box was lost. F does nothing now, in the page's keys and in Hazel's (page/Keys.hz); the box is on unless its tick is taken off, and the choice is kept for the browser.
+
 ## 0.0.297 (2026-12-02)
 
 - **Gnome world: what follows a coin or a rainbow cloud taken, in Hazel too** (the world's update, toward 100%: Matthew, "why not finish one of the other categories to 100%? ... world update?"). step/Takes.hz's coinsTaken and rainbowsBurst do the whole of the page's coinsStep and rainbowsStep: the take itself (as before) and then, calling the page's effects in its order (FX), each coin taken counted, its ding and six glints while the sparks are fewer than 400 (Math.random through FX, so the same draws), each cloud burst: its points, its word, its burst, a sound, a jellyfish's glow. node/takes-effects-check.mjs (CI: takes effects check) runs both page functions both ways for 6,000 steps: the coins, the clouds, the counts, the sparks and every effect in order the same.
