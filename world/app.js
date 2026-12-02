@@ -1116,7 +1116,7 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },

@@ -26,6 +26,17 @@ let works : (Obj(DigFx), Bytes, DigAt, Int) -> Act(()) = fun (fx, bg, a, i) ->
   else
     (let has <- call(fx, "worksHas", i) in let _ <- (if has then pure(()) else (let _ <- call(fx, "worksSet", (i, "frame")) in pure(()))) in
       if dugHere then (let has2 <- call(fx, "worksHas", here) in if has2 then pure(()) else (let _ <- call(fx, "worksSet", (here, "frame")) in pure(()))) else pure(()));
+# A gem found (the page's gemFound, 2026-12-02, Hazel making its own objects): the world's count one more; the last of them, the party (made here) and its banner, the clearing sound and, with the music on, the celebration #
+let gemFound : Obj(DigFx) -> Act(()) = fun fx ->
+  let s <- call(fx, "world", ()) in let f0 <- get(field(s, "found")) in let tot <- get(field(s, "gemTotal")) in
+  let f = (use Float in f0 + 1) in let _ <- (field(s, "found") := f) in
+  if (use Float in tot > 0 && f == tot) then
+    (let t <- call(fx, "now", ()) in let _ <- (field(s, "party") := obj((t = t, burst = false))) in
+      let t2 <- call(fx, "now", ()) in
+      let _ <- (field(s, "banner") := obj((text = "🎉 Every gem in the world: " ++ string_of_int(int_of_float(f)) ++ " of " ++ string_of_int(int_of_float(tot)) ++ "! 💎", t = (use Float in t2 + 2500)))) in
+      let snd <- call(fx, "hasSound", ()) in
+      if snd then (let _ <- call(fx, "sound", "cleared") in let m <- call(fx, "musicOn", ()) in if m then (let _ <- call(fx, "sound", "celebrate") in pure(())) else pure(())) else pure(()))
+  else pure(());
 # A word over the world (2026-12-02, Hazel making its own objects): a new word, at the clock's time now, on the page's list of words (fx hands the list) #
 let word : (Obj(DigFx), String, Float, Float) -> Act(()) = fun (fx, t, x, y) ->
   let ws <- call(fx, "words", ()) in let at <- call(fx, "now", ()) in let _ <- call(ws, "push", obj((t = t, x = x, y = y, at = at))) in pure(());
@@ -51,7 +62,7 @@ let dig : (Obj(DigFx), Obj(DigWorld), DigAt, Bytes, Bytes, Floats32, Bytes, Byte
       let g <- gem[i] in
       let _ <- (if g != 0 then
           (let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
-            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
+            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- gemFound(fx) in
             let _ <- word(fx, "💎", (use Float in float_of_int(a.c) + 0.5), (use Float in float_of_int(a.r) + 0.3)) in
             let _ <- call(fx, "sound", "gem") in gem[i] := 0)
         else

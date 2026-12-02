@@ -1,4 +1,15 @@
 # Picking things up, in Hazel (2026-12-02, the world's update, with call): the page's pickupsNow and the rule it asked (rules/Pickup.hz, the page's pickupJS). A gem lying loose in the open tile the gnome goes through is picked up (counted, kept, a word and a sound). Each thing not taken within 0.8 across and a tile up or down of the gnome's middle is taken: climbing gear, diving gear, a carrot, a kit (shoes, flippers, the climber, each a bit of the kit's number) or a digger (the good one 1, the super one 2, both 3); a carpet, a tail, a jellyfish, the finder or a cat head given by the page. A heart within reach comes back while the gnome has fewer than five. Then, as the page did: the gnome's gear, the carrots, each thing taken (a sound, its own note, its ride), each heart (a word and a sound), the hearts' count #
+# A gem found (the page's gemFound, 2026-12-02, Hazel making its own objects): the world's count one more; the last of them, the party (made here) and its banner, the clearing sound and, with the music on, the celebration #
+let gemFound : Obj(DigFx) -> Act(()) = fun fx ->
+  let s <- call(fx, "world", ()) in let f0 <- get(field(s, "found")) in let tot <- get(field(s, "gemTotal")) in
+  let f = (use Float in f0 + 1) in let _ <- (field(s, "found") := f) in
+  if (use Float in tot > 0 && f == tot) then
+    (let t <- call(fx, "now", ()) in let _ <- (field(s, "party") := obj((t = t, burst = false))) in
+      let t2 <- call(fx, "now", ()) in
+      let _ <- (field(s, "banner") := obj((text = "🎉 Every gem in the world: " ++ string_of_int(int_of_float(f)) ++ " of " ++ string_of_int(int_of_float(tot)) ++ "! 💎", t = (use Float in t2 + 2500)))) in
+      let snd <- call(fx, "hasSound", ()) in
+      if snd then (let _ <- call(fx, "sound", "cleared") in let m <- call(fx, "musicOn", ()) in if m then (let _ <- call(fx, "sound", "celebrate") in pure(())) else pure(())) else pure(()))
+  else pure(());
 # A word over the world (2026-12-02, Hazel making its own objects): a new word, at the clock's time now, on the page's list of words (fx hands the list) #
 let word : (Obj(DigFx), String, Float, Float) -> Act(()) = fun (fx, t, x, y) ->
   let ws <- call(fx, "words", ()) in let at <- call(fx, "now", ()) in let _ <- call(ws, "push", obj((t = t, x = x, y = y, at = at))) in pure(());
@@ -57,7 +68,7 @@ let pickups : (Obj(DigFx), Obj(PickWorld), Obj(PickGnome), [Obj(PickThing)], [Ob
       (let i = r * sz.ww + c in let gm <- gem[i] in let m <- mat[i] in
         if gm != 0 && m == 0 then
           (let _ <- (gem[i] := 0) in let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
-            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
+            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- gemFound(fx) in
             let _ <- word(fx, "💎", (use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.3)) in let _ <- call(fx, "sound", "gem") in pure(()))
         else pure(()))
     else pure(())) in

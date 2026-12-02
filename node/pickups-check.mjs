@@ -18,11 +18,11 @@ const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(ap
 const WW = 64, WH = 40, KINDS = ["climb", "gear", "carrot", "carpet", "tail", "finder", "cathead", "jelly", "shoes", "flippers", "climber", "good", "super"];
 const BODY = `const NN = WW * WH, AIR = 0; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, Q = new Map();
   const mat = new Uint8Array(NN), gem = new Uint8Array(NN), top = new Int16Array(WW);
-  const S = { g: { x: 0, y: 0 }, items: [], heartItems: [], hearts: 3, carrots: 0, gems: 0, carpet: {}, tail: {}, jelly: {}, works: new Map(), parts: [] }; const LOG = []; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
-  const H = () => null, dirtyRootsAt = () => {}, dropStones = () => {}, gemFound = () => LOG.push(["found"]), popWord = (t, x, y) => LOG.push(["word", t, x, y]), keep = (k, v) => LOG.push(["keep", k, v]),
+  const S = { g: { x: 0, y: 0 }, items: [], heartItems: [], hearts: 3, carrots: 0, gems: 0, carpet: {}, tail: {}, jelly: {}, works: new Map(), parts: [], found: 0, gemTotal: 5, party: null, banner: null }; const LOG = []; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
+  const H = () => null, dirtyRootsAt = () => {}, dropStones = () => {},  popWord = (t, x, y) => LOG.push(["word", t, x, y]), keep = (k, v) => LOG.push(["keep", k, v]),
     catHeadFound = it => LOG.push(["cathead", it.x]), useRide = k => LOG.push(["ride", k]), powerNote = (k, o) => LOG.push(["note", k, o ? o.label : null]);
   const EFH = FGH; const effectsHz = () => !!EFH;
-  ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const pickupJS = [\s\S]*?\n  };\n/)}${grab(/  const BOTH_DIGGERS = [^\n]*\n/)}${grab(/  const GEMAIM = [^\n]*\n/)}
+  ${fn("gemFound")}${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const pickupJS = [\s\S]*?\n  };\n/)}${grab(/  const BOTH_DIGGERS = [^\n]*\n/)}${grab(/  const GEMAIM = [^\n]*\n/)}
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
   ${fn("pickupsNow")}
   SND = { gem: () => LOG.push(["snd gem"]) };
@@ -35,7 +35,7 @@ if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J,
 console.log("compiled in", Date.now() - t0, "ms");
 let rs = 1; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 let bad = 0, steps = 0, taken = 0, hearts = 0, loose = 0;
-const state = W => JSON.stringify([W.S.items, W.S.heartItems, W.S.g, W.S.hearts, W.S.carrots, W.S.gems, W.S.carpet, W.S.tail, W.S.jelly, W.GEMAIM.at, Array.from(W.gem), W.LOG]);
+const state = W => JSON.stringify([W.S.found, W.S.party && W.S.party.burst, W.S.banner && W.S.banner.text, W.S.items, W.S.heartItems, W.S.g, W.S.hearts, W.S.carrots, W.S.gems, W.S.carpet, W.S.tail, W.S.jelly, W.GEMAIM.at, Array.from(W.gem), W.LOG]);
 for (let w = 0; w < 6; w++) {
   const A = makeWorld(w, false), B = makeWorld(w, true);
   for (let k = 0; k < 1500; k++) {
