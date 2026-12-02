@@ -68,4 +68,18 @@ let leafGo : (Obj(DriftFx), Float, Bool, Float, [Obj(LeafTree)], Int, Ints32) ->
               let ls <- call(fx, "leavesList", ()) in
               let _ <- call(ls, "push", obj((x = (use Float in tx + (rx - 0.5) * h * 0.6), y = (use Float in float_of_int(sy) - h * (0.6 + 0.3 * ry)), vy = 0.004, a = (use Float in ra * 6), life = 0., col = leafCol(int_of_float(use Float in floor(rc * 4)))))) in pure(()))
           else pure(()))
-          end))
+          end));
+# A house's chimney smoking (the page's houseSmoke, 2026-12-02, Hazel making its own objects): every eleventh frame, each house of full size within a view's width of the view's middle puffs from its chimney (where it is, the page's geometry: fx's chim, by its style, and whether it has one), a little to one side or the other by the die, drifting at its own pace; each puff put on the page's list of smoke #
+let smokeAll : (Obj(DriftFx), Float, Float, [Obj(House)]) -> Act(()) = fun (fx, mid, vw, hs) ->
+  case hs
+  | [] => pure(())
+  | h :: more => (let small <- get(field(h, "small")) in let x <- get(field(h, "x")) in
+      let _ <- (if small || (use Float in (if x - mid < 0 then mid - x else x - mid) > vw) then pure(()) else
+        (let style <- get(field(h, "style")) in let p <- call(fx, "chim", style) in let (cx, cy, ok) = p in
+          if (use Float in ok == 0) then pure(()) else
+            (let r1 <- call(fx, "rand", ()) in let r2 <- call(fx, "rand", ()) in let row <- get(field(h, "row")) in let ps <- call(fx, "smokeList", ()) in
+              let _ <- call(ps, "push", obj((x = (use Float in x + 0.5 + cx + (r1 - 0.5) * 0.1), y = (use Float in row + cy - 0.3), r = 0.12, life = 0., drift = (use Float in 0.003 + r2 * 0.004)))) in pure(())))) in
+      smokeAll(fx, mid, vw, more))
+  end;
+let smokeGo : (Obj(DriftFx), Int, Float, Float, [Obj(House)]) -> Act(()) = fun (fx, frame, camX, vw, hs) ->
+  if frame - (frame / 11) * 11 == 0 then smokeAll(fx, (use Float in camX + vw / 2), vw, hs) else pure(())

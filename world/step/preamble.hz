@@ -28,6 +28,7 @@ type Cam = (x = Float, y = Float, set = Bool) in
 type Leaf = (x = Float, y = Float, vy = Float, a = Float, life = Float) in
 type LeafTree = (x = Float, h = Float, alive = Bool) in
 type DriftFx = (fx = Bool) in
+type House = (x = Float, row = Float, style = Int, small = Bool) in
 # a heart to pick up: where it is, and whether it is taken #
 type HeartAt = (x = Float, y = Float, taken = Bool) in
 # the world's counts the takes add to (step/Takes.hz coinsTaken, rainbowsBurst): coins got, points; the page's effects #

@@ -9,7 +9,14 @@ import path from "node:path";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function chrome({ port = 9333, bin = process.env.CHROME || "google-chrome" } = {}) {
+// (2026-12-02: "Chrome did not start" now and then in the world save check's level step, right after another step's Chrome:
+// the port still held, or Chrome slow to come up. Tried again on the next ports before giving up)
+export async function chrome(opts = {}) {
+  let last = null;
+  for (let k = 0; k < 3; k++) { try { return await chromeOnce({ ...opts, port: (opts.port || 9333) + k * 7 }); } catch (e) { last = e; } }
+  throw last;
+}
+async function chromeOnce({ port = 9333, bin = process.env.CHROME || "google-chrome" } = {}) {
   if (typeof WebSocket !== "function") throw new Error("needs Node 22 or later (its WebSocket)");
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "cdp-"));
   const proc = spawn(bin, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--no-first-run", "--no-default-browser-check",

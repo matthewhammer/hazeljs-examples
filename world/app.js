@@ -503,12 +503,12 @@
     if (makeHz()) { const rows = new Float32Array(limbs.length * 4); limbs.forEach((L, k) => rows.set([L.y, L.side, L.len, room[k]], k * 4)); MKH.fn.great(WW, WH, mat, fix, q.x, q.kind, foot, half, rows, limbs.length); }
     else greatFixJS(q, foot, half, limbs, room);
     limbs.forEach((L, k) => { const row = foot - L.y, end = q.x + L.side * (half + L.len - 1.6);
-      if (L.house >= 0 && L.house < 100) S.houses.push({ style: L.house, x: end, row, side: L.side });
+      if (L.house >= 0 && L.house < 100) S.houses.push({ style: L.house, x: end, row, side: L.side, small: false });
       else if (L.house >= 100) S.houses.push({ style: L.house, x: q.x + L.side * (half + L.len - 0.6), row, side: L.side, small: true });
       if (room[k]) { const cx = q.x + L.side * (half + L.len + 8), a = q.x + L.side * (half + L.len), b = q.x + L.side * (half + L.len + 6);
         S.bridges.push({ x0: Math.min(a, b) + (L.side > 0 ? 1 : 0), x1: Math.max(a, b) + (L.side > 0 ? 1 : 0), row });
         S.trees.push(treeFields({ x: cx, kind: 0, h: L.y + 6, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: cx * 7, tall: true, keep: true }));
-        S.houses.push({ style: (q.v + L.y) % 16, x: cx, row, side: L.side }); } });
+        S.houses.push({ style: (q.v + L.y) % 16, x: cx, row, side: L.side, small: false }); } });
     for (const hs of S.houses) if (!hs.small && !hs.things) hs.things = h.furnish(HOUSE_ROOM[hs.style % 16], 4);
     S.greats.push(G);
   }
@@ -1067,7 +1067,7 @@
     if (!H.fn) H.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!H.fn, compiled: !!(J && J.compiled), ms: Math.round(H.ms), err: H.err };
   }
-  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo, leafGo = Drift.leafGo)", false, ["early", "late", "cam", "blow", "camGo", "leafGo"]); }
+  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo, leafGo = Drift.leafGo, smokeGo = Drift.smokeGo)", false, ["early", "late", "cam", "blow", "camGo", "leafGo", "smokeGo"]); }
 
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
@@ -1104,7 +1104,8 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S,
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
+    chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
     song: b => { if (!viewNear(b.mode === "fly" ? b.fly.x1 : b.x, 14) && !viewNear(b.x, 14)) return; const g = S.g; songStep(H(), b, g.x / 1000, g.y / 1000 - 0.5); },
@@ -5285,6 +5286,7 @@
   }
   // (the smoke from each tree house's chimney near the view)
   function houseSmoke() {
+    if (driftHz()) { DFH.fn.smokeGo(FX, S.frame, S.cam.x, VW, S.houses); return; }   // (2026-12-02: in Hazel, step/Drift.hz smokeGo; a house's chimney the page's geometry, FX.chim)
     if (S.frame % 11) return; const mid = S.cam.x + VW / 2;
     for (const hs of S.houses) { if (hs.small || Math.abs(hs.x - mid) > VW) continue; const st = S.styles[hs.style % S.styles.length]; if (!st) continue; const [cx, cy] = houseGeom(st).chim;
       S.smoke.push({ x: hs.x + 0.5 + cx + (rand() - 0.5) * 0.1, y: hs.row + cy - 0.3, r: 0.12, life: 0, drift: 0.003 + rand() * 0.004 }); }

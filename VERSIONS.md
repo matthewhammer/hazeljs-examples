@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.303 (2026-12-02)
+
+- **Gnome world: the chimneys' smoke is made by Hazel too** (the world's update, toward 100%). step/Drift.hz's smokeGo does the page's houseSmoke: every eleventh frame, each house of full size within a view's width of the view's middle puffs from its chimney, a little to one side by the die, drifting at its own pace, the puff pushed onto the page's list of smoke. Where a chimney is stays the page's geometry, asked of it as a triple (FX chim: across, up, and whether the house's style has one); every house now says whether it is small (small: false on the others) so Hazel can read it. node/drift-check.mjs makes smoke both ways from made-up houses on the same die (323 puffs) and compares it after every step.
+- **Checks: Chrome tried again on other ports** (node/cdp.mjs) before "Chrome did not start" fails a check; the world save check's level step met it twice today, right after another step's Chrome.
+
 ## 0.0.302 (2026-12-02)
 
 - **Gnome world: digging no longer floods the browser with new pictures** (Matthew, watching a speed run dig in Firefox: "drawing seems especially expensive now ... by itself, it's over our 16.7ms budget", then "oh, maybe a memory leak" and "restarting the page helped"). The draw-parts job (node/draw-parts.mjs, his own save under each balance) found no leak in what the page keeps: its pictures level off near 120 million pixels under every balance. But the dig had it make some 60 new canvases a second (5,640 made and 5,201 let go in 90 s), nearly all the roots' 12-by-12-tile pictures painted again as tiles were dug, each up to 672 by 672 pixels. Firefox gives such memory back late, so it grew till the page was loaded again, and drawing slowed. A patch of roots is now painted again into its own pictures, cleared, and one scratch picture serves every patch. The roots check finds every call the same.
