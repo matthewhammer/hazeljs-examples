@@ -31,7 +31,7 @@ const C = [
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
   ["rooms", "the rooms", ["draw/Rooms.hz"], /^roomsLayerJS$/], ["fixtures", "ladders, platforms, bridges", ["draw/Fixtures.hz"], /^(fixturesLayerJS|drawTreeLadders)$/],
-  ["lodges", "lodges and dams", ["draw/Lodges.hz"], /^lodgesLayerJS$/], ["works", "the village's works", ["draw/Works.hz"], /^worksLayerJS$/],
+  ["lodges", "lodges and dams", ["draw/Lodges.hz"], /^(lodgesLayerJS|drawLodge)$/], ["works", "the village's works", ["draw/Works.hz"], /^worksLayerJS$/],
   ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
   ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
   ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS)$/],

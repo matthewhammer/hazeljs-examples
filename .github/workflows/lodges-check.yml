@@ -1,0 +1,22 @@
+# Gnome world's beaver lodges, the page's drawLodge (its body, the kept picture) against world/draw/Lodges.hz's body (2026-12-01, towards 100% Hazel):
+# node/lodges-check.mjs, lodges of widths and levels, in a channel and on the land, painted both ways. Node only.
+name: lodges check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/draw/Lodges.hz", "world/draw/preamble.hz", "world/app.js", "node/lodges-check.mjs", ".github/workflows/lodges-check.yml"]
+jobs:
+  lodges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every lodge, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/lodges-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

@@ -4891,11 +4891,22 @@
   }
   // (a lodge drawn once for each height of its water, its 140 sticks among them, and the beavers asleep in it drawn over it each
   // frame: performance, Matthew: "it seems like there are performance challenges now")
+  // (a kept picture painted by Hazel: its calls into a buffer of its own, the buffer made twice as large while a write falls past its
+  // end (compiled Hazel throws IndexOutOfBounds there), then replayed onto the picture's canvas)
+  function hzPaint(g, P, call) {
+    for (;;) { P.at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && P.buf.length < 1 << 26) { P.buf = new Float32Array(P.buf.length * 2); continue; } throw e; } break; }
+    P.calls = (P.calls || 0) + 1; const k = ctx; ctx = g; try { replayCalls(P.buf, P.at[0]); } finally { ctx = k; }
+  }
   function drawLodgeCached(L, s) {
     const R = L.river, mid = L.x + L.w / 2, k = Math.floor(mid) - R.x, inCh = k >= 0 && k < R.w, base = inCh ? R.bed[k] : surf0[Math.max(0, Math.min(WW - 1, Math.floor(mid)))], lvl = R.level;
     const W = (L.w / 2 + 1.1) * s, cx = mid * s, by = base * s, topY = (Math.min(lvl, base) - 3.3) * s, key = lvl + ":" + base + ":" + s + (LINE ? ":line" : "");
     if (!L.cache || L.cache.key !== key) { if (L.cache) dropCanvas(L.cache.cv); const x0 = cx - W - s, y0 = topY - s, cv2 = newCanvas(2 * W + 2 * s, by - topY + 2.5 * s);
-      const g = cv2.getContext("2d"); g.translate(-x0, -y0); drawLodge(L, s, LINE ? lineCtx(g) : g, "body"); L.cache = { key, cv: cv2, x0, y0 }; }
+      const g = cv2.getContext("2d"); g.translate(-x0, -y0);
+      // (2026-12-01: the body painted by Hazel when the lodges are, Lodges.hz's body, into a buffer of its own: this runs inside the
+      // replay of the lodges' buffer, opcode 26)
+      if (LDH.mode !== "js" && LDH.fn && !LINE) { const P = LDH.pic || (LDH.pic = { buf: new Float32Array(1 << 13), at: new Int32Array(1), calls: 0 }); hzPaint(g, P, () => LDH.fn.body(s, Math.PI, L.x, L.w, base, lvl, P.buf, P.at)); }
+      else drawLodge(L, s, LINE ? lineCtx(g) : g, "body");
+      L.cache = { key, cv: cv2, x0, y0 }; }
     ctx.drawImage(L.cache.cv, L.cache.x0, L.cache.y0); drawLodge(L, s, ctx, "beavers");
   }
   function drawLodge(L, s, cc = ctx, part = "all") {
@@ -6136,9 +6147,9 @@
     try { if (!LDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Lodges.hz?v=" + Date.now())]); LDH.src = { pre, mod }; } }
     catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(LDH.src.pre, LDH.src.mod), modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint)" }); }
+    try { J = jitPart({ preamble: preambleFor(LDH.src.pre, LDH.src.mod), modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint, body = Lodges.body)" }); }
     catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
-    LDH.ms = TNOW() - t0; LDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
+    LDH.ms = TNOW() - t0; LDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.body === "function" ? J.value : null;
     if (!LDH.fn) LDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!LDH.fn, compiled: !!(J && J.compiled), ms: Math.round(LDH.ms), err: LDH.err };
   }

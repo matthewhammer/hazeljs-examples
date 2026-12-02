@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.239 (2026-12-01)
+
+- **Gnome world: the beaver lodges' picture painted by Hazel** (towards 100% of the drawing). draw/Lodges.hz, which drew the dams and placed the lodges, now paints the lodge itself, the picture the page keeps: the mass of mud and 140 sticks inside its dome, the dry chamber above the water with its nest and two tunnels down to the entrances, the air vent, the outline, the stones round its foot. It paints into a buffer of its own, as the picture is made from inside the replay of the lodges' buffer. Checked: 240 lodges (widths, levels, in a channel or on the land, four tile sizes), the same calls as the JavaScript's (node/lodges-check.mjs, in CI); in the page every pixel the same. The beavers asleep in it are still the page's, drawn each frame.
+
 ## 0.0.238 (2026-12-01)
 
 - **Gnome world: the rooms' things drawn by Hazel** (Matthew: "let's get to 100% of all draw code first"). draw/Things.hz draws every kind of thing a room or a house holds, as the page's drawThing did: beds, tables, chairs, the hearth and its flickering fire, the stove, shelves of jars, barrels, the workbench and its tools, bookcases, the desk and candle, the tub, plants, the washstand, the mushroom bed, the loom, the spinning wheel turning, the churn, the clock and its pendulum, the swing rocking, the dresser, rugs, the cradle, chests, the well and its bucket, herbs, paintings, the long table, the stone sink, the grindstone, the globe, the lamp, cloaks, bunk beds. Checked: 1,824 things (every kind at widths, tile sizes and frames) the same calls as the JavaScript's (node/things-check.mjs, in CI); in the page every pixel the same, seven rooms' views. On under 🌰 Most Hazel; its own box under 🎛️ Mixture.

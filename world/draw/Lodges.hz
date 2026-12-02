@@ -59,4 +59,53 @@ let dams : (GroundView, [Dam], Floats32, Ints32) -> Act(()) = fun (v, ds, buf, a
 # A frame's lodges, then its dams #
 let paint : (GroundView, [Lodge], [Dam], Floats32, Ints32) -> Act(()) = fun (v, ls, ds, buf, at) ->
   let _ <- lodges(v, ls, buf, at) in
-  dams(v, ds, buf, at)
+  dams(v, ds, buf, at);
+# ---- a lodge's picture (the page's drawLodge, its body, which the page keeps: 2026-12-01, towards 100% of the drawing): the mass of mud packed among sticks, clipped to its dome; the chamber, a dry room just above the water, the nest to the east, two tunnels down to the entrances under the water; the air vent; its outline; stones round its foot. The beavers asleep in it are drawn each frame, over the picture #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let sc : Float -> [Float] = fun c -> use Float in [3., floor(c / 65536), floor(c / 256) - floor(c / 65536) * 256, c - floor(c / 256) * 256, 1000.];
+let dome : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, by, bigW, topY, ry) -> use Float in
+  put(bf, at, [6., 7., cx - bigW, by, 33., cx - bigW, by - ry * 0.75, cx - bigW * 0.55, topY, cx, topY, 33., cx + bigW * 0.55, topY, cx + bigW, by - ry * 0.75, cx + bigW, by, 9.]);
+let stickCol : Float -> Float = fun j -> use Float in let q = j - floor(j / 5) * 5 in if q == 0 then 9069632. else if q == 1 then 10517066. else if q == 2 then 7031339. else if q == 3 then 12886644. else 4862496.;
+let sticks : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, s, cx, by, bigW, ry, pi, j) -> use Float in
+  if j < 140 then
+    (let a = rnd(seed, j) * pi in let d = 0.55 + 0.45 * rnd(seed, j + 300) in let x = cx + cos(a) * bigW * d * (if rnd(seed, j + 600) < 0.5 then 0 - 1 else 1) in
+      let y = by - sin(a) * ry * d * (0.4 + 0.6 * rnd(seed, j + 900)) + (rnd(seed, j + 1200) - 0.5) * s * 0.3 in let ang = (rnd(seed, j + 1500) - 0.5) * 2.4 in let len = s * (0.4 + 0.7 * rnd(seed, j + 1800)) in
+      let _ <- put(bf, at, sc(stickCol(j))) in
+      let _ <- put(bf, at, [4., float_max(1, s * (0.05 + 0.05 * rnd(seed, j + 2100))), 6., 7., x - cos(ang) * len / 2, y - sin(ang) * len / 2, 8., x + cos(ang) * len / 2, y + sin(ang) * len / 2, 11.]) in
+      sticks(bf, at, seed, s, cx, by, bigW, ry, pi, j + 1))
+  else pure(());
+let straw : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, s, cx, fy, chW, j) -> use Float in
+  if j < 26 then (let x = cx + chW * (0.3 + 0.65 * rnd(seed, j + 2400)) in let y = fy - s * (0.32 + 0.12 * rnd(seed, j + 2500)) in
+    let _ <- put(bf, at, [7., x, y, 8., x + s * (rnd(seed, j + 2600) - 0.5) * 0.4, y - s * 0.04 * rnd(seed, j + 2700)]) in straw(bf, at, seed, s, cx, fy, chW, j + 1))
+  else pure(());
+let footStones : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, s, cx, by, bigW, j) -> use Float in
+  if j < 7 then (let q = j - floor(j / 3) * 3 in
+    let _ <- put(bf, at, [1., (if q == 0 then 9078144. else if q == 1 then 10722968. else 7301734.), 6., 29., cx - bigW + (j + 0.5) * bigW * 2 / 7, by - s * 0.08, s * (0.18 + 0.1 * rnd(seed, j + 3000)), s * 0.12, 0., 0., 7., 10.]) in
+    footStones(bf, at, seed, s, cx, by, bigW, j + 1))
+  else pure(());
+# A lodge's body, as the page keeps it (its drawLodge with part "body"): the tile size, pi; the lodge's left column (lx) and width (lw) in tiles; the bed's row under its middle or the land's (base) and the river's level #
+let body : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (s, pi, lx, lw, base, lvl, bf, at) -> use Float in
+  let seed = lx * 7 + 3 in let mid = lx + lw / 2 in let cx = mid * s in let by = base * s in let bigW = (lw / 2 + 1.1) * s in let topY = (float_min(lvl, base) - 3.3) * s in let ry = by - topY in
+  let fy = (lvl - 0.15) * s in let chH = float_min(1.7 * s, (fy - topY) * 0.66) in let chW = bigW * 0.62 in
+  let tunnel = fun (x0, x1) -> put(bf, at, [6., 7., x0, fy - s * 0.05, 19., (x0 + x1) / 2, fy + (by - fy) * 0.35, x1, by - s * 0.35, 11.]) in
+  let vent = fun j -> (let x = cx + (j - 2) * s * 0.12 in put(bf, at, [7., x, topY + s * 0.1, 8., x + s * 0.05, topY + s * 0.5])) in
+  seq([put(bf, at, [1., 6177064.]), dome(bf, at, cx, by, bigW, topY, ry), put(bf, at, [10., 14.]), dome(bf, at, cx, by, bigW, topY, ry), put(bf, at, [15., 32., 1.]),
+    sticks(bf, at, seed, s, cx, by, bigW, ry, pi, 0),
+    put(bf, at, [1., 2365197., 6., 7., cx - chW, fy, 33., cx - chW, fy - chH * 0.9, cx - chW * 0.4, fy - chH * 1.1, cx + chW * 0.1, fy - chH, 33., cx + chW * 0.7, fy - chH * 1.15, cx + chW * 1.05, fy - chH * 0.8, cx + chW, fy - s * 0.25,
+      8., cx + chW * 0.3, fy - s * 0.25, 8., cx + chW * 0.25, fy, 9., 10., 1., 4862496., 5., cx - chW, fy - s * 0.06, chW * 1.25, s * 0.1, 5., cx + chW * 0.25, fy - s * 0.31, chW * 0.75, s * 0.1]),
+    put(bf, at, sc(14206090.)), put(bf, at, [4., float_max(1, s / 28), 6.]), straw(bf, at, seed, s, cx, fy, chW, 0), put(bf, at, [11.]),
+    put(bf, at, sc(15259824.)), put(bf, at, [4., float_max(1, s / 16), 6., 7., cx - chW * (0.8 - 0.25 * 0), fy - s * 0.1, 8., cx - chW * (0.8 - 0.25 * 0) + s * 0.35, fy - s * 0.14,
+      7., cx - chW * (0.8 - 0.25 * 1), fy - s * 0.1, 8., cx - chW * (0.8 - 0.25 * 1) + s * 0.35, fy - s * 0.14, 7., cx - chW * (0.8 - 0.25 * 2), fy - s * 0.1, 8., cx - chW * (0.8 - 0.25 * 2) + s * 0.35, fy - s * 0.14, 11.]),
+    put(bf, at, sc(1779763.)), put(bf, at, [4., s * 0.42]), tunnel((cx - chW * 0.55, cx - bigW * 0.85)), tunnel((cx - chW * 0.1, cx + bigW * 0.2)),
+    put(bf, at, [3., 255., 240., 210., 250., 4., float_max(1, s / 20), 6.]), vent(0), vent(1), vent(2), vent(3), vent(4), put(bf, at, [11., 16.]),
+    put(bf, at, sc(3811352.)), put(bf, at, [4., float_max(1, s / 14)]), dome(bf, at, cx, by, bigW, topY, ry), put(bf, at, [11.]), footStones(bf, at, seed, s, cx, by, bigW, 0)])
