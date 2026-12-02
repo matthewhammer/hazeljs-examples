@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.282 (2026-12-02)
+
+- **Gnome world: one way to build a part of several programs** (calling Hazel). The trees (two programs), the making (seven), the takes and the frogs and bunnies (two each) built their programs each by hand; one function, partsBuild, now takes a list of them (each its preamble and module, cut to its types or not, its tail and the functions it must have), fetches every file once, compiles each from the same spec as before and makes them one record. In the page with all Hazel: all 36 parts built, 45 programs ahead of time, none in the browser; the making the same either way on level 1 and a new world.
+
 ## 0.0.281 (2026-12-02)
 
 - **Gnome world: one way to start a part's build** (calling Hazel). drawPortsBuild started each of 36 parts' builds with its own copy of the same line (the part on Hazel and not built, its build queued, a note and a warning after); each is now a call of one helper, buildOne, in the same order. About 6,500 more characters of the page gone. In the page with all Hazel: all 36 parts built, 45 programs ahead of time, none in the browser.

@@ -1014,30 +1014,36 @@
     MKH.fn.wet({ ww: WW, wh: WH, tl: p.table.length, table, nr: S.rivers.length }, Float32Array.from(p.table), R, PORES, mat, wat, surf0);
   }
   const MKH = { mode: ["act", "js"].includes(Q.get("make")) ? Q.get("make") : kept("make", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
-  async function makeBuild() {
-    MKH.err = "";
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5, mod6, mod7] = await Promise.all(["preamble", "Ground", "Caverns", "Village", "Finish", "Plants", "Wild", "Crowns"].map(f => text("make/" + f + ".hz?v=" + Date.now()))); MKH.src = { pre, mod, mod2, mod3, mod4, mod5, mod6, mod7 }; } }
-    catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
-    const t0 = TNOW(); let J;
-    // (two programs, each within the browser's stack)
-    let J2, J3, J4, J5, J6, J7; try { J = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod), modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
-      J2 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod2), modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
-      J3 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod3), modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
-      J4 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod4), modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)" });
-      J5 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod5), modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" });
-      J6 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod6), modules: [{ name: "Wild", text: MKH.src.mod6 }], tail: "(wild = Wild.wild)" });
-      J7 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod7), modules: [{ name: "Crowns", text: MKH.src.mod7 }], tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)" }); }
-    catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
-    const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && okJ(J7) && ["mask", "greatGraph", "tallGraph"].every(k => typeof J7.value[k] === "function") && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value, ...J7.value } : null;
-    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || []), ...((J6 && J6.errors) || []), ...((J7 && J7.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
-    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled && J6 && J6.compiled && J7 && J7.compiled), ms: Math.round(MKH.ms), err: MKH.err };
+  function makeBuild() {
+    return partsBuild(MKH, [{ pre: "make/preamble.hz", mod: "make/Ground.hz", name: "Ground", tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)", trim: true, needs: ["land", "stones", "wet", "under", "rivers"] },
+      { pre: "make/preamble.hz", mod: "make/Caverns.hz", name: "Caverns", tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)", trim: true, needs: ["gems", "boulders", "shapeSurface", "caverns", "ponds"] },
+      { pre: "make/preamble.hz", mod: "make/Village.hz", name: "Village", tail: "(village = Village.village, great = Village.great, hand = Village.hand)", trim: true, needs: ["village", "great", "hand"] },
+      { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
+      { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
+      { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
+      { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)", trim: true, needs: ["mask", "greatGraph", "tallGraph"] }]);
   }
+
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
   // trees growing, beavers' drawn places easing, smoke rising and drifting, sparks flying, written in place (node/drift-check.mjs)
   const DFH = { mode: ["act", "js"].includes(Q.get("drift")) ? Q.get("drift") : kept("drift", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
+  // (2026-12-02, calling Hazel) The same for a part of several programs, each within the browser's stack (the trees, the
+  // making, the takes, the frogs and bunnies): every file fetched once and kept, each program compiled from the same spec as
+  // before, its functions checked, and all of them one record
+  async function partsBuild(H, progs) {
+    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
+    H.err = ""; const files = [...new Set(progs.flatMap(p => [p.pre, p.mod]))];
+    try { if (!H.src) { const ts = await Promise.all(files.map(f => text(f + "?v=" + Date.now()))); H.src = Object.fromEntries(files.map((f, i) => [f, ts[i]])); } }
+    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
+    const t0 = TNOW(); let Js;
+    try { Js = progs.map(p => jitPart({ preamble: p.trim ? preambleFor(H.src[p.pre], H.src[p.mod]) : H.src[p.pre], modules: [{ name: p.name, text: H.src[p.mod] }], tail: p.tail })); }
+    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
+    H.ms = TNOW() - t0;
+    H.fn = Js.every((J, i) => J && J.ok && J.compiled && J.value && progs[i].needs.every(k => typeof J.value[k] === "function")) ? Object.assign({}, ...Js.map(J => J.value)) : null;
+    if (!H.fn) H.err = Js.flatMap(J => (J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (Js.find(J => J && J.reason) || {}).reason || "not built";
+    return { ok: !!H.fn, compiled: Js.every(J => J && J.compiled), ms: Math.round(H.ms), err: H.err };
+  }
   // (2026-12-02, calling Hazel: one way to build a part, for the 24 parts whose build was only that, each its own copy before)
   // A part's program: its preamble (cut to the types its module names, when trim) and its module fetched once and kept (H.src),
   // compiled (jitPart: ahead of time when it can be, the same spec as before, so the same key), and the functions it must have
@@ -1059,34 +1065,20 @@
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: ["act", "js"].includes(Q.get("takes")) ? Q.get("takes") : kept("takes", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
-  async function takesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!TKH.src) { const [pre, mod, fpre, fmod] = await Promise.all(["step/preamble.hz", "step/Takes.hz", "step/fall-preamble.hz", "step/Fall.hz"].map(f => text(f + "?v=" + Date.now()))); TKH.src = { pre, mod, fpre, fmod }; } }
-    catch (e) { TKH.err = String(e && e.message || e); return { ok: false, err: TKH.err }; }
-    const t0 = TNOW(); let J;
-    let J2; try { J = jitPart({ preamble: TKH.src.pre, modules: [{ name: "Takes", text: TKH.src.mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts)" });
-      J2 = jitPart({ preamble: TKH.src.fpre, modules: [{ name: "Fall", text: TKH.src.fmod }], tail: "(fallen = Fall.fallen)" }); }
-    catch (e) { TKH.err = String(e && e.message || e); return { ok: false, err: TKH.err }; }
-    TKH.ms = TNOW() - t0; TKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" && typeof J.value.vortex === "function" && typeof J.value.hearts === "function" && J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.fallen === "function" ? { ...J.value, ...J2.value } : null;
-    if (!TKH.fn) TKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!TKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled), ms: Math.round(TKH.ms), err: TKH.err };
+  function takesBuild() {
+    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts"] },
+      { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
   }
+
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
   // ---- frogs (2026-12-02; Matthew's list: "the creatures' minds writing page objects in place") The frogs' minds in Hazel writing
   // the page's own frogs (step/Frogs.hz, its own preamble step/frog-preamble.hz): nothing made for them and read back (frogsStep)
   const FGH = { mode: ["act", "js"].includes(Q.get("frogs")) ? Q.get("frogs") : kept("frogs", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
-  async function frogsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!FGH.src) { const [pre, mod, bpre, bmod] = await Promise.all(["step/frog-preamble.hz", "step/Frogs.hz", "step/bunny-preamble.hz", "step/Bunnies.hz"].map(f => text(f + "?v=" + Date.now()))); FGH.src = { pre, mod, bpre, bmod }; } }
-    catch (e) { FGH.err = String(e && e.message || e); return { ok: false, err: FGH.err }; }
-    const t0 = TNOW(); let J;
-    let J2; try { J = jitPart({ preamble: FGH.src.pre, modules: [{ name: "Frogs", text: FGH.src.mod }], tail: "(frogs = Frogs.frogs)" });
-      J2 = jitPart({ preamble: FGH.src.bpre, modules: [{ name: "Bunnies", text: FGH.src.bmod }], tail: "(bunnies = Bunnies.bunnies)" }); }
-    catch (e) { FGH.err = String(e && e.message || e); return { ok: false, err: FGH.err }; }
-    FGH.ms = TNOW() - t0; FGH.fn = J && J.ok && J.compiled && J.value && typeof J.value.frogs === "function" && J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.bunnies === "function" ? { ...J.value, ...J2.value } : null;
-    if (!FGH.fn) FGH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!FGH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled), ms: Math.round(FGH.ms), err: FGH.err };
+  function frogsBuild() {
+    return partsBuild(FGH, [{ pre: "step/frog-preamble.hz", mod: "step/Frogs.hz", name: "Frogs", tail: "(frogs = Frogs.frogs)", trim: false, needs: ["frogs"] },
+      { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] }]);
   }
+
   const frogsHz = () => FGH.mode !== "js" && !!FGH.fn;
   const PBH = { mode: ["act", "js"].includes(Q.get("pebbles")) ? Q.get("pebbles") : kept("pebbles", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", calls: 0, building: false };
   async function pebblesBuild() {
@@ -2959,21 +2951,11 @@
   // same numbers (node/trees-check.mjs). First the bushes, with the leaf pads the trees share
   const TRH = { mode: ["act", "js"].includes(Q.get("trees")) ? Q.get("trees") : kept("trees", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 18), at: new Int32Array(1), calls: 0 };
-  async function treesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    // (two programs: Trees.hz, the bushes, the leafy and the tall trees, which share the leaf pads and the limbs; PinesWillows.hz,
-    // the pines and the willows. In one module, 97 top-level lets, building it in the page overflowed the browser's stack)
-    try { if (!TRH.src) { const [pre, mod, mod2] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now()), text("draw/PinesWillows.hz?v=" + Date.now())]); TRH.src = { pre, mod, mod2 }; } }
-    catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    const t0 = TNOW(); let J;
-    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)" });
-      const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow, props = PinesWillows.props)" });
-      J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : { ok: false, compiled: false, errors: [...((J1 && J1.errors) || []), ...((J2 && J2.errors) || [])], reason: (J1 && J1.reason) || (J2 && J2.reason) }; }
-    catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great", "fallen", "props"].every(k => typeof J.value[k] === "function") ? J.value : null;
-    if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
+  function treesBuild() {
+    return partsBuild(TRH, [{ pre: "draw/preamble.hz", mod: "draw/Trees.hz", name: "Trees", tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)", trim: true, needs: ["bush", "leafy", "tall", "great", "fallen"] },
+      { pre: "draw/preamble.hz", mod: "draw/PinesWillows.hz", name: "PinesWillows", tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow, props = PinesWillows.props)", trim: true, needs: ["pine", "willow", "props"] }]);
   }
+
   const treesHz = () => TRH.mode !== "js" && !!TRH.fn && !LINE;
   // (a picture by Hazel: its calls into the buffer, the buffer made larger and the calls written again if they did not fit, then
   // replayed onto the picture's own canvas)
