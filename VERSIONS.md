@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.244 (2026-12-01)
+
+- **Gnome world: the houses' fronts drawn by Hazel each frame** (towards 100% of the drawing). draw/Houses.hz now draws, over each house's kept picture, what the page's drawHouseFront drew each frame: the lantern's flame and its flickering glow, the sign on its bracket swinging in the wind with its emblem in the roof's colour, the weathercock turned to face the wind, the bees about the skeps. Checked: 324 fronts (every one thing more, roofs, frames, winds either way, tile sizes), with every house 4,740 drawings and 4.8 million calls, the same as the JavaScript's; in the page, three village views the same to the pixel. Houses.hz is at 72 top-level lets, within the browser's stack.
+
 ## 0.0.243 (2026-12-01)
 
 - **Gnome world: the houses' rooms drawn by Hazel** (towards 100% of the drawing). draw/Things.hz now draws a house's room, as the page's drawRoom did, while the gnome is inside: the walls papered with sprigs above and paneled below a rail, the floor boards, the beam with herbs drying, a picture in a gilt frame, the window with a branch through it and curtains tied back, the rug, the room's things (Things.hz's own), and the lamp's warm light flickering with the frame. Checked: 432 rooms (each style's colours and none, things in them, frames through the flicker), with every kind of thing 2,256 drawings and 70,000 calls, the same as the JavaScript's (node/things-check.mjs, in CI).

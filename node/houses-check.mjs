@@ -19,8 +19,8 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const hexOf = [^\n]*\n/), grab(/const CURTAIN = [^\n]*\n/), grab(/const SHUTTER = [^\n]*\n/), grab(/const BLOOM = [^\n]*\n/),
   grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null; const S = {}; ${HELPERS}${fn("houseGeom")}${fn("roofPath")}${fn("paintHouse")}${fn("paintSmallHouse")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, paintHouse, paintSmallHouse, replayCalls };`)();
+const P = new Function(`let ctx = null, T = 25; const S = { frame: 0, windNow: 0 }; ${HELPERS}${fn("houseGeom")}${fn("roofPath")}${fn("paintHouse")}${fn("paintSmallHouse")}${fn("houseFrontJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setT: t => { T = t; }, setFrame: (f, w) => { S.frame = f; S.windNow = w; }, paintHouse, paintSmallHouse, houseFrontJS, replayCalls };`)();
 
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
@@ -40,7 +40,7 @@ function recorder() {
     rect(...a) { path.push(["R", ...a]); }, roundRect(x, y, w, h, r) { path.push(["RR", x, y, w, h, Array.isArray(r) ? r : [r]]); },
     createLinearGradient(...a) { return grad("linear", a); }, createRadialGradient(...a) { return grad("radial", a); },
     save() { log.push({ op: "save" }); }, restore() { log.push({ op: "restore" }); }, clip() { log.push({ op: "clip", path: path.slice() }); },
-    translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); },
+    translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); }, scale(x, y) { log.push({ op: "scale", x, y }); },
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
@@ -53,7 +53,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Houses.hz", ROOT), "utf8");
 const k = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k, app.indexOf("\n  }\n", k) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Houses", text: mod }], tail: "(paint = Houses.paint, small = Houses.small)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Houses", text: mod }], tail: "(paint = Houses.paint, small = Houses.small, front = Houses.front)" });
 if (!(J && J.ok && J.compiled)) { console.log("Houses.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Houses.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 16); const at = new Int32Array(1);
@@ -83,6 +83,13 @@ for (const s of [56, 17.333333333333332, 40.5, 8]) for (let i = 0; i < 150; i++)
   one(s, { roof: Math.floor(rnd() * 9), more: Math.floor(rnd() * 12), clad: Math.floor(rnd() * 8), win: Math.floor(rnd() * 4), ...style() }, place(), false);
 // the small houses
 for (const s of [25, 56, 17.333333333333332]) for (const style0 of [100, 101, 102]) for (let i = 0; i < 40; i++) one(s, null, { ...place(), style: style0 }, true);
+// the fronts each frame: every one thing more, both sides for the sign, frames and winds
+for (const T of [25, 40.5, 17.333333333333332]) for (let more = 0; more <= 11; more++) for (const roof of [0, 1, 7]) for (const [frame, wind] of [[0, 0], [123, 0.6], [4567, -1.2]]) {
+  const st = { roof, more, roofc: 0x8b2a1e + more * 4099, walls: 0xc9a26b, trim: 0xf3e2c0 }, H0 = { x: 50 + more * 17 + roof, row: 60, style: 1 }, x = 333.5 + more, y = 444.25;
+  const a = recorder(); P.setCtx(a.g); P.setT(T); P.setFrame(frame, wind); P.houseFrontJS(H0, x, y, st);
+  const b = recorder(); hazel(() => J.value.front(T, frame, x, y, H0.x, more === 2 ? 1 : -1, st.roofc, roof, more, wind, buf, at), b); houses++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++;
+    console.log("DIFFER front", JSON.stringify({ T, more, roof, frame, at: q, of: [a.log.length, b.log.length] }), "\n  js:   ", JSON.stringify(a.log[q]).slice(0, 500), "\n  hazel:", JSON.stringify(b.log[q]).slice(0, 500)); } } }
 console.log(`${houses} houses painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad} (to the bit in ${sameExact}); the most buffer a house took, ${most} numbers`);
 console.log(bad ? `HOUSES-CHECK: ${bad} DIFFER` : "HOUSES-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

@@ -4555,9 +4555,9 @@
     try { if (!HSH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Houses.hz?v=" + Date.now())]); HSH.src = { pre, mod }; } }
     catch (e) { HSH.err = String(e && e.message || e); return { ok: false, err: HSH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(HSH.src.pre, HSH.src.mod), modules: [{ name: "Houses", text: HSH.src.mod }], tail: "(paint = Houses.paint, small = Houses.small)" }); }
+    try { J = jitPart({ preamble: preambleFor(HSH.src.pre, HSH.src.mod), modules: [{ name: "Houses", text: HSH.src.mod }], tail: "(paint = Houses.paint, small = Houses.small, front = Houses.front)" }); }
     catch (e) { HSH.err = String(e && e.message || e); return { ok: false, err: HSH.err }; }
-    HSH.ms = TNOW() - t0; HSH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.small === "function" ? J.value : null;
+    HSH.ms = TNOW() - t0; HSH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.small === "function" && typeof J.value.front === "function" ? J.value : null;
     if (!HSH.fn) HSH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     else if (HSH.mode !== "js") for (const k of [...spriteCache.keys()]) if (/^(small)?house:/.test(k)) { forget(spriteCache.get(k)); spriteCache.delete(k); }   // (the pictures painted by the JavaScript meanwhile, painted again)
     return { ok: !!HSH.fn, compiled: !!(J && J.compiled), ms: Math.round(HSH.ms), err: HSH.err };
@@ -4787,12 +4787,8 @@
     if (r(3) < 0.5) { g.fillStyle = "#7a8fa6"; g.beginPath(); g.arc(0, -0.5 * s, 0.09 * s, 0, 7); g.fill(); g.fillStyle = "#222"; g.beginPath(); g.arc(0.03 * s, -0.53 * s, 0.022 * s, 0, 7); g.fill(); g.fillStyle = "#f2c12e"; g.beginPath(); g.moveTo(0.08 * s, -0.5 * s); g.lineTo(0.15 * s, -0.48 * s); g.lineTo(0.08 * s, -0.46 * s); g.fill(); }
     box("#3a2510", -0.03 * s, -0.33 * s, 0.06 * s, 0.03 * s); box("#3a2510", -0.02 * s, -0.33 * s, 0.03 * s, 0.14 * s);
   }
-  function drawHouseFront(H0, x, y) {
+  function houseFrontJS(H0, x, y, st) {
     const c = ctx, s = T;
-    const hz = houseHz(), way = hz ? ":hz" : "";
-    if (H0.small) { drawSprite(sprite(`smallhouse:${H0.x}:${H0.row}:${H0.style}${way}`, 1.4, 1.6, 0.7, 1.35, (g, u) => hz ? housePaint(g, u, null, H0, true) : paintSmallHouse(g, u, H0)), x, y); return; }
-    const st = S.styles[H0.style % S.styles.length]; if (!st) return;
-    drawSprite(sprite(`house:${H0.x}:${H0.row}:${H0.style}${way}`, 8, 7.2, 4, 6.4, (g, u) => hz ? housePaint(g, u, st, H0, false) : paintHouse(g, u, st, H0)), x, y);
     const Gm = houseGeom(st), fl = 0.5 + 0.5 * Math.sin(S.frame / 5 + H0.x) * Math.sin(S.frame / 3.1 + H0.x * 2), M = st.more;
     // (the lantern's flame)
     { const lx = x - 0.56 * s, ly = y - 0.98 * s, gr = c.createRadialGradient(lx, ly, 0, lx, ly, 0.55 * s); gr.addColorStop(0, `rgba(255,200,90,${(0.32 + 0.12 * fl).toFixed(3)})`); gr.addColorStop(1, "rgba(255,200,90,0)");
@@ -4809,6 +4805,18 @@
     // (the bees, about their skeps)
     if (M === 11) { c.fillStyle = "#2a2205"; for (let k = 0; k < 6; k++) { const t = S.frame / 30 + k * 1.7, bx = x - Gm.hw * s - (0.6 + 0.5 * Math.sin(t * 1.3 + k)) * s, by = y - (0.6 + 0.35 * Math.sin(t * 2.1 + k * 2)) * s;
       c.fillStyle = "#f2c12e"; c.beginPath(); c.ellipse(bx, by, 0.035 * s, 0.025 * s, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,0.6)"; c.beginPath(); c.ellipse(bx, by - 0.03 * s, 0.025 * s, 0.015 * s, 0, 0, 7); c.fill(); } }
+  }
+  function drawHouseFront(H0, x, y) {
+    const c = ctx, s = T;
+    const hz = houseHz(), way = hz ? ":hz" : "";
+    if (H0.small) { drawSprite(sprite(`smallhouse:${H0.x}:${H0.row}:${H0.style}${way}`, 1.4, 1.6, 0.7, 1.35, (g, u) => hz ? housePaint(g, u, null, H0, true) : paintSmallHouse(g, u, H0)), x, y); return; }
+    const st = S.styles[H0.style % S.styles.length]; if (!st) return;
+    drawSprite(sprite(`house:${H0.x}:${H0.row}:${H0.style}${way}`, 8, 7.2, 4, 6.4, (g, u) => hz ? housePaint(g, u, st, H0, false) : paintHouse(g, u, st, H0)), x, y);
+    // (2026-12-01: the front's details each frame, by Hazel when the houses are, Houses.hz's front)
+    if (hz) { for (;;) { HSH.at[0] = 0; try { HSH.fn.front(s, S.frame, x, y, H0.x, st.more === 2 ? 1 : -1, st.roofc, st.roof, st.more, S.windNow || 0, HSH.buf, HSH.at); }
+        catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && HSH.buf.length < 1 << 26) { HSH.buf = new Float32Array(HSH.buf.length * 2); continue; } throw e; } break; }
+      replayCalls(HSH.buf, HSH.at[0]); }
+    else houseFrontJS(H0, x, y, st);
   }
   // (the smoke from each tree house's chimney near the view)
   function houseSmoke() {
