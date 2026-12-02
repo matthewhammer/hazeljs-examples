@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.261 (2026-12-01)
+
+- **Gnome world: the places under the ground made by Hazel** (the making). make/Ground.hz now lays the old river gravel, the limestone shelves and the caves opened in them, the granite, and the clay bowls holding water, as build did, in its order. The caves are placed by the page's own die: Hazel takes it as it stands, throws it the same way, and hands it back as it leaves it, so everything made after comes out as before. Checked with the ground: 12 made-up worlds, every tile and the die the same (node/make-check.mjs, in CI).
+
 ## 0.0.260 (2026-12-01)
 
 - **Gnome world: the ground as the world is made, in Hazel, the first of the making** (Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"). make/Ground.hz (a new folder of Hazel, the making's) does three of build's passes over the world's arrays, in place: the land (each column's surface from the plan, its layers under it, the bedrock), the stones in the soil, clay and sand, and the water as the world is made (full below the table and near the rivers, damp above). Under 🌰 Most Hazel the first world is made by it too: the page builds this small part before the first world. Both versions changed together: the land's surface and its top (surf0, top) are Int32Arrays now, as Hazel's arrays are (they were Int16Arrays, copied into Int32Arrays for Hazel each frame). Checked: 12 made-up worlds, every tile of every array the same (node/make-check.mjs, in CI); and the same world both ways in the page.
