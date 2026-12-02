@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.242 (2026-12-01)
+
+- **Gnome world: the trees' prop roots painted by Hazel** (towards 100% of the drawing). draw/PinesWillows.hz now paints the mangrove-like roots each tree puts down, as the page did: two or three a side, more by the water, each arching from a little way up the trunk out and down to where it lands, lower down a bank, by the water to the bed; a rootlet off the bigger ones; their tops lit. The page hands in whether the tree stands by a river and where a root would land in each column round it. Checked: 240 trees' roots (every kind, tall or not, by the water or not), with every other tree 3,476 pictures, the same calls as the JavaScript's.
+
 ## 0.0.241 (2026-12-01)
 
 - **Gnome world: the fallen trees painted by Hazel** (towards 100% of the drawing). draw/Trees.hz now paints a felled tree's picture as the page did: the limbs the beavers have not yet taken, the trunk as far as it is left, lying along the ground and tilted up onto the highest ground under it, drawn as wood, its leaves wilting on the ends of its smallest limbs. The page hands in the tree's limbs (as its felling has them), how much trunk is left, and the land's row along it. Both versions changed together again: the page's paintFallen uses hyp and atan2h. Checked: 180 fallen trees (every kind, the trunk whole or cut, limbs taken, either way), with every other tree 3,236 pictures and 1.6 million calls, the same as the JavaScript's. Trees.hz is at 78 top-level lets and still builds in a browser-sized stack.

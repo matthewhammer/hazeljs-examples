@@ -183,4 +183,26 @@ let willow : (Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = f
         root(0 - 1), root(1), put(bf, at, [3., 25., 18., 10., 500., 4., float_max(1, u / 18)]), grain(bf, at, u, h, lean, fx, fy, 0),
         put(bf, at, [2., 120., 140., 60., 450., 6., 29., u * 0.25, (0 - h) * 0.12, u * 0.18, h * 0.09, 0.1, 0., 7., 10.]), willowLimbs(bf, at, seed, u, h, bigW, fx, fy, 0, pi)]))
   else seq([layer(bf, at, seed, u, h, bigW, blue, 1, 0.06, 0.3, 0.22, 0.3, 0 - bigW), layer(bf, at, seed, u, h, bigW, blue, 2, 0.1, 0.62, 0.16, 0.34, 0 - bigW),
-    put(bf, at, [51.]), wp(bf, at, 0.55), shine(bf, at, seed, u, h, bigW, blue, bigW * 0.1), put(bf, at, [51.]), wp(bf, at, 1.)])
+    put(bf, at, [51.]), wp(bf, at, 0.55), shine(bf, at, seed, u, h, bigW, blue, bigW * 0.1), put(bf, at, [51.]), wp(bf, at, 1.)]);
+# ---- a tree's prop roots (the page's paintPropRoots, kept by the page: 2026-12-01, towards 100% of the drawing): two or three a side, more by the water, each from a little way up the trunk arching out and down to where it lands (lower down a bank; by the water, down to the bed); a rootlet off the bigger ones, their tops lit. The page hands in whether the tree is by a river (wet) and where a root would land in each column around it (lands: from the tree's column less six; less than -1e8, nowhere) #
+let landAt : ([Float], Float) -> Float = fun (ls, i) -> case ls | [] => (use Float in 0 - 1000000000) | y :: more => (if (use Float in i <= 0) then y else landAt(more, (use Float in i - 1))) end;
+let propRoot : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Bool, Float, [Float], Float, Float, Float) -> Act(()) = fun (bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, sd, k, j0) -> use Float in
+  let q = fun j -> rnd(seed, sd * 50 + k * 7 + j) in
+  let x0 = x + sd * trunkW * (0.25 + 0.2 * q(1)) * s in let y0 = y - (0.25 + (if wet then 0.9 else 0.5) * q(2)) * s in
+  let reach = (if wet then 1.2 else 0.7) + (if wet then 1.6 else 0.9) * q(3) + trunkW * 0.5 in let ex = tx + 0.5 + sd * reach in let ec = floor(ex) in let ey = landAt(lands, ec - (tx - 6)) in
+  if ey < 0 - 100000000 then pure(())
+  else (let bigX1 = ex * s in let bigY1 = ey * s in let w0 = (0.12 + 0.08 * q(4)) * s * float_min(1.4, 0.6 + trunkW * 0.5) in
+    let cx1 = x0 + (bigX1 - x0) * 0.45 in let cy1 = float_min(y0, bigY1) - (0.25 + 0.35 * q(5)) * s in
+    seq([taper(bf, at, x0, y0, cx1, cy1, bigX1, bigY1, w0, w0 * 0.3, [1., bark]),
+      put(bf, at, [3., 255., 240., 215., 220., 4., float_max(1, w0 * 0.25), 6., 7., x0, y0 - w0 * 0.3, 19., cx1, cy1 - w0 * 0.3, bigX1, bigY1 - w0 * 0.2, 11.]),
+      (if q(6) < 0.6 then (let t2 = 0.55 + 0.2 * q(7) in let mx = (1 - t2) * (1 - t2) * x0 + 2 * t2 * (1 - t2) * cx1 + t2 * t2 * bigX1 in let my = (1 - t2) * (1 - t2) * y0 + 2 * t2 * (1 - t2) * cy1 + t2 * t2 * bigY1 in
+          let lx = mx + sd * (0.3 + 0.4 * q(8)) * s in taper(bf, at, mx, my, lx - sd * 0.1 * s, my + 0.1 * s, lx, bigY1 + 0.05 * s, w0 * 0.45, w0 * 0.15, [1., bark]))
+        else pure(()))]));
+let propSide : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Bool, Float, [Float], Float, Float, Float) -> Act(()) = fun (bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, sd, k, per) -> use Float in
+  if k < per then (let _ <- propRoot(bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, sd, k, 0) in propSide(bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, sd, k + 1, per)) else pure(());
+# A tree's prop roots: the tile size; the tree's seed, kind, height and whether it is tall; its column; its foot in pixels (x, y); by a river or not; where roots land #
+let props : (Float, Float, Float, Float, Bool, Float, Float, Float, Bool, [Float], Floats32, Ints32) -> Act(()) = fun (s, tseed, kind, h, tall, tx, x, y, wet, lands, bf, at) -> use Float in
+  let seed = tseed * 3 + 17 in let hT = h * (if tall then 1.45 else 1) * (if kind == 4 then 1.1 else 1) in
+  let trunkW = (if tall then float_max(0.9, hT * 0.026) else if kind == 1 then 0.3 else float_min(1.1, 0.075 * hT)) in
+  let per = (if wet then 4 else 2) + (if kind == 4 then 1 else 0) in let bark = (if kind == 2 then 13617340. else if kind == 3 then 12170915. else 6178352.) in
+  seq([propSide(bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, 0 - 1, 0, per), propSide(bf, at, s, seed, tx, x, y, trunkW, wet, bark, lands, 1, 0, per)])

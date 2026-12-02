@@ -2596,7 +2596,14 @@
     if (!t.alive || t.grow < 0.6) return;
     const key = s + ":" + y + (LINE ? ":line" : ""), P2 = t.props;
     if (!P2 || P2.key !== key) { if (P2) dropCanvas(P2.cv); const ox = 6 * s, oy = 2.5 * s, cv2 = newCanvas(12 * s, 8 * s);
-      const g = cv2.getContext("2d"); g.translate(ox - x, oy - y); paintPropRoots(LINE ? lineCtx(g) : g, t, x, y, s); t.props = { key, cv: cv2, ox, oy };
+      const g = cv2.getContext("2d"); g.translate(ox - x, oy - y);
+      // (2026-12-01: painted by Hazel when the trees are, PinesWillows.hz's props: whether the tree is by a river, and where a root
+      // would land in each column round it, handed in)
+      if (treesHz()) { const wet = S.rivers.some(R => Math.abs(t.x + 0.5 - (R.x + R.w / 2)) < R.w / 2 + 7), lands = [];
+        for (let c0 = t.x - 6; c0 <= t.x + 6; c0++) { if (!inside(c0, surf0[c0] || 0)) { lands.push(-1e9); continue; } const R = riverAt(c0 + 0.5); const ey = R ? R.bed[Math.max(0, Math.min(R.w - 1, c0 - R.x))] : landY(c0); lands.push(Math.min(ey, landY(t.x) + 4) + 0.15); }
+        const Pk = TRH.pic || (TRH.pic = { buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0 }); hzPaint(g, Pk, () => TRH.fn.props(s, t.seed, t.kind, t.h, !!t.tall, t.x, x, y, wet, lands, Pk.buf, Pk.at)); }
+      else paintPropRoots(LINE ? lineCtx(g) : g, t, x, y, s);
+      t.props = { key, cv: cv2, ox, oy };
       propLRU.push(t); if (propLRU.length > (IOS ? 16 : 40)) { const o = propLRU.shift(); if (o !== t && o.props) { dropCanvas(o.props.cv); o.props = null; } } }
     ctx.drawImage(t.props.cv, x - t.props.ox, y - t.props.oy);
   }
@@ -2639,10 +2646,10 @@
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
     const t0 = TNOW(); let J;
     try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)" });
-      const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
+      const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow, props = PinesWillows.props)" });
       J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : { ok: false, compiled: false, errors: [...((J1 && J1.errors) || []), ...((J2 && J2.errors) || [])], reason: (J1 && J1.reason) || (J2 && J2.reason) }; }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great", "fallen"].every(k => typeof J.value[k] === "function") ? J.value : null;
+    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great", "fallen", "props"].every(k => typeof J.value[k] === "function") ? J.value : null;
     if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
   }
