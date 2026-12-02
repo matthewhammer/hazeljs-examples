@@ -143,4 +143,15 @@ let pebbles : (Float, Bool, Float, Float, Float, Float, Float, [PebbleAt], Float
   | p :: more => (let _ <- (if (if p.front then !front else front) || p.x < c0 - 1 || p.x > c1 + 1 || p.y < r0 - 1 || p.y > r1 + 2 then pure(())
       else (let k = (if front then 1 else 0.82) in stone(bf, at, p.x * s, (p.y - p.rad * 0.55 * k) * s, p.rad * k * s, p.v, false, !front, pi))) in
     pebbles(s, front, c0, c1, r0, r1, pi, more, bf, at))
-  end
+  end;
+# ---- a tile's stones, set in it (the page's stoneTile and stonesIn, a picture a tile square kept for each kind and size): one, two or three stones by the tile's kind, each with a dark edge; and the shaded edges of a dug tile (the page's edges: a fade from the top, the left or the right) #
+let tileStones : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, v, n, pi, k) -> use Float in
+  if k < n then (let seed = v * 5 + 1 in let rad = (if n == 1 then 0.2 else 0.13) + 0.09 * stoneR(seed, k * 3 + 2) in
+    let dx = rad + (1 - 2 * rad) * (if n == 1 then 0.5 + 0.3 * (stoneR(seed, k * 3) - 0.5) else (k + 0.5) / n) in let dy = rad + (1 - 2 * rad) * stoneR(seed, k * 3 + 1) in
+    let _ <- stone(bf, at, dx * s, dy * s, rad * s, v * 7 + k, true, false, pi) in tileStones(bf, at, s, v, n, pi, k + 1))
+  else pure(());
+# A tile's stones: the tile size, the tile's kind (v), pi #
+let stoneTile : (Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (s, v, pi, bf, at) -> use Float in tileStones(bf, at, s, v, 1 + (v - floor(v / 3) * 3), pi, 0);
+# A dug tile's shaded edge: its picture's size in pixels (w, h), the fade from (x0, y0) to (x1, y1), its darkness at the start (a, in thousandths) #
+let edge : (Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (w, h, x0, y0, x1, y1, a, bf, at) ->
+  putB(bf, at, [61., 0., x0, y0, x1, y1, 2., 0., 8., 4., 2., a, 1000., 8., 4., 2., 0., 5., 0., 0., w, h])

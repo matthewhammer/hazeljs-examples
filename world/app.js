@@ -852,7 +852,10 @@
   const stoneTiles = new Map();
   function stoneTile(v) { const key = v + ":" + T + (LINE ? ":line" : ""); let cv = stoneTiles.get(key); if (cv) return cv;
     if (stoneTiles.size > 400) { for (const o of stoneTiles.values()) dropCanvas(o); stoneTiles.clear(); } cv = newCanvas(T, T); const c = cv.getContext("2d");
-    const c2 = LINE ? lineCtx(c) : c; for (const st of stonesIn(v)) drawStone(c2, st.dx * T, st.dy * T, st.rad * T, st.v, true, false); stoneTiles.set(key, cv); return cv; }
+    // (2026-12-01: painted by Hazel when the bits are, Bits.hz's stoneTile, into the bits' own picture buffer: this runs inside the surface's replay)
+    if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.stoneTile === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(c, P, () => BTH.fn.stoneTile(T, v, Math.PI, P.buf, P.at)); }
+    else { const c2 = LINE ? lineCtx(c) : c; for (const st of stonesIn(v)) drawStone(c2, st.dx * T, st.dy * T, st.rad * T, st.v, true, false); }
+    stoneTiles.set(key, cv); return cv; }
   function dropStones(c, r, v) {
     for (const st of stonesIn(v)) S.pebbles.push({ x: c + st.dx, y: r + st.dy + st.rad * 0.6, vy: 0, vx: (st.dx - 0.5) * 0.01, rad: st.rad, v: st.v, front: seededR(st.v)(9) < 0.4, rest: false, floor: -1 });   // (^ticket(920): floor -1, none yet, so a Hazel step finds the field to write)
   }
@@ -1887,6 +1890,8 @@
     if (edgeSet && edgeSet.T === T) return edgeSet;
     if (edgeSet) { dropCanvas(edgeSet.top); dropCanvas(edgeSet.left); dropCanvas(edgeSet.right); }
     const mk = (w, h, x0, y0, x1, y1, a) => { const c = newCanvas(w, h), g = c.getContext("2d");
+      // (2026-12-01: painted by Hazel when the bits are, Bits.hz's edge)
+      if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.edge === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(g, P, () => BTH.fn.edge(c.width, c.height, x0, y0, x1, y1, Math.round(a * 1000), P.buf, P.at)); return c; }
       const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(8,4,2,${a})`); gr.addColorStop(1, "rgba(8,4,2,0)"); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height); return c; };
     edgeSet = { T, top: mk(T + 0.5, T * 0.34, 0, 0, 0, T * 0.34, 0.55), left: mk(T * 0.16, T + 0.5, 0, 0, T * 0.16, 0, 0.35), right: mk(T * 0.16 + 0.5, T + 0.5, T * 0.16, 0, 0, 0, 0.35) };
     return edgeSet;
@@ -5967,7 +5972,7 @@
     try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles)" }); }
+    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge)" }); }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
     if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.248 (2026-12-02)
+
+- **Gnome world: the stones set in the ground and the dug tiles' edges painted by Hazel** (towards 100% of the drawing). draw/Bits.hz now paints a tile's stones, the picture the page keeps for each kind and size (one, two or three stones, each with its dark edge, lit and shaded), and the three shaded edges of a dug tile (a fade from its top, its left, its right). Checked: 480 stone tiles (every kind at four tile sizes), the same calls as the JavaScript's (node/confetti-check.mjs).
+
 ## 0.0.247 (2026-12-01)
 
 - **Gnome world: the release in the Hazel share's bubble** (Matthew: "please print the release version in the top line of the code portion details"). Its title now ends "· Gnome world 0.0.247", and, when the counts are of another release, the one they were counted at.
