@@ -14,7 +14,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const k1 = app.indexOf("  const TREE_LOOK = "), TREE_LOOK = app.slice(k1, app.indexOf("};\n", k1) + 3);
-const PAGE = new Function(`${grab(/  const seededR = [^\n]*\n/)}${grab(/  const atan2h = [^\n]*\n/)}${grab(/  const cubicAt = [^\n]*\n/)}${grab(/  const cubicTan = [^\n]*\n/)}${TREE_LOOK}
+const PAGE = new Function(`const takesHz = () => false;   // (fallenOf's Hazel branch, step/Fall.hz, is what this check compares against: here, the JavaScript)
+  ${grab(/  const seededR = [^\n]*\n/)}${grab(/  const atan2h = [^\n]*\n/)}${grab(/  const cubicAt = [^\n]*\n/)}${grab(/  const cubicTan = [^\n]*\n/)}${TREE_LOOK}
   ${fn("growLimbs")}${fn("leafyFrame")}${fn("fallenOf")}
   return { fallenOf };`)();
 const pre = fs.readFileSync(new URL("step/fall-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Fall.hz", ROOT), "utf8");
