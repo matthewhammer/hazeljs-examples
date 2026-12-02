@@ -143,5 +143,7 @@ type Confetto = (kind = Float, x = Float, y = Float, z = Float, rot = Float, t =
 # A pebble as the page draws it: where it is in tiles, its radius, its kind (v, its shape and colour), and in front of the walls or behind #
 type PebbleAt = (x = Float, y = Float, rad = Float, v = Float, front = Bool) in
 type Growth = (up = Float, spread = Float, shrink = Float, wob = Float) in
+# (2026-12-01) a patch of the roots' pictures: its first column and row, its size in tiles, the pixels a tile (res) and the patch's width (w), the world's size, the root lines' and threads' rows #
+type RootView = (x0 = Int, y0 = Int, rch = Int, res = Float, w = Float, ww = Int, wh = Int, ns = Int, nt = Int) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

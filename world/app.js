@@ -2008,6 +2008,24 @@
     const pt0 = performance.now();
     const x0 = cx * RCH, y0 = cy * RCH, W = Math.ceil(RCH * res), sets = S.rootSets.filter(R => R.x1 >= x0 - 1 && R.x0 <= x0 + RCH + 1), tsets = S.threadSets.filter(R => R.x1 >= x0 - 1 && R.x0 <= x0 + RCH + 1);
     if (ch) dropChunk(ch);
+    // (2026-12-01; Matthew: "do those other things you said to get to 100%") painted by Hazel when the bits are, Bits.hz's roots: it
+    // writes every call for the four pictures (67 picks one, 68 clears, 69 lays one on another, 70 a shifted transform) and answers
+    // whether any tile is dug; the page makes the pictures that needs and replays. The lines handed over in rows of six (x0, y0,
+    // x1, y1, width, the tree's middle), a width of -1 ending each set
+    if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.roots === "function") {
+      const pack = list => { let n = 0; for (const R of list) n += R.lines.length / 5 + 1; const L = new Float32Array(n * 6); let j = 0;
+        for (const R of list) { const A = R.lines; for (let k = 0; k < A.length; k += 5, j += 6) { L[j] = A[k]; L[j + 1] = A[k + 1]; L[j + 2] = A[k + 2]; L[j + 3] = A[k + 3]; L[j + 4] = A[k + 4]; L[j + 5] = R.tx; } L[j + 4] = -1; j += 6; }
+        return [L, n]; };
+      const [ls, ns] = pack(sets), [ts, nt] = pack(tsets), P = BTH.roots || (BTH.roots = { buf: new Float32Array(1 << 14), at: new Int32Array(1), st: new Float32Array(3) }); let any = false;
+      for (;;) { P.at[0] = 0; try { any = BTH.fn.roots({ x0, y0, rch: RCH, res, w: W, ww: WW, wh: WH, ns, nt }, ls, ts, mat, bg, shape, P.st, P.buf, P.at); }
+        catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && P.buf.length < 1 << 26) { P.buf = new Float32Array(P.buf.length * 2); continue; } throw e; } break; }
+      const mk = () => newCanvas(W, W), tmp = mk(), ground = mk(), back = any ? mk() : null, front = any ? mk() : null, k0 = ctx;
+      REPLAY_CVS = [tmp, ground, back, front]; try { replayCalls(P.buf, P.at[0]); } finally { ctx = k0; REPLAY_CVS = []; }
+      dropCanvas(tmp);
+      ch = { res, ground, back, front, dirty: false, at: performance.now() }; rootChunks.set(k, ch);
+      while (rootChunks.size > (IOS ? 10 : 30)) { const q = rootChunks.keys().next().value; dropChunk(rootChunks.get(q)); rootChunks.delete(q); }
+      PAINT.ms += performance.now() - pt0;
+      return ch; }
     const mk = () => newCanvas(W, W), tmp = mk(), tg = tmp.getContext("2d");
     const pass = fn => { tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, W, W); tg.setTransform(1, 0, 0, 1, -x0 * res, -y0 * res); fn(tg); };
     const mask = (g, keep) => { g.globalCompositeOperation = "destination-in"; g.fillStyle = "#000"; g.beginPath();
@@ -5811,7 +5829,7 @@
   const rgbTexts = new Map(), rgbaTexts = new Map();
   const rgbText = k => { let v = rgbTexts.get(k); if (v === undefined) { v = `rgb(${k >> 16},${(k >> 8) & 255},${k & 255})`; rgbTexts.set(k, v); } return v; };
   const rgbaText = (r, g, b, a) => { const k = ((r * 256 + g) * 256 + b) * 1024 + a; let v = rgbaTexts.get(k); if (v === undefined) { v = `rgba(${r},${g},${b},${a / 1000})`; rgbaTexts.set(k, v); } return v; };
-  let REPLAY_STRS = [];   // (2026-12-01: the strings a part's buffer names by number, call 66)
+  let REPLAY_STRS = [], REPLAY_CVS = [];   // (2026-12-01: the strings a part's buffer names by number, call 66; the canvases, 67 and 69)
   function replayCalls(b, n, i0 = 0) {   // (0.0.183: from i0, the tunnels' second pass)
     const P = [new Path2D(), new Path2D(), new Path2D()]; let EG = null;
     for (let i = i0; i < n;) {
@@ -5886,6 +5904,10 @@
         case 64: ctx.font = `${b[i + 2] ? "bold " : ""}${b[i + 1]}px sans-serif`; i += 3; break;                                                 // 64 a font (its size, bold), 65 the text's
         case 65: ctx.textAlign = b[i + 1] === 1 ? "center" : b[i + 1] === 2 ? "right" : "left"; ctx.textBaseline = b[i + 2] === 1 ? "middle" : b[i + 2] === 2 ? "top" : "alphabetic"; i += 3; break;   // alignment,
         case 66: ctx.fillText(REPLAY_STRS[b[i + 1]] ?? "", b[i + 2], b[i + 3]); i += 4; break;                                                   // 66 the page's string k, written at x, y)
+        case 67: { const cv = REPLAY_CVS[b[i + 1]]; if (cv) ctx = cv.getContext("2d"); i += 2; break; }   // (2026-12-01, the roots' patches: 67 the canvas to draw on,
+        case 68: ctx.clearRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;                  // one of those the page hands over; 68 a clearing; 69 one of
+        case 69: ctx.drawImage(REPLAY_CVS[b[i + 1]], b[i + 2], b[i + 3]); i += 4; break;                // them laid at x, y; 70 a transform whose shift is two pairs)
+        case 70: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5] + b[i + 6], b[i + 7] + b[i + 8]); i += 9; break;
         case 62: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // (2026-12-01, the sky's flash: 62 setTransform)
         case 60: ctx.roundRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4], [b[i + 5], b[i + 6], b[i + 7], b[i + 8]]); i += 9; break;   // (2026-12-01, the houses: 60 a box, each corner its own
         case 61: { const rad = b[i + 1] === 1, j0 = i + 2, gr = rad ? ctx.createRadialGradient(b[j0], b[j0 + 1], b[j0 + 2], b[j0 + 3], b[j0 + 4], b[j0 + 5])   // round; 61 a fill fading
@@ -6054,7 +6076,7 @@
     try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex)" }); }
+    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex, roots = Bits.roots)" }); }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
     if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

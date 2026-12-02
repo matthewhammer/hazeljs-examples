@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.259 (2026-12-01)
+
+- **Gnome world: the roots' pictures painted by Hazel, with four new buffer calls** (Matthew: "do those other things you said to get to 100%"). draw/Bits.hz now paints the roots a patch at a time, as the page's rootChunk did: the roots' and the mushrooms' threads' lines stroked onto a scratch canvas and laid faintly onto the patch's ground, then, where any tile is dug, the roots seen behind a tunnel's back wall and the roots across it in front, each picture cut to its tiles. Hazel writes the calls for all four canvases and answers whether any tile is dug; the page makes the canvases that needs and replays. The buffer gained 67 (the canvas to draw on), 68 (a clearing), 69 (one canvas laid on another) and 70 (a transform whose shift is a pair, as exact as the page's). Checked: 288 patches at three tile sizes, every call on every canvas the same (node/roots-check.mjs, in CI at the browser's stack size).
+
 ## 0.0.258 (2026-12-01)
 
 - **Gnome world: the vortex drawn by Hazel, with four new buffer calls** (Matthew: "do those other things you said to get to 100%"). draw/Magic.hz now draws the swirling vortex: its glow, five arms of light winding in, added light on light, the sparks drawn into it, the dark eye, and over it the level it goes to, in words. The buffer gained 63 (a blend: lighter, destination-in, back to normal), 64 (a font), 65 (the text's alignment) and 66 (writing a string the page hands over, named by number; the page measures the label's width in its font). Checked: 160 vortices at four tile sizes, in view and out, with and without a label, every call the same (node/magic-check.mjs, in CI).

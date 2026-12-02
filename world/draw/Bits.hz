@@ -196,4 +196,68 @@ let texB : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(Float) =
 let tex : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (kind, v, t, base, bf, at) -> use Float in
   let u = float_max(1, round(t / 16)) in let r = 1 + kind * 7 + v * 131 in
   let _ <- putB(bf, at, [1., base, 5., 0., 0., t, t]) in
-  let _ <- (if kind <= 7 then texA(bf, at, kind, v, t, u, r) else texB(bf, at, kind, v, t, u, r)) in pure(())
+  let _ <- (if kind <= 7 then texA(bf, at, kind, v, t, u, r) else texB(bf, at, kind, v, t, u, r)) in pure(());
+# ---- the roots' pictures, a patch at a time (the page's rootChunk): the lines of the roots and the mushrooms' threads stroked onto a scratch canvas (0) and laid faintly onto the patch's ground (1); where any tile of the patch is dug, the roots behind (2) and in front (3); each picture cut to its tiles (destination-in). The page makes the canvases (67 picks one, 68 clears, 69 lays one on another, 70 a transform whose shift is a pair) #
+# (the width last stroked is kept in a 32-bit cell, so a new width is compared as the cell keeps it) The lines of a set of roots (rows of six: x0, y0, x1, y1, width, the tree's middle; a width of -1 ends a set), as the page's strokeLines strokes them: thinnest first, a stroke for each width; mirrored about the tree and a little lower behind a tunnel's back wall #
+let rootLines : (Floats32, Ints32, Floats32, Floats32, Int, [Float], Float, Float, Float, Float, Bool, Float, Float) -> Act(()) = fun (bf, at, st, ls, n, col, wMul, dx, dy, minW, mirror, s, fixedW) ->
+  let _ <- putB(bf, at, (3. :: col) @ [32., 1.]) in let _ <- (st[0] := (use Float in 0 - 1)) in
+  each(0, n, fun k ->
+    let w <- ls[k * 6 + 4] in let cur <- st[0] in
+    if (use Float in w == 0 - 1) then (if (use Float in cur >= 0) then (let _ <- putB(bf, at, [11.]) in st[0] := (use Float in 0 - 1)) else pure(()))
+    else if (use Float in w < minW) then pure(())
+    else (let q = (use Float in if fixedW > 0 then float_max(0.8, fixedW * s / 100) else float_max(1, round(w / 100 * s * wMul * 2) / 2)) in
+      let _ <- (st[2] := q) in let qf <- st[2] in
+      let _ <- (if (use Float in qf == cur) then pure(()) else (let _ <- (if (use Float in cur >= 0) then putB(bf, at, [11.]) else pure(())) in let _ <- putB(bf, at, [4., q, 6.]) in st[0] := q)) in
+      let a <- ls[k * 6] in let b <- ls[k * 6 + 1] in let c <- ls[k * 6 + 2] in let d <- ls[k * 6 + 3] in let tx <- ls[k * 6 + 5] in
+      let (x0, y0, x1, y1) = (use Float in if mirror then (2 * tx - a, b + 45, 2 * tx - c, d + 45) else (a, b, c, d)) in
+      putB(bf, at, (use Float in [7., x0 / 100 * s + dx, y0 / 100 * s + dy, 8., x1 / 100 * s + dx, y1 / 100 * s + dy]))));
+let shiftTo : (Floats32, Ints32, Float, Float) -> Act(()) = fun (bf, at, e, f) -> let _ <- putB(bf, at, [70., 1., 0., 0., 1.]) in let _ <- wp(bf, at, e) in wp(bf, at, f);
+# a pass: the scratch canvas cleared and shifted to the patch, then its lines #
+let rootPass : (Floats32, Ints32, RootView) -> Act(()) = fun (bf, at, v) -> use Float in
+  let _ <- putB(bf, at, [67., 0., 62., 1., 0., 0., 1., 0., 0., 68., 0., 0., v.w, v.w]) in shiftTo(bf, at, 0 - float_of_int(v.x0) * v.res, 0 - float_of_int(v.y0) * v.res);
+# the scratch canvas laid onto picture k at an opacity (a pair) #
+let layOn : (Floats32, Ints32, Float, Float) -> Act(()) = fun (bf, at, k, a) -> let _ <- putB(bf, at, [67., k, 51.]) in let _ <- wp(bf, at, a) in putB(bf, at, [69., 0., 0., 0.]);
+# picture k cut to the patch's tiles of a kind (dug, or else solid ground), each tile's shape as the ground's (a slope either way, or square) #
+let rootMask : (Floats32, Ints32, RootView, Bytes, Bytes, Bytes, Float, Bool) -> Act(()) = fun (bf, at, v, mat, bg, shape, k, dug) ->
+  let _ <- putB(bf, at, [67., k, 63., 2., 1., 0., 6.]) in
+  let _ <- each(v.y0, v.y0 + v.rch, fun r -> each(v.x0, v.x0 + v.rch, fun c ->
+    if c < 0 || c >= v.ww || r < 0 || r >= v.wh then pure(()) else
+      (let i = r * v.ww + c in let m <- mat[i] in let b <- bg[i] in
+        if (if dug then m == 0 && b == 1 else m >= 1 && m <= 7) then
+          (let sk <- shape[i] in let res = v.res in let dc = c - v.x0 in let dr = r - v.y0 in let x = (use Float in float_of_int(dc) * res) in let y = (use Float in float_of_int(dr) * res) in
+            putB(bf, at, (use Float in if sk == 1 then [7., x, y + res + 0.5, 8., x + res + 0.5, y, 8., x + res + 0.5, y + res + 0.5, 9.]
+              else if sk == 2 then [7., x, y, 8., x + res + 0.5, y + res + 0.5, 8., x, y + res + 0.5, 9.] else [47., x, y, res + 0.5, res + 0.5])))
+        else pure(())))) in
+  putB(bf, at, [10., 63., 0.]);
+# the patch's ground: the roots faintly, then the threads, cut to the solid tiles #
+let rootsGround : (RootView, Floats32, Floats32, Bytes, Bytes, Bytes, Floats32, Floats32, Ints32) -> Act(()) = fun (v, ls, ts, mat, bg, shape, st, bf, at) ->
+  let res = v.res in
+  let _ <- rootPass(bf, at, v) in let _ <- rootLines(bf, at, st, ls, v.ns, [36., 18., 10., 1000.], 1., 0., 0., 0., false, res, 0.) in
+  let _ <- rootLines(bf, at, st, ls, v.ns, [61., 36., 20., 1000.], 0.35, (use Float in 0 - 1), (use Float in 0 - 1), 9., false, res, 0.) in let _ <- layOn(bf, at, 1., 0.3) in
+  let _ <- rootPass(bf, at, v) in let _ <- rootLines(bf, at, st, ts, v.nt, [250., 250., 245., 1000.], 1., 0., 0., 0., false, res, 3.) in let _ <- layOn(bf, at, 1., 0.4) in
+  let _ <- putB(bf, at, [20., 1.]) in rootMask(bf, at, v, mat, bg, shape, 1., false);
+# whether any tile of the patch is dug #
+let rootsDug : (RootView, Bytes, Bytes, Floats32) -> Act(Bool) = fun (v, mat, bg, st) ->
+  let _ <- (st[1] := 0.) in
+  let _ <- each(v.y0, v.y0 + v.rch, fun r -> each(v.x0, v.x0 + v.rch, fun c ->
+    if c < 0 || c >= v.ww || r < 0 || r >= v.wh then pure(()) else (let m <- mat[r * v.ww + c] in let b <- bg[r * v.ww + c] in if m == 0 && b == 1 then (st[1] := 1.) else pure(())))) in
+  let any <- st[1] in pure(!(use Float in any == 0));
+# the roots behind a tunnel's back wall, mirrored and lower, with the threads; cut to the dug tiles #
+let rootsBack : (RootView, Floats32, Floats32, Bytes, Bytes, Bytes, Floats32, Floats32, Ints32) -> Act(()) = fun (v, ls, ts, mat, bg, shape, st, bf, at) ->
+  let res = v.res in
+  let _ <- rootPass(bf, at, v) in let _ <- rootLines(bf, at, st, ls, v.ns, [36., 18., 10., 1000.], 1., 0., 0., 0., true, res, 0.) in let _ <- layOn(bf, at, 2., 0.42) in
+  let _ <- rootPass(bf, at, v) in let _ <- rootLines(bf, at, st, ls, v.ns, [176., 138., 99., 1000.], 1., 0., 0., 0., false, res, 0.) in let _ <- layOn(bf, at, 2., 0.2) in
+  let _ <- rootPass(bf, at, v) in let _ <- rootLines(bf, at, st, ts, v.nt, [250., 250., 245., 1000.], 1., 0., 0., 0., false, res, 3.) in let _ <- layOn(bf, at, 2., 0.14) in
+  let _ <- putB(bf, at, [20., 1.]) in rootMask(bf, at, v, mat, bg, shape, 2., true);
+# the roots in front, across the dug tiles: a shadow, the root, its light; cut to the dug tiles #
+let rootsFront : (RootView, Floats32, Bytes, Bytes, Bytes, Floats32, Floats32, Ints32) -> Act(()) = fun (v, ls, mat, bg, shape, st, bf, at) ->
+  let res = v.res in
+  let _ <- putB(bf, at, [67., 3.]) in let _ <- shiftTo(bf, at, (use Float in 0 - float_of_int(v.x0) * res), (use Float in 0 - float_of_int(v.y0) * res)) in
+  let _ <- rootLines(bf, at, st, ls, v.ns, [5., 2., 1., 450.], 1.05, (use Float in res * 0.05), (use Float in res * 0.07), 5., false, res, 0.) in
+  let _ <- rootLines(bf, at, st, ls, v.ns, [91., 58., 34., 1000.], 1., 0., 0., 5., false, res, 0.) in
+  let _ <- rootLines(bf, at, st, ls, v.ns, [138., 100., 64., 1000.], 0.35, (use Float in 0 - res * 0.012), (use Float in 0 - res * 0.012), 5., false, res, 0.) in
+  let _ <- putB(bf, at, [62., 1., 0., 0., 1., 0., 0.]) in rootMask(bf, at, v, mat, bg, shape, 3., true);
+# A patch of roots: its view, the roots' lines (ls) and the threads' (ts), the world's tiles, a scratch cell; answers whether any tile in it is dug (then the page makes the pictures behind and in front too) #
+let roots : (RootView, Floats32, Floats32, Bytes, Bytes, Bytes, Floats32, Floats32, Ints32) -> Act(Bool) = fun (v, ls, ts, mat, bg, shape, st, bf, at) ->
+  let _ <- rootsGround(v, ls, ts, mat, bg, shape, st, bf, at) in let any <- rootsDug(v, mat, bg, st) in
+  if any then (let _ <- rootsBack(v, ls, ts, mat, bg, shape, st, bf, at) in let _ <- rootsFront(v, ls, mat, bg, shape, st, bf, at) in pure(true)) else pure(false)
