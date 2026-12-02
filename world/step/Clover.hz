@@ -1,0 +1,30 @@
+# Clover's way out of the water, in Hazel (2026-12-02, the update toward 100%): the page's dryLandJS. Out from her tile, a tile at a time through open air (no wall, no boulder), the nearest tile not under water with a floor under it, looked for in the first 6000 tiles reached; the way there written goal first into out, its length returned (0, none). The page's buffers: from (every tile -2, unseen; left so after), the queue, and st (the queue's length, the tile found, the walk back) #
+let inside : (DryFrom, Int, Int) -> Bool = fun (f, c, r) -> c >= 0 && c < f.ww && r >= 0 && r < f.wh;
+let openAt : (DryFrom, Bytes, Bytes, Int, Int) -> Act(Bool) = fun (f, mat, rock, c, r) ->
+  if inside(f, c, r) then (let i = r * f.ww + c in let m <- mat[i] in let k <- rock[i] in pure(m == 0 && k == 0)) else pure(false);
+let floorAt : (DryFrom, Bytes, Bytes, Bytes, Int, Int) -> Act(Bool) = fun (f, mat, fixes, rock, c, r) ->
+  if inside(f, c, r) then (let i = r * f.ww + c in let m <- mat[i] in let x <- fixes[i] in let k <- rock[i] in pure(m != 0 || x == f.plat || x == f.bridge || x == f.hatch || k != 0)) else pure(true);
+# A tile next to tile i: queued, if open and not yet reached, with i as the tile it was reached from #
+let reach : (DryFrom, Bytes, Bytes, Ints32, Ints32, Ints32, Int, Int, Int) -> Act(()) = fun (f, mat, rock, from, q, st, i, c, r) ->
+  let o <- openAt(f, mat, rock, c, r) in
+  if o then (let j = r * f.ww + c in let fj <- from[j] in
+    if fj != 0 - 2 then pure(()) else (let _ <- (from[j] := i) in let n <- st[0] in let _ <- (q[n] := j) in st[0] := n + 1))
+  else pure(());
+# The k-th tile of the queue: the one looked for, or its neighbours queued (up, left, right, down) #
+let look : (DryFrom, Bytes, Bytes, Bytes, Floats32, Ints32, Ints32, Ints32, Int) -> Act(()) = fun (f, mat, fixes, rock, wat, from, q, st, k) ->
+  let n <- st[0] in let found <- st[1] in
+  if found >= 0 || k >= n then pure(()) else
+    (let i <- q[k] in let r = i / f.ww in let c = i - r * f.ww in
+      let o <- openAt(f, mat, rock, c, r) in let w <- wat[i] in let fl <- floorAt(f, mat, fixes, rock, c, r + 1) in
+      if o && (use Float in w < 0.5) && fl then st[1] := i else
+        (let _ <- reach(f, mat, rock, from, q, st, i, c, r - 1) in let _ <- reach(f, mat, rock, from, q, st, i, c - 1, r) in
+          let _ <- reach(f, mat, rock, from, q, st, i, c + 1, r) in reach(f, mat, rock, from, q, st, i, c, r + 1)));
+let dry : (DryFrom, Bytes, Bytes, Bytes, Floats32, Ints32, Ints32, Ints32, Ints32) -> Act(Int) = fun (f, mat, fixes, rock, wat, from, q, st, out) ->
+  let start = f.r0 * f.ww + f.c0 in
+  let _ <- (from[start] := 0 - 1) in let _ <- (q[0] := start) in let _ <- (st[0] := 1) in let _ <- (st[1] := 0 - 1) in
+  let _ <- each(0, 6000, fun k -> look(f, mat, fixes, rock, wat, from, q, st, k)) in
+  let found <- st[1] in let n <- st[0] in
+  let _ <- (st[2] := 0) in let _ <- (st[3] := found) in
+  let _ <- each(0, n + 1, fun _ -> let j <- st[3] in if j < 0 then pure(()) else (let len <- st[2] in let _ <- (out[len] := j) in let _ <- (st[2] := len + 1) in let fj <- from[j] in st[3] := fj)) in
+  let _ <- each(0, n, fun k -> let j <- q[k] in from[j] := 0 - 2) in
+  st[2]

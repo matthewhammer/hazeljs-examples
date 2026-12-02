@@ -175,3 +175,5 @@ type SwimView = (s = Float, now = Float, gx = Float, gy = Float, air = Float, un
 type HudView = (k = Float, now = Float, mx = Float, my = Float, mw = Float, mh = Float, camX = Float, camY = Float, vw = Float, vh = Float, ww = Float, wh = Float, gx = Float, gy = Float, gem = Bool, gemX = Float, gemY = Float) in
 # The banner as a frame draws it: the canvas's size, the HUD's scale, the clock and when the banner went up #
 type BannerView = (cw = Float, ch = Float, k = Float, now = Float, t = Float) in
+# A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
+type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

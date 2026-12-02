@@ -1,0 +1,63 @@
+# A digger as found, in Hazel (2026-12-02, the drawing toward 100%): drawn on the canvas by call, as the page's pickJS: a pick, its ash handle bound in leather; the good digger's head iron, the super digger's steel with a gold collar and a diamond point, glinting #
+let neg : Float -> Float = fun v -> use Float in 0 - v;
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let mv : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "moveTo", (x, y)) in pure(());
+let ln : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "lineTo", (x, y)) in pure(());
+let qd : (ItemCtx, Float, Float, Float, Float) -> Act(()) = fun (c, a, b, x, y) -> let _ <- call(c, "quadraticCurveTo", (a, b, x, y)) in pure(());
+let fs : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "fillStyle") := col;
+let ss : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "strokeStyle") := col;
+let lw : (ItemCtx, Float) -> Act(()) = fun (c, w) -> field(c, "lineWidth") := w;
+# The super digger's glow, pale blue fading out #
+let glow : (ItemCtx, GradCtx, Float) -> Act(()) = fun (c, cg, s) ->
+  let gl <- call(c, "createRadialGradient", (0., 0., (use Float in s * 0.05), 0., 0., (use Float in s * 0.7))) in
+  let _ <- call(gl, "addColorStop", (0., "rgba(186,230,253,0.55)")) in let _ <- call(gl, "addColorStop", (1., "rgba(186,230,253,0)")) in
+  let _ <- (field(cg, "fillStyle") := gl) in let _ <- k0(c, "beginPath") in let _ <- call(c, "arc", (0., 0., (use Float in s * 0.7), 0., 7.)) in k0(c, "fill");
+# The handle, from its foot to the head #
+let shaft : (ItemCtx, Float, String, Float) -> Act(()) = fun (c, s, col, w) ->
+  let _ <- ss(c, col) in let _ <- lw(c, (use Float in s * w)) in let _ <- k0(c, "beginPath") in
+  let _ <- mv(c, (use Float in neg(0.3) * s), (use Float in 0.42 * s)) in let _ <- ln(c, (use Float in 0.12 * s), (use Float in neg(0.26) * s)) in k0(c, "stroke");
+# The leather binding, three turns up the handle #
+let binding : (ItemCtx, Float, Float) -> Act(()) = fun (c, s, j) ->
+  if (use Float in j < 3) then
+    (let t = (use Float in 0.12 + j * 0.06) in let x = (use Float in neg(0.3) * s + 0.42 * s * t) in let y = (use Float in 0.42 * s - 0.68 * s * t) in
+      let _ <- k0(c, "beginPath") in let _ <- mv(c, (use Float in x - 0.05 * s), (use Float in y - 0.02 * s)) in let _ <- ln(c, (use Float in x + 0.05 * s), (use Float in y + 0.03 * s)) in
+      let _ <- k0(c, "stroke") in binding(c, s, (use Float in j + 1)))
+  else pure(());
+# The head: its outline, filled and rimmed; its edge lit #
+let head : (ItemCtx, Float, Bool) -> Act(()) = fun (c, s, sup) ->
+  let _ <- k0(c, "beginPath") in let _ <- mv(c, (use Float in neg(0.42) * s), (use Float in neg(0.02) * s)) in
+  let _ <- qd(c, (use Float in 0.02 * s), (use Float in neg(0.5) * s), (use Float in 0.5 * s), (use Float in neg(0.08) * s)) in
+  let _ <- qd(c, (use Float in 0.06 * s), (use Float in neg(0.36) * s), (use Float in neg(0.42) * s), (use Float in neg(0.02) * s)) in
+  let _ <- fs(c, (if sup then "#cbd5e1" else "#6b7280")) in let _ <- k0(c, "fill") in
+  let _ <- ss(c, "rgba(30,30,35,0.9)") in let _ <- lw(c, (use Float in float_max(1, s / 26))) in k0(c, "stroke");
+let edge : (ItemCtx, Float, Bool) -> Act(()) = fun (c, s, sup) ->
+  let _ <- ss(c, (if sup then "rgba(255,255,255,0.8)" else "rgba(220,220,225,0.5)")) in let _ <- lw(c, (use Float in float_max(1, s / 40))) in let _ <- k0(c, "beginPath") in
+  let _ <- mv(c, (use Float in neg(0.3) * s), (use Float in neg(0.08) * s)) in let _ <- qd(c, (use Float in 0.02 * s), (use Float in neg(0.4) * s), (use Float in 0.38 * s), (use Float in neg(0.12) * s)) in
+  let _ <- k0(c, "stroke") in
+  let _ <- fs(c, (if sup then "#eab308" else "#4b5563")) in let _ <- k0(c, "beginPath") in
+  let _ <- call(c, "roundRect", ((use Float in 0.03 * s), (use Float in neg(0.33) * s), (use Float in 0.14 * s), (use Float in 0.13 * s), (use Float in 0.03 * s))) in
+  let _ <- k0(c, "fill") in k0(c, "stroke");
+# The super digger's diamond point, and its glint: an eight-pointed star twinkling #
+let star : (ItemCtx, PickView, Float, Float) -> Act(()) = fun (c, v, i, tw) ->
+  if (use Float in i < 8) then
+    (let s = v.s in let a = (use Float in i * v.pi / 4) in let rr = (use Float in (if float_mod(i, 2) != 0 then 0.03 else 0.11) * s * (0.6 + 0.4 * tw)) in
+      let x = (use Float in 0.44 * s + cos(a) * rr) in let y = (use Float in neg(0.2) * s + sin(a) * rr) in
+      let _ <- (if (use Float in i == 0) then mv(c, x, y) else ln(c, x, y)) in star(c, v, (use Float in i + 1), tw))
+  else pure(());
+let point : (ItemCtx, Obj(ItemFx), PickView) -> Act(()) = fun (c, fx, v) ->
+  let s = v.s in
+  let _ <- fs(c, "#a5f3fc") in let _ <- k0(c, "beginPath") in
+  let _ <- mv(c, (use Float in 0.5 * s), (use Float in neg(0.08) * s)) in let _ <- ln(c, (use Float in 0.4 * s), (use Float in neg(0.17) * s)) in let _ <- ln(c, (use Float in 0.36 * s), (use Float in neg(0.08) * s)) in
+  let _ <- k0(c, "closePath") in let _ <- k0(c, "fill") in let _ <- k0(c, "stroke") in
+  let tw = (use Float in 0.5 + 0.5 * sin(v.now / 160)) in let al <- call(fx, "fixed2", (use Float in 0.4 + 0.6 * tw)) in
+  let _ <- fs(c, "rgba(255,255,255," ++ al ++ ")") in let _ <- k0(c, "beginPath") in
+  let _ <- star(c, v, 0., tw) in let _ <- k0(c, "closePath") in k0(c, "fill");
+# The digger (the page's pickJS) #
+let pick : (ItemCtx, GradCtx, Obj(ItemFx), PickView) -> Act(()) = fun (c, cg, fx, v) ->
+  let s = v.s in
+  let _ <- (if v.sup then glow(c, cg, s) else pure(())) in
+  let _ <- (field(c, "lineCap") := "round") in let _ <- shaft(c, s, "rgba(40,25,10,0.85)", 0.13) in let _ <- shaft(c, s, "#b07a45", 0.08) in
+  let _ <- ss(c, "#5b3a1e") in let _ <- lw(c, (use Float in s * 0.03)) in let _ <- binding(c, s, 0.) in
+  let _ <- head(c, s, v.sup) in let _ <- edge(c, s, v.sup) in
+  let _ <- (if v.sup then point(c, fx, v) else pure(())) in
+  field(c, "lineCap") := "butt"

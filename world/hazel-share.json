@@ -1,16 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.318",
- "base": 405555,
+ "version": "0.0.319",
+ "base": 403655,
  "baseBy": {
-  "helpers": 125702,
+  "helpers": 126613,
   "checks": 30075,
   "page": 72630,
-  "drawing": 47004,
+  "drawing": 44956,
   "update": 26986,
-  "making": 25049,
-  "glue": 62252,
-  "bot": 15857
+  "making": 25096,
+  "glue": 62624,
+  "bot": 14675
  },
  "parts": {
   "rules": {
@@ -46,7 +46,7 @@
   "plan": {
    "label": "the speed run's plan",
    "hazel": 12137,
-   "js": 3900,
+   "js": 5105,
    "cat": "bot"
   },
   "way": {
@@ -150,6 +150,18 @@
    "hazel": 4089,
    "js": 2446,
    "cat": "drawing"
+  },
+  "pick": {
+   "label": "the diggers' picture",
+   "hazel": 4435,
+   "js": 2203,
+   "cat": "drawing"
+  },
+  "clover": {
+   "label": "Clover's way to dry land",
+   "hazel": 2487,
+   "js": 856,
+   "cat": "update"
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
@@ -327,13 +339,13 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 11004,
+   "hazel": 11073,
    "js": 0,
    "cat": "drawing"
   },
   "step:types": {
    "label": "the update's types (with any part of the update in Hazel)",
-   "hazel": 1766,
+   "hazel": 1864,
    "js": 0,
    "cat": "update"
   },

@@ -25,7 +25,7 @@ const C = [
     /^(swimJS|tailJS|jellyJS|boulderJS|pickupJS|windJS|frogJS|flyJS|bunnyJS)$/],
   ["water:act", "the water, as one action", ["rules/WaterAct.hz"], null], ["water:hazel", "the water, step by step", ["rules/Water.hz", "rules/water.hz"], null],
   ["water", "the water's JavaScript", [], /^(waterPasses|waterPassesRef|waterSame)$/],
-  ["rivers", "the rivers and rain", ["rules/Rivers.hz"], /^riversSame$/], ["plan", "the speed run's plan", ["rules/Plan.hz"], /^(planSame|botItemOrder)$/]   /* (2026-12-02: botItemOrder is plan_order's JavaScript twin, planOrder's fallback) */, ["way", "the speed run's way", ["rules/Path.hz"], /^(wayJS|waySame)$/],
+  ["rivers", "the rivers and rain", ["rules/Rivers.hz"], /^riversSame$/], ["plan", "the speed run's plan", ["rules/Plan.hz"], /^(planSame|botItemOrder|botTreeTargetsJS)$/]   /* (2026-12-02: botItemOrder is plan_order's JavaScript twin, planOrder's fallback) */, ["way", "the speed run's way", ["rules/Path.hz"], /^(wayJS|waySame)$/],
   ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS|stepFlight|angle)$/],
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
@@ -40,6 +40,8 @@ const C = [
   ["hollow", "the stair tree's hollow", ["draw/Hollow.hz"], /^drawHollowJS$/],
   ["pointers", "the pointers at the edge of the view, the words floating up and the gnome's swimming marks", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS|drawWordsJS|drawSwimMarksJS)$/],
   ["hud", "the HUD: the overview map's marks and the banner", ["draw/Hud.hz"], /^(hudMapMarksJS|hudBannerJS)$/],
+  ["pick", "the diggers' picture", ["draw/Pick.hz"], /^pickJS$/],
+  ["clover", "Clover's way to dry land", ["step/Clover.hz"], /^dryLandJS$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz", "step/Party.hz", "step/party-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed|partyMoveJS|spray|PARTY)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS|drawSkyClouds)$/], ["ground", "the ground", ["draw/Ground.hz"], /^(groundLayerJS|slopeTri)$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels and the works in them", ["draw/Tunnels.hz"], /^(tunnelsLayerJS|drawWorks|backCol)$/],
@@ -96,7 +98,7 @@ if (process.env.SHARE_ORPHANS) { const T = new Set(taken), names = rest.map(([n]
   const L = rest.filter(([n]) => T.has(n) && !taken.has(n)).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n, "<-", by.get(n).slice(0, 4).join(", ")); }
 if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0] === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n); }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
-const CAT_OF = k => ["minimap", "talk"].includes(k) ? "page" : ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "step:types"].includes(k) ? "update" : ["plan", "way", "bot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
+const CAT_OF = k => ["minimap", "talk"].includes(k) ? "page" : ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "clover", "step:types"].includes(k) ? "update" : ["plan", "way", "bot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
 const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
   version, base, baseBy, parts };
