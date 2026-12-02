@@ -24,7 +24,7 @@ const build = (pre, name, text, tail) => { try { return Hazel.jitProgram({ pream
 const okOf = r => !!(r && r.ok && r.compiled);
 const sets = [["draw", "draw/preamble.hz", true], ["make", "make/preamble.hz", true], ["step", "step/preamble.hz", false]];
 for (const [dir, preFile, pf] of sets) for (const f of fs.readdirSync(new URL(dir, ROOT)).filter(f => /^[A-Z].*\.hz$/.test(f) && !/Call/.test(f))) {   // (BirdsCall*.hz need call, hazelgrove/hazel#2875)
-  const text = read(dir + "/" + f), mod = f.replace(/\.hz$/, ""), preText = f === "Fall.hz" ? read("step/fall-preamble.hz") : read(preFile), pre = pf ? preambleFor(preText, text) : preText;
+  const text = read(dir + "/" + f), mod = f.replace(/\.hz$/, ""), OWN = { "Fall.hz": "step/fall-preamble.hz", "Frogs.hz": "step/frog-preamble.hz", "Bunnies.hz": "step/bunny-preamble.hz" }, preText = dir === "step" && OWN[f] ? read(OWN[f]) : read(preFile), pre = pf ? preambleFor(preText, text) : preText;
   const tail = `(${names(text).slice(-3).map(n => n + " = " + mod + "." + n).join(", ")})`;
   const A = build(pre, mod, text, tail), B = build(pre, mod, inBlocks(text, 8), tail);
   const same = okOf(A) === okOf(B) && JSON.stringify(Object.keys((A && A.value) || {})) === JSON.stringify(Object.keys((B && B.value) || {}));
