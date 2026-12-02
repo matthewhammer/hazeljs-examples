@@ -6,6 +6,7 @@ let coins : ([Obj(Coin)], Float, Float, Float) -> Act(()) = fun (cs, gx, gy, now
       let far = (use Float in x - gx > 0.8 || gx - x > 0.8 || y - gy > 1 || gy - y > 1) in
       let _ <- (if taken || far then pure(()) else (let _ <- (field(c, "taken") := true) in field(c, "at") := now)) in coins(more, gx, gy, now))
   end;
+let hyp : (Float, Float) -> Float = fun (x, y) -> use Float in sqrt(x * x + y * y);
 let outOfSight : (SkyView, Float, Float, Float) -> Bool = fun (v, x, y, w) ->
   use Float in x + w < v.cx - 1 || x - w > v.cx + v.vw + 1 || y + 2 < v.cy || y - 2 > v.cy + v.vh;
 let touched : (SkyView, Float, Float, Float) -> Bool = fun (v, x, y, w) ->
@@ -16,4 +17,12 @@ let rainbows : (SkyView, [Obj(Rainbow)]) -> Act(()) = fun (v, rs) ->
   | r :: more => (let gone <- get(field(r, "gone")) in let back <- get(field(r, "back")) in let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let w <- get(field(r, "w")) in
       let _ <- (if gone then (if (use Float in v.frame >= back) && v.camSet && outOfSight(v, x, y, w) then (field(r, "gone") := false) else pure(()))
         else (if v.touching && touched(v, x, y, w) then (let _ <- (field(r, "gone") := true) in field(r, "back") := (use Float in v.frame + v.back)) else pure(()))) in rainbows(v, more))
-  end
+  end;
+# The vortex, the gnome's middle at (gx, gy): armed once the gnome is 2.6 away; touched within 1.3. Answers the page 0 (nothing), 1 (tell the rider to hop off; told once until the gnome steps away) or 2 (go through) #
+let vortex : (Obj(Vortex), Float, Float, Bool) -> Act(Int) = fun (v, gx, gy, riding) ->
+  let x <- get(field(v, "x")) in let y <- get(field(v, "y")) in let armed <- get(field(v, "armed")) in let told <- get(field(v, "told")) in
+  let d = hyp((use Float in gx - x), (use Float in gy - y)) in
+  if !armed then (if (use Float in d > 2.6) then (let _ <- (field(v, "armed") := true) in pure(0)) else pure(0))
+  else if (use Float in d > 1.3) then (let _ <- (field(v, "told") := false) in pure(0))
+  else if riding then (if told then pure(0) else (let _ <- (field(v, "told") := true) in pure(1)))
+  else pure(2)

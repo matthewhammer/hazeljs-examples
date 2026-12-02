@@ -2,19 +2,24 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
-## 0.0.251 (2026-12-02)
+## 0.0.252 (2026-12-01)
+
+- **Gnome world: the vortex's step in Hazel** (the world update). step/Takes.hz now also steps the vortex, as vortexStep did: armed once the gnome has stepped 2.6 away, touched within 1.3 of the gnome's middle; it answers the page whether to tell a rider on Clover to hop off (once, until the gnome steps away) or to go through, and the page shows the banner or makes the journey. Both versions changed together: the distance is the square root of the sum of squares in both (Math.hypot can differ in the last bit), and every vortex is made with `told: false`. Checked: 10,800 steps with the coins and rainbows, every field and every answer the same (node/takes-check.mjs, in CI).
+- The dates of 0.0.248 to 0.0.251 corrected to 2026-12-01 (the local day).
+
+## 0.0.251 (2026-12-01)
 
 - **Gnome world: the coins and rainbow clouds a step takes, in Hazel** (the world update). step/Takes.hz writes the page's own coins and rainbows in place, as coinsStep and rainbowsStep did: a coin within reach of the gnome's middle taken at this moment; a rainbow cloud touched gone for a minute, and back once it is due and out of the camera's sight. The page then counts what was taken and makes the sounds, sparks, words and bursts. Both versions changed together: every coin is made with an `at` field (0 until taken), and a step's coins are taken first and their dings and sparks follow, in the same order. Checked: 10,800 steps, every field the same after each (node/takes-check.mjs, in CI). On under 🌰 Most Hazel; its box under 🎛️ Mixture.
 
-## 0.0.250 (2026-12-02)
+## 0.0.250 (2026-12-01)
 
 - **Gnome world: the world's drift each step in Hazel, the first of the update after the drawing** (Matthew: "let's go onto the 'world update' category"). step/Drift.hz writes the page's own objects in place, as tick's loops did: each tree growing to full size over a minute, each beaver's drawn place easing toward where it is, each puff of smoke rising and drifting in the wind and spreading, each spark or bit flying, fire rising and the rest falling. The page still makes new smoke and sparks and drops the old. Both versions changed together: every spark is made with a fire field (false unless it is fire), so compiled Hazel reads a field that exists. Checked: 2,000 steps, every field the same after each (node/drift-check.mjs, in CI). On under 🌰 Most Hazel; its box under 🎛️ Mixture.
 
-## 0.0.249 (2026-12-02)
+## 0.0.249 (2026-12-01)
 
 - **Gnome world: the lightning's flash drawn by Hazel**, the last of the drawing that ports without a new technique. draw/Sky.hz now draws the pale wash over the whole view after a bolt, fading over a third of a second, with a new buffer call (62, setTransform). Checked: 125 moments of the fade (node/clouds-check.mjs). The drawing still in JavaScript is the frame's own order (draw()), the roots' chunks (canvases composed onto each other), the ground's textures and the vortex (a blend mode and text): each needs a new technique.
 
-## 0.0.248 (2026-12-02)
+## 0.0.248 (2026-12-01)
 
 - **Gnome world: the stones set in the ground and the dug tiles' edges painted by Hazel** (towards 100% of the drawing). draw/Bits.hz now paints a tile's stones, the picture the page keeps for each kind and size (one, two or three stones, each with its dark edge, lit and shaded), and the three shaded edges of a dug tile (a fade from its top, its left, its right). Checked: 480 stone tiles (every kind at four tile sizes), the same calls as the JavaScript's (node/confetti-check.mjs).
 

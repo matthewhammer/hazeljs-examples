@@ -20,3 +20,5 @@ type BeaverPx = (px = Float, b = Obj(BeaverAt)) in
 type Coin = (x = Float, y = Float, taken = Bool, at = Float) in
 type Rainbow = (x = Float, y = Float, w = Float, gone = Bool, back = Float) in
 type SkyView = (touching = Bool, gx = Float, gy = Float, frame = Float, back = Float, camSet = Bool, cx = Float, cy = Float, vw = Float, vh = Float) in
+# the vortex: where it is, whether it is armed (the gnome has stepped away since it last came through) and whether it has told a rider to hop off #
+type Vortex = (x = Float, y = Float, armed = Bool, told = Bool) in

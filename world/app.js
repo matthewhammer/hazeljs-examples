@@ -460,7 +460,7 @@
       const G = [...S.greats].sort((a, b) => b.x - a.x)[0], L = G && G.limbs.filter(l => l.side > 0).sort((a, b) => b.y - a.y)[0];
       if (!L) return null; const end = G.x + G.half + L.len, row = G.foot - L.y; x = end + 1.3; y = row - 1; ax = end - 2.5; ay = row; }
     if (ay == null) ay = top[Math.floor(ax)];
-    return { x, y, to: V.to, arrive: { x: ax, y: ay, face: (V.arrive && V.arrive.face) || 1 }, armed: false };
+    return { x, y, to: V.to, arrive: { x: ax, y: ay, face: (V.arrive && V.arrive.face) || 1 }, armed: false, told: false };
   }
   // (0.0.152; N and Matthew: "digging in this level is globally disabled, even with clover, no matter the power ups"; "only the
   // first of the two levels permits any digging in the ground") Digging is the first level's alone. Elsewhere the gnome's step
@@ -886,9 +886,9 @@
     try { if (!TKH.src) { const [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Takes.hz?v=" + Date.now())]); TKH.src = { pre, mod }; } }
     catch (e) { TKH.err = String(e && e.message || e); return { ok: false, err: TKH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: TKH.src.pre, modules: [{ name: "Takes", text: TKH.src.mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows)" }); }
+    try { J = jitPart({ preamble: TKH.src.pre, modules: [{ name: "Takes", text: TKH.src.mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex)" }); }
     catch (e) { TKH.err = String(e && e.message || e); return { ok: false, err: TKH.err }; }
-    TKH.ms = TNOW() - t0; TKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" ? J.value : null;
+    TKH.ms = TNOW() - t0; TKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" && typeof J.value.vortex === "function" ? J.value : null;
     if (!TKH.fn) TKH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TKH.fn, compiled: !!(J && J.compiled), ms: Math.round(TKH.ms), err: TKH.err };
   }
@@ -1710,11 +1710,18 @@
   // again; not on Clover (she stays in her world), and not in the speed run
   function vortexStep() {
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
-    const d = Math.hypot(g.x / 1000 - V.x, g.y / 1000 - 0.5 - V.y);
-    if (!V.armed) { if (d > 2.6) V.armed = true; return; }
-    if (d > 1.3) { V.told = false; return; }   // (a gnome walking by, its middle half a tile up, touches it)
-    if (S.ride && S.ride.on) { if (!V.told) { V.told = true; S.banner = { text: "🐇 Clover will not go into the vortex: hop off (R), then in you go", t: performance.now() }; } return; }
-    travel(V.to);
+    // (2026-12-01) armed, told, or through, in Hazel (step/Takes.hz) or JavaScript; then the banner or the journey
+    const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);   // (a gnome walking by, its middle half a tile up, touches it)
+    const r = takesHz() ? TKH.fn.vortex(V, gx, gy, riding) : vortexStepJS(V, gx, gy, riding);
+    if (r === 1) S.banner = { text: "🐇 Clover will not go into the vortex: hop off (R), then in you go", t: performance.now() };
+    else if (r === 2) travel(V.to);
+  }
+  function vortexStepJS(V, gx, gy, riding) {
+    const d = hyp(gx - V.x, gy - V.y);
+    if (!V.armed) { if (d > 2.6) V.armed = true; return 0; }
+    if (d > 1.3) { V.told = false; return 0; }
+    if (riding) { if (!V.told) { V.told = true; return 1; } return 0; }
+    return 2;
   }
   function travel(to) {
     const h = H(), LV = levelOf(to); if (!h || !S.g || !LV) return;
@@ -8189,7 +8196,7 @@
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
   const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
-  const hzTakes = hzBox("takes-hazel", TKH.mode !== "js", "🪙 the coins and rainbow clouds a step takes, by Hazel (step/Takes.hz): a coin touched taken, a rainbow touched gone, and back once it is due and out of sight; every field the same as the JavaScript’s", on => drawMode(TKH, "takes", on));
+  const hzTakes = hzBox("takes-hazel", TKH.mode !== "js", "🪙 the coins and rainbow clouds a step takes, by Hazel (step/Takes.hz): a coin touched taken, a rainbow touched gone, and back once it is due and out of sight, the vortex armed and touched; every field the same as the JavaScript’s", on => drawMode(TKH, "takes", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
   const hzHouses = hzBox("houses-hazel", HSH.mode !== "js", "🏠 the houses painted by Hazel (draw/Houses.hz): walls, roofs, windows, doors and each one’s thing more, into the picture the page keeps; every call the same as the JavaScript’s", on => drawMode(HSH, "houses", on));
