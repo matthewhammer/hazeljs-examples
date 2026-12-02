@@ -46,7 +46,7 @@ type Room = (found = Bool, x = Float, y = Float, w = Float, kind = Float) in
 type House = (i = Float, found = Bool, x = Float, row = Float, side = Float) in
 # A place in the plan, a great tree, a tree and a mushroom as the small lists and the roots' plan need them (2026-12-02, read in place) #
 type PlaceAt = (kind = Float, x = Float, v = Float, h = Float) in
-type GreatAt = (x = Float, foot = Float, v = Float) in
+type RootGreat = (x = Float, foot = Float, v = Float) in
 type TreeAt = (x = Float, h = Float, seed = Float) in
 type ShroomAt = (x = Float, v = Float) in
 type KindAt = (kind = String) in

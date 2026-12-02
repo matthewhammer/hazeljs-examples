@@ -158,7 +158,7 @@ let small : (Obj(PlaceFx), Bool, [Obj(PlaceAt)], [Obj(HouseAt)]) -> Act(()) = fu
 # ---- where roots grow (rootPlanJS): under each great tree (150 of them), each tree (70, a third more than four for each tile of its height, 30 more if tall) and each mushroom #
 let rootPush : (Obj(PlaceFx), Float, Float, Float, Float) -> Act(()) = fun (fx, x, row, k, seed) ->
   let l <- call(fx, "rootPlanList", ()) in let _ <- call(l, "push", obj((x = x, row = row, k = k, seed = seed))) in pure(());
-let greatRoots : (Obj(PlaceFx), [Obj(GreatAt)]) -> Act(()) = fun (fx, gs) ->
+let greatRoots : (Obj(PlaceFx), [Obj(RootGreat)]) -> Act(()) = fun (fx, gs) ->
   case gs | [] => pure(()) | g :: more => (let x <- get(field(g, "x")) in let f <- get(field(g, "foot")) in let v <- get(field(g, "v")) in let _ <- rootPush(fx, x, f, 150., v) in greatRoots(fx, more)) end;
 let treeRoots : (Obj(PlaceFx), Ints32, [Obj(TreeAt)]) -> Act(()) = fun (fx, surf0, ts) ->
   case ts
@@ -172,5 +172,5 @@ let shroomRoots : (Obj(PlaceFx), Ints32, [Obj(ShroomAt)]) -> Act(()) = fun (fx, 
   | m :: more => (let x <- get(field(m, "x")) in let v <- get(field(m, "v")) in let row <- surfAt(surf0, x) in
       let l <- call(fx, "rootPlanList", ()) in let _ <- call(l, "push", obj((x = x, row = row, seed = (use Float in x * 3 + v), kind = "shroom"))) in shroomRoots(fx, surf0, more))
   end;
-let roots : (Obj(PlaceFx), Ints32, [Obj(GreatAt)], [Obj(TreeAt)], [Obj(ShroomAt)]) -> Act(()) = fun (fx, surf0, gs, ts, ms) ->
+let roots : (Obj(PlaceFx), Ints32, [Obj(RootGreat)], [Obj(TreeAt)], [Obj(ShroomAt)]) -> Act(()) = fun (fx, surf0, gs, ts, ms) ->
   let _ <- greatRoots(fx, gs) in let _ <- treeRoots(fx, surf0, ts) in shroomRoots(fx, surf0, ms)
