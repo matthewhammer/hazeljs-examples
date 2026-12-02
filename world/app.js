@@ -766,7 +766,9 @@
     const n = near(g), cx = n.cx, cy = n.cy, row = r => code(cx - 2, r) + 512 * code(cx + 2, r);
     return { ...n, e0: row(cy - 3), e1: row(cy - 2), e2: row(cy - 1), e3: row(cy), e4: row(cy + 1) };
   }
+  const DIGS = { n: 0 };   // (tiles dug: the search's memory of what is out of reach holds till the next)
   function digOut(c, r) {
+    DIGS.n++;
     if (effectsHz()) { if (S.digSndAt === undefined) S.digSndAt = 0; if (S.minimapDirty === undefined) S.minimapDirty = false;   // (2026-12-02: in Hazel, step/Dig.hz; node/dig-check.mjs)
       EFH.fn.dig(FX, S, { c, r, gx: S.g.x, gy: S.g.y, ww: WW, wh: WH }, mat, bg, wat, shape, stone, gem, wakeTill, PORES, COLOR, WAKE_FOR); return; }
     const i = at(c, r), m = mat[i];
@@ -1300,6 +1302,8 @@
   function botPlan(tc, tr, avoid) {
     const g = S.g, sc = Math.floor(g.x / 1000), sr = Math.floor((g.y - 1) / 1000);
     if (sc === tc && sr === tr) return [];
+    if (!avoid && REACH.ok && REACH.start === at(sc, sr) && REACH.digs === DIGS.n && REACH.hz === botHz() && REACH.rocks === S.boulders.map(b => b.c + "," + b.r).join(";")) {   // (out of reach, as the last search found: no window can reach it either)
+      const d = REACH.hz ? SEARCH.dist[at(tc, tr)] : dist[at(tc, tr)]; if (d === Infinity || d === 2147483647) return null; }
     const rocks = rockSet(), h = H(), byHazel = WAY.hazelOn && !!(h && h.way);
     for (let k = 0; k < 2; k++) { const m = [32, 128][k], Wn = wayWindow(sc, sr, tc, tr, m), n = Wn.w * Wn.h;
       // (for Hazel, every tile of the window, handed over as a list; for wayJS, each tile as the search reaches it, kept)
@@ -1319,7 +1323,18 @@
   // ^report(69) alone)
   // (2026-12-02: in Hazel, step/Bot.hz search, the same search over the same heap, in whole numbers; node/bot-check.mjs)
   const SEARCH = { dist: null, hd: null, st: new Int32Array(3), out: null, rock: null };
+  // (2026-12-02: a search that found no way has seen every tile the gnome can reach from where it stands; while it stands there
+  // and nothing is dug, a target that search did not reach is out of reach too, with no search again. The run gave up one gem a
+  // frame, a whole-world search each, 250 ms a frame through hundreds of them)
+  const REACH = { ok: false, start: -1, digs: -1, rocks: "", hz: false };
   function botPlanOld(tc, tr, avoid) {
+    const g0 = S.g, start0 = at(Math.floor(g0.x / 1000), Math.floor((g0.y - 1) / 1000)), rocks0 = S.boulders.map(b => b.c + "," + b.r).join(";");
+    if (!avoid && REACH.ok && REACH.start === start0 && REACH.digs === DIGS.n && REACH.rocks === rocks0 && REACH.hz === botHz()) {
+      const d = REACH.hz ? SEARCH.dist[at(tc, tr)] : dist[at(tc, tr)]; if (d === Infinity || d === 2147483647) return null; }
+    const p = botPlanSearch(tc, tr, avoid);
+    Object.assign(REACH, { ok: p === null && !avoid, start: start0, digs: DIGS.n, rocks: rocks0, hz: botHz() }); return p;
+  }
+  function botPlanSearch(tc, tr, avoid) {
     const g = S.g, sc = Math.floor(g.x / 1000), sr = Math.floor((g.y - 1) / 1000), start = at(sc, sr), goal = at(tc, tr);
     if (botHz()) { const Q = SEARCH; if (!Q.dist) { Q.dist = new Int32Array(NN); Q.hd = new Int32Array(NN * 8); Q.out = new Int32Array(NN); Q.rock = new Uint8Array(NN); }
       Q.rock.fill(0); for (const b of S.boulders) { if (inside(b.c, b.r)) Q.rock[at(b.c, b.r)] = 1; if (b.falling && b.oy > 0 && inside(b.c, b.r + 1)) Q.rock[at(b.c, b.r + 1)] = 1; }
@@ -1435,7 +1450,7 @@
         else BOT.queue.sort((a, b) => Math.abs(a.c - gc) + Math.abs(a.r - gr) * 1.5 - Math.abs(b.c - gc) - Math.abs(b.r - gr) * 1.5); }
       const t = BOT.queue.shift(); if (t.gemAt != null && !gem[t.gemAt]) continue; if (t.item && t.item.taken) continue; if (t.digAt != null && !digCan(t.digAt)) continue;
       BOT.cur = t; BOT.tries = 0; BOT.avoid = new Set(); tmark("the speed run's way"); BOT.path = botPlan(t.c, t.r, null) || []; tmark("its path search"); BOT.k = 0; BOT.still = 0;
-      if (!BOT.path.length && !(gc === t.c && gr === t.r)) { botSkip(t); continue; }
+      if (!BOT.path.length && !(gc === t.c && gr === t.r)) { botSkip(t); BOT.cur = null; return false; }   // (2026-12-02; Matthew: the run "visited every tree house, then froze": every gem out of reach was looked for, a whole-world search each, all in one frame. Now one a frame: the game goes on, and the agenda counts them)
       return true; }
   }
   const runTime = frames => { const secs = frames / 60; return `${Math.floor(secs / 60)}:${String(Math.round(secs % 60) % 60).padStart(2, "0")}`; };
@@ -2068,7 +2083,7 @@
     if (S.faintAt && S.jelly && S.jelly.on) S.jelly.on = false;
     if (S.faintAt && S.tail && S.tail.on) Object.assign(S.tail, { fly: 0, lift: 0, flut: 0, meter: 0, rep: 0 });
     if (S.faintAt) { if (performance.now() - S.faintAt > 1800) { S.faintAt = 0; S.hearts = 5; S.g = { ...S.g, x: S.start.x, y: top[Math.floor(S.start.x / 1000)] * 1000, vx: 0, vy: 0, air: 600 }; S.cam.set = false; } }
-    else { if (BOT.on) { BOT.frames++; botStep(); tmark("the speed run's way"); } gnomeStep(h); tmark("the gnome"); rainbowsStep(); coinsStep(); vortexStep(); tmark("rainbows, the vortex"); }
+    else { if (BOT.on && !BOT.paused) { BOT.frames++; botStep(); tmark("the speed run's way"); } gnomeStep(h); tmark("the gnome"); rainbowsStep(); coinsStep(); vortexStep(); tmark("rainbows, the vortex"); }
     bouldersStep(h); tmark("boulders");
     waterStep(); tmark("water");
     if (S.frame % 6 === 0) beaversStep(h); tmark("beavers");
@@ -7373,12 +7388,12 @@
       const h = H(); if (!h || !S.g) return;
       const got = []; for (const it of S.items) if (!it.taken && (it.kind === "good" || it.kind === "super" || it.kind === "gear" || it.kind === "flippers")) { it.taken = true; got.push(ITEM[it.kind].icon); }
       S.g = { ...S.g, tool: 3, gear: true, kit: (S.g.kit | 0) | KIT.flippers };   // (0.0.138: both diggers, as if found)
-      Object.assign(BOT, { on: true, phase: "dig", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
+      Object.assign(BOT, { on: true, paused: false, phase: "dig", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
         digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0, rng: 1 + Math.floor(Math.random() * 0x7ffffffe) }); BOT.skipMap.fill(0);
       b.setAttribute("aria-pressed", "true"); $("run").setAttribute("aria-pressed", "false");
       S.banner = { text: `🕳️ Dig everything!${got.length ? ` ${got.join(" ")} yours` : ""}`, t: performance.now() + 1500 }; b.blur(); }); }
   { const b = $("run"); if (b) b.addEventListener("click", () => { if (!BOT.on && S.level !== "1") { S.banner = { text: "🏃 The speed run tours the first world: the 🌀 vortex at the far left goes home", t: performance.now() }; b.blur(); return; }   // (0.0.140)
-      BOT.on = !BOT.on; b.setAttribute("aria-pressed", String(BOT.on)); const dg = $("digall"); if (dg) dg.setAttribute("aria-pressed", "false");
+      BOT.on = !BOT.on; BOT.paused = false; b.setAttribute("aria-pressed", String(BOT.on)); const dg = $("digall"); if (dg) dg.setAttribute("aria-pressed", "false");
       if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); BOT.skipMap.fill(0); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
       else for (const k in S.keys) S.keys[k] = false; b.blur(); }); }
   // ---- 🎮 a game controller (0.0.112; Matthew, 2026-11-25: "We have a Linux laptop that N often uses. Let's add game controller
@@ -7727,7 +7742,32 @@
     S.banner = { text: `🧩 ${name || "The save"}, in today's world: 💎 ${S.found} found, ${r.left} new to find · ${r.dug} tiles dug · ${r.things} of ${r.of} things`, t: performance.now() };
     return r;
   }
-  function stopBot() { BOT.on = false; $("run").setAttribute("aria-pressed", "false"); const d = $("digall"); if (d) d.setAttribute("aria-pressed", "false"); for (const k in S.keys) S.keys[k] = false; }
+  // ---- the speed run's agenda (2026-12-02; Matthew: "we should have some visual indication of what it's doing on the screen ... The
+  // bot shows the agenda as a list, in the HUD, on the RHS. The list is an outline: Visits, Items, Dig up everything (with % of what's
+  // left to dig). The bot skips things that are done already"; "should also offer a way to cancel it, and/or pause/resume it"): its
+  // parts in its order, each done, now or to come, with its count (on the left: "between existing HUD elements (FPS below, and in-game status stuff above)"); the target it is making for; pause (the keys are yours meanwhile)
+  // and cancel
+  const AGENDA = (() => { const el = document.createElement("div"); el.className = "gw-agenda"; el.id = "gw-agenda"; el.hidden = true; el.setAttribute("aria-label", "The speed run's agenda");
+    el.innerHTML = '<div class="gw-agenda-top"><b>🏃 Speed run</b><span class="gw-agenda-btns"><button type="button" data-a="pause">⏸ Pause</button><button type="button" data-a="cancel">✕ Cancel</button></span></div><ol></ol><div class="gw-agenda-now"></div>';
+    el.addEventListener("click", e => { const a = e.target.closest("button") && e.target.closest("button").dataset.a; if (!a) return;
+      if (a === "pause") { BOT.paused = !BOT.paused; if (BOT.paused) for (const k in S.keys) S.keys[k] = false; S.banner = { text: BOT.paused ? "⏸ The speed run waits: the keys are yours" : "▶ The speed run goes on", t: performance.now() }; }
+      if (a === "cancel") { stopBot(); S.banner = { text: "✕ The speed run is cancelled", t: performance.now() }; }
+      e.target.blur(); agendaDraw(); });
+    (document.querySelector(".gw-wrap") || document.body).append(el); return { el, last: "" }; })();
+  function agendaDraw() {
+    const el = AGENDA.el, on = BOT.on; if (!on) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
+    const digOnly = BOT.phase === "dig" && BOT.partsAll === 0 && BOT.items === 0 && !BOT.report, order = digOnly ? ["dig"] : ["items", "trees", "gems", "dig"], at = order.indexOf(BOT.phase);
+    const taken = S.items.filter(it => it.taken).length, pct = (a, b) => b ? Math.round(100 * a / b) : 0, out = BOT.skipped.length;
+    const rows = { items: ["🎁 Things to find", `${taken} of ${S.items.length}`], trees: ["🌳 Visits: every part of every big tree", BOT.partsAll ? `${BOT.parts} of ${BOT.partsAll}` : ""],
+      gems: ["💎 Every gem", `${S.found || 0} of ${S.gemTotal || 0}`], dig: ["⛏️ Dig up everything", BOT.digAll ? `${pct(BOT.digLeft, BOT.digAll)}% left` : ""] };
+    const html = order.map((k, i) => `<li class="${i < at ? "done" : i === at ? "now" : "next"}">${i < at ? "✓ " : ""}${rows[k][0]}${rows[k][1] ? ` <span class="gw-agenda-n">${rows[k][1]}</span>` : ""}</li>`).join("");
+    const now = BOT.paused ? "⏸ paused" : BOT.cur ? `→ ${BOT.cur.what}` : at >= 0 ? "… looking for the next" : "…";
+    const key = html + now + out + BOT.skipN + BOT.paused; if (key === AGENDA.last) return; AGENDA.last = key;
+    el.querySelector("ol").innerHTML = html;
+    el.querySelector(".gw-agenda-now").textContent = now + (out ? ` · ${out} out of reach` : "") + (BOT.skipN ? ` · ${BOT.skipN} tiles left aside` : "");
+    el.querySelector('[data-a="pause"]').textContent = BOT.paused ? "▶ Resume" : "⏸ Pause"; }
+  setInterval(agendaDraw, 250);
+  function stopBot() { BOT.on = false; BOT.paused = false; $("run").setAttribute("aria-pressed", "false"); const d = $("digall"); if (d) d.setAttribute("aria-pressed", "false"); for (const k in S.keys) S.keys[k] = false; }
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
   async function saveFile() {
     if (!H() || !S.g) return;
