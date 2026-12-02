@@ -894,7 +894,14 @@
       if (under) p.x = Math.max(c + p.rad, Math.min(c + 1 - p.rad, p.x + (p.x < under.x ? -1 : 1) * p.rad * 0.4 * (seededR(p.v)(3) + 0.3)));
       p.y = land; if (p.vy > 0.12) { p.vy = -p.vy * 0.25; p.y -= 0.01; } else { p.vy = 0; p.rest = true; p.vx = 0; p.floor = under ? (under.floor >= 0 ? under.floor : fr) : fr; } }
   }
+  // (2026-12-01: drawn by Hazel when the bits are, Bits.hz's pebbles, into a buffer of their own)
   function drawPebbles(front, c0, c1, r0, r1) {
+    if (!S.pebbles) return;
+    if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.pebbles === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 });
+      const ps = S.pebbles.map(p => ({ x: p.x, y: p.y, rad: p.rad, v: p.v, front: !!p.front })); hzPaint(ctx, P, () => BTH.fn.pebbles(T, !!front, c0, c1, r0, r1, Math.PI, ps, P.buf, P.at)); return; }
+    drawPebblesJS(front, c0, c1, r0, r1);
+  }
+  function drawPebblesJS(front, c0, c1, r0, r1) {
     if (!S.pebbles) return; const s = T;
     for (const p of S.pebbles) { if (p.front !== front || p.x < c0 - 1 || p.x > c1 + 1 || p.y < r0 - 1 || p.y > r1 + 2) continue;
       const k = front ? 1 : 0.82; drawStone(ctx, p.x * s, (p.y - p.rad * 0.55 * k) * s, p.rad * k * s, p.v, false, !front); }
@@ -5960,7 +5967,7 @@
     try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti)" }); }
+    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles)" }); }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
     if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -6988,7 +6995,10 @@
   function shareBubble(c, x, foot, lh) {
     const by = hazelShareBy(); if (!by) return; const K = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
     const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
-    const title = "🌰 Hazel and JavaScript in the code running now, by part (characters)";
+    // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
+    // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
+    const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
+    const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
     const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100% ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k Hazel · 000k JS").width;
     const w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)

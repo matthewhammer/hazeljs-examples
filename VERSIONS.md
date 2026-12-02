@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.247 (2026-12-01)
+
+- **Gnome world: the release in the Hazel share's bubble** (Matthew: "please print the release version in the top line of the code portion details"). Its title now ends "· Gnome world 0.0.247", and, when the counts are of another release, the one they were counted at.
+- **The pebbles drawn by Hazel** (towards 100% of the drawing). draw/Bits.hz now draws the pebbles, in front of the walls and behind, as the page's drawPebbles and drawStone did: each stone seven corners round, its colour by its kind, darker behind, lit on top, shaded under. Checked: 600 drawings (with the confetti, 1,200; node/confetti-check.mjs).
+
 ## 0.0.246 (2026-12-01)
 
 - **Gnome world: the gem finder's compass and the cat head gems drawn by Hazel** (towards 100% of the drawing). draw/Magic.hz now draws the finder (its glow, gold rim, blue face of twinkling stars, ticks, and its needle pointing to the gem, a light at its point), in the world and over the gnome's head, and the cat head gems, cut in facets yellow to red, their green eyes blinking now and then. Checked: 480 drawings at sizes, angles and clocks, the same calls as the JavaScript's (node/magic-check.mjs, in CI).

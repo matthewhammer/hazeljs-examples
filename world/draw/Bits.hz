@@ -116,4 +116,31 @@ let confetti : (Float, Float, [Confetto], Floats32, Ints32) -> Act(()) = fun (s,
   case ps
   | [] => pure(())
   | p :: more => (let _ <- confetto(bf, at, s, pi, p) in confetti(s, pi, more, bf, at))
+  end;
+# ---- stones and pebbles (the page's drawStone, stonePath, stoneShape and drawPebbles: 2026-12-01, towards 100% of the drawing): a stone, seven corners round, squashed, its colour by its kind, darker behind the walls, set in the ground with a dark edge or loose; lit on top, shaded under #
+let stoneR : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let stoneCol : Float -> Float = fun i -> use Float in
+  if i == 0 then 9407104. else if i == 1 then 10721926. else if i == 2 then 8221800. else if i == 3 then 10259058. else if i == 4 then 11905944. else if i == 5 then 7300956. else 9075302.;
+let stoneCorners : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x, y, rad, seed, pi, k) -> use Float in
+  if k < 7 then (let a = k / 7 * pi * 2 in let rr = 0.75 + 0.3 * stoneR(seed, k) in let px = cos(a) * rr in let py = sin(a) * rr * (0.62 + 0.2 * stoneR(seed, 20)) in
+    let _ <- putB(bf, at, [(if k == 0 then 7 else 8), x + px * rad, y + py * rad]) in stoneCorners(bf, at, x, y, rad, seed, pi, k + 1))
+  else putB(bf, at, [9.]);
+let mixS : (Float, Float, Float) -> Float = fun (c, d, t) -> use Float in
+  let cr = floor(c / 65536) in let cg = floor(c / 256) - cr * 256 in let cb = c - floor(c / 256) * 256 in
+  let dr = floor(d / 65536) in let dg = floor(d / 256) - dr * 256 in let db = d - floor(d / 256) * 256 in
+  (round(cr + (dr - cr) * t) * 256 + round(cg + (dg - cg) * t)) * 256 + round(cb + (db - cb) * t);
+let stone : (Floats32, Ints32, Float, Float, Float, Float, Bool, Bool, Float) -> Act(()) = fun (bf, at, x, y, rad, v, set, dim, pi) -> use Float in
+  let seed = v * 13 + 7 in let col = stoneCol(floor(stoneR(seed, 30) * 7)) in
+  let _ <- putB(bf, at, [6.]) in let _ <- stoneCorners(bf, at, x, y, rad, seed, pi, 0) in
+  let _ <- putB(bf, at, [1., (if dim then mixS(col, 1708556., 0.38) else col), 10.]) in
+  let _ <- (if set then putB(bf, at, [3., 20., 12., 6., 550., 4., float_max(1, rad * 0.22), 11.]) else pure(())) in
+  putB(bf, at, [2., 255., 245., 225., (if dim then 100 else 300), 6., 29., x + rad * 0.2, y - rad * 0.25, rad * 0.38, rad * 0.16, 0 - 0.3, 0., 7., 10.,
+    2., 0., 0., 0., 180., 6., 29., x - rad * 0.1, y + rad * 0.3, rad * 0.55, rad * 0.14, 0., 0., pi, 10.]);
+# The pebbles in view, in front of the walls or behind (the page's drawPebbles): the tile size, which, the tiles in view (c0 to c1, r0 to r1), pi #
+let pebbles : (Float, Bool, Float, Float, Float, Float, Float, [PebbleAt], Floats32, Ints32) -> Act(()) = fun (s, front, c0, c1, r0, r1, pi, ps, bf, at) -> use Float in
+  case ps
+  | [] => pure(())
+  | p :: more => (let _ <- (if (if p.front then !front else front) || p.x < c0 - 1 || p.x > c1 + 1 || p.y < r0 - 1 || p.y > r1 + 2 then pure(())
+      else (let k = (if front then 1 else 0.82) in stone(bf, at, p.x * s, (p.y - p.rad * 0.55 * k) * s, p.rad * k * s, p.v, false, !front, pi))) in
+    pebbles(s, front, c0, c1, r0, r1, pi, more, bf, at))
   end

@@ -17,9 +17,9 @@ const ROOT = new URL("../world/", import.meta.url);
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/), grab(/const confettoCol = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null; const S = {}; ${HELPERS}${fn("confettiJS")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, confettiJS, confettoCol, replayCalls };`)();
+const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const STONE_COLS = [^\n]*\n/), grab(/const stoneShape = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/), grab(/const confettoCol = [^\n]*\n/)].join("");
+const P = new Function(`let ctx = null, T = 25; const S = { pebbles: [] }; ${HELPERS}${fn("confettiJS")}${fn("stonePath")}${fn("drawStone")}${fn("drawPebblesJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setT: t => { T = t; }, setPebbles: p => { S.pebbles = p; }, confettiJS, confettoCol, drawPebblesJS, replayCalls };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -50,7 +50,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's bits
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Bits.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Bits", text: mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Bits", text: mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles)" });
 if (!(J && J.ok && J.compiled)) { console.log("Bits.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -64,6 +64,12 @@ for (const s of [25, 56, 17.333333333333332]) for (let i = 0; i < 200; i++) {
   const b = recorder(); hazel(() => J.value.confetti(s, Math.PI, ps, buf, at), b); n++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++;
     console.log("DIFFER", JSON.stringify({ s, i, at: q, of: [a.log.length, b.log.length] }), "\n  js:   ", JSON.stringify(a.log[q]).slice(0, 500), "\n  hazel:", JSON.stringify(b.log[q]).slice(0, 500)); } } }
-console.log(`${n} handfuls of confetti drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
+// the pebbles: in front of the walls and behind, kinds and sizes, some out of view
+for (const s of [25, 56, 17.333333333333332]) for (let i = 0; i < 100; i++) {
+  const ps = Array.from({ length: 1 + i % 9 }, () => ({ x: rnd() * 50, y: rnd() * 30, rad: 0.1 + rnd() * 0.25, v: Math.floor(rnd() * 40), front: rnd() < 0.5 }));
+  for (const front of [true, false]) { const a = recorder(); P.setCtx(a.g); P.setT(s); P.setPebbles(ps); P.drawPebblesJS(front, 5, 40, 3, 25);
+    const b = recorder(); hazel(() => J.value.pebbles(s, front, 5, 40, 3, 25, Math.PI, ps, buf, at), b); n++; calls += a.log.length;
+    if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER pebbles", JSON.stringify({ s, i, front }), JSON.stringify(a.log[0]).slice(0, 300), JSON.stringify(b.log[0]).slice(0, 300)); } } }
+console.log(`${n} handfuls of confetti and of pebbles drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CONFETTI-CHECK: ${bad} DIFFER` : "CONFETTI-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;
