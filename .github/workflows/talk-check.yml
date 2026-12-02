@@ -1,0 +1,21 @@
+# Gnome world's villagers' words: the page's drawTalk with its JavaScript and with world/draw/Talk.hz drawing by call, every call on the canvas and the listen button's place the same. Node only.
+name: talk check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/draw/Talk.hz", "world/draw/preamble.hz", "world/app.js", "node/talk-check.mjs", ".github/workflows/talk-check.yml"]
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 96 bubbles, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/talk-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

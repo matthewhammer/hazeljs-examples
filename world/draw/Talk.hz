@@ -1,0 +1,63 @@
+# A villager's words in a bubble, in Hazel (2026-12-02; Matthew: "keep going with our campaign --- 100% Hazel, component by component"): the page's drawTalk, drawn on the canvas itself (call). The words wrapped to five tiles and a fifth, measured as the canvas measures them (the page's textWidth); the speaker's name in bold over them; a cream bubble with a brown edge and a tail down to the speaker; a round listen button on its right when the words can be read aloud, its speaker's waves pulsing while it reads, its place kept for a tap #
+let width : (Obj(TalkFx), String) -> Act(Float) = fun (fx, t) -> call(fx, "textWidth", t);
+let revS : ([String], [String]) -> [String] = fun (xs, acc) -> case xs | [] => acc | x :: more => revS(more, x :: acc) end;
+let wrap : (Obj(TalkFx), [String], String, Float, [String]) -> Act([String]) = fun (fx, ws, cur, maxW, acc) ->
+  case ws
+  | [] => pure(revS(if cur == "" then acc else cur :: acc, []))
+  | w :: more => (let t = (if cur == "" then w else cur ++ " " ++ w) in let tw <- width(fx, t) in
+      if (use Float in tw > maxW) && cur != "" then wrap(fx, more, w, maxW, cur :: acc) else wrap(fx, more, t, maxW, acc))
+  end;
+let widest : (Obj(TalkFx), [String], Float) -> Act(Float) = fun (fx, ls, m) ->
+  case ls | [] => pure(m) | l :: more => (let w <- width(fx, l) in widest(fx, more, float_max(m, w))) end;
+let count : [String] -> Float = fun ls -> case ls | [] => 0. | _ :: more => (use Float in 1 + count(more)) end;
+let texts : (Canvas, [String], Float, Float, Float) -> Act(()) = fun (c, ls, x, y, lh) ->
+  case ls | [] => pure(()) | l :: more => (let _ <- call(c, "fillText", (l, x, y)) in texts(c, more, x, (use Float in y + lh), lh)) end;
+let path : (Canvas, [(Float, Float)]) -> Act(()) = fun (c, ps) ->
+  case ps | [] => pure(()) | (x, y) :: more => (let _ <- call(c, "lineTo", (x, y)) in path(c, more)) end;
+# the listen button: a speaker in a round button, its waves pulsing while it reads #
+let button : (Canvas, Obj(TalkFx), TalkIn, Float, Float, Float) -> Act(()) = fun (c, fx, t, cx, cy, r) ->
+  let ux = (use Float in r / 10) in let k = (use Float in if t.speaking then 1 + 0.18 * sin(t.now / 110) else 1) in
+  let _ <- (field(c, "fillStyle") := (if t.speaking then "#2e7d32" else "#2f6fb5")) in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "arc", (cx, cy, r, 0., 7.)) in let _ <- call(c, "fill", ()) in
+  let _ <- (field(c, "fillStyle") := "#fff") in let _ <- call(c, "beginPath", ()) in
+  let _ <- call(c, "moveTo", ((use Float in cx - 5.2 * ux), (use Float in cy - 2.2 * ux))) in
+  let _ <- path(c, [((use Float in cx - 2.6 * ux), (use Float in cy - 2.2 * ux)), ((use Float in cx + 0.8 * ux), (use Float in cy - 5.4 * ux)), ((use Float in cx + 0.8 * ux), (use Float in cy + 5.4 * ux)),
+    ((use Float in cx - 2.6 * ux), (use Float in cy + 2.2 * ux)), ((use Float in cx - 5.2 * ux), (use Float in cy + 2.2 * ux))]) in
+  let _ <- call(c, "closePath", ()) in let _ <- call(c, "fill", ()) in
+  let _ <- (field(c, "strokeStyle") := "#fff") in let _ <- (field(c, "lineWidth") := float_max(1., (use Float in 1.2 * ux))) in let _ <- (field(c, "lineCap") := "round") in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "arc", ((use Float in cx + 1.6 * ux), cy, (use Float in 3.4 * ux * k), (use Float in 0 - 0.75), 0.75)) in let _ <- call(c, "stroke", ()) in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "arc", ((use Float in cx + 1.6 * ux), cy, (use Float in 5.8 * ux * k), (use Float in 0 - 0.8), 0.8)) in let _ <- call(c, "stroke", ()) in
+  let _ <- (field(c, "lineCap") := "butt") in
+  if t.record then call(fx, "talkBtn", (cx, cy, r)) else pure(());
+# the bubble's outline: cream with a brown edge, its tail down to the speaker at (t.x) #
+let outline : (Canvas, TalkIn, Float, Float, Float, Float) -> Act(()) = fun (c, t, bx, by, w, h) ->
+  let s = t.s in
+  let _ <- (field(c, "fillStyle") := "rgba(255,252,240,0.96)") in let _ <- (field(c, "strokeStyle") := "#5a3a1e") in let _ <- (field(c, "lineWidth") := float_max(1., (use Float in s / 30))) in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "roundRect", (bx, by, w, h, (use Float in 0.2 * s))) in let _ <- call(c, "fill", ()) in let _ <- call(c, "stroke", ()) in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "moveTo", ((use Float in t.x - 0.15 * s), (use Float in by + h - 1))) in
+  let _ <- path(c, [(t.x, (use Float in by + h + 0.25 * s)), ((use Float in t.x + 0.15 * s), (use Float in by + h - 1))]) in let _ <- call(c, "closePath", ()) in let _ <- call(c, "fill", ()) in
+  let _ <- call(c, "beginPath", ()) in let _ <- call(c, "moveTo", ((use Float in t.x - 0.15 * s), (use Float in by + h))) in
+  let _ <- path(c, [(t.x, (use Float in by + h + 0.25 * s)), ((use Float in t.x + 0.15 * s), (use Float in by + h))]) in call(c, "stroke", ());
+# the words: the name in bold, then the lines #
+let words : (Canvas, TalkIn, [String], Float, Float, Float, Float, String, String) -> Act(()) = fun (c, t, lines, bx, by, pad, lh, plain, bold) ->
+  let _ <- (field(c, "textAlign") := "left") in let _ <- (field(c, "textBaseline") := "top") in
+  let ty0 = (use Float in by + pad * 0.7) in
+  let _ <- (if t.name == "" then pure(()) else (let _ <- (field(c, "font") := bold) in let _ <- (field(c, "fillStyle") := "#7a2a1a") in let _ <- call(c, "fillText", (t.name, (use Float in bx + pad), ty0)) in field(c, "font") := plain)) in
+  let ty = (use Float in if t.name == "" then ty0 else ty0 + lh) in
+  let _ <- (field(c, "fillStyle") := "#2a2018") in let _ <- texts(c, lines, (use Float in bx + pad), ty, lh) in field(c, "textBaseline") := "alphabetic";
+# The bubble: the canvas (c), the page's effects (fx), the words and where #
+let talk : (Canvas, Obj(TalkFx), TalkIn) -> Act(()) = fun (c, fx, t) ->
+  let s = t.s in let fs = float_max(11., round(use Float in 0.3 * s)) in let pad = (use Float in 0.18 * s) in let maxW = (use Float in 5.2 * s) in
+  let plain = string_of_int(int_of_float(fs)) ++ "px system-ui, sans-serif" in let bold = "bold " ++ plain in
+  let _ <- (field(c, "font") := plain) in
+  let lines <- wrap(fx, t.words, "", maxW, []) in
+  let _ <- (field(c, "font") := bold) in let nameW <- (if t.name == "" then pure(0.) else width(fx, t.name)) in let _ <- (field(c, "font") := plain) in
+  let lh = (use Float in fs * 1.25) in let bs = (if t.listen then float_max((use Float in lh * 1.3), (use Float in 0.5 * s)) else 0.) in
+  let textH = (use Float in (count(lines) + (if t.name == "" then 0 else 1)) * lh) in
+  let lw <- widest(fx, lines, nameW) in
+  let w = (use Float in lw + pad * 2 + (if bs != 0 then bs + pad * 0.6 else 0)) in let h = (use Float in float_max(textH, bs) + pad * 1.4) in
+  let bx = (use Float in t.x - w / 2) in let by = (use Float in t.y - h) in
+  let _ <- outline(c, t, bx, by, w, h) in
+  let _ <- words(c, t, lines, bx, by, pad, lh, plain, bold) in
+  if (use Float in bs != 0) then (let r = (use Float in bs / 2) in button(c, fx, t, (use Float in bx + w - pad * 0.7 - r), (use Float in by + h / 2), r))
+  else if t.record then call(fx, "noTalkBtn", ()) else pure(())

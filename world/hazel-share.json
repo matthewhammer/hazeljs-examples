@@ -1,16 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.294",
- "base": 418952,
+ "version": "0.0.295",
+ "base": 416279,
  "baseBy": {
   "checks": 36437,
-  "page": 106522,
-  "helpers": 59106,
+  "page": 103304,
+  "helpers": 59125,
   "drawing": 70834,
   "update": 37579,
   "making": 25814,
-  "glue": 61420,
-  "bot": 21240
+  "glue": 61474,
+  "bot": 21712
  },
  "parts": {
   "rules": {
@@ -119,6 +119,12 @@
    "label": "the map of the whole world",
    "hazel": 9021,
    "js": 5238,
+   "cat": "page"
+  },
+  "talk": {
+   "label": "a villager's words",
+   "hazel": 4353,
+   "js": 3959,
    "cat": "page"
   },
   "takes": {
@@ -262,7 +268,7 @@
   "villagers": {
    "label": "the villagers",
    "hazel": 35352,
-   "js": 16489,
+   "js": 16569,
    "cat": "drawing"
   },
   "rides": {
@@ -297,7 +303,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 9439,
+   "hazel": 9613,
    "js": 0,
    "cat": "drawing"
   },

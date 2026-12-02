@@ -152,4 +152,7 @@ type MapTree = (x = Float, alive = Bool, h = Float, tall = Bool, grow = Float, k
 type MapLimb = (side = Float, y = Float, len = Float) in
 type MapGreat = (x = Float, foot = Float, h = Float, half = Float, limbs = [MapLimb]) in
 type MapHouse = (small = Bool, x = Float, row = Float, walls = Float, roofc = Float) in
+# a villager's words (draw/Talk.hz): where the bubble's tail points (x, y, in pixels), a tile in pixels (s), the words, the speaker's name or "", whether it can be read aloud, whether it is being read, the clock, whether to keep where its button is; the page's effects for it (a text's width, the button's place) #
+type TalkIn = (x = Float, y = Float, s = Float, words = [String], name = String, listen = Bool, speaking = Bool, now = Float, record = Bool) in
+type TalkFx = (fx = Bool) in
 

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.295 (2026-12-02)
+
+- **Gnome world: a villager's words by Hazel** (the page's row, component by component). draw/Talk.hz does the page's drawTalk, drawing on the canvas itself with `call` and the canvas's own fields (its font, colours, alignment): the words wrapped to five tiles and a fifth, measured as the canvas measures them (FX.textWidth), the speaker's name in bold, the cream bubble and its tail, the listen button with its speaker's waves pulsing while it reads, and the button's place kept for a tap (FX.talkBtn, which needs the canvas's transform). A holder, 💬 (?talk=act), counted in the page's row. node/talk-check.mjs (CI: talk check) draws 96 bubbles both ways (words short and long, with and without a name, the button still and speaking, four sizes): every call, its text, fonts and alignment, and the button's place the same.
+
 ## 0.0.294 (2026-12-02)
 
 - **Gnome world: the map of the whole world by Hazel** (the page's row; Matthew: "keep going with our campaign --- 100% Hazel, component by component"). draw/Minimap.hz does the page's minimap: each tile a pixel of its colour, written in place into the map's own pixels (a ladder or the stair, a plank, water, the sky over the land, a room, the stair's shaft, dug; a gem, the ground wet or dry), then, at two pixels a tile, the trees as arrays of triangles (a pine's tiers, a willow's tassels, a leafy tree's pads), the great trees (pads in rows, trunk, limbs, ladders) and the tree houses, into the command buffer the page replays on the map. A holder, 🗺️ (?minimap=act), counted in the page's row. node/minimap-check.mjs (CI: minimap check) draws six made-up worlds both ways: every pixel and every call on the map the same. In the page, level 1's map the same to the byte either way (2,981,888 bytes).
