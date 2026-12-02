@@ -222,5 +222,9 @@ type CaBox = (key = String, w = Float, h = Float, ox = Float, oy = Float, hT = F
 # The canvases (2026-12-02, draw/Canvas.hz): the page's counts (pixels kept, the peak, made, let go, given again, could not be made and the last wanted, purges and the last one's time, the test cap and the page's own limit; who asked, when a check counts: by; the first and last failure, the last purge) and the page's table: its counts, its pool of canvases let go (and their pixels, and its most), its nothing, its caches and its world, and what it does by name #
 type CvState = (px = Float, peak = Float, made = Float, freed = Float, reused = Float, fails = Float, failPx = Float, purges = Float, purgeT = Float, cap = Float, hard = Float, by = Obj(FmOpq), firstFail = String, lastFail = String, lastPurge = String) in
 type CvFns = (state = Obj(CvState), pool = Obj(FmOpq), poolPx = Float, poolMax = Float, none = Obj(FmOpq), sprites = Obj(FmOpq), wholePx = Float, strips = Obj(FmOpq), stripPx = Float, roots = Obj(FmOpq), rootTmp = Obj(FmOpq), tex = Obj(FmOpq), stones = Obj(FmOpq), edgeSet = Obj(FmOpq), carpetArt = Obj(FmOpq), props = Obj(FmOpq), fallenLRU = Obj(FmOpq), world = Obj(FmOpq)) in
+# Line art (2026-12-02, draw/Line.hz): what the line canvas keeps as it draws (whether the fill or the stroke is only shading, the line's width, whether the fill is near black; its outline's width), a gradient's (all its colors faint so far) and the gradient handed back (faint or not) #
+type LnState = (faintFill = Bool, faintStroke = Bool, width = Float, darkFill = Bool, lw = Float) in
+type LnAll = (all = Bool) in
+type LnGrad = (faint = Bool) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

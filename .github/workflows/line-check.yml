@@ -1,0 +1,21 @@
+# Gnome world's line art: the page's lineCtxJS, faintColJS and darkColJS and world/draw/Line.hz, every call and count the same. Node only.
+name: line check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/draw/Line.hz", "world/draw/preamble.hz", "world/app.js", "node/line-check.mjs", ".github/workflows/line-check.yml"]
+jobs:
+  line:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: the line canvas on a recording canvas, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/line-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

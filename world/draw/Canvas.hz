@@ -13,9 +13,9 @@ let valuesOf : Obj(FmOpq) -> Act(Obj(FmOpq)) = fun m -> let it <- call(m, "value
 let iso : () -> Act(String) = fun () -> let dc <- host("Date") in let dt <- construct(dc, ()) in call(dt, "toISOString", ());
 let perfNow : () -> Act(Float) = fun () -> let pf <- host("performance") in call(pf, "now", ());
 let ceilF : Float -> Float = fun x -> use Float in 0 - floor(0 - x);
-# each of an array (read afresh as it goes, as for of does) #
-let eachIn : (Obj(FmOpq), Obj(FmOpq) -> Act(()), Float) -> Act(()) = fun (a, f, i) ->
-  let n <- lenOf(a) in if (use Float in i < n) then (let x <- call(a, "at", i) in let _ <- f(x) in eachIn(a, f, (use Float in i + 1))) else pure(());
+# each of an array, by the builtin each (a loop: 2026-12-02, a recursion one deep for each overflowed the browser's stack, purging a cache of hundreds; the arrays here are not changed as they are gone through) #
+let eachIn : (Obj(FmOpq), Obj(FmOpq) -> Act(())) -> Act(()) = fun (a, f) ->
+  let n <- lenOf(a) in each(0, int_of_float(n), fun i -> let x <- call(a, "at", i) in f(x));
 let zero : Obj(FmOpq) -> Act(()) = fun cv -> let _ <- setF(cv, "height", 0.) in setF(cv, "width", 0.);
 let up : (Obj(CvState), String) -> Act(()) = fun (st, k) -> let r <- host("Reflect") in let n <- call(r, "get", (st, k)) in let _ <- call(r, "set", (st, k, (use Float in n + 1))) in pure(());
 # who asked for it, when a check counts: CANVAS.by #
@@ -42,10 +42,10 @@ let drop : (Obj(CvFns), Obj(FmOpq)) -> Act(()) = fun (d, cv) ->
       else zero(cv));
 let emptyPool : Obj(CvFns) -> Act(()) = fun d ->
   let pool <- get(field(d, "pool")) in let ls <- valuesOf(pool) in
-  let _ <- eachIn(ls, fun l -> eachIn(l, zero, 0.), 0.) in let _ <- call(pool, "clear", ()) in field(d, "poolPx") := 0.;
+  let _ <- eachIn(ls, fun l -> eachIn(l, zero)) in let _ <- call(pool, "clear", ()) in field(d, "poolPx") := 0.;
 # every picture let go of, cache by cache, a failure in one noted and the rest let go of still #
-let each : (Obj(CvFns), Act(())) -> Act(()) = fun (d, m) -> try_catch(m, fun e -> let _ <- call(d, "noteError", "purge: " ++ e) in pure(()));
-let clearOf : (Obj(CvFns), Obj(FmOpq), Obj(FmOpq) -> Act(())) -> Act(()) = fun (d, m, f) -> let ls <- valuesOf(m) in let _ <- eachIn(ls, f, 0.) in let _ <- call(m, "clear", ()) in pure(());
+let guarded : (Obj(CvFns), Act(())) -> Act(()) = fun (d, m) -> try_catch(m, fun e -> let _ <- call(d, "noteError", "purge: " ++ e) in pure(()));
+let clearOf : (Obj(CvFns), Obj(FmOpq), Obj(FmOpq) -> Act(())) -> Act(()) = fun (d, m, f) -> let ls <- valuesOf(m) in let _ <- eachIn(ls, f) in let _ <- call(m, "clear", ()) in pure(());
 let thePictures : Obj(CvFns) -> Act(()) = fun d ->
   let sp <- get(field(d, "sprites")) in let _ <- clearOf(d, sp, fun x -> let _ <- call(d, "forget", x) in pure(())) in field(d, "wholePx") := 0.;
 let theStrips : Obj(CvFns) -> Act(()) = fun d ->
@@ -70,18 +70,18 @@ let unpic : (Obj(CvFns), String) -> Obj(FmOpq) -> Act(()) = fun (d, k) -> fun t 
   let has <- defined(t, k) in
   if has then (let pic <- objOf(t, k) in let _ <- dropAt(d, pic, "cv") in let n <- get(field(d, "none")) in let r <- host("Reflect") in let _ <- call(r, "set", (t, k, n)) in pure(())) else pure(());
 let theProps : Obj(CvFns) -> Act(()) = fun d ->
-  let pl <- get(field(d, "props")) in let _ <- eachIn(pl, unpic(d, "props"), 0.) in let _ <- call(pl, "splice", 0.) in pure(());
+  let pl <- get(field(d, "props")) in let _ <- eachIn(pl, unpic(d, "props")) in let _ <- call(pl, "splice", 0.) in pure(());
 let theFallen : Obj(CvFns) -> Act(()) = fun d ->
   let w <- get(field(d, "world")) in
-  let hf <- defined(w, "fallen") in let _ <- (if hf then (let fl <- objOf(w, "fallen") in eachIn(fl, unpic(d, "pic"), 0.)) else pure(())) in
+  let hf <- defined(w, "fallen") in let _ <- (if hf then (let fl <- objOf(w, "fallen") in eachIn(fl, unpic(d, "pic"))) else pure(())) in
   let lru <- get(field(d, "fallenLRU")) in let _ <- call(lru, "splice", 0.) in
-  let hl <- defined(w, "lodges") in if hl then (let ls <- objOf(w, "lodges") in eachIn(ls, unpic(d, "cache"), 0.)) else pure(());
+  let hl <- defined(w, "lodges") in if hl then (let ls <- objOf(w, "lodges") in eachIn(ls, unpic(d, "cache"))) else pure(());
 let purge : (Obj(CvFns), String) -> Act(()) = fun (d, why) ->
   let st <- get(field(d, "state")) in let now <- perfNow(()) in let pt <- get(field(st, "purgeT")) in
   if !(use Float in pt == 0) && (use Float in now - pt < 250) then pure(()) else
     (let _ <- (field(st, "purgeT") := now) in let _ <- up(st, "purges") in let t <- iso(()) in let _ <- (field(st, "lastPurge") := t ++ " (" ++ why ++ ")") in
-      let _ <- each(d, thePictures(d)) in let _ <- each(d, theStrips(d)) in let _ <- each(d, theRoots(d)) in let _ <- each(d, theTextures(d)) in
-      let _ <- each(d, theEdges(d)) in let _ <- each(d, theProps(d)) in let _ <- each(d, theFallen(d)) in
+      let _ <- guarded(d, thePictures(d)) in let _ <- guarded(d, theStrips(d)) in let _ <- guarded(d, theRoots(d)) in let _ <- guarded(d, theTextures(d)) in
+      let _ <- guarded(d, theEdges(d)) in let _ <- guarded(d, theProps(d)) in let _ <- guarded(d, theFallen(d)) in
       emptyPool(d));
 # a canvas wanted: given again from the pool, made, or (none to be had) a blank one #
 let fromPool : (Obj(CvFns), Obj(CvState), Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (d, st, l, px) ->

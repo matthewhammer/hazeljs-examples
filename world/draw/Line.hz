@@ -1,0 +1,123 @@
+# Line art by Hazel (2026-12-02; Matthew: "push draw category to 100%"): the page's lineCtxJS, faintCol and darkCol. The game's own drawing, through a canvas that draws each filled shape white with a black outline, each thick stroke as an outlined tube and each thin one as a black line, text in black, and leaves out what is only shading (a fill or a stroke fainter than half, a gradient all of whose colors are). The canvas is the host's Proxy of the real one, made by construct, its get and set Hazel's functions handed over by callback (^report(82)); a method it draws differently is a Hazel function too, given its arguments as they came (none, one, or a tuple) and handing them on as they are #
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOf : (Obj(FmOpq), String) -> Act(Float) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setS : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setO : (Obj(FmOpq), String, Obj(FmOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let num : Obj(FmOpq) -> Act(Float) = fun x -> let g <- host("globalThis") in call(g, "Number", (x, 0.));
+# a string, not a gradient or a pattern: what String makes of it is it #
+let isStr : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in let s <- call(g, "String", (x, 0.)) in let o <- host("Object") in call(o, "is", (s, x));
+let regex : (String, String) -> Act(Obj(FmOpq)) = fun (src, flags) -> let r <- host("RegExp") in construct(r, (src, flags));
+let lenOf : Obj(FmOpq) -> Act(Float) = fun o -> numOf(o, "length");
+# (a host's call that answers undefined is () here, and Boolean(()) is true: a field that may be missing is read by field_or, as it is) a field's truth; an entry as a number, NaN where it is missing, as Number(undefined) #
+let truthyAt : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let numAt : (Obj(FmOpq), String) -> Act(Float) = fun (a, k) -> let g <- host("globalThis") in let nan <- numOf(g, "NaN") in let v <- field_or(a, k, nan) in num(v);
+# the line's width as it was set (whatever it was set to), and the outline's width handed back as it is #
+let setWidth : (Obj(LnState), Obj(FmOpq)) -> Act(()) = fun (s, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (s, "width", v)) in pure(());
+let lwOf : Obj(LnState) -> Act(Obj(FmOpq)) = fun s -> let r <- host("Reflect") in call(r, "get", (s, "lw"));
+# o.m(x), x its one argument even when it is an array #
+let call1 : (Obj(FmOpq), String, Obj(FmOpq)) -> Act(()) = fun (o, m, x) ->
+  let a <- host("Array") in let box <- construct(a, (x, 0.)) in let _ <- call(box, "pop", ()) in
+  let f <- objOf(o, m) in let r <- host("Reflect") in let _ <- call(r, "apply", (f, o, box)) in pure(());
+# ---- colors: a color only shading (rgba with alpha under a half, or a gradient made faint); a color near black (by its brightness) #
+let faint : Obj(FmOpq) -> Act(Bool) = fun col ->
+  let str <- isStr(col) in
+  if !str then (let t <- truthy(col) in if t then truthyAt(col, "faint") else pure(false))
+  else
+    (let re <- regex("rgba?[(]([^)]+)[)]", "") in let m <- call(re, "exec", col) in let hit <- truthy(m) in
+      if !hit then pure(false)
+      else (let p1 <- call(m, "at", 1.) in let ps <- call(p1, "split", ",") in let n <- lenOf(ps) in
+        if (use Float in n == 4) then (let x <- numAt(ps, "3") in pure(use Float in x < 0.5)) else pure(false)));
+let bright : (Float, Float, Float) -> Bool = fun (r, g, b) -> use Float in 0.3 * r + 0.59 * g + 0.11 * b < 22;
+let dark : Obj(FmOpq) -> Act(Bool) = fun col ->
+  let str <- isStr(col) in
+  if !str then pure(false)
+  else
+    (let hx <- regex("^#([0-9a-f]{6})$", "i") in let h <- call(hx, "exec", col) in let re <- regex("rgba?[(]([^)]+)[)]", "") in let m <- call(re, "exec", col) in
+      let isH <- truthy(h) in let isM <- truthy(m) in
+      if isH then
+        (let h1 <- call(h, "at", 1.) in let g <- host("globalThis") in let n <- call(g, "parseInt", (h1, 16.)) in
+          let hi = (use Float in floor(n / 65536)) in let mid = (use Float in floor(n / 256)) in
+          pure(bright((hi, (use Float in mid - 256 * hi), (use Float in n - 256 * mid)))))
+      else if isM then
+        (let p1 <- call(m, "at", 1.) in let ps <- call(p1, "split", ",") in
+          let r <- numAt(ps, "0") in let gg <- numAt(ps, "1") in let bb <- numAt(ps, "2") in pure(bright((r, gg, bb))))
+      else pure(false));
+# ---- the line canvas's drawing: its scale (for widths in the screen's pixels), its outline, a path's stroke (the path given, or the current one) #
+let sc : Obj(FmOpq) -> Act(Float) = fun real ->
+  let m <- call(real, "getTransform", ()) in let a <- numOf(m, "a") in let b <- numOf(m, "b") in let mt <- host("Math") in let h <- call(mt, "hypot", (a, b)) in
+  pure(if (use Float in h > 0) then h else 1.);
+let out : (Obj(LnState), Obj(FmOpq)) -> Act(()) = fun (s, real) ->
+  let _ <- setS(real, "strokeStyle", "#111") in let lw <- get(field(s, "lw")) in let k <- sc(real) in let _ <- setF(real, "lineWidth", (use Float in lw / k)) in
+  let a <- host("Array") in let none <- construct(a, ()) in call1(real, "setLineDash", none);
+let first : Obj(FmOpq) -> Act(Obj(FmOpq)) = fun a -> let ar <- host("Array") in let is <- call(ar, "isArray", (a, 0.)) in if is then call(a, "at", 0.) else pure(a);
+let strokeA : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (real, a) ->
+  let f <- first(a) in let p <- host("Path2D") in let pr <- objOf(p, "prototype") in let isP <- call(pr, "isPrototypeOf", (f, 0.)) in
+  let _ <- (if isP then call1(real, "stroke", f) else call(real, "stroke", ())) in pure(());
+let plainOf : Obj(FmOpq) -> Act(Bool) = fun real -> truthyAt(real, "__plain");
+let fillW : (Obj(LnState), Obj(FmOpq)) -> Obj(FmOpq) -> Act(()) = fun (s, real) -> fun a ->
+  let ga <- numOf(real, "globalAlpha") in let ff <- get(field(s, "faintFill")) in
+  if (use Float in ga < 0.5) || ff then pure(())
+  else
+    (let _ <- call(real, "save", ()) in let df <- get(field(s, "darkFill")) in let _ <- setS(real, "fillStyle", (if df then "#111" else "#fff")) in
+      let _ <- call(real, "fill", a) in let pl <- plainOf(real) in
+      let _ <- (if pl then pure(()) else (let _ <- out(s, real) in strokeA(real, a))) in let _ <- call(real, "restore", ()) in pure(()));
+let strokeW : (Obj(LnState), Obj(FmOpq)) -> Obj(FmOpq) -> Act(()) = fun (s, real) -> fun a ->
+  let ga <- numOf(real, "globalAlpha") in let fs <- get(field(s, "faintStroke")) in
+  if (use Float in ga < 0.5) || fs then pure(())
+  else
+    (let _ <- call(real, "save", ()) in let k <- sc(real) in let w <- get(field(s, "width")) in let lw <- get(field(s, "lw")) in let dev = (use Float in w * k) in
+      let _ <- (if (use Float in dev > 3) then
+          (let _ <- setS(real, "strokeStyle", "#111") in let _ <- setF(real, "lineWidth", (use Float in w + 2 * lw / k)) in let _ <- strokeA(real, a) in
+            let _ <- setS(real, "strokeStyle", "#fff") in setF(real, "lineWidth", w))
+        else (let _ <- setS(real, "strokeStyle", "#111") in setF(real, "lineWidth", (use Float in float_max(0.8, float_min(dev, lw)) / k)))) in
+      let _ <- strokeA(real, a) in let _ <- call(real, "restore", ()) in pure(()));
+let fillRectW : (Obj(LnState), Obj(FmOpq)) -> (Float, Float, Float, Float) -> Act(()) = fun (s, real) -> fun (x, y, w, h) ->
+  let ga <- numOf(real, "globalAlpha") in let ff <- get(field(s, "faintFill")) in
+  if (use Float in ga < 0.5) || ff then pure(())
+  else
+    (let _ <- call(real, "save", ()) in let _ <- setS(real, "fillStyle", "#fff") in let _ <- call(real, "fillRect", (x, y, w, h)) in let pl <- plainOf(real) in
+      let _ <- (if pl then pure(()) else (let _ <- out(s, real) in let _ <- call(real, "strokeRect", (x, y, w, h)) in pure(()))) in let _ <- call(real, "restore", ()) in pure(()));
+let strokeRectW : (Obj(LnState), Obj(FmOpq)) -> (Float, Float, Float, Float) -> Act(()) = fun (s, real) -> fun (x, y, w, h) ->
+  let ga <- numOf(real, "globalAlpha") in let fs <- get(field(s, "faintStroke")) in
+  if (use Float in ga < 0.5) || fs then pure(())
+  else (let _ <- call(real, "save", ()) in let _ <- out(s, real) in let _ <- call(real, "strokeRect", (x, y, w, h)) in let _ <- call(real, "restore", ()) in pure(()));
+let textW : Obj(FmOpq) -> Obj(FmOpq) -> Act(()) = fun real -> fun a ->
+  let _ <- call(real, "save", ()) in let _ <- setS(real, "fillStyle", "#111") in let _ <- call(real, "fillText", a) in let _ <- call(real, "restore", ()) in pure(());
+let imageW : Obj(FmOpq) -> Obj(FmOpq) -> Act(()) = fun real -> fun a -> let _ <- call(real, "drawImage", a) in pure(());
+# a gradient: faint while all its colors are so far, or its last stop, near transparent, ends it #
+let stopW : (Obj(LnAll), Obj(LnGrad)) -> (Float, Obj(FmOpq)) -> Act(()) = fun (st, g) -> fun (o, c) ->
+  let f <- faint(c) in let _ <- (if f then pure(()) else (field(st, "all") := false)) in
+  let re <- regex("rgba[(]([^)]+)[)]", "") in let m <- call(re, "exec", c) in let hit <- truthy(m) in let all <- get(field(st, "all")) in
+  let low <- (if (use Float in o >= 0.99) && hit then (let p1 <- call(m, "at", 1.) in let ps <- call(p1, "split", ",") in let x <- numAt(ps, "3") in pure(use Float in x < 0.15)) else pure(false)) in
+  field(g, "faint") := (all || low);
+let gradW : Obj(FmOpq) -> Act(Obj(LnGrad)) = fun a ->
+  let st = obj((all = true)) in let g = obj((faint = true)) in
+  let r <- host("Reflect") in let _ <- call(r, "set", (g, "addColorStop", callback(stopW(st, g)))) in pure(g);
+# the host's own: a method bound to the real canvas, else the value #
+let own : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (real, k) ->
+  let v <- objOf(real, k) in let fp <- host("Function") in let pr <- objOf(fp, "prototype") in let isF <- call(pr, "isPrototypeOf", (v, 0.)) in
+  if isF then call(v, "bind", real) else pure(v);
+let getT : (Obj(LnState), Obj(FmOpq)) -> (Obj(FmOpq), String, Obj(FmOpq)) -> Act(Obj(FmOpq)) = fun (s, real) -> fun (t, k, rcv) ->
+  if k == "fill" then pure(callback(fillW(s, real)))
+  else if k == "stroke" then pure(callback(strokeW(s, real)))
+  else if k == "fillRect" then pure(callback(fillRectW(s, real)))
+  else if k == "strokeRect" then pure(callback(strokeRectW(s, real)))
+  else if k == "plain" then objOf(t, "__plain")
+  else if k == "real" then pure(real)
+  else if k == "lw" then lwOf(s)
+  else if k == "fillText" then pure(callback(textW(real)))
+  else if (k == "createLinearGradient") || (k == "createRadialGradient") then pure(callback(gradW))
+  else if k == "drawImage" then pure(callback(imageW(real)))
+  else own(real, k);
+let setT : (Obj(LnState), Obj(FmOpq)) -> (Obj(FmOpq), String, Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (s, real) -> fun (t, k, v, rcv) ->
+  if k == "fillStyle" then (let f <- faint(v) in let dk <- dark(v) in let _ <- (field(s, "faintFill") := f) in let _ <- (field(s, "darkFill") := dk) in pure(true))
+  else if k == "strokeStyle" then (let f <- faint(v) in let _ <- (field(s, "faintStroke") := f) in pure(true))
+  else if k == "lineWidth" then (let _ <- setWidth(s, v) in pure(true))
+  else if k == "plain" then (let _ <- setO(t, "__plain", v) in pure(true))
+  else (let _ <- setO(real, k, v) in pure(true));
+let line : (Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (real, lw) ->
+  let s = obj((faintFill = false, faintStroke = false, width = 1., darkFill = false, lw = lw)) in
+  let h = obj((get = callback(getT(s, real)), set = callback(setT(s, real)))) in
+  let p <- host("Proxy") in construct(p, (real, h))

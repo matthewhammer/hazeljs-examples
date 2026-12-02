@@ -40,10 +40,10 @@ const BODY = `const log = W0.log; const IOS = false; const location = { search: 
   ${grab(/  const spriteCache = new Map\(\), SPRITES = [^\n]*\n/)}${grab(/  const STRIP_T = [^\n]*\n/)}${grab(/  function forget\(sp\) [^\n]*\n/)}
   ${grab(/  const RCH = 12, rootChunks = [^\n]*\n/)}${grab(/  function dropChunk\(ch\) [^\n]*\n/)}
   let rootTmp = null, edgeSet = null, carpetArt = null; const texCache = new Map(), stoneTiles = new Map(), propLRU = [], fallenLRU = [];
-  const S = { fallen: [], lodges: [] };
+  const S = { fallen: [], lodges: [] }; S.self = S;   // (the page's world refers to itself, as the page's does: 2026-12-02, a canvas let go of that was none, handed to Hazel, had the jit's boundary go through the world without end)
   ${fn("purgePicturesJS")}
   const CNV = { fn: CV, mode: CV ? "act" : "js" }; const canvasHz = () => !!CNV.fn;
-  ${grab(/  let CANVASES = null;\n  const canvasesOf = [\s\S]*?world: S \}\);\n/)}${grab(/  function newCanvas\(w, h\) [^\n]*\n/)}${grab(/  function dropCanvas\(cv\) [^\n]*\n/)}${grab(/  function purgePictures\(why\) [^\n]*\n/)}
+  ${grab(/  let CANVASES = null;\n  const canvasesOf = [\s\S]*?world: S \}\);\n/)}${grab(/  function newCanvas\(w, h\) [^\n]*\n/)}${grab(/  const NO_CANVAS = [^\n]*\n/)}${grab(/  function dropCanvas\(cv\) [^\n]*\n/)}${grab(/  function purgePictures\(why\) [^\n]*\n/)}
   return { newCanvas, dropCanvas, purgePictures, CANVAS, POOL, pool: () => poolPx, spriteCache, strips, rootChunks, texCache, stoneTiles, propLRU, fallenLRU, S,
     addWhole: n => { wholePx += n; }, addStrip: n => { stripPx += n; }, setRootTmp: c => { rootTmp = c; }, setEdges: e => { edgeSet = e; }, setCarpet: a => { carpetArt = a; },
     counts: () => JSON.stringify({ wholePx, stripPx, rootTmp: rootTmp && rootTmp.id, edgeSet, carpetArt }) };`;
@@ -79,7 +79,7 @@ const run = CV => {
     if (st.purge) { P.purgePictures(st.purge); continue; }
     if (st.throwing) { P.spriteCache.set("boom", { get cv() { throw new Error("a picture that throws"); }, w: 1, h: 1 }); continue; }
     if (st.make) { const cv = P.newCanvas(st.make[0], st.make[1]); out.push(cv && cv.id); if (cv && cv.id) live.push(cv); else out.push(JSON.stringify(cv)); continue; }
-    if (st.drop !== undefined) { const k = st.drop % 10; const cv = k === 0 ? null : k === 1 ? gone : take(st.drop); P.dropCanvas(cv); if (cv) gone = cv; continue; }
+    if (st.drop !== undefined) { const k = st.drop % 10; const cv = k === 0 ? null : k === 1 ? gone : k === 2 ? undefined : take(st.drop); P.dropCanvas(cv); if (cv) gone = cv; continue; }
     if (st.cache !== undefined) { const cv = take(st.pick); if (!cv) continue; const c2 = take(st.pick * 7 + 3);
       switch (st.cache) {
         case 0: P.spriteCache.set("sp" + cv.id, { cv, w: cv.width, h: cv.height, key: "sp" + cv.id }); P.addWhole(cv.width * cv.height); break;
