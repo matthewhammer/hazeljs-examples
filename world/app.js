@@ -1094,7 +1094,7 @@
   // ---- the speed run's bot (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"):
   // its hands in Hazel (step/Bot.hz): its headway and its steering, writing the bot and the keys in place
   const RNH = { mode: modeOf("bot"), fn: null, ms: 0, err: "", src: null };
-  function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk)", false, ["headway", "steer", "digCount", "digChunk"]); }
+  function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk, search = Bot.search)", false, ["headway", "steer", "digCount", "digChunk", "search"]); }
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(), dirtyRootsAt: (c, r) => dirtyRootsAt(c, r), dropStones: (c, r, v) => dropStones(c, r, v), gemFound: () => gemFound(),
@@ -1217,10 +1217,10 @@
   function botStand(c, r) { if (r + 1 >= WH) return true; const b = at(c, r + 1); return mat[b] !== AIR || fix[b] === F_PLAT || fix[b] === F_BRIDGE || fix[b] === F_HATCH || boulderAt(c, r + 1); }
   // (a tile's cost to go into: open, a step; ground that can be dug, its digging too; rock that cannot, a boulder: no way)
   function botEnter(c, r) { if (!inside(c, r)) return Infinity; const i = at(c, r), m = mat[i];
-    if (m !== AIR) { const d = digSteps(m, r, S.g.tool); return d > 0 ? 1 + d / 11 : Infinity; }
+    if (m !== AIR) { const d = digSteps(m, r, S.g.tool); return d > 0 ? 110 + 10 * d : Infinity; }
     if (boulderAt(c, r)) return Infinity;
-    if (wat[i] >= 0.5 && !S.g.gear) { const deep = r > 0 && wat[at(c, r - 1)] >= 0.5 && r > 1 && wat[at(c, r - 2)] >= 0.5; return deep ? 40 : 1.6; }
-    return 1; }
+    if (wat[i] >= 0.5 && !S.g.gear) { const deep = r > 0 && wat[at(c, r - 1)] >= 0.5 && r > 1 && wat[at(c, r - 2)] >= 0.5; return deep ? 4400 : 176; }
+    return 110; }   // (2026-12-02: the costs times 110, whole numbers, so the search in Hazel adds them as JavaScript does, exactly)
   // (^ticket(905); ^report(68), What next, step 5: "Find the run's way by A* rather than by searching the whole world from the
   // gnome outward, so a long search does not make a long step"; Matthew: "in Hazel") The run's way, by A*, in Hazel (rules/Path.hz,
   // Path.way), over a window of the world round the gnome and its target: 32 tiles more each way, then 128 (a way underground
@@ -1317,8 +1317,15 @@
   }
   // (the way as it was found through 0.0.149: the cheapest way from the gnome outward over the whole world, for the tests and
   // ^report(69) alone)
+  // (2026-12-02: in Hazel, step/Bot.hz search, the same search over the same heap, in whole numbers; node/bot-check.mjs)
+  const SEARCH = { dist: null, hd: null, st: new Int32Array(3), out: null, rock: null };
   function botPlanOld(tc, tr, avoid) {
     const g = S.g, sc = Math.floor(g.x / 1000), sr = Math.floor((g.y - 1) / 1000), start = at(sc, sr), goal = at(tc, tr);
+    if (botHz()) { const Q = SEARCH; if (!Q.dist) { Q.dist = new Int32Array(NN); Q.hd = new Int32Array(NN * 8); Q.out = new Int32Array(NN); Q.rock = new Uint8Array(NN); }
+      Q.rock.fill(0); for (const b of S.boulders) { if (inside(b.c, b.r)) Q.rock[at(b.c, b.r)] = 1; if (b.falling && b.oy > 0 && inside(b.c, b.r + 1)) Q.rock[at(b.c, b.r + 1)] = 1; }
+      const gv = { x: g.x, y: g.y, vx: 0, dt: 0, ground: false, climb: false, swim: false, under: false, pack: !!g.climbPack, kit: g.kit | 0 };
+      const L = RNH.fn.search({ sc, sr, tc, tr, tool: g.tool | 0, gear: !!g.gear }, gv, mat, fix, bg, wat, treeMask, Q.rock, DIGT, avoid ? [...avoid] : [], Q.dist, prev, heapI, Q.hd, Q.st, Q.out, { ww: WW, wh: WH });
+      return L < 0 ? null : Array.from(Q.out.subarray(0, L)); }
     dist.fill(Infinity); prev.fill(-1); dist[start] = 0; let n = 0;
     const push = (i, d) => { if (n >= heapI.length) return; let j = n++; while (j > 0) { const p = (j - 1) >> 1; if (heapD[p] <= d) break; heapI[j] = heapI[p]; heapD[j] = heapD[p]; j = p; } heapI[j] = i; heapD[j] = d; };
     const pop = () => { const top = heapI[0], last = heapI[--n], ld = heapD[n]; let j = 0; for (;;) { let k = 2 * j + 1; if (k >= n) break; if (k + 1 < n && heapD[k + 1] < heapD[k]) k++; if (heapD[k] >= ld) break; heapI[j] = heapI[k]; heapD[j] = heapD[k]; j = k; } heapI[j] = last; heapD[j] = ld; return top; };
@@ -1330,8 +1337,8 @@
       const go = (c2, r2, extra) => { const e = botEnter(c2, r2); if (e === Infinity) return; const j = at(c2, r2); if (avoid && avoid.has(j)) return; const nd = d + e + extra; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(j, nd); } };
       if (held) { go(c - 1, r, 0); go(c + 1, r, 0); }
       go(c, r + 1, 0);
-      if (climb || (mat[at(c, r - 1)] !== AIR && held)) go(c, r - 1, 0.3);
-      else if (stand) { go(c, r - 1, 1.5); for (const dx of [-1, 1]) if (inside(c + dx, r - 1) && mat[at(c, r - 1)] === AIR && botStand(c + dx, r - 1)) go(c + dx, r - 1, 1.8); } }
+      if (climb || (mat[at(c, r - 1)] !== AIR && held)) go(c, r - 1, 33);
+      else if (stand) { go(c, r - 1, 165); for (const dx of [-1, 1]) if (inside(c + dx, r - 1) && mat[at(c, r - 1)] === AIR && botStand(c + dx, r - 1)) go(c + dx, r - 1, 198); } }
     if (!isFinite(dist[goal])) return null;
     const path = []; for (let i = goal; i !== start && i >= 0; i = prev[i]) path.push(i); path.reverse(); return path;
   }

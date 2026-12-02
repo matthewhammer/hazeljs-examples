@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.290 (2026-12-02)
+
+- **Gnome world: the speed run's search over the whole world by Hazel** (the bot's row). For a target no window of the way reaches, the bot searched every tile (botPlanOld): step/Bot.hz's search now does it, the same search over the same heap. To add costs exactly the same way in both, both versions now count them in whole numbers, 110 times what they were (a plain step 110, a tile dug 110 and 10 a step of digging, water without the gear 176, deep water 4400; up a climb 33 more, up from standing 165, up and across 198): the same ways, but where two were within a rounding of each other, which one wins may differ from before. It loops (each), its heap, distances and counts in the page's Int32 arrays. node/bot-check.mjs adds 480 searches both ways (339 ways found, 13,013 steps, the same) and one across the whole world at its full size.
+
 ## 0.0.289 (2026-12-02)
 
 - **Fix: the speed run's dig on Hazel's bot overflowed the browser's stack** (0.0.288). Its count walked the world's 57,344 tiles by recursion, a call deeper for each tile; checked on a small world, it overflowed at Gnome world's own size, so the dig phase of a speed run with the bot on Hazel (?bot=act; JavaScript is the default) would have stopped. The count is a loop now (each), its two running totals in two cells more of the page's array. node/bot-check.mjs also counts and picks a chunk once at the world's full size, within a browser's stack.

@@ -8,3 +8,5 @@ type BotSize = (ww = Int, wh = Int) in
 type BotDig = (digAll = Int, digLeft = Int, digPass = Int, skipN = Int, rng = Float, chunks = Int) in
 type DigFrom = (gx = Float, gy = Float, tool = Int) in
 type DigTile = (c = Int, r = Int, digAt = Int) in
+# the whole world's search (step/Bot.hz search, the page's botPlanOld): from (sc, sr) to (tc, tr), the gnome's digger and its diving gear #
+type SearchFrom = (sc = Int, sr = Int, tc = Int, tr = Int, tool = Int, gear = Bool) in

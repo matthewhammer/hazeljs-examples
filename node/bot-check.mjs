@@ -17,21 +17,22 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const WW = 48, WH = 32;
 const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1, F_LADDER = 1, F_STAIR = 3, F_HATCH = 5; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array(NN), bg = new Uint8Array(NN), wat = new Float32Array(NN), treeMask = new Uint8Array(NN), gem = new Uint8Array(NN);
-  const S = { g: null, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, banner: null }; const LOG = []; let NEXT = null, REPLAN = null;
+  const S = { boulders: [], g: null, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, banner: null }; const LOG = []; let NEXT = null, REPLAN = null;
   const RNH = FGH; const botHz = () => !!RNH;
   const tmark = () => {}, planH = () => null, DIGT = new Uint8Array(120); for (let i = 0; i < 120; i++) DIGT[i] = (i * 7) % 5;
   const digSteps = (m, r, tool) => m > 9 ? 0 : DIGT[((Math.min(3, Math.max(0, tool | 0)) * 10 + m) * 3) + (r >= WH - 1 ? 2 : r >= WH - 4 ? 1 : 0)];
   const botNext = () => { if (!NEXT) return false; const n = NEXT(); BOT.cur = n.t; BOT.path = n.path; BOT.k = 0; BOT.still = 0; BOT.tries = 0; BOT.avoid = new Set(); return true; };
   const botPlan = (c, r, avoid) => { LOG.push(["replan", c, r, [...(avoid || [])]]); return REPLAN(c, r); };
   const LOGSKIP = [];
-  ${grab(/  const treeAt = [^\n]*\n/)}${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
+  ${grab(/  const treeAt = [^\n]*\n/)}${grab(/  const boulderAt = [^\n]*\n/)}${grab(/  const dist = new Float64Array[^\n]*\n/)}const F_PLAT = 2, F_BRIDGE = 4;
+  ${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
   ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}${grab(/  const DIG_CH = [^\n]*\n/)}${grab(/  const digCan = [^\n]*\n/)}${grab(/  const digRand = [^\n]*\n/)}
-  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkip\(t\) [^\n]*\n/)}
-  return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, digChunk, botSkip, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
+  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkip\(t\) [^\n]*\n/)}${fn("botStand")}${grab(/  function botEnter\(c, r\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const SEARCH = [^\n]*\n/)}${fn("botPlanOld")}
+  return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, digChunk, botSkip, botPlanOld, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
 const page = FGH => new Function("WW", "WH", "FGH", BODY)(WW, WH, FGH);
 const pre = fs.readFileSync(new URL("step/bot-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Bot.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Bot", text: mod }], tail: "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Bot", text: mod }], tail: "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk, search = Bot.search)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 let rs = 1; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
@@ -74,11 +75,29 @@ for (let w = 0; w < 4 && !bad; w++) {
   }
 }
 console.log(chunks, "chunks picked,", tilesOut, "tiles given to dig");
+// the whole world's search: from the gnome to targets near and far, some tiles avoided, boulders in the way, with and without the gear
+let searches = 0, found = 0, steps2 = 0;
+for (let w = 0; w < 4 && !bad; w++) {
+  const A = makeWorld(w + 20, false), B = makeWorld(w + 20, true);
+  for (let k = 0; k < 120; k++) {
+    rs = w * 5153 + k + 1; const g = { x: Math.floor(rr() * WW * 1000), y: 1000 + Math.floor(rr() * (WH - 1) * 1000), tool: Math.floor(rr() * 4), gear: rr() < 0.3, climbPack: rr() < 0.3, kit: Math.floor(rr() * 8) };
+    const tc = Math.floor(rr() * WW), tr = Math.floor(rr() * WH), avoid = rr() < 0.3 ? new Set([Math.floor(rr() * WW * WH), Math.floor(rr() * WW * WH)]) : null;
+    const bs = [...Array(Math.floor(rr() * 4))].map(() => ({ c: Math.floor(rr() * WW), r: Math.floor(rr() * WH), falling: rr() < 0.3, oy: rr() < 0.5 ? 0.3 : 0 }));
+    for (const W of [A, B]) { W.S.g = { ...g }; W.S.boulders = bs; }
+    const pa = A.botPlanOld(tc, tr, avoid), pb = B.botPlanOld(tc, tr, avoid); searches++; if (pa) { found++; steps2 += pa.length; }
+    if (JSON.stringify(pa) !== JSON.stringify(pb)) { bad++; console.log("search world", w, "#", k, "differs:\n JS " + JSON.stringify(pa).slice(0, 300) + "\n HZ " + JSON.stringify(pb).slice(0, 300)); break; }
+  }
+}
+console.log(searches, "whole-world searches,", found, "ways found,", steps2, "steps in them");
 // and once at the size of Gnome world itself (896 by 64 tiles), within a browser's stack: the count is a loop, not a recursion
 { const BW = 896, BH = 64, n = BW * BH, m = new Uint8Array(n).fill(2), dt = new Uint8Array(120).fill(3), sk = new Uint8Array(n), lf = new Int32Array(Math.ceil(BW / 8) * Math.ceil(BH / 8) + 2);
   const bt = { digAll: 0, digLeft: 0, digPass: 1, skipN: 0, rng: 5, chunks: 0 }; let ok = false;
   try { const open = J.value.digCount(bt, m, dt, sk, lf, 1, { ww: BW, wh: BH }); const t = J.value.digChunk(bt, { gx: 400000, gy: 30000, tool: 1 }, m, dt, sk, lf, { ww: BW, wh: BH }); ok = open === n && t.length === 64; } catch (e) { console.log("full size threw:", String(e.message || e).slice(0, 120)); }
-  console.log("the whole world's count and a chunk, at its full size:", ok ? "ok" : "NOT OK"); if (!ok) bad++; }
+  let sok = false; try { const ds = new Int32Array(n), pv = new Int32Array(n), hi = new Int32Array(n * 8), hd = new Int32Array(n * 8), st = new Int32Array(3), out = new Int32Array(n);
+    const z = new Uint8Array(n), wt = new Float32Array(n), mm = new Uint8Array(n); for (let i = 0; i < n; i++) mm[i] = (i / BW | 0) > 40 ? 2 : 0;
+    const L = J.value.search({ sc: 3, sr: 39, tc: 890, tr: 39, tool: 1, gear: false }, { x: 3500, y: 39500, vx: 0, dt: 0, ground: true, climb: false, swim: false, under: false, pack: false, kit: 0 }, mm, z, z, wt, z, z, dt, [], ds, pv, hi, hd, st, out, { ww: BW, wh: BH });
+    sok = L >= 887; if (!sok) console.log("full-size search length", L); } catch (e) { console.log("full size search threw:", String(e.message || e).slice(0, 120)); }
+  console.log("the whole world's count and a chunk, and a search across it, at its full size:", ok && sok ? "ok" : "NOT OK"); if (!ok || !sok) bad++; }
 console.log(steps, "steps;", stuck, "times stuck and a way looked for,", dash, "dashes,", jumps, "jumps,", digs, "digs on slopes :", bad ? bad + " worlds differ" : "all the same");
 process.exit(bad ? 1 : 0);
 

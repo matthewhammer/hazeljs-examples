@@ -118,4 +118,77 @@ let digChunk : (Obj(BotDig), DigFrom, Bytes, Bytes, Bytes, Ints32, BotSize) -> A
       let pick <- (if pick0 == [] then nearest(left, cw, cw * cr, cc, crr, 0, (use Float in 1000 * 1000 * 1000), []) else pure(pick0)) in
       let u <- digRand(bot) in let k = nthI(pick, int_of_float(floor(use Float in u * float_of_int(len(pick))))) in
       let ch <- get(field(bot, "chunks")) in let _ <- (field(bot, "chunks") := ch + 1) in
-      tilesOf(mat, digt, skip, from.tool, sz, (k - (k / cw) * cw) * 8, (k / cw) * 8, (k - (k / cw) * cw) * 8, (k / cw) * 8))
+      tilesOf(mat, digt, skip, from.tool, sz, (k - (k / cw) * cw) * 8, (k / cw) * 8, (k - (k / cw) * cw) * 8, (k / cw) * 8));
+# ---- the whole world's search (the page's botPlanOld, for a target no window of the way reaches): the cheapest way over every tile, each move costing the steps it takes, in whole numbers (110 a plain step: a tile dug 110 and 10 a step of digging, water without the gear 176, deep water 4400; up a climb 33 more, up from standing 165, up and across 198), a heap of tiles to look at next. A loop (each), its counts in cells: the heap's size, the tiles seen, whether the goal is reached #
+let enter : (SearchFrom, BotSize, Bytes, Floats32, Bytes, Bytes, Int, Int) -> Act(Int) = fun (f, sz, mat, wat, rock, digt, c, r) ->
+  if c < 0 || c >= sz.ww || r < 0 || r >= sz.wh then pure(0 - 1) else
+    (let i = r * sz.ww + c in let m <- mat[i] in
+      if m != 0 then (let d <- digSteps(digt, sz.wh, m, r, f.tool) in pure(if d > 0 then 110 + 10 * d else 0 - 1)) else
+        (let rk <- rock[i] in if rk != 0 then pure(0 - 1) else
+          (let w <- wat[i] in
+            if (use Float in w >= 0.5) && (f.gear == false) then
+              (let w1 <- (if r > 0 then wat[i - sz.ww] else pure(0.)) in let w2 <- (if r > 1 then wat[i - 2 * sz.ww] else pure(0.)) in
+                pure(if r > 0 && (use Float in w1 >= 0.5) && r > 1 && (use Float in w2 >= 0.5) then 4400 else 176))
+            else pure(110))));
+let stands : (BotSize, Bytes, Bytes, Bytes, Int, Int) -> Act(Bool) = fun (sz, mat, fixes, rock, c, r) ->
+  if r + 1 >= sz.wh then pure(true) else
+    (let b = (r + 1) * sz.ww + c in let m <- mat[b] in let fx <- fixes[b] in let rk <- rock[b] in pure(m != 0 || fx == 2 || fx == 4 || fx == 5 || rk != 0));
+let member : ([Int], Int) -> Bool = fun (xs, j) -> case xs | [] => false | x :: more => x == j || member(more, j) end;
+let heapUp : (Ints32, Ints32, Int, Int, Int) -> Act(()) = fun (hi, hd, j, i, d) ->
+  if j > 0 then (let p = (j - 1) / 2 in let dp <- hd[p] in
+      if dp <= d then (let _ <- (hi[j] := i) in hd[j] := d) else (let ip <- hi[p] in let _ <- (hi[j] := ip) in let _ <- (hd[j] := dp) in heapUp(hi, hd, p, i, d)))
+  else (let _ <- (hi[j] := i) in hd[j] := d);
+let heapDown : (Ints32, Ints32, Int, Int, Int, Int) -> Act(()) = fun (hi, hd, n, j, last, ld) ->
+  let k0 = 2 * j + 1 in
+  if k0 >= n then (let _ <- (hi[j] := last) in hd[j] := ld) else
+    (let a <- hd[k0] in let b <- (if k0 + 1 < n then hd[k0 + 1] else pure(0)) in let k = (if k0 + 1 < n && b < a then k0 + 1 else k0) in let dk <- hd[k] in
+      if dk >= ld then (let _ <- (hi[j] := last) in hd[j] := ld) else (let ik <- hi[k] in let _ <- (hi[j] := ik) in let _ <- (hd[j] := dk) in heapDown(hi, hd, n, k, last, ld)));
+let push : (Ints32, Ints32, Ints32, Int, Int, Int) -> Act(()) = fun (hi, hd, st, cap, i, d) ->
+  let n <- st[0] in if n >= cap then pure(()) else (let _ <- (st[0] := n + 1) in heapUp(hi, hd, n, i, d));
+let pop : (Ints32, Ints32, Ints32) -> Act(Int) = fun (hi, hd, st) ->
+  let top <- hi[0] in let n0 <- st[0] in let n = n0 - 1 in let _ <- (st[0] := n) in let last <- hi[n] in let ld <- hd[n] in let _ <- heapDown(hi, hd, n, 0, last, ld) in pure(top);
+let go : (SearchFrom, BotSize, Bytes, Floats32, Bytes, Bytes, [Int], Ints32, Ints32, Ints32, Ints32, Ints32, Int, Int, Int, Int, Int, Int) -> Act(()) = fun (f, sz, mat, wat, rock, digt, avoid, dist, prev, hi, hd, st, cap, i, d, c2, r2, extra) ->
+  let e <- enter(f, sz, mat, wat, rock, digt, c2, r2) in
+  if e < 0 then pure(()) else
+    (let j = r2 * sz.ww + c2 in if member(avoid, j) then pure(()) else
+      (let nd = d + e + extra in let dj <- dist[j] in if nd < dj then (let _ <- (dist[j] := nd) in let _ <- (prev[j] := i) in push(hi, hd, st, cap, j, nd)) else pure(())));
+let upFromStand : (BotSize, Bytes, Bytes, Bytes, (Int, Int, Int) -> Act(()), Int, Int, Int) -> Act(()) = fun (sz, mat, fixes, rock, gof, c, r, up) ->
+  let _ <- gof(c, r - 1, 165) in
+  let _ <- (if c - 1 >= 0 && r - 1 >= 0 && up == 0 then (let s2 <- stands(sz, mat, fixes, rock, c - 1, r - 1) in if s2 then gof(c - 1, r - 1, 198) else pure(())) else pure(())) in
+  if c + 1 < sz.ww && r - 1 >= 0 && up == 0 then (let s3 <- stands(sz, mat, fixes, rock, c + 1, r - 1) in if s3 then gof(c + 1, r - 1, 198) else pure(())) else pure(());
+# a tile's moves: across while held, down, up (a climb, or from standing, and up and across onto a standing place) #
+let expand : (SearchFrom, BotGnome, BotSize, Bytes, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, [Int], Ints32, Ints32, Ints32, Ints32, Ints32, Int, Int, Int, Int, Int) -> Act(()) = fun (f, g, sz, mat, fixes, bg, wat, tree, rock, digt, avoid, dist, prev, hi, hd, st, cap, i, d, c, r) ->
+  let m <- mat[i] in let cl0 <- climbs(g, sz, fixes, bg, wat, tree, c, r) in let climb = m == 0 && cl0 in
+  let stand <- stands(sz, mat, fixes, rock, c, r) in let held = climb || stand || m != 0 in
+  let up <- (if r - 1 >= 0 then mat[i - sz.ww] else pure(1)) in
+  let gof = fun (c2, r2, extra) -> go(f, sz, mat, wat, rock, digt, avoid, dist, prev, hi, hd, st, cap, i, d, c2, r2, extra) in
+  let _ <- (if held then (let _ <- gof(c - 1, r, 0) in gof(c + 1, r, 0)) else pure(())) in
+  let _ <- gof(c, r + 1, 0) in
+  if climb || (up != 0 && held) then gof(c, r - 1, 33)
+  else if stand then upFromStand(sz, mat, fixes, rock, gof, c, r, up)
+  else pure(());
+# one look: the cheapest tile in the heap, if not seen more cheaply since; the goal ends the search #
+let look : (SearchFrom, BotGnome, BotSize, Bytes, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, [Int], Ints32, Ints32, Ints32, Ints32, Ints32, Int, Int) -> Act(()) = fun (f, g, sz, mat, fixes, bg, wat, tree, rock, digt, avoid, dist, prev, hi, hd, st, cap, goal) ->
+  let n <- st[0] in let seen <- st[1] in let done <- st[2] in
+  if n <= 0 || seen >= sz.ww * sz.wh * 2 || done != 0 then pure(()) else
+    (let di <- hd[0] in let i <- pop(hi, hd, st) in let d <- dist[i] in
+      if di > d then pure(()) else
+        (let _ <- (st[1] := seen + 1) in
+          if i == goal then (st[2] := 1) else expand(f, g, sz, mat, fixes, bg, wat, tree, rock, digt, avoid, dist, prev, hi, hd, st, cap, i, d, i - (i / sz.ww) * sz.ww, i / sz.ww)));
+# the way back from the goal, by each tile's step before it: its length, then its tiles into out in order #
+let wayBack : (Ints32, Ints32, Ints32, Int, Int, Int) -> Act(Int) = fun (prev, st, out, nn, start, goal) ->
+  let _ <- (st[0] := 0) in let _ <- (st[1] := goal) in
+  let _ <- each(0, nn, fun _ -> let k <- st[1] in if k == start || k < 0 then pure(()) else (let n <- st[0] in let _ <- (st[0] := n + 1) in let pk <- prev[k] in st[1] := pk)) in
+  let len <- st[0] in let _ <- (st[1] := goal) in
+  let _ <- each(0, len, fun j -> let k <- st[1] in let _ <- (out[len - 1 - j] := k) in let pk <- prev[k] in st[1] := pk) in
+  pure(len);
+# The way from the gnome to (tc, tr) over the whole world, into out (its tiles after the start, in order): answers its length, or -1 if there is none #
+let search : (SearchFrom, BotGnome, Bytes, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, [Int], Ints32, Ints32, Ints32, Ints32, Ints32, Ints32, BotSize) -> Act(Int) = fun (f, g, mat, fixes, bg, wat, tree, rock, digt, avoid, dist, prev, hi, hd, st, out, sz) ->
+  let nn = sz.ww * sz.wh in let big = 2147483647 in let cap = nn * 8 in
+  let start = f.sr * sz.ww + f.sc in let goal = f.tr * sz.ww + f.tc in
+  let _ <- each(0, nn, fun i -> let _ <- (dist[i] := big) in prev[i] := 0 - 1) in
+  let _ <- (dist[start] := 0) in let _ <- (st[0] := 0) in let _ <- (st[1] := 0) in let _ <- (st[2] := 0) in
+  let _ <- push(hi, hd, st, cap, start, 0) in
+  let _ <- each(0, cap + 1, fun _ -> look(f, g, sz, mat, fixes, bg, wat, tree, rock, digt, avoid, dist, prev, hi, hd, st, cap, goal)) in
+  let dg <- dist[goal] in
+  if dg == big then pure(0 - 1) else wayBack(prev, st, out, nn, start, goal)
