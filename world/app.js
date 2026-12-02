@@ -74,6 +74,8 @@
   // (2026-12-01; Matthew: "I'd like a simple way to toggle between: mixture, all JS, maximum Hazel (eventually 100%, but for now,
   // whatever the max is)") the same, kept on this device: ⚙️ Hazel/JS Balance's switch at its top, BALANCE "mix" (each choice as
   // ticked below it), "js" or "hazel"; the address's ?all= over it
+  // (2026-12-02, calling Hazel) a part's mode: the address's ?part=act or js, else as kept, else JavaScript
+  const modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
   if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
@@ -1013,7 +1015,7 @@
     const R = new Float32Array(S.rivers.length * 3); S.rivers.forEach((q, k) => R.set([q.x, q.w, q.level], k * 3));
     MKH.fn.wet({ ww: WW, wh: WH, tl: p.table.length, table, nr: S.rivers.length }, Float32Array.from(p.table), R, PORES, mat, wat, surf0);
   }
-  const MKH = { mode: ["act", "js"].includes(Q.get("make")) ? Q.get("make") : kept("make", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
+  const MKH = { mode: modeOf("make"), fn: null, ms: 0, err: "", src: null };
   function makeBuild() {
     return partsBuild(MKH, [{ pre: "make/preamble.hz", mod: "make/Ground.hz", name: "Ground", tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)", trim: true, needs: ["land", "stones", "wet", "under", "rivers"] },
       { pre: "make/preamble.hz", mod: "make/Caverns.hz", name: "Caverns", tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)", trim: true, needs: ["gems", "boulders", "shapeSurface", "caverns", "ponds"] },
@@ -1027,7 +1029,7 @@
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
   // trees growing, beavers' drawn places easing, smoke rising and drifting, sparks flying, written in place (node/drift-check.mjs)
-  const DFH = { mode: ["act", "js"].includes(Q.get("drift")) ? Q.get("drift") : kept("drift", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
+  const DFH = { mode: modeOf("drift"), fn: null, ms: 0, err: "", src: null };
   // (2026-12-02, calling Hazel) The same for a part of several programs, each within the browser's stack (the trees, the
   // making, the takes, the frogs and bunnies): every file fetched once and kept, each program compiled from the same spec as
   // before, its functions checked, and all of them one record
@@ -1064,7 +1066,7 @@
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
-  const TKH = { mode: ["act", "js"].includes(Q.get("takes")) ? Q.get("takes") : kept("takes", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
+  const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
@@ -1073,14 +1075,14 @@
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
   // ---- frogs (2026-12-02; Matthew's list: "the creatures' minds writing page objects in place") The frogs' minds in Hazel writing
   // the page's own frogs (step/Frogs.hz, its own preamble step/frog-preamble.hz): nothing made for them and read back (frogsStep)
-  const FGH = { mode: ["act", "js"].includes(Q.get("frogs")) ? Q.get("frogs") : kept("frogs", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
+  const FGH = { mode: modeOf("frogs"), fn: null, ms: 0, err: "", src: null };
   function frogsBuild() {
     return partsBuild(FGH, [{ pre: "step/frog-preamble.hz", mod: "step/Frogs.hz", name: "Frogs", tail: "(frogs = Frogs.frogs)", trim: false, needs: ["frogs"] },
       { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] }]);
   }
 
   const frogsHz = () => FGH.mode !== "js" && !!FGH.fn;
-  const PBH = { mode: ["act", "js"].includes(Q.get("pebbles")) ? Q.get("pebbles") : kept("pebbles", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", calls: 0, building: false };
+  const PBH = { mode: modeOf("pebbles"), fn: null, ms: 0, err: "", calls: 0, building: false };
   async function pebblesBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Pebbles.hz?v=" + Date.now())]); } catch (e) { PBH.err = String(e && e.message || e); return { ok: false, err: PBH.err }; }
@@ -1777,7 +1779,7 @@
   // ---- (^ticket(920), 0.0.210) the boulders' whole step in Hazel (world/step/Boulders.hz): each boulder's object written in place
   // through field cells, in the page's order; it answers how many wobbled, landed and hit, and the page plays those. Chosen in
   // ⚙️ Hazel/JS Balance, or ?boulders=act|js; kept on this device
-  const BOH = { mode: ["act", "js"].includes(Q.get("boulders")) ? Q.get("boulders") : kept("boulders", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", calls: 0, building: false };
+  const BOH = { mode: modeOf("boulders"), fn: null, ms: 0, err: "", calls: 0, building: false };
   async function bouldersBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Boulders.hz?v=" + Date.now())]); } catch (e) { BOH.err = String(e && e.message || e); return { ok: false, err: BOH.err }; }
@@ -1823,7 +1825,7 @@
     }
     S.fallen = fl; S.piles = pl;
   }
-  const BVH = { mode: ["act", "js"].includes(Q.get("beavers")) ? Q.get("beavers") : kept("beavers", "js") === "act" ? "act" : "js", calls: 0 };   // (its step is the rules program's, h.beavers_step: built, or compiled ahead of time, with the rest)
+  const BVH = { mode: modeOf("beavers"), calls: 0 };   // (its step is the rules program's, h.beavers_step: built, or compiled ahead of time, with the rest)
   // ---- the beavers (World.beaver, ten times a second): the trees standing near each's lodge, the piles and the fallen trees there,
   // given; a tree it fells falls, and grows again from a sapling; a piece it cuts goes on the pile; a log it takes off to its dam
   // raises the dam a little, and with it its river (World.water_row); a log washes away from each dam every minute. In Hazel
@@ -2949,7 +2951,7 @@
   // ---- trees: begin (2026-12-01; Matthew: "Yes, the trees") The trees' and bushes' kept pictures in Hazel (draw/Trees.hz), as the
   // houses' are: the picture's calls written into a buffer and replayed into the picture the page keeps, the same calls with the
   // same numbers (node/trees-check.mjs). First the bushes, with the leaf pads the trees share
-  const TRH = { mode: ["act", "js"].includes(Q.get("trees")) ? Q.get("trees") : kept("trees", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const TRH = { mode: modeOf("trees"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 18), at: new Int32Array(1), calls: 0 };
   function treesBuild() {
     return partsBuild(TRH, [{ pre: "draw/preamble.hz", mod: "draw/Trees.hz", name: "Trees", tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)", trim: true, needs: ["bush", "leafy", "tall", "great", "fallen"] },
@@ -4729,7 +4731,7 @@
   // Hazel has not got. Hazel writes the frogs, says where they end (at[1]), then the bugs; the birds, still the page's, drawn
   // between. Chosen in ⚙️ Hazel/JS Balance, or ?wild=act|js; kept on this device
   const FLY_KIND = { monarch: 0, brimstone: 1, white: 2, blue: 3 };
-  const WDH = { mode: ["act", "js"].includes(Q.get("wild")) ? Q.get("wild") : kept("wild", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const WDH = { mode: modeOf("wild"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
   function wildBuild() { return partBuild(WDH, "draw/preamble.hz", "draw/Wild.hz", "Wild", "Wild.paint", true, []); }
 
@@ -4901,7 +4903,7 @@
   // ---- houses: begin (2026-12-01; Matthew: "let's go onward, towards 100% Hazel, via hazel-jit") The houses' kept pictures in
   // Hazel (draw/Houses.hz): paintHouse's and paintSmallHouse's calls written into a buffer and replayed into the picture the page
   // keeps (the sprite's own canvas), the same calls with the same numbers (node/houses-check.mjs, every house the styles make)
-  const HSH = { mode: ["act", "js"].includes(Q.get("houses")) ? Q.get("houses") : kept("houses", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const HSH = { mode: modeOf("houses"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
   async function housesBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
@@ -5181,7 +5183,7 @@
   // ---- things: begin (2026-12-01; Matthew: "let's get to 100% of all draw code first") The rooms' and houses' things in Hazel
   // (draw/Things.hz): each thing's calls into a buffer and replayed onto the canvas, the same calls with the same numbers
   // (node/things-check.mjs, every kind at sizes and frames)
-  const ITH = { mode: ["act", "js"].includes(Q.get("things")) ? Q.get("things") : kept("things", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const ITH = { mode: modeOf("things"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 };
   function thingsBuild() { return partBuild(ITH, "draw/preamble.hz", "draw/Things.hz", "Things", "(thing = Things.thing, room = Things.room)", true, ["thing", "room"]); }
 
@@ -5666,7 +5668,7 @@
   // first, then all their fish (it had been each cavern's bats then its fish, in turn)
   const CDICE = { buf: new Float32Array(1024).map(() => Math.random()), cur: new Int32Array(1), from: 0 };
   const diceRefill = D => { for (let k = D.from; k !== D.cur[0]; k = (k + 1) % D.buf.length) D.buf[k] = Math.random(); D.from = D.cur[0]; };
-  const CSH = { mode: ["act", "js"].includes(Q.get("cavelife")) ? Q.get("cavelife") : kept("cavelife", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", calls: 0, building: false };
+  const CSH = { mode: modeOf("cavelife"), fn: null, ms: 0, err: "", calls: 0, building: false };
   async function cavesStepBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Caves.hz?v=" + Date.now())]); } catch (e) { CSH.err = String(e && e.message || e); return { ok: false, err: CSH.err }; }
@@ -5706,7 +5708,7 @@
   // colours and marks) and what he wears and does handed over each time he is drawn; the cat tail behind him the page's own, drawn
   // where Hazel says (call 58). Drawn anywhere else (the hero picker's picture, the line drawing), the page's gnomeJS. Chosen in
   // ⚙️ Hazel/JS Balance, or ?gnome=act|js; kept on this device
-  const GNH = { mode: ["act", "js"].includes(Q.get("gnome")) ? Q.get("gnome") : kept("gnome", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const GNH = { mode: modeOf("gnome"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), looks: new Map(), calls: 0, building: false };
   function gnomeBuild() { return partBuild(GNH, "draw/preamble.hz", "draw/Gnome.hz", "Gnome", "Gnome.gnome", true, []); }
 
@@ -5752,7 +5754,7 @@
   // (Matthew, of the creatures) The carpet and the jellyfish in Hazel (world/draw/Rides.hz): what changes as they are drawn moved
   // to carpetRipple and jellyRings, the page's; their speeds and the jellyfish's lean worked out here (Math.hypot, Math.atan2), and the
   // carpet's top the page's kept picture. Chosen in ⚙️ Hazel/JS Balance, or ?rides=act|js; kept on this device
-  const RDH = { mode: ["act", "js"].includes(Q.get("rides")) ? Q.get("rides") : kept("rides", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const RDH = { mode: modeOf("rides"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
   function ridesBuild() { return partBuild(RDH, "draw/preamble.hz", "draw/Rides.hz", "Rides", "(carpet = Rides.carpet, jelly = Rides.jelly)", true, ["carpet", "jelly"]); }
 
@@ -5790,7 +5792,7 @@
   // (Matthew, of the creatures) The same in Hazel (world/draw/Villagers.hz), handed over each frame as fresh records, each with its
   // look. Chosen in ⚙️ Hazel/JS Balance, or ?villagers=act|js; kept on this device
   const ACT_CODE = { stir: 0, sweep: 1, hammer: 2, read: 3, knit: 4, scrub: 5, water: 6, bucket: 7, carry: 8, rock: 9 };
-  const VLH = { mode: ["act", "js"].includes(Q.get("villagers")) ? Q.get("villagers") : kept("villagers", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const VLH = { mode: modeOf("villagers"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
   function villagersBuild() { return partBuild(VLH, "draw/preamble.hz", "draw/Villagers.hz", "Villagers", "Villagers.paint", true, []); }
 
@@ -5823,7 +5825,7 @@
   // Clover ridden, the rider's kit and pack on her, the reins after the rider. The line drawing (LINE) stays the page's. Chosen in
   // ⚙️ Hazel/JS Balance, or ?rabbits=act|js; kept on this device
   const RABBIT_POSE = { sit: 0, hop: 1, nibble: 2, swim: 3, climb: 4 };
-  const RBH = { mode: ["act", "js"].includes(Q.get("rabbits")) ? Q.get("rabbits") : kept("rabbits", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const RBH = { mode: modeOf("rabbits"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
   function rabbitsBuild() { return partBuild(RBH, "draw/preamble.hz", "draw/Rabbits.hz", "Rabbits", "Rabbits.paint", true, []); }
 
@@ -5855,7 +5857,7 @@
   function beaversLayerJS(bs) { for (const b of bs) drawBeaver(b.B, b.x, b.y, b.swim); }
   // (Matthew, of the creatures) The same in Hazel (world/draw/Critters.hz), handed over each frame as fresh records. Chosen in
   // ⚙️ Hazel/JS Balance, or ?critters=act|js; kept on this device
-  const CRH = { mode: ["act", "js"].includes(Q.get("critters")) ? Q.get("critters") : kept("critters", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const CRH = { mode: modeOf("critters"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
   function crittersBuild() { return partBuild(CRH, "draw/preamble.hz", "draw/Critters.hz", "Critters", "(squirrels = Critters.squirrels, beavers = Critters.beavers)", true, ["squirrels", "beavers"]); }
 
@@ -5897,7 +5899,7 @@
   // the world's arrays read in place (mat, bg, CAVE, wat); the caverns' bats and fish handed over each frame, where cavesStep has
   // them; the table of exclusive-ors its hash looks up, filled by Hazel once when built. Chosen in ⚙️ Hazel/JS Balance, or
   // ?caves=act|js; kept on this device
-  const CVH = { mode: ["act", "js"].includes(Q.get("caves")) ? Q.get("caves") : kept("caves", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const CVH = { mode: modeOf("caves"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), xor: new Int32Array(65536), calls: 0, building: false };
   async function cavesBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
@@ -5962,7 +5964,7 @@
   // (Ground.colours), as groundCol's cache fills as it goes. Built with groundBuild() once the page has loaded Hazel; until then,
   // and with ?ground=js (the default), the ground is groundLayerJS's
   // (0.0.180: chosen in ⚙️ Hazel/JS Balance, or ?ground=act|js; kept on this device)
-  const GRH = { mode: ["act", "js"].includes(Q.get("ground")) ? Q.get("ground") : kept("ground", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
+  const GRH = { mode: modeOf("ground"), fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
                 buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
   async function groundBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
@@ -6105,7 +6107,7 @@
   // (Matthew: "do Next in the queue items") The same in Hazel (world/draw/Props.hz). The mushrooms handed over once a world, the
   // piles each frame (logs are taken); the land's top (surf0) copied into an Int32Array, the world's shape read in place. Chosen in
   // ⚙️ Hazel/JS Balance, or ?props=act|js; kept on this device
-  const PRH = { mode: ["act", "js"].includes(Q.get("props")) ? Q.get("props") : kept("props", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const PRH = { mode: modeOf("props"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), surf0: new Int32Array(WW), of: null, shrooms: null, calls: 0, building: false };
   function propsBuild() { return partBuild(PRH, "draw/preamble.hz", "draw/Props.hz", "Props", "(shrooms = Props.shrooms, piles = Props.piles)", true, ["shrooms", "piles"]); }
 
@@ -6139,7 +6141,7 @@
   // (Matthew: "keep going") The same in Hazel (world/draw/Flowers.hz). The clumps handed over once a world; the land's top (top and
   // surf0, Int16Arrays) copied into Int32Arrays each frame, the world's shape read in place. A petal flying off in a strong wind is
   // the page's dice, rolled where Hazel says a head is (call 44). Chosen in ⚙️ Hazel/JS Balance, or ?flowers=act|js; kept on this device
-  const FLH = { mode: ["act", "js"].includes(Q.get("flowers")) ? Q.get("flowers") : kept("flowers", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const FLH = { mode: modeOf("flowers"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), top: new Int32Array(WW), surf0: new Int32Array(WW), of: null, flowers: null, calls: 0, building: false };
   function flowersBuild() { return partBuild(FLH, "draw/preamble.hz", "draw/Flowers.hz", "Flowers", "(paint = Flowers.paint)", true, ["paint"]); }
 
@@ -6161,7 +6163,7 @@
   // are handed over as fresh records. The page's drawRainbows forgets a beam once it has faded, as it draws; Hazel draws only, so
   // the page forgets them itself after Hazel's frame, by the same rule. Chosen in ⚙️ Hazel/JS Balance, or ?magic=act|js; kept on
   // this device
-  const MGH = { mode: ["act", "js"].includes(Q.get("magic")) ? Q.get("magic") : kept("magic", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
   function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)", true, ["coins", "rainbows"]); }
 
@@ -6209,7 +6211,7 @@
   // (Matthew: "keep going") The same in Hazel (world/draw/Bits.hz). The boulders, the hearts not taken and the bits flying handed
   // over each frame as fresh records (they move, fall, are taken), colours as numbers. Chosen in ⚙️ Hazel/JS Balance, or
   // ?bits=act|js; kept on this device. (The booklet's line drawings, LINE, are the JavaScript's)
-  const BTH = { mode: ["act", "js"].includes(Q.get("bits")) ? Q.get("bits") : kept("bits", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const BTH = { mode: modeOf("bits"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
   function bitsBuild() { return partBuild(BTH, "draw/preamble.hz", "draw/Bits.hz", "Bits", "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex, roots = Bits.roots)", true, ["paint", "bits"]); }
 
@@ -6248,7 +6250,7 @@
   // (Matthew: "keep going") The same in Hazel (world/draw/Weather.hz). The land's top (top, an Int16Array) copied into an
   // Int32Array each frame of rain; the leaves handed over each frame as fresh records, their colours as numbers. Chosen in ⚙️
   // Hazel/JS Balance, or ?weather=act|js; kept on this device
-  const WTH = { mode: ["act", "js"].includes(Q.get("weather")) ? Q.get("weather") : kept("weather", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const WTH = { mode: modeOf("weather"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), top: new Int32Array(WW), cols: new Map(), calls: 0, building: false };
   function weatherBuild() { return partBuild(WTH, "draw/preamble.hz", "draw/Weather.hz", "Weather", "(rain = Weather.rain, leaves = Weather.leaves)", true, ["rain", "leaves"]); }
 
@@ -6289,7 +6291,7 @@
   // the page's own ImageData, no copy); the lights handed over each frame as fresh records, as the page gathers them; the land's top
   // (top and surf0, Int16Arrays, which Hazel's arrays do not include) copied into Int32Arrays each frame. Chosen in ⚙️ Hazel/JS
   // Balance, or ?dark=act|js; kept on this device
-  const DKH = { mode: ["act", "js"].includes(Q.get("dark")) ? Q.get("dark") : kept("dark", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const DKH = { mode: modeOf("dark"), fn: null, ms: 0, err: "", src: null,
                 top: new Int32Array(WW), surf0: new Int32Array(WW), bytes: null, of: null, calls: 0, building: false };
   function darkBuild() { return partBuild(DKH, "draw/preamble.hz", "draw/Dark.hz", "Dark", "(paint = Dark.paint)", true, ["paint"]); }
 
@@ -6317,7 +6319,7 @@
   // a lily's pads), the rivers each frame as fresh records (the water's level moves); the world's mat and shape read in place for
   // the bed under each plant. A lily's lotus is told back (calls 36, 37) into its plant's at, which drawRiverOver reads. Chosen in
   // ⚙️ Hazel/JS Balance, or ?plants=act|js; kept on this device
-  const PLH = { mode: ["act", "js"].includes(Q.get("plants")) ? Q.get("plants") : kept("plants", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const PLH = { mode: modeOf("plants"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), kinds: { tape: 0, pondweed: 1, milfoil: 2, reed: 3, lily: 4 }, lists: new WeakMap(), calls: 0, building: false };
   function plantsBuild() { return partBuild(PLH, "draw/preamble.hz", "draw/Plants.hz", "Plants", "(paint = Plants.paint, over = Plants.over)", true, ["paint", "over"]); }
 
@@ -6378,7 +6380,7 @@
   // (Matthew: "keep going") The same in Hazel (world/draw/Works.hz). The villages, ducts and rooms handed over once a world, as
   // records (a duct's room by its place in S.rooms); the smoke each frame, as fresh records, since every puff moves. Chosen in ⚙️
   // Hazel/JS Balance, or ?works=act|js; kept on this device
-  const WKH = { mode: ["act", "js"].includes(Q.get("works")) ? Q.get("works") : kept("works", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const WKH = { mode: modeOf("works"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), of: null, villages: null, ducts: null, rooms: null, calls: 0, building: false };
   function worksBuild() { return partBuild(WKH, "draw/preamble.hz", "draw/Works.hz", "Works", "(paint = Works.paint)", true, ["paint"]); }
 
@@ -6410,7 +6412,7 @@
   // (Matthew: "keep going") The same in Hazel (world/draw/Lodges.hz). The lodges handed over once a world (their place, width, river);
   // the dams each frame, as fresh records, since a river's level moves and what crosses is not to change after (the converters
   // remember an object). Chosen in ⚙️ Hazel/JS Balance, or ?lodges=act|js; kept on this device
-  const LDH = { mode: ["act", "js"].includes(Q.get("lodges")) ? Q.get("lodges") : kept("lodges", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const LDH = { mode: modeOf("lodges"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, lodges: null, lodgesOf: null, calls: 0, building: false };
   function lodgesBuild() { return partBuild(LDH, "draw/preamble.hz", "draw/Lodges.hz", "Lodges", "(paint = Lodges.paint, body = Lodges.body)", true, ["paint", "body"]); }
 
@@ -6439,7 +6441,7 @@
   }
   // (Matthew: "Yes, keep going") The same in Hazel (world/draw/Fixtures.hz), the stair trees handed over (each one's column and the rows
   // its ladder takes, as ladderTree tests them: made once a world). Chosen in ⚙️ Hazel/JS Balance, or ?fixtures=act|js; kept on this device
-  const FXH = { mode: ["act", "js"].includes(Q.get("fixtures")) ? Q.get("fixtures") : kept("fixtures", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const FXH = { mode: modeOf("fixtures"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), trees: null, treesOf: null, calls: 0, building: false };
   function fixturesBuild() { return partBuild(FXH, "draw/preamble.hz", "draw/Fixtures.hz", "Fixtures", "(paint = Fixtures.paint, trees = Fixtures.trees)", true, ["paint", "trees"]); }
 
@@ -6479,7 +6481,7 @@
   }
   // (Matthew: "Yes, keep going") The same rooms in Hazel (world/draw/Rooms.hz): S.rooms read by its type, each room's things painted
   // by the page's drawThing called by number (call 25). Chosen in ⚙️ Hazel/JS Balance, or ?rooms=act|js; kept on this device
-  const RMH = { mode: ["act", "js"].includes(Q.get("rooms")) ? Q.get("rooms") : kept("rooms", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const RMH = { mode: modeOf("rooms"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, calls: 0, building: false };
   function roomsBuild() { return partBuild(RMH, "draw/preamble.hz", "draw/Rooms.hz", "Rooms", "(paint = Rooms.paint)", true, ["paint"]); }
 
@@ -6534,7 +6536,7 @@
   }
   // (Matthew: "Yes, next one") The same surface in Hazel (world/draw/Surface.hz). Chosen in ⚙️ Hazel/JS Balance, or ?surface=act|js;
   // kept on this device. The booklet's line pictures (LINE), the page's
-  const SFH = { mode: ["act", "js"].includes(Q.get("surface")) ? Q.get("surface") : kept("surface", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const SFH = { mode: modeOf("surface"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), top: new Int32Array(WW), surf: new Int32Array(WW), calls: 0, building: false };
   function surfaceBuild() { return partBuild(SFH, "draw/preamble.hz", "draw/Surface.hz", "Surface", "(paint = Surface.paint)", true, ["paint"]); }
 
@@ -6577,7 +6579,7 @@
   // (Matthew: "Yes, next one") The same tunnels in Hazel (world/draw/Tunnels.hz): the back walls (pass one), then where they end
   // (at[1]), the page's roots seen from behind, then the edges' shading pictures and the floors' light (pass two, call 18), then the
   // page's works. Chosen in ⚙️ Hazel/JS Balance, or ?tunnels=act|js; kept on this device. The booklet's line pictures (LINE), the page's
-  const TNH = { mode: ["act", "js"].includes(Q.get("tunnels")) ? Q.get("tunnels") : kept("tunnels", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const TNH = { mode: modeOf("tunnels"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(2), cols: new Int32Array(256), surf: new Int32Array(WW), calls: 0, building: false };
   async function tunnelsBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
@@ -6616,7 +6618,7 @@
   }
   // (Matthew, 2026-11-30: "Yes, next one") The same walls in Hazel (world/draw/Walls.hz): which kept picture goes where, as numbers
   // (call 17, replayCalls), the pictures still the page's (tex). Chosen in ⚙️ Hazel/JS Balance, or ?walls=act|js; kept on this device
-  const WLH = { mode: ["act", "js"].includes(Q.get("walls")) ? Q.get("walls") : kept("walls", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const WLH = { mode: modeOf("walls"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
   function wallsBuild() { return partBuild(WLH, "draw/preamble.hz", "draw/Walls.hz", "Walls", "(paint = Walls.paint)", true, ["paint"]); }
 
@@ -6655,7 +6657,7 @@
   // The same water in Hazel (world/draw/OpenWater.hz, its types in world/draw/preamble.hz): an action reading the world's own
   // arrays, writing the canvas's calls into a Float32Array that replayCalls paints. Chosen in ⚙️ Hazel/JS Balance, or
   // ?wet=act|js; kept on this device; built when first chosen, by the library the page loaded
-  const WAH = { mode: ["act", "js"].includes(Q.get("wet")) ? Q.get("wet") : kept("wet", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
+  const WAH = { mode: modeOf("wet"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0, building: false };
   function wetBuild() { return partBuild(WAH, "draw/preamble.hz", "draw/OpenWater.hz", "OpenWater", "(paint = OpenWater.paint)", true, ["paint"]); }
 
