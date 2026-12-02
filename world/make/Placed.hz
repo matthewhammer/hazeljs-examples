@@ -125,4 +125,52 @@ let houseHearts : (Obj(PlaceFx), [House]) -> Act(()) = fun (fx, hs) ->
   end;
 let hearts : (Obj(PlaceFx), [Obj(VillageAt)], [Obj(RoomAt)], [Obj(HouseAt)]) -> Act(()) = fun (fx, vs0, rs0, hs0) ->
   let vs <- readVs(vs0) in let rs <- readRs(rs0) in let hs <- readHs(hs0, 0.) in
-  let _ <- villageHearts(fx, vs, rs) in houseHearts(fx, hs)
+  let _ <- villageHearts(fx, vs, rs) in houseHearts(fx, hs);
+# ---- the good digger if no village placed it (placeGoodJS): in the first workshop (kind 4), or the first room #
+let hasGood : [Obj(KindAt)] -> Act(Bool) = fun its ->
+  case its | [] => pure(false) | it :: more => (let k <- get(field(it, "kind")) in if k == "good" then pure(true) else hasGood(more)) end;
+let shop : ([Room], Room) -> Room = fun (rs, first) ->
+  case rs | [] => first | r :: more => if (use Float in r.kind == 4) then r else shop(more, first) end;
+let good : (Obj(PlaceFx), Bool, [Obj(KindAt)], [Obj(RoomAt)]) -> Act(()) = fun (fx, hand, its, rs0) ->
+  if hand then pure(()) else
+    (let has <- hasGood(its) in
+      if has then pure(()) else
+        (let rs <- readRs(rs0) in let ws = shop(rs, (case rs | [] => noRoom | r :: more => r end)) in
+          if ws.found then push(fx, "good", (use Float in ws.x + 0.9), (use Float in ws.y + 3.2)) else pure(())));
+# ---- from the plan, the bushes (51), the mushrooms (53) and the flowers (54), each list in the plan's order; and the tree-climbing pack in the lowest tree house (planSmallJS) #
+let fromPlan : (Obj(PlaceFx), [Obj(PlaceAt)], Float) -> Act(()) = fun (fx, ps, want) ->
+  case ps
+  | [] => pure(())
+  | q :: more =>
+    (let k <- get(field(q, "kind")) in
+      if (use Float in k == want) then
+        (let x <- get(field(q, "x")) in let v <- get(field(q, "v")) in
+          let _ <- (if (use Float in want == 51) then (let l <- call(fx, "bushesList", ()) in let _ <- call(l, "push", obj((x = x, v = v))) in pure(()))
+                    else if (use Float in want == 53) then (let l <- call(fx, "shroomsList", ()) in let _ <- call(l, "push", obj((x = x, v = v))) in pure(()))
+                    else (let h <- get(field(q, "h")) in let l <- call(fx, "flowersList", ()) in let _ <- call(l, "push", obj((x = x, v = v, n = h))) in pure(()))) in
+          fromPlan(fx, more, want))
+      else fromPlan(fx, more, want))
+  end;
+let small : (Obj(PlaceFx), Bool, [Obj(PlaceAt)], [Obj(HouseAt)]) -> Act(()) = fun (fx, hand, ps, hs0) ->
+  let _ <- fromPlan(fx, ps, 51.) in
+  let _ <- (if hand then pure(()) else (let hs <- readHs(hs0, 0.) in atHouse(fx, "climb", bestH(0, hs, [], noHouse)))) in
+  let _ <- fromPlan(fx, ps, 53.) in fromPlan(fx, ps, 54.);
+# ---- where roots grow (rootPlanJS): under each great tree (150 of them), each tree (70, a third more than four for each tile of its height, 30 more if tall) and each mushroom #
+let rootPush : (Obj(PlaceFx), Float, Float, Float, Float) -> Act(()) = fun (fx, x, row, k, seed) ->
+  let l <- call(fx, "rootPlanList", ()) in let _ <- call(l, "push", obj((x = x, row = row, k = k, seed = seed))) in pure(());
+let greatRoots : (Obj(PlaceFx), [Obj(GreatAt)]) -> Act(()) = fun (fx, gs) ->
+  case gs | [] => pure(()) | g :: more => (let x <- get(field(g, "x")) in let f <- get(field(g, "foot")) in let v <- get(field(g, "v")) in let _ <- rootPush(fx, x, f, 150., v) in greatRoots(fx, more)) end;
+let treeRoots : (Obj(PlaceFx), Ints32, [Obj(TreeAt)]) -> Act(()) = fun (fx, surf0, ts) ->
+  case ts
+  | [] => pure(())
+  | t :: more => (let x <- get(field(t, "x")) in let h <- get(field(t, "h")) in let seed <- get(field(t, "seed")) in let tall <- call(fx, "isTall", t) in let row <- surfAt(surf0, x) in
+      let _ <- rootPush(fx, x, row, (use Float in 70 + rnd(h * 4 / 3) + (if tall then 30 else 0)), seed) in treeRoots(fx, surf0, more))
+  end;
+let shroomRoots : (Obj(PlaceFx), Ints32, [Obj(ShroomAt)]) -> Act(()) = fun (fx, surf0, ms) ->
+  case ms
+  | [] => pure(())
+  | m :: more => (let x <- get(field(m, "x")) in let v <- get(field(m, "v")) in let row <- surfAt(surf0, x) in
+      let l <- call(fx, "rootPlanList", ()) in let _ <- call(l, "push", obj((x = x, row = row, seed = (use Float in x * 3 + v), kind = "shroom"))) in shroomRoots(fx, surf0, more))
+  end;
+let roots : (Obj(PlaceFx), Ints32, [Obj(GreatAt)], [Obj(TreeAt)], [Obj(ShroomAt)]) -> Act(()) = fun (fx, surf0, gs, ts, ms) ->
+  let _ <- greatRoots(fx, gs) in let _ <- treeRoots(fx, surf0, ts) in shroomRoots(fx, surf0, ms)

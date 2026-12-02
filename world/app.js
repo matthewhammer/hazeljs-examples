@@ -230,21 +230,14 @@
     // (0.0.140) a level placed by hand: its one gnome house (a hamlet's rooms, with none of the things a hamlet has), where levels.json puts it
     if (hand) { const HS = LV.house; if (HS) village(h, { x: HS.x, y: surf0[HS.x] + HS.deep }, 1, p.seed, true); }
     else for (const q of [...byKind(20), ...byKind(21)]) village(h, q, q.kind === 21 ? 1 : 0, p.seed);
-    if (!hand && !S.items.some(it => it.kind === "good")) { const ws = S.rooms.find(R => R.kind === 4) || S.rooms[0]; if (ws) S.items.push({ kind: "good", x: ws.x + 0.9, y: ws.y + 3.2, taken: false }); }
+    placeGood(hand);   // (2026-12-02: in Hazel, make/Placed.hz good, or placeGoodJS)
     // the great trees, their limbs, platforms, ladders or stair, houses, and rope bridges to the trees beside the stair tree
     S.greats = []; S.houses = []; S.bridges = [];
     S.trees = byKind(50).map(q => treeFields({ x: q.x, kind: q.v, h: q.h, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: q.x * 13 + q.h }));
     for (const q of [...byKind(30), ...byKind(31)]) greatTree(h, q);
-    S.bushes = byKind(51).map(q => ({ x: q.x, v: q.v }));
-    // (Matthew: "gnome should be able to climb the tree like an animal"; "even the parts without a ladder"; "if he has the
-    // tree-climb pack"; "place that into one of the tree houses by default") the tree-climbing pack, in the lowest house of
-    // the first great tree
-    if (!hand) { const first = S.houses.filter(hs => !hs.small).sort((a, b) => b.row - a.row)[0]; if (first) S.items.push({ kind: "climb", x: first.x + 0.5 - first.side * 1.1, y: first.row - 0.55, taken: false }); }
-    S.shrooms = byKind(53).map(q => ({ x: q.x, v: q.v }));
-    S.flowers = byKind(54).map(q => ({ x: q.x, v: q.v, n: q.h }));
+    planSmall(p, hand);   // (2026-12-02: the bushes, the climbing pack, the mushrooms and the flowers: in Hazel, make/Placed.hz small, or planSmallJS)
     S.rootSets = []; S.threadSets = []; shapeSurface(); makeSquirrels(); buildTreeMask(); makeVillagers(); makeWild(); makeBunnies();
-    S.rootPlan = [...S.greats.map(G => ({ x: G.x, row: G.foot, k: 150, seed: G.v })), ...S.trees.map(t => ({ x: t.x, row: surf0[t.x], k: 70 + Math.round(t.h * 4 / 3) + (t.tall ? 30 : 0), seed: t.seed })),
-      ...S.shrooms.map(m => ({ x: m.x, row: surf0[m.x], seed: m.x * 3 + m.v, kind: "shroom" }))];
+    rootPlan();   // (2026-12-02: in Hazel, make/Placed.hz roots, or rootPlanJS)
     // roots: under each tree, spreading and thinning down; water goes down them faster
     if (!(S.built && S.built.compiled)) for (const t of [...S.trees, ...S.greats.map(g => ({ x: g.x, h: g.h * 0.7 }))]) { const deep = Math.min(14, Math.round(t.h * 0.3)), s = surf0[t.x];
       for (let r = s; r < s + deep && r < WH - 4; r++) { const spread = 1 + Math.floor((r - s) / 3);
@@ -377,6 +370,29 @@
   // easternmost village; the running shoes in the westernmost village's first room, clear of anything there; and in the tree houses
   // (the lowest kept for the climbing pack) the flippers in the easternmost, the super climbing gear in the highest, the cat tail in the
   // westernmost. In Hazel, make/Placed.hz gear (each "sorted, then the first" the first best, JavaScript's sort being stable), or here)
+  // (the good digger, if no village placed it: in the first workshop, or the first room)
+  function placeGoodJS(hand) {
+    if (!hand && !S.items.some(it => it.kind === "good")) { const ws = S.rooms.find(R => R.kind === 4) || S.rooms[0]; if (ws) S.items.push({ kind: "good", x: ws.x + 0.9, y: ws.y + 3.2, taken: false }); }
+  }
+  function placeGood(hand) { if (!makeHz()) { placeGoodJS(hand); return; } MKH.fn.good(FX, hand, S.items, S.rooms); }
+  // (from the plan: the bushes, the mushrooms and the flowers; and the tree-climbing pack in the lowest tree house)
+  function planSmallJS(p, hand) {
+    const byKind = k => p.places.filter(q => q.kind === k);
+    S.bushes = byKind(51).map(q => ({ x: q.x, v: q.v }));
+    // (Matthew: "gnome should be able to climb the tree like an animal"; "even the parts without a ladder"; "if he has the
+    // tree-climb pack"; "place that into one of the tree houses by default") the tree-climbing pack, in the lowest house of
+    // the first great tree
+    if (!hand) { const first = S.houses.filter(hs => !hs.small).sort((a, b) => b.row - a.row)[0]; if (first) S.items.push({ kind: "climb", x: first.x + 0.5 - first.side * 1.1, y: first.row - 0.55, taken: false }); }
+    S.shrooms = byKind(53).map(q => ({ x: q.x, v: q.v }));
+    S.flowers = byKind(54).map(q => ({ x: q.x, v: q.v, n: q.h }));
+  }
+  function planSmall(p, hand) { if (!makeHz()) { planSmallJS(p, hand); return; } S.bushes = []; S.shrooms = []; S.flowers = []; MKH.fn.small(FX, hand, p.places, S.houses); }
+  // (where roots grow: under each great tree, each tree and each mushroom, how deep and how many)
+  function rootPlanJS() {
+    S.rootPlan = [...S.greats.map(G => ({ x: G.x, row: G.foot, k: 150, seed: G.v })), ...S.trees.map(t => ({ x: t.x, row: surf0[t.x], k: 70 + Math.round(t.h * 4 / 3) + (t.tall ? 30 : 0), seed: t.seed })),
+      ...S.shrooms.map(m => ({ x: m.x, row: surf0[m.x], seed: m.x * 3 + m.v, kind: "shroom" }))];
+  }
+  function rootPlan() { if (!makeHz()) { rootPlanJS(); return; } S.rootPlan = []; MKH.fn.roots(FX, surf0, S.greats, S.trees, S.shrooms); }
   function placeGearJS(hand) {
     { const v = [...S.villages].sort((a, b) => b.x1 - a.x1)[0], mine = v ? S.rooms.filter(R => R.x >= v.x0 && R.x < v.x1) : [];
       const R = mine.sort((a, b) => (b.x + b.w) - (a.x + a.w) || b.y - a.y)[0];
@@ -1073,7 +1089,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
-      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts)", trim: true, needs: ["placed", "gear", "hearts"] },
+      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)", trim: true, needs: ["mask", "greatGraph", "tallGraph"] }]);
   }
 
@@ -1153,7 +1169,7 @@
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
     pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
-    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, bushesList: () => S.bushes, shroomsList: () => S.shrooms, flowersList: () => S.flowers, rootPlanList: () => S.rootPlan, isTall: t => !!t.tall, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },

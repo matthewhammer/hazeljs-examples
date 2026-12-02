@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.324 (2026-12-02)
+
+- **Gnome world: more of the world's making by Hazel** (making the world toward 100%). The good digger where no village placed it (the first workshop, or the first room); from the plan, the bushes, the mushrooms and the flowers, each list in the plan's order, and the tree-climbing pack in the lowest tree house; and where roots grow, under each great tree, tree and mushroom: build() did these itself; they are now placeGoodJS, planSmallJS and rootPlanJS, and world/make/Placed.hz good, small and roots do the same, reading the page's records in place and pushing new objects onto its lists. (Whether a tree is one of the tall ones by a bridge is asked of the page: most trees have no such field, and Hazel reads only fields an object has.) The placed check's 60 towns now also cover these: 168 power ups, 203 hearts and 901 roots planned, all the same.
+- CI note: GitHub started none of 0.0.323's checks (its Pages deploy ran and the version is live); this version's checks cover 0.0.323's changes too.
+
 ## 0.0.323 (2026-12-02)
 
 - **Gnome world: the power ups and the hearts in the villages and tree houses are placed by Hazel** (making the world toward 100%). As a world is made, the magic carpet goes in the last room of the easternmost village, the running shoes in the westernmost village's first room (clear of anything there), and in the tree houses (the lowest kept for the climbing pack) the flippers in the easternmost, the super climbing gear in the highest and the cat tail in the westernmost; a heart in each village's hall and one by each tree house's door. build() placed them; that is now placeGearJS and placeHeartsJS, and world/make/Placed.hz gear and hearts read the page's villages, rooms, houses and things where they are, choose the same (each of the page's "sorted, then the first" is the first best by the same comparison, JavaScript's sort being stable) and push new objects onto the page's lists. The placed check now also makes 60 towns with rooms and tree houses tied on purpose: 135 power ups and 206 hearts, all the same.
