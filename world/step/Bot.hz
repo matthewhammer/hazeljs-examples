@@ -60,4 +60,67 @@ let steer : (Obj(BotState), BotGnome, Obj(BotKeys), Obj(BotWorld), [Int], Int, I
         else if (use Float in ab(ex) > ab(g.vx) * 3 / 1000 + 0.12 && sign(ex) != 0 - sign(if g.vx != 0 then g.vx else ex)) then across(keys, ex)
         else if wc != gc && (use Float in ab(g.vx) < 15) then across(keys, ex)
         else pure(())) in
-      pure(true))
+      pure(true));
+# ---- the dig: every tile a digger can dig (ground, its steps for the gnome's digger more than none: the page's digCan and digSteps, DIGT a table of 4 diggers by 10 grounds by 3 depths) #
+let digSteps : (Bytes, Int, Int, Int, Int) -> Act(Int) = fun (digt, wh, m, r, tool) ->
+  if m > 9 then pure(0) else (let t = (if tool < 0 then 0 else if tool > 3 then 3 else tool) in digt[(t * 10 + m) * 3 + (if r >= wh - 1 then 2 else if r >= wh - 4 then 1 else 0)]);
+let digCan : (Bytes, Bytes, Int, Int, Int, Int) -> Act(Bool) = fun (mat, digt, ww, wh, tool, i) ->
+  let m <- mat[i] in if m == 0 then pure(false) else (let s <- digSteps(digt, wh, m, i / ww, tool) in pure(s > 0));
+# The count: each chunk's tiles left to dig (not set aside) into left, every one into the bot's digLeft (and digAll, once); answers how many are left to dig #
+let countFrom : (Bytes, Bytes, Bytes, Ints32, Int, BotSize, Int, Int, Int, Int, Int) -> Act((Int, Int)) = fun (mat, digt, skip, left, tool, sz, cw, i, n, all, open) ->
+  if i >= n then pure((all, open)) else
+    (let can <- digCan(mat, digt, sz.ww, sz.wh, tool, i) in
+      if can == false then countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all, open) else
+        (let sk <- skip[i] in
+          if sk != 0 then countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all + 1, open) else
+            (let c = i - (i / sz.ww) * sz.ww in let r = i / sz.ww in let k = (r / 8) * cw + c / 8 in let v <- left[k] in let _ <- (left[k] := v + 1) in
+              countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all + 1, open + 1))));
+# the bot's die (the page's digRand: its own, apart from the world's) #
+let digCount : (Obj(BotDig), Bytes, Bytes, Bytes, Ints32, Int, BotSize) -> Act(Int) = fun (bot, mat, digt, skip, left, tool, sz) ->
+  let cw = (sz.ww + 7) / 8 in let cr = (sz.wh + 7) / 8 in
+  let _ <- each(0, cw * cr, fun k -> left[k] := 0) in
+  let n = sz.ww * sz.wh in
+  let counts <- countFrom(mat, digt, skip, left, tool, sz, cw, 0, n, 0, 0) in
+  case counts
+  | (all, open) => (let _ <- (field(bot, "digLeft") := all) in let da <- get(field(bot, "digAll")) in let _ <- (if da == 0 then (field(bot, "digAll") := all) else pure(())) in pure(open))
+  end;
+let digRand : Obj(BotDig) -> Act(Float) = fun bot ->
+  let s <- get(field(bot, "rng")) in let s2 = (use Float in (let p = s * 1103515245 + 12345 in p - floor(p / 2147483648) * 2147483648)) in
+  let _ <- (field(bot, "rng") := s2) in pure(use Float in s2 / 2147483648);
+let leftAt : (Ints32, Int, Int, Int, Int) -> Act(Bool) = fun (left, cw, cr, x, y) -> if x < 0 || x >= cw || y < 0 || y >= cr then pure(false) else (let v <- left[y * cw + x] in pure(v != 0));
+# the chunks next to the gnome's with tiles left, row by row #
+let neighbours : (Ints32, Int, Int, Int, Int, Int, Int) -> Act([Int]) = fun (left, cw, cr, cc, crr, dy, dx) ->
+  if dy > 1 then pure([]) else if dx > 1 then neighbours(left, cw, cr, cc, crr, dy + 1, 0 - 1) else
+    (let x = cc + dx in let y = crr + dy in let ok <- (if dx == 0 && dy == 0 then pure(false) else leftAt(left, cw, cr, x, y)) in
+      let rest <- neighbours(left, cw, cr, cc, crr, dy, dx + 1) in pure(if ok then (y * cw + x) :: rest else rest));
+# the nearest chunks with tiles left (across, and down or up counting half again), all as near as the nearest, in order #
+let revI : ([Int], [Int]) -> [Int] = fun (xs, acc) -> case xs | [] => acc | x :: more => revI(more, x :: acc) end;
+let nearest : (Ints32, Int, Int, Int, Int, Int, Float, [Int]) -> Act([Int]) = fun (left, cw, n, cc, crr, k, best, pick) ->
+  if k >= n then pure(revI(pick, [])) else
+    (let v <- left[k] in
+      if v == 0 then nearest(left, cw, n, cc, crr, k + 1, best, pick) else
+        (let x = k - (k / cw) * cw in let y = k / cw in
+          let dxi = (if x - cc < 0 then cc - x else x - cc) in let dyi = (if y - crr < 0 then crr - y else y - crr) in
+          let d = (use Float in float_of_int(dxi) + float_of_int(dyi) * 1.5) in
+          if (use Float in d < best) then nearest(left, cw, n, cc, crr, k + 1, d, [k]) else if (use Float in d == best) then nearest(left, cw, n, cc, crr, k + 1, best, k :: pick) else nearest(left, cw, n, cc, crr, k + 1, best, pick)));
+let tilesOf : (Bytes, Bytes, Bytes, Int, BotSize, Int, Int, Int, Int) -> Act([DigTile]) = fun (mat, digt, skip, tool, sz, x0, y0, c, r) ->
+  if r >= imin(sz.wh, y0 + 8) then pure([]) else if c >= imin(sz.ww, x0 + 8) then tilesOf(mat, digt, skip, tool, sz, x0, y0, x0, r + 1) else
+    (let i = r * sz.ww + c in let can <- digCan(mat, digt, sz.ww, sz.wh, tool, i) in let sk <- skip[i] in
+      let rest <- tilesOf(mat, digt, skip, tool, sz, x0, y0, c + 1, r) in pure(if can && sk == 0 then (c = c, r = r, digAt = i) :: rest else rest));
+# The next chunk to dig: the gnome's own if it has tiles left, else one next to it, else the nearest, by the bot's die among those as near; its tiles to dig, in rows. With none left, once, the tiles set aside are tried again #
+let digChunk : (Obj(BotDig), DigFrom, Bytes, Bytes, Bytes, Ints32, BotSize) -> Act([DigTile]) = fun (bot, from, mat, digt, skip, left, sz) ->
+  let open0 <- digCount(bot, mat, digt, skip, left, from.tool, sz) in
+  let sn <- get(field(bot, "skipN")) in let pass <- get(field(bot, "digPass")) in
+  let open <- (if open0 == 0 && sn > 0 && pass < 2 then
+      (let _ <- (field(bot, "digPass") := 2) in let _ <- each(0, sz.ww * sz.wh, fun i -> skip[i] := 0) in let _ <- (field(bot, "skipN") := 0) in digCount(bot, mat, digt, skip, left, from.tool, sz))
+    else pure(open0)) in
+  if open == 0 then pure([]) else
+    (let cw = (sz.ww + 7) / 8 in let cr = (sz.wh + 7) / 8 in
+      let cc0 = int_of_float(floor(use Float in from.gx / 1000 / 8)) in let cc = (if cc0 < 0 then 0 else if cc0 > cw - 1 then cw - 1 else cc0) in
+      let cr0 = int_of_float(floor(use Float in (from.gy - 1) / 1000 / 8)) in let crr = (if cr0 < 0 then 0 else if cr0 > cr - 1 then cr - 1 else cr0) in
+      let own <- leftAt(left, cw, cr, cc, crr) in
+      let pick0 <- (if own then pure([crr * cw + cc]) else neighbours(left, cw, cr, cc, crr, 0 - 1, 0 - 1)) in
+      let pick <- (if pick0 == [] then nearest(left, cw, cw * cr, cc, crr, 0, (use Float in 1000 * 1000 * 1000), []) else pure(pick0)) in
+      let u <- digRand(bot) in let k = nthI(pick, int_of_float(floor(use Float in u * float_of_int(len(pick))))) in
+      let ch <- get(field(bot, "chunks")) in let _ <- (field(bot, "chunks") := ch + 1) in
+      tilesOf(mat, digt, skip, from.tool, sz, (k - (k / cw) * cw) * 8, (k / cw) * 8, (k - (k / cw) * cw) * 8, (k / cw) * 8))

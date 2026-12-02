@@ -19,17 +19,19 @@ const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1, F_LADDER = 1, F_STAIR = 3,
   const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array(NN), bg = new Uint8Array(NN), wat = new Float32Array(NN), treeMask = new Uint8Array(NN), gem = new Uint8Array(NN);
   const S = { g: null, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, banner: null }; const LOG = []; let NEXT = null, REPLAN = null;
   const RNH = FGH; const botHz = () => !!RNH;
-  const tmark = () => {}, digCount = () => {}, digCan = () => true, botSkip = t => LOG.push(["skip", t.c, t.r]);
+  const tmark = () => {}, planH = () => null, DIGT = new Uint8Array(120); for (let i = 0; i < 120; i++) DIGT[i] = (i * 7) % 5;
+  const digSteps = (m, r, tool) => m > 9 ? 0 : DIGT[((Math.min(3, Math.max(0, tool | 0)) * 10 + m) * 3) + (r >= WH - 1 ? 2 : r >= WH - 4 ? 1 : 0)];
   const botNext = () => { if (!NEXT) return false; const n = NEXT(); BOT.cur = n.t; BOT.path = n.path; BOT.k = 0; BOT.still = 0; BOT.tries = 0; BOT.avoid = new Set(); return true; };
   const botPlan = (c, r, avoid) => { LOG.push(["replan", c, r, [...(avoid || [])]]); return REPLAN(c, r); };
+  const LOGSKIP = [];
   ${grab(/  const treeAt = [^\n]*\n/)}${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
-  ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}
-  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}
-  return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
+  ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}${grab(/  const DIG_CH = [^\n]*\n/)}${grab(/  const digCan = [^\n]*\n/)}${grab(/  const digRand = [^\n]*\n/)}
+  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkip\(t\) [^\n]*\n/)}
+  return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, digChunk, botSkip, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
 const page = FGH => new Function("WW", "WH", "FGH", BODY)(WW, WH, FGH);
 const pre = fs.readFileSync(new URL("step/bot-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Bot.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Bot", text: mod }], tail: "(headway = Bot.headway, steer = Bot.steer)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Bot", text: mod }], tail: "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 let rs = 1; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
@@ -56,6 +58,22 @@ for (let w = 0; w < 5; w++) {
   }
   stuck += A.LOG.filter(e => e[0] === "replan").length;
 }
+// the dig: chunks picked and dug, some tiles set aside, a second pass
+let chunks = 0, tilesOut = 0;
+for (let w = 0; w < 4 && !bad; w++) {
+  const A = makeWorld(w + 10, false), B = makeWorld(w + 10, true);
+  for (const W of [A, B]) { W.BOT.rng = 12345 + w; W.BOT.skipMap.fill(0); W.BOT.skipN = 0; W.BOT.digPass = 1; W.BOT.digAll = 0; W.BOT.chunks = 0; }
+  for (let k = 0; k < 400; k++) {
+    rs = w * 4441 + k + 1; const g = { x: Math.floor(rr() * WW * 1000), y: 1000 + Math.floor(rr() * (WH - 1) * 1000), tool: Math.floor(rr() * 4) };
+    for (const W of [A, B]) W.S.g = { ...g };
+    const ta = A.digChunk(), tb = B.digChunk(); chunks++; tilesOut += ta.length;
+    const fa = JSON.stringify([ta, A.BOT.digAll, A.BOT.digLeft, A.BOT.digPass, A.BOT.skipN, A.BOT.rng, A.BOT.chunks, Array.from(A.BOT.skipMap)]), fb = JSON.stringify([tb, B.BOT.digAll, B.BOT.digLeft, B.BOT.digPass, B.BOT.skipN, B.BOT.rng, B.BOT.chunks, Array.from(B.BOT.skipMap)]);
+    if (fa !== fb) { bad++; let i = 0; while (fa[i] === fb[i]) i++; console.log("dig world", w, "chunk", k, "differs at", i, "\n JS " + fa.slice(Math.max(0, i - 200), i + 150) + "\n HZ " + fb.slice(Math.max(0, i - 200), i + 150)); break; }
+    // dig most of the tiles given, set some aside
+    for (const t of ta) { rs = t.digAt + k; const u = rr(); for (const W of [A, B]) { if (u < 0.8) W.mat[t.digAt] = 0; else W.botSkip({ digAt: t.digAt, c: t.c, r: t.r, what: "x" }); } }
+  }
+}
+console.log(chunks, "chunks picked,", tilesOut, "tiles given to dig");
 console.log(steps, "steps;", stuck, "times stuck and a way looked for,", dash, "dashes,", jumps, "jumps,", digs, "digs on slopes :", bad ? bad + " worlds differ" : "all the same");
 process.exit(bad ? 1 : 0);
 

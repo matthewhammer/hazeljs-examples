@@ -4,3 +4,7 @@ type BotGnome = (x = Float, y = Float, vx = Float, dt = Float, ground = Bool, cl
 type BotKeys = (left = Bool, right = Bool, up = Bool, down = Bool, dig = Bool, dash = Bool) in
 type BotWorld = (jumpQueued = Bool) in
 type BotSize = (ww = Int, wh = Int) in
+# the dig, the run's last part (step/Bot.hz digCount, digChunk): the bot's dig fields (every tile a digger can dig, those left, which pass, how many tiles it has left aside, its die, the chunks dug); the gnome's chunk and its digger; a tile to dig #
+type BotDig = (digAll = Int, digLeft = Int, digPass = Int, skipN = Int, rng = Float, chunks = Int) in
+type DigFrom = (gx = Float, gy = Float, tool = Int) in
+type DigTile = (c = Int, r = Int, digAt = Int) in

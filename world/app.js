@@ -1094,7 +1094,7 @@
   // ---- the speed run's bot (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"):
   // its hands in Hazel (step/Bot.hz): its headway and its steering, writing the bot and the keys in place
   const RNH = { mode: modeOf("bot"), fn: null, ms: 0, err: "", src: null };
-  function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer)", false, ["headway", "steer"]); }
+  function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk)", false, ["headway", "steer", "digCount", "digChunk"]); }
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(), dirtyRootsAt: (c, r) => dirtyRootsAt(c, r), dropStones: (c, r, v) => dropStones(c, r, v), gemFound: () => gemFound(),
@@ -1211,7 +1211,7 @@
     const t0 = performance.now(), out = h.plan_trees(S.greats.map(G => ({ x: G.x, foot: G.foot, h: G.h, kind: G.kind, half: G.half, limbs: G.limbs.map(L => ({ y: L.y, side: L.side, len: L.len, house: L.house })) })), S.bridges.map(b => ({ row: b.row, x0: b.x0, x1: b.x1 })), gc);
     PLAN.calls++; PLAN.ms += performance.now() - t0; return out.map(t => ({ c: t.c, r: t.r, what: t.what, part: true })); };
   const BOT = { on: false, phase: "", queue: [], cur: null, path: [], k: 0, lastCell: -1, still: 0, tries: 0, skipped: [], frames: 0, t0: 0, items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
-    digAll: 0, digLeft: 0, digSkip: new Set(), digPass: 1, digT0: 0, chunks: 0, rng: 1, sayAt: 0, hasAnchor: false, ax: 0, ay: 0, ak: 0 };   // (2026-12-02: its headway's anchor as fields, so Hazel's bot writes them in place)
+    digAll: 0, digLeft: 0, skipMap: new Uint8Array(NN), skipN: 0, digPass: 1, digT0: 0, chunks: 0, rng: 1, sayAt: 0, hasAnchor: false, ax: 0, ay: 0, ak: 0 };   // (2026-12-02: its headway's anchor as fields, so Hazel's bot writes them in place)
   const dist = new Float64Array(NN), prev = new Int32Array(NN), heapI = new Int32Array(NN * 8), heapD = new Float64Array(NN * 8);   // (64-bit: in 32, a cost a hair lower rounded back to the same, and two tiles went on "improving" each other until the search's limit)
   function botClimb(c, r) { const i = at(c, r); return fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || wat[i] >= 0.5 || ((!!S.g.climbPack || kitHas(S.g, "climber")) && treeAt(c, r)); }
   function botStand(c, r) { if (r + 1 >= WH) return true; const b = at(c, r + 1); return mat[b] !== AIR || fix[b] === F_PLAT || fix[b] === F_BRIDGE || fix[b] === F_HATCH || boulderAt(c, r + 1); }
@@ -1383,16 +1383,19 @@
   // that has, at random among them. A tile it cannot get to, after four tries, waits for a second time round; the run ends when
   // none is left, or only tiles it could not get to twice. What no digger digs stays: the houses' masonry and timber, and the
   // bedrock's last row. The walk's chances are the world's own (from its seed): a world is dug the same way each time
-  const DIG_CH = 8, DIG_CW = Math.ceil(WW / DIG_CH), DIG_CR = Math.ceil(WH / DIG_CH);
+  const DIG_CH = 8, DIG_CW = Math.ceil(WW / DIG_CH), DIG_CR = Math.ceil(WH / DIG_CH), DIG_LEFT = new Int32Array(DIG_CW * DIG_CR);
   const digCan = i => { const m = mat[i]; return m !== AIR && digSteps(m, (i / WW) | 0, S.g.tool) > 0; };
   const digRand = () => { BOT.rng = (BOT.rng * 1103515245 + 12345) & 0x7fffffff; return BOT.rng / 0x80000000; };
   // (every tile still to dig, by chunk; those waiting for the second time round not counted in the chunks)
   function digCount() { tmark("the speed run's way"); const left = new Int32Array(DIG_CW * DIG_CR); let all = 0, open = 0;
-    for (let i = 0; i < NN; i++) if (digCan(i)) { all++; if (BOT.digSkip.has(i)) continue; const c = i % WW, r = (i - c) / WW; left[((r / DIG_CH) | 0) * DIG_CW + ((c / DIG_CH) | 0)]++; open++; }
+    if (botHz()) { open = RNH.fn.digCount(BOT, mat, DIGT, BOT.skipMap, left, S.g.tool | 0, { ww: WW, wh: WH }); tmark("the dig's count"); return { left, open }; }   // (2026-12-02: in Hazel, step/Bot.hz)
+    for (let i = 0; i < NN; i++) if (digCan(i)) { all++; if (BOT.skipMap[i]) continue; const c = i % WW, r = (i - c) / WW; left[((r / DIG_CH) | 0) * DIG_CW + ((c / DIG_CH) | 0)]++; open++; }
     BOT.digLeft = all; if (!BOT.digAll) BOT.digAll = all; tmark("the dig's count"); return { left, open }; }
   function digChunk() {
+    if (botHz()) { const ts = RNH.fn.digChunk(BOT, { gx: S.g.x, gy: S.g.y, tool: S.g.tool | 0 }, mat, DIGT, BOT.skipMap, DIG_LEFT, { ww: WW, wh: WH });   // (2026-12-02: in Hazel, step/Bot.hz)
+      return ts.map(t => ({ c: t.c, r: t.r, what: "⛏️ a tile", digAt: t.digAt })); }
     let { left, open } = digCount();
-    if (!open && BOT.digSkip.size && BOT.digPass < 2) { BOT.digPass = 2; BOT.digSkip.clear(); ({ left, open } = digCount()); }
+    if (!open && BOT.skipN && BOT.digPass < 2) { BOT.digPass = 2; BOT.skipMap.fill(0); BOT.skipN = 0; ({ left, open } = digCount()); }
     if (!open) return [];
     const g = S.g, cc = Math.max(0, Math.min(DIG_CW - 1, Math.floor(g.x / 1000 / DIG_CH))), cr = Math.max(0, Math.min(DIG_CR - 1, Math.floor((g.y - 1) / 1000 / DIG_CH)));
     const hz = planH(); let k;
@@ -1406,11 +1409,11 @@
         if (d < best) { best = d; pick = [k]; } else if (d === best) pick.push(k); } }
     k = pick[Math.floor(digRand() * pick.length)]; }
     const x0 = (k % DIG_CW) * DIG_CH, y0 = Math.floor(k / DIG_CW) * DIG_CH, out = [];
-    for (let r = y0; r < Math.min(WH, y0 + DIG_CH); r++) for (let c = x0; c < Math.min(WW, x0 + DIG_CH); c++) { const i = at(c, r); if (digCan(i) && !BOT.digSkip.has(i)) out.push({ c, r, what: "⛏️ a tile", digAt: i }); }
+    for (let r = y0; r < Math.min(WH, y0 + DIG_CH); r++) for (let c = x0; c < Math.min(WW, x0 + DIG_CH); c++) { const i = at(c, r); if (digCan(i) && !BOT.skipMap[i]) out.push({ c, r, what: "⛏️ a tile", digAt: i }); }
     BOT.chunks++; return out;
   }
   // (a target it cannot get to: a thing, a tree's part or a gem, reported; a tile to dig, kept for the second time round)
-  function botSkip(t) { if (t.digAt != null) BOT.digSkip.add(t.digAt); else BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); }
+  function botSkip(t) { if (t.digAt != null) { if (!BOT.skipMap[t.digAt]) { BOT.skipMap[t.digAt] = 1; BOT.skipN++; } } else BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); }
   function botNext() {
     const g = S.g, gc = Math.floor(g.x / 1000), gr = Math.floor((g.y - 1) / 1000);
     for (;;) {
@@ -1436,7 +1439,7 @@
   function botRunDone() {
     BOT.report = botReport(); console.log("speed run", BOT.report);
     S.banner = { text: `🏃 Speed run: ${BOT.report.time} · ${BOT.report.items} things · ${BOT.report.treeParts} tree parts · 💎 ${BOT.report.gems}`, t: performance.now() + 3000 };
-    BOT.sayAt = performance.now() + 6500; BOT.digT0 = BOT.frames; BOT.digAll = 0; BOT.digLeft = 0; BOT.digSkip = new Set(); BOT.digPass = 1; BOT.chunks = 0;
+    BOT.sayAt = performance.now() + 6500; BOT.digT0 = BOT.frames; BOT.digAll = 0; BOT.digLeft = 0; BOT.skipMap.fill(0); BOT.skipN = 0; BOT.digPass = 1; BOT.chunks = 0;
     BOT.rng = ((S.seed | 0) * 7919 + 104729) & 0x7fffffff || 1;
   }
   // (tests, ^ticket(907): the planning both ways on this world: the order of all the things (from where the gnome is), the trees'
@@ -7364,12 +7367,12 @@
       const got = []; for (const it of S.items) if (!it.taken && (it.kind === "good" || it.kind === "super" || it.kind === "gear" || it.kind === "flippers")) { it.taken = true; got.push(ITEM[it.kind].icon); }
       S.g = { ...S.g, tool: 3, gear: true, kit: (S.g.kit | 0) | KIT.flippers };   // (0.0.138: both diggers, as if found)
       Object.assign(BOT, { on: true, phase: "dig", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
-        digAll: 0, digLeft: 0, digSkip: new Set(), digPass: 1, digT0: 0, chunks: 0, sayAt: 0, rng: 1 + Math.floor(Math.random() * 0x7ffffffe) });
+        digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0, rng: 1 + Math.floor(Math.random() * 0x7ffffffe) }); BOT.skipMap.fill(0);
       b.setAttribute("aria-pressed", "true"); $("run").setAttribute("aria-pressed", "false");
       S.banner = { text: `🕳️ Dig everything!${got.length ? ` ${got.join(" ")} yours` : ""}`, t: performance.now() + 1500 }; b.blur(); }); }
   { const b = $("run"); if (b) b.addEventListener("click", () => { if (!BOT.on && S.level !== "1") { S.banner = { text: "🏃 The speed run tours the first world: the 🌀 vortex at the far left goes home", t: performance.now() }; b.blur(); return; }   // (0.0.140)
       BOT.on = !BOT.on; b.setAttribute("aria-pressed", String(BOT.on)); const dg = $("digall"); if (dg) dg.setAttribute("aria-pressed", "false");
-      if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, digSkip: new Set(), digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
+      if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); BOT.skipMap.fill(0); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
       else for (const k in S.keys) S.keys[k] = false; b.blur(); }); }
   // ---- 🎮 a game controller (0.0.112; Matthew, 2026-11-25: "We have a Linux laptop that N often uses. Let's add game controller
   // support ... for the buttons, and a configure controller feature -- see messed up dress up for the game controller configure
