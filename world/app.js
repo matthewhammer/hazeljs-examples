@@ -7051,14 +7051,50 @@
     const f = air / 600; pill(10 * k, below, 160 * k, 16 * k); ctx.fillStyle = f < 0.25 ? "#ef4444" : "#7dd3fc"; ctx.fillRect(14 * k, below + 4 * k, 152 * k * f, 8 * k);
   }
   function hudAir(k, below, air) { if (hudHz()) { HDH.fn.air(ctx, k, below, air); return; } hudAirJS(k, below, air); }
-  const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
-  function hudBuild() { return partBuild(HDH, "draw/preamble.hz", "draw/Hud.hz", "Hud", "(mapMarks = Hud.mapMarks, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air)", true, ["mapMarks", "banner", "status", "cell", "air"]); }
-  const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
-  function hudMapMarks(mx, my, mw, mh, k, now, gx, gy) {
-    if (hudHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0;
-      HDH.fn.mapMarks(ctx, FX, { k, now, mx, my, mw, mh, camX: S.cam.x, camY: S.cam.y, vw: VW, vh: VH, ww: WW, wh: WH, gx, gy, gem: gemOn, gemX: gc + 0.5, gemY: gemOn ? (gi - gc) / WW + 0.5 : 0 }, S.items); return; }
+  // (the notes under the lines: the work going on in the background, how long each has run (the page's line); and, in pink, more than
+  // one tab open (each slows the others); the next free place returned)
+  function hudNotesJS(k, below, bgLine, tabs) {
+    const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
+    if (bgLine) { ctx.font = `${Math.round(14 * k)}px sans-serif`; const line = bgLine;
+      const w3 = ctx.measureText(line).width; pill(10 * k, below, w3 + 20 * k, 24 * k); ctx.fillStyle = "#fde68a"; ctx.fillText(line, 20 * k, below + 4 * k); below += 30 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
+    if (tabs > 1) { ctx.font = `bold ${Math.round(15 * k)}px sans-serif`; const line = `⚠️ more than one tab: ${tabs} tabs open now`, w4 = ctx.measureText(line).width;
+      ctx.fillStyle = "#ff4fb4"; ctx.beginPath(); ctx.roundRect(10 * k, below, w4 + 20 * k, 26 * k, 10 * k); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(line, 20 * k, below + 5 * k); below += 32 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
+    return below;
+  }
+  function hudNotes(k, below, bgLine, tabs) {
+    if (hudHz()) { const out = { y0: 0, tw: 0, n: 0, below: 0 }; HDH.fn.notes(ctx, FX, k, below, bgLine, tabs | 0, out); return out.below; }
+    return hudNotesJS(k, below, bgLine, tabs);
+  }
+  // (the overview map in the top right corner, under the buttons where they are over it (and under the full screen's bar), a little
+  // see-through; its box kept for the save check; then its marks)
+  function hudMapJS(W, k, now, gx, gy, fsOn) {
+    const mw = Math.min(W * 0.3, 340 * k), mh = mw * WH / WW, mx = W - mw - 10 * k, my = S.hudBox && mx + mw > S.hudBox.left ? Math.max(10 * k, S.hudBox.bottom + 6 * k) : 10 * k + (fsOn ? 40 * k : 0);   // (0.0.164: under the buttons over the game, where they are over it)
+    ctx.globalAlpha = 0.88; ctx.imageSmoothingEnabled = true; ctx.drawImage(map2Cv, mx, my, mw, mh); ctx.globalAlpha = 1;
+    if (S.hudLayout) S.hudLayout.map = { x0: mx, y0: my, x1: mx + mw, y1: my + mh };
     hudMapMarksJS(mx, my, mw, mh, k, now, gx, gy);
   }
+  function hudMap(W, k, now, gx, gy, fsOn) {
+    if (hudHz()) { const hb = S.hudBox, gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0, out = { x0: 0, y0: 0, x1: 0, y1: 0 };
+      HDH.fn.map(ctx, FX, { w: W, k, now, camX: S.cam.x, camY: S.cam.y, vw: VW, vh: VH, ww: WW, wh: WH, gx, gy, gem: gemOn, gemX: gc + 0.5, gemY: gemOn ? (gi - gc) / WW + 0.5 : 0, box: !!hb, boxLeft: hb ? hb.left : 0, boxBottom: hb ? hb.bottom : 0, full: !!fsOn }, map2Cv, S.items, out);
+      if (S.hudLayout) S.hudLayout.map = out; return; }
+    hudMapJS(W, k, now, gx, gy, fsOn);
+  }
+  // (the 📊 Developer box: its lines (the page's numbers), the first coloured by the frame rate, and the 🌰 bar of Hazel's share)
+  function perfBoxJS(c, lines, x, y1, w, lh, bh, fps) {
+    c.fillStyle = "rgba(0,0,0,0.6)"; c.beginPath(); c.roundRect(x, y1, w, lh * lines.length + 8 + bh, 6); c.fill();
+    c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
+    if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
+      const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
+      c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
+      const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
+  }
+  function perfBox(c, lines, x, y1, w, lh, bh, fps) {
+    if (hudHz()) { HDH.fn.perfBox(c, FX, { x, y1, w, lh, bh, fps, pct: SHARE.pct == null ? 0 : SHARE.pct, ch: cv.height }, lines); return; }
+    perfBoxJS(c, lines, x, y1, w, lh, bh, fps);
+  }
+  const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
+  function hudBuild() { return partBuild(HDH, "draw/preamble.hz", "draw/Hud.hz", "Hud", "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", true, ["map", "banner", "status", "cell", "air", "notes", "perfBox"]); }
+  const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
   function draw() {
     fit();
@@ -7387,11 +7423,8 @@
     // (the cell's words, as many lines as they need to keep clear of the map in the top right corner)
     { const cw = g ? cellWords(g) : ""; if (cw) below = hudCell(W, k, cw, below); }   // (2026-12-02: in Hazel, Hud.hz cell, or hudCellJS)
     if (g && g.under && !g.gear) hudAir(k, below, g.air);   // (2026-12-02: in Hazel, Hud.hz air, or hudAirJS)
-    if (BG.size) { ctx.font = `${Math.round(14 * k)}px sans-serif`; const t = Date.now();
-      const line = "⏳ " + [...BG.values()].map(b => `${b.what} · ${((t - b.t0) / 1000).toFixed(1)} s`).join("   ⏳ ");
-      const w3 = ctx.measureText(line).width; pill(10 * k, below, w3 + 20 * k, 24 * k); ctx.fillStyle = "#fde68a"; ctx.fillText(line, 20 * k, below + 4 * k); below += 30 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
-    if (TABS.n > 1) { ctx.font = `bold ${Math.round(15 * k)}px sans-serif`; const line = `⚠️ more than one tab: ${TABS.n} tabs open now`, w4 = ctx.measureText(line).width;
-      ctx.fillStyle = "#ff4fb4"; ctx.beginPath(); ctx.roundRect(10 * k, below, w4 + 20 * k, 26 * k, 10 * k); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(line, 20 * k, below + 5 * k); below += 32 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
+    { const t = Date.now(), bgLine = BG.size ? "⏳ " + [...BG.values()].map(b => `${b.what} · ${((t - b.t0) / 1000).toFixed(1)} s`).join("   ⏳ ") : "";
+      below = hudNotes(k, below, bgLine, TABS.n); }   // (2026-12-02: the notes under the lines, out of hud(): in Hazel, Hud.hz notes, or hudNotesJS)
     HUDB.y = below;
     if (S.banner && now - S.banner.t < 3500) hudBanner(W, Hh, k, now);   // (2026-12-02: the banner, out of hud(): in Hazel, world/draw/Hud.hz banner, or hudBannerJS)
     if (S.map && g) {
@@ -7399,10 +7432,7 @@
       // all 57,344 tiles each time, and each tile dug had it drawn again at once; now every 0.75 s, and a quarter of a second
       // after a tile is dug at the soonest (a new world, or one loaded, at once)
       if (S.minimapAt === -1e9 || now - (S.minimapT || 0) > 750 || (S.minimapDirty && now - (S.minimapT || 0) > 250)) { minimap(); S.minimapAt = S.frame; S.minimapT = now; S.minimapDirty = false; }
-      const mw = Math.min(W * 0.3, 340 * k), mh = mw * WH / WW, mx = W - mw - 10 * k, my = S.hudBox && mx + mw > S.hudBox.left ? Math.max(10 * k, S.hudBox.bottom + 6 * k) : 10 * k + (document.documentElement.classList.contains("oracle-fs") ? 40 * k : 0);   // (0.0.164: under the buttons over the game, where they are over it)
-      ctx.globalAlpha = 0.88; ctx.imageSmoothingEnabled = true; ctx.drawImage(map2Cv, mx, my, mw, mh); ctx.globalAlpha = 1;
-      if (S.hudLayout) S.hudLayout.map = { x0: mx, y0: my, x1: mx + mw, y1: my + mh };
-      hudMapMarks(mx, my, mw, mh, k, now, gx, g.y / 1000); }   // (2026-12-02: the map's marks, out of hud(): in Hazel, world/draw/Hud.hz mapMarks, or hudMapMarksJS)
+      hudMap(W, k, now, gx, g.y / 1000, document.documentElement.classList.contains("oracle-fs")); }   // (2026-12-02: the overview map and its marks, out of hud(): in Hazel, Hud.hz map, or hudMapJS)   // (2026-12-02: the map's marks, out of hud(): in Hazel, world/draw/Hud.hz mapMarks, or hudMapMarksJS)
     ctx.restore();
     if (S.frame % 15 === 0) { $("gems").textContent = gemWords(); $("gems").title = `this world's gems: found, and all there are (${S.gems} found in all your worlds)`; $("hearts").textContent = hearts; $("where").textContent = place || where; }
   }
@@ -7490,12 +7520,7 @@
     if (S.frame - SHARE.at > 30 || SHARE.at < 0) { SHARE.at = S.frame; try { SHARE.pct = hazelShare(); } catch (e) { SHARE.pct = null; } }
     const bh = SHARE.pct == null ? 0 : Math.round(lh * 0.85), y1 = y - bh;   // (the box grows up by the bar's row)
     HUDB.fpsTop = y1; HUDB.fpsW = w;   // (the speed run's agenda sits just above this box, as wide)
-    c.fillStyle = "rgba(0,0,0,0.6)"; c.beginPath(); c.roundRect(x, y1, w, lh * lines.length + 8 + bh, 6); c.fill();
-    c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
-    if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
-      const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
-      c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
-      const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
+    perfBox(c, lines, x, y1, w, lh, bh, fps);   // (2026-12-02: the box, its lines and the 🌰 bar, out of drawPerf: in Hazel, Hud.hz perfBox, or perfBoxJS)
     PERF.barBox = bh ? { x0: x, y0: y1 + 4 + lines.length * lh - 2, x1: x + w, y1: y1 + lh * lines.length + 8 + bh } : null;
     if (bh && (PERF.shareHover || PERF.shareOpen)) shareBubble(c, x + w + 8, y1 + lh * lines.length + 8 + bh, lh);
     c.restore();
@@ -8692,7 +8717,7 @@
   const hzItems = hzBox("items-hazel", ITM.mode !== "js", "🎁 the things to find by Hazel (draw/Items.hz): each one's halo, sparkles, picture and label, on the canvas itself; every call the same as the JavaScript's", on => drawMode(ITM, "items", on));
   const hzHollow = hzBox("hollow-hazel", HLW.mode !== "js", "🪜 the stair tree's hollow by Hazel (draw/Hollow.hz): the trunk cut away as the gnome goes in, its post and winding stair, the doors to the limbs; every call the same as the JavaScript's", on => drawMode(HLW, "hollow", on));
   const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view and the words floating up by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; the gnome's air bubbles and swimming ripples; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
-  const hzHud = hzBox("hud-hazel", HDH.mode !== "js", "🗺️ the HUD by Hazel (draw/Hud.hz): the overview map's marks, the banner, the status lines, the cell's words and the air bar; every call the same as the JavaScript's", on => drawMode(HDH, "hud", on));
+  const hzHud = hzBox("hud-hazel", HDH.mode !== "js", "🗺️ the HUD by Hazel (draw/Hud.hz): the overview map and its marks, the banner, the status lines, the cell's words, the air bar and the notes; every call the same as the JavaScript's", on => drawMode(HDH, "hud", on));
   const hzPick = hzBox("pick-hazel", PKH.mode !== "js", "⛏️ the diggers' picture by Hazel (draw/Pick.hz): the pick, its bound handle, the head, the super digger's glow and glint; every call the same as the JavaScript's", on => drawMode(PKH, "pick", on));
   const hzClover = hzBox("clover-hazel", CLH.mode !== "js", "🐇 Clover's way to dry land by Hazel (step/Clover.hz): out of the water, through open air, to the nearest dry floor; the same way as the JavaScript's", on => drawMode(CLH, "clover", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));

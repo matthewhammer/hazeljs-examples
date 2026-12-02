@@ -130,4 +130,49 @@ let air : (ItemCtx, Float, Float, Float) -> Act(()) = fun (c, k, below, a) ->
   let f = (use Float in a / 600) in
   let _ <- pill(c, k, (use Float in 10 * k), below, (use Float in 160 * k), (use Float in 16 * k)) in
   let _ <- fs(c, (if (use Float in f < 0.25) then "#ef4444" else "#7dd3fc")) in
-  let _ <- call(c, "fillRect", ((use Float in 14 * k), (use Float in below + 4 * k), (use Float in 152 * k * f), (use Float in 8 * k))) in pure(())
+  let _ <- call(c, "fillRect", ((use Float in 14 * k), (use Float in below + 4 * k), (use Float in 152 * k * f), (use Float in 8 * k))) in pure(());
+# The notes under the lines (hudNotesJS): the work in the background (the page's line) in gold; more than one tab open, in pink; the next free place, into out #
+let bgNote : (ItemCtx, Obj(ItemFx), Float, Float, String) -> Act(Float) = fun (c, fx, k, below, line) ->
+  let _ <- (field(c, "font") := px("", (use Float in 14 * k))) in let w3 <- width(fx, line) in
+  let _ <- pill(c, k, (use Float in 10 * k), below, (use Float in w3 + 20 * k), (use Float in 24 * k)) in
+  let _ <- fs(c, "#fde68a") in let _ <- call(c, "fillText", (line, (use Float in 20 * k), (use Float in below + 4 * k))) in
+  let _ <- (field(c, "font") := px("", (use Float in 18 * k))) in pure(use Float in below + 30 * k);
+let tabsNote : (ItemCtx, Obj(ItemFx), Float, Float, Int) -> Act(Float) = fun (c, fx, k, below, tabs) ->
+  let _ <- (field(c, "font") := px("bold ", (use Float in 15 * k))) in let line = "⚠️ more than one tab: " ++ string_of_int(tabs) ++ " tabs open now" in let w4 <- width(fx, line) in
+  let _ <- fs(c, "#ff4fb4") in let _ <- k0(c, "beginPath") in let _ <- call(c, "roundRect", ((use Float in 10 * k), below, (use Float in w4 + 20 * k), (use Float in 26 * k), (use Float in 10 * k))) in let _ <- k0(c, "fill") in
+  let _ <- fs(c, "#000") in let _ <- call(c, "fillText", (line, (use Float in 20 * k), (use Float in below + 5 * k))) in
+  let _ <- (field(c, "font") := px("", (use Float in 18 * k))) in pure(use Float in below + 32 * k);
+let notes : (ItemCtx, Obj(ItemFx), Float, Float, String, Int, Obj(LinesOut)) -> Act(()) = fun (c, fx, k, below, bg, tabs, out) ->
+  let b1 <- (if bg == "" then pure(below) else bgNote(c, fx, k, below, bg)) in
+  let b2 <- (if tabs > 1 then tabsNote(c, fx, k, b1, tabs) else pure(b1)) in
+  field(out, "below") := b2;
+# The overview map (hudMapJS): in the top right corner, under the buttons where they are over it (else under the full screen's bar), a little see-through; where it went, into out; then its marks #
+let map : (ItemCtx, Obj(ItemFx), MapView, Obj(MapImg), [Obj(ItemAt)], Obj(MapOut)) -> Act(()) = fun (c, fx, v, img, its, out) ->
+  let k = v.k in let mw = (use Float in float_min(v.w * 0.3, 340 * k)) in let mh = (use Float in mw * v.wh / v.ww) in let mx = (use Float in v.w - mw - 10 * k) in
+  let my = (if v.box && (use Float in mx + mw > v.boxLeft) then (use Float in float_max(10 * k, v.boxBottom + 6 * k)) else (use Float in 10 * k + (if v.full then 40 * k else 0))) in
+  let _ <- (field(c, "globalAlpha") := 0.88) in let _ <- (field(c, "imageSmoothingEnabled") := true) in
+  let _ <- call(c, "drawImage", (img, mx, my, mw, mh)) in let _ <- (field(c, "globalAlpha") := 1.) in
+  let _ <- (field(out, "x0") := mx) in let _ <- (field(out, "y0") := my) in let _ <- (field(out, "x1") := (use Float in mx + mw)) in let _ <- (field(out, "y1") := (use Float in my + mh)) in
+  mapMarks(c, fx, (k = k, now = v.now, mx = mx, my = my, mw = mw, mh = mh, camX = v.camX, camY = v.camY, vw = v.vw, vh = v.vh, ww = v.ww, wh = v.wh, gx = v.gx, gy = v.gy, gem = v.gem, gemX = v.gemX, gemY = v.gemY), its);
+# The 📊 Developer box (the page's perfBoxJS): its lines (the page's numbers), the first coloured by the frame rate, the rest pale; and the 🌰 bar of Hazel's share #
+let rnd : Float -> Float = fun v -> use Float in floor(v + 0.5);
+let perfLines : (ItemCtx, Float, Float, Float, Float, [String]) -> Act(()) = fun (c, x, y1, lh, i, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let _ <- call(c, "fillText", (l, (use Float in x + 8), (use Float in y1 + 4 + i * lh))) in
+      let _ <- (if (use Float in i == 0) then fs(c, "#e8e2d0") else pure(())) in perfLines(c, x, y1, lh, (use Float in i + 1), more))
+  end;
+let shareBar : (ItemCtx, Obj(ItemFx), PerfView, Float) -> Act(()) = fun (c, fx, v, n) ->
+  let _ <- (field(c, "font") := string_of_int(int_of_float(rnd(use Float in float_max(10, v.ch / 70)))) ++ "px ui-monospace, monospace") in
+  let label = "🌰 " ++ string_of_int(int_of_float(rnd(use Float in v.pct * 100))) ++ "% Hazel" in let ty = (use Float in v.y1 + 4 + n * v.lh) in
+  let lw0 <- width(fx, "🌰 100% Hazel") in let bx = (use Float in v.x + 8 + lw0 + 8) in let bw = (use Float in float_max(20, v.w - (bx - v.x) - 8)) in let bt = (use Float in float_max(3, rnd(v.lh * 0.22))) in
+  let _ <- fs(c, "#ffb02e") in let _ <- call(c, "fillText", (label, (use Float in v.x + 8), ty)) in
+  let by = (use Float in ty + rnd(v.lh * 0.32)) in
+  let _ <- fs(c, "#555a66") in let _ <- call(c, "fillRect", (bx, by, bw, bt)) in
+  let _ <- fs(c, "#ffb02e") in let _ <- call(c, "fillRect", (bx, by, rnd(use Float in bw * v.pct), bt)) in pure(());
+let perfBox : (ItemCtx, Obj(ItemFx), PerfView, [String]) -> Act(()) = fun (c, fx, v, ls) ->
+  let n = count(0., ls) in
+  let _ <- fs(c, "rgba(0,0,0,0.6)") in let _ <- k0(c, "beginPath") in let _ <- call(c, "roundRect", (v.x, v.y1, v.w, (use Float in v.lh * n + 8 + v.bh), 6.)) in let _ <- k0(c, "fill") in
+  let _ <- fs(c, (if (use Float in v.fps >= 55) then "#9be89b" else if (use Float in v.fps >= 40) then "#f2c12e" else "#ff7a6a")) in let _ <- (field(c, "textBaseline") := "top") in
+  let _ <- perfLines(c, v.x, v.y1, v.lh, 0., ls) in
+  if (use Float in v.bh != 0) then shareBar(c, fx, v, n) else pure(())

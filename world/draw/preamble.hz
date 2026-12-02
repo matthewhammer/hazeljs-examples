@@ -156,7 +156,7 @@ type MapHouse = (small = Bool, x = Float, row = Float, walls = Float, roofc = Fl
 # a villager's words (draw/Talk.hz): where the bubble's tail points (x, y, in pixels), a tile in pixels (s), the words, the speaker's name or "", whether it can be read aloud, whether it is being read, the clock, whether to keep where its button is; the page's effects for it (a text's width, the button's place) #
 type TalkIn = (x = Float, y = Float, s = Float, words = [String], name = String, listen = Bool, speaking = Bool, now = Float, record = Bool) in
 type TalkFx = (fx = Bool) in
-type ItemCtx = Obj((fillStyle = String, strokeStyle = String, lineWidth = Float, lineCap = String, font = String, textAlign = String, textBaseline = String, globalAlpha = Float)) in
+type ItemCtx = Obj((fillStyle = String, strokeStyle = String, lineWidth = Float, lineCap = String, font = String, textAlign = String, textBaseline = String, globalAlpha = Float, imageSmoothingEnabled = Bool)) in
 type Grad = (grad = Bool) in
 type GradCtx = Obj((fillStyle = Obj(Grad))) in
 type ItemFx = (fx = Bool) in
@@ -178,5 +178,11 @@ type BannerView = (cw = Float, ch = Float, k = Float, now = Float, t = Float) in
 # The HUD's lines as a frame draws them: the canvas's width, the HUD's scale, whether the overview map is up (the lines keep clear of it), and the buttons' box over the game if there is one (its left, its bottom); and what the lines came to (where they start, their widest, how many, the next free place under them) #
 type LinesView = (w = Float, k = Float, map = Bool, box = Bool, boxLeft = Float, boxBottom = Float) in
 type LinesOut = (y0 = Float, tw = Float, n = Float, below = Float) in
+# The overview map as a frame draws it: the canvas's width and the HUD's scale, the clock, the view and the world (in tiles), the gnome, the finder's gem if it aims at one, the buttons' box over the game if there is one, and the full screen (its bar over the top); its picture (the page's canvas); and where it went #
+type MapView = (w = Float, k = Float, now = Float, camX = Float, camY = Float, vw = Float, vh = Float, ww = Float, wh = Float, gx = Float, gy = Float, gem = Bool, gemX = Float, gemY = Float, box = Bool, boxLeft = Float, boxBottom = Float, full = Bool) in
+type MapImg = (img = Bool) in
+type MapOut = (x0 = Float, y0 = Float, x1 = Float, y1 = Float) in
+# The 📊 Developer box as a frame draws it: where (x, y1), how wide, a line's height, the 🌰 bar's row (bh, 0 for none), the frame rate, Hazel's share, the canvas's height #
+type PerfView = (x = Float, y1 = Float, w = Float, lh = Float, bh = Float, fps = Float, pct = Float, ch = Float) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in
