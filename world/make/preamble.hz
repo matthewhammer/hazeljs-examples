@@ -1,0 +1,3 @@
+# Making the world in Hazel (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): the types its modules share. The land's view: the world's size, the plan's surface's length, its layers' count; the water's: the world's size, the plan's water table's length, a level's own table (-1 if none), the rivers' count #
+type LandView = (ww = Int, wh = Int, sl = Int, nl = Int) in
+type WetView = (ww = Int, wh = Int, tl = Int, table = Float, nr = Int) in

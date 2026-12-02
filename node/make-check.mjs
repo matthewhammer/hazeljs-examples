@@ -1,0 +1,52 @@
+// node/make-check.mjs (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): the
+// ground as the world is made, the page's own landJS, stonesJS and wetJS (world/app.js, run here as they are) against
+// world/make/Ground.hz's land, stones and wet, on made-up plans (surfaces, layers, water tables, rivers, gems): every tile of every
+// array the same afterwards. No browser: Node and Hazel's library.
+//   node --stack-size=984 node/make-check.mjs <hazel-lib.js>
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis; globalThis.self = globalThis;
+require(fs.realpathSync(process.argv[2]));
+const Hazel = globalThis.Hazel;
+const ROOT = new URL("../world/", import.meta.url);
+const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
+const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
+const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
+const WW = 300, WH = 120, NN = WW * WH;
+const PAGE = new Function("WW", "WH", "NN", `const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, GRANITE = 7; const at = (c, r) => r * WW + c;
+  let mat, gem, stone, wat, surf0, PORES; const S = { rivers: [] };
+  ${grab(/const seededR = [^\n]*\n/)}${grab(/const planLerp = [^\n]*\n/)}${fn("landJS")}${fn("stonesJS")}${fn("wetJS")}
+  return { set: w => { ({ mat, gem, stone, wat, surf0, PORES } = w); S.rivers = w.rivers; }, landJS, stonesJS, wetJS };`)(WW, WH, NN);
+const pre = fs.readFileSync(new URL("make/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("make/Ground.hz", ROOT), "utf8");
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Ground", text: mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet)" });
+if (!(J && J.ok && J.compiled)) { console.log("Ground.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
+let seed = 1234; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+const plan = () => { const sl = Math.ceil(WW / 8) + 1 + Math.floor(rnd() * 3), tl = Math.ceil(WW / 16) + 1;
+  const surface = Array.from({ length: sl }, () => 30 + Math.floor(rnd() * 30)), table = Array.from({ length: tl }, () => 40 + rnd() * 50);
+  const layers = Array.from({ length: 3 + Math.floor(rnd() * 3) }, (_, k) => ({ kind: [1, 2, 3, 4, 5, 6][Math.floor(rnd() * 6)], thick: Array.from({ length: tl - (k % 2) }, () => Math.floor(rnd() * 25)) }));
+  return { surface, table, layers }; };
+const world = () => ({ mat: new Uint8Array(NN), gem: new Uint8Array(NN), stone: new Uint8Array(NN), wat: new Float32Array(NN), surf0: new Int32Array(WW), PORES: Float32Array.from([0, 0.3, 0.1, 0.4, 0.2, 0.05, 0.15, 0, 0, 0]), rivers: [] });
+const same = (A, B) => ["mat", "gem", "stone", "wat", "surf0"].filter(k => !A[k].every((x, i) => Object.is(x, B[k][i])));
+let bad = 0, n = 0, tiles = 0, stones = 0, wets = 0;
+for (let w = 0; w < 12; w++) {
+  const p = plan(), A = world(), B = world();
+  // (the same gems and open tiles in both, as build makes before these passes)
+  const holes = Array.from({ length: 400 }, () => Math.floor(rnd() * NN)), gems = Array.from({ length: 300 }, () => Math.floor(rnd() * NN));
+  const rivers = Array.from({ length: Math.floor(rnd() * 4) }, () => ({ x: Math.floor(rnd() * (WW - 20)), w: 4 + Math.floor(rnd() * 12), level: 30 + Math.floor(rnd() * 30) }));
+  const table = w % 4 === 3 ? 55 : -1, s2 = rnd() * 1000;
+  // JavaScript
+  PAGE.set({ ...A, rivers }); PAGE.landJS(p); for (const i of holes) A.mat[i] = 0; for (const i of gems) A.gem[i] = 1; PAGE.stonesJS(s2 * 31 + 5); PAGE.wetJS(p, table);
+  // Hazel
+  const L = p.layers, kinds = Int32Array.from(L, l => l.kind), lens = Int32Array.from(L, l => l.thick.length), offs = new Int32Array(L.length); let m = 0;
+  L.forEach((l, k) => { offs[k] = m; m += l.thick.length; }); const thick = new Float32Array(m); L.forEach((l, k) => thick.set(l.thick, offs[k]));
+  J.value.land({ ww: WW, wh: WH, sl: p.surface.length, nl: L.length }, Float32Array.from(p.surface), kinds, offs, lens, thick, B.mat, B.surf0);
+  for (const i of holes) B.mat[i] = 0; for (const i of gems) B.gem[i] = 1;
+  J.value.stones(WW, WH, s2 * 31 + 5, B.mat, B.gem, B.stone, B.surf0);
+  const R = new Float32Array(rivers.length * 3); rivers.forEach((q, k) => R.set([q.x, q.w, q.level], k * 3));
+  J.value.wet({ ww: WW, wh: WH, tl: p.table.length, table, nr: rivers.length }, Float32Array.from(p.table), R, B.PORES, B.mat, B.wat, B.surf0);
+  n++; tiles += NN; stones += A.stone.filter(x => x).length; wets += A.wat.filter(x => x).length;
+  const d = same(A, B); if (d.length) { bad++; if (bad <= 3) { const k = d[0], i = A[k].findIndex((x, j) => !Object.is(x, B[k][j])); console.log("DIFFER", w, k, "at", i, A[k][i], B[k][i]); } } }
+console.log(`${n} worlds' ground made both ways (${tiles} tiles; ${stones} stones, ${wets} wet), every array compared: ${bad ? bad + " DIFFER" : "all the same"}`);
+console.log(bad ? `MAKE-CHECK: ${bad} DIFFER` : "MAKE-CHECK: all the same");
+process.exitCode = bad ? 1 : 0;

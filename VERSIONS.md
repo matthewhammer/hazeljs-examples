@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.260 (2026-12-01)
+
+- **Gnome world: the ground as the world is made, in Hazel, the first of the making** (Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"). make/Ground.hz (a new folder of Hazel, the making's) does three of build's passes over the world's arrays, in place: the land (each column's surface from the plan, its layers under it, the bedrock), the stones in the soil, clay and sand, and the water as the world is made (full below the table and near the rivers, damp above). Under 🌰 Most Hazel the first world is made by it too: the page builds this small part before the first world. Both versions changed together: the land's surface and its top (surf0, top) are Int32Arrays now, as Hazel's arrays are (they were Int16Arrays, copied into Int32Arrays for Hazel each frame). Checked: 12 made-up worlds, every tile of every array the same (node/make-check.mjs, in CI); and the same world both ways in the page.
+
 ## 0.0.259 (2026-12-01)
 
 - **Gnome world: the roots' pictures painted by Hazel, with four new buffer calls** (Matthew: "do those other things you said to get to 100%"). draw/Bits.hz now paints the roots a patch at a time, as the page's rootChunk did: the roots' and the mushrooms' threads' lines stroked onto a scratch canvas and laid faintly onto the patch's ground, then, where any tile is dug, the roots seen behind a tunnel's back wall and the roots across it in front, each picture cut to its tiles. Hazel writes the calls for all four canvases and answers whether any tile is dug; the page makes the canvases that needs and replays. The buffer gained 67 (the canvas to draw on), 68 (a clearing), 69 (one canvas laid on another) and 70 (a transform whose shift is a pair, as exact as the page's). Checked: 288 patches at three tile sizes, every call on every canvas the same (node/roots-check.mjs, in CI at the browser's stack size).

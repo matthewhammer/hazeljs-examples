@@ -1,0 +1,21 @@
+# Gnome world's ground as the world is made: the page's landJS, stonesJS and wetJS against world/make/Ground.hz, every tile the same. Node only.
+name: make check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/make/Ground.hz", "world/make/preamble.hz", "world/app.js", "node/make-check.mjs", ".github/workflows/make-check.yml"]
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every handful, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/make-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

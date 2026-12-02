@@ -28,6 +28,7 @@ const C = [
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
   ["drift", "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera", ["step/Drift.hz"], /^(camStepJS|leavesStepJS)$/],
+  ["make", "the ground as the world is made: its layers, stones, water", ["make/Ground.hz"], /^(landJS|stonesJS|wetJS)$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes", ["step/Takes.hz"], /^(coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
@@ -48,7 +49,7 @@ const C = [
   ["houses", "the houses' pictures", ["draw/Houses.hz"], /^(paintHouse|paintSmallHouse|roofPath|houseGeom|houseFrontJS)$/],
   ["trees", "the trees’ and bushes’ pictures, the great trees’ among them", ["draw/Trees.hz", "draw/PinesWillows.hz"], /^(bushSpriteJS|leafyTree|leafyFrame|pineTree|weepingWillow|taper3|tallCrown|paintTall|greatSprite|paintFallen|paintPropRoots)$/],
   ["things", "the rooms’ and houses’ things", ["draw/Things.hz"], /^(drawThingJS|drawRoomJS)$/],
-  ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null],
+  ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null], ["make:types", "the making's types (with any of the making in Hazel)", ["make/preamble.hz"], null],
 ];
 const taken = new Set(), parts = {};
 for (const [key, label, files, pat] of C) {
@@ -72,7 +73,7 @@ const BASE_CATS = [
   ["drawing", new RegExp("(?!.*Step$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
 const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
-const CAT_OF = k => ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "step:types"].includes(k) ? "update" : ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk"].includes(k) ? "rules" : "drawing";
+const CAT_OF = k => ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "step:types"].includes(k) ? "update" : ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
 const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
   version, base, baseBy, parts };
