@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.311 (2026-12-02)
+
+- **Gnome world: the confetti are drawn from where they are** (the drawing-cost hunt, as the pebbles in 0.0.308). The Hazel confetti (world/draw/Bits.hz) were handed a fresh copy of every piece each frame of the party, its colour worked out again each time; now each piece is given its colour as one number once (pc, and whether it is white), and Hazel reads the page's own pieces in place, building nothing for them. The confetti and pebbles check finds every call the same.
+
 ## 0.0.310 (2026-12-02)
 
 - **Gnome world: the gem finder's aim is Hazel's** (the world's update, toward 100%). step/Pickups.hz's aim looks over the whole world for the gem nearest the gnome's middle, the first of the nearest kept, its distance worked out again from where it is as the page works it (so ties go the same way). node/aim-check.mjs (CI: aim check): 200 aims over worlds of the page's size with 3 to 4,000 gems, and ties: the same gem every time; a look 0.4 ms in Hazel against 0.2 in JavaScript, once in 30 frames.

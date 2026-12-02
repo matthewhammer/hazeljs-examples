@@ -101,21 +101,23 @@ let putB : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
 let star : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x, y, z, rot, tw, pi, i) -> use Float in
   if i < 10 then (let a = rot + i * pi / 5 in let r = (if i - floor(i / 2) * 2 == 1 then 0.45 else 1.15) * z * tw in let _ <- putB(bf, at, [(if i == 0 then 7 else 8), x + cos(a) * r, y + sin(a) * r]) in star(bf, at, x, y, z, rot, tw, pi, i + 1))
   else putB(bf, at, [9., 10.]);
-let confetto : (Floats32, Ints32, Float, Float, Confetto) -> Act(()) = fun (bf, at, s, pi, p) -> use Float in
-  let x = p.x * s in let y = p.y * s in let z = p.z * s in
-  if p.kind == 0 then (let _ <- putB(bf, at, [14., 38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, p.rot) in
-    let _ <- putB(bf, at, [43.]) in let _ <- wp(bf, at, 1.) in let _ <- wp(bf, at, cos(p.t * 9 + p.ph)) in putB(bf, at, [1., p.col, 5., 0 - z, (0 - z) * 0.45, z * 2, z * 0.9, 16.]))
-  else if p.kind == 1 then (let tw = 0.75 + 0.25 * sin(p.t * 14 + p.ph) in let _ <- putB(bf, at, [1., (if p.white then 16707722 else p.col), 6.]) in star(bf, at, x, y, z, p.rot, tw, pi, 0))
-  else if p.kind == 3 then (let k = float_max(0, 1 - p.t / 3) in let zz = z * 1.25 in
-    let _ <- putB(bf, at, [14., 51.]) in let _ <- wp(bf, at, float_min(1, k * 1.6)) in let _ <- putB(bf, at, [38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, p.rot) in
-    putB(bf, at, [1., p.col, 6., 7., 0., 0 - zz, 8., zz * 0.7, (0 - zz) * 0.25, 8., 0., zz, 8., (0 - zz) * 0.7, (0 - zz) * 0.25, 9., 10.,
+let confetto : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Bool) -> Act(()) = fun (bf, at, s, pi, pkind, px, py, pz, prot, pt, pph, pcol, pwhite) -> use Float in
+  let x = px * s in let y = py * s in let z = pz * s in
+  if pkind == 0 then (let _ <- putB(bf, at, [14., 38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, prot) in
+    let _ <- putB(bf, at, [43.]) in let _ <- wp(bf, at, 1.) in let _ <- wp(bf, at, cos(pt * 9 + pph)) in putB(bf, at, [1., pcol, 5., 0 - z, (0 - z) * 0.45, z * 2, z * 0.9, 16.]))
+  else if pkind == 1 then (let tw = 0.75 + 0.25 * sin(pt * 14 + pph) in let _ <- putB(bf, at, [1., (if pwhite then 16707722 else pcol), 6.]) in star(bf, at, x, y, z, prot, tw, pi, 0))
+  else if pkind == 3 then (let k = float_max(0, 1 - pt / 3) in let zz = z * 1.25 in
+    let _ <- putB(bf, at, [14., 51.]) in let _ <- wp(bf, at, float_min(1, k * 1.6)) in let _ <- putB(bf, at, [38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, prot) in
+    putB(bf, at, [1., pcol, 6., 7., 0., 0 - zz, 8., zz * 0.7, (0 - zz) * 0.25, 8., 0., zz, 8., (0 - zz) * 0.7, (0 - zz) * 0.25, 9., 10.,
       2., 255., 255., 255., 550., 6., 7., 0., 0 - zz, 8., zz * 0.7, (0 - zz) * 0.25, 8., 0., (0 - zz) * 0.05, 9., 10., 16.]))
   else putB(bf, at, [3., 224., 242., 254., 850., 4., float_max(1, s * 0.03), 6., 28., x, y, z * 1.6, 0., 7., 11.]);
-# The confetti: the tile size, pi, the pieces in the order the page keeps them #
-let confetti : (Float, Float, [Confetto], Floats32, Ints32) -> Act(()) = fun (s, pi, ps, bf, at) ->
+# The confetti: the tile size, pi, the page's own pieces in the order it keeps them (2026-12-02: read in place, each with its colour as one number, pc, and whether it is white, given it by the page once; no copy each frame) #
+let confetti : (Float, Float, [Obj(ConfettoAt)], Floats32, Ints32) -> Act(()) = fun (s, pi, ps, bf, at) ->
   case ps
   | [] => pure(())
-  | p :: more => (let _ <- confetto(bf, at, s, pi, p) in confetti(s, pi, more, bf, at))
+  | q :: more => (let k <- get(field(q, "kind")) in let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in let z <- get(field(q, "z")) in let rot <- get(field(q, "rot")) in
+      let t <- get(field(q, "t")) in let ph <- get(field(q, "ph")) in let col <- get(field(q, "pc")) in let white <- get(field(q, "white")) in
+      let _ <- confetto(bf, at, s, pi, k, x, y, z, rot, t, ph, col, white) in confetti(s, pi, more, bf, at))
   end;
 # ---- stones and pebbles (the page's drawStone, stonePath, stoneShape and drawPebbles: 2026-12-01, towards 100% of the drawing): a stone, seven corners round, squashed, its colour by its kind, darker behind the walls, set in the ground with a dark edge or loose; lit on top, shaded under #
 let stoneR : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);

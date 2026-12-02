@@ -60,7 +60,7 @@ let bad = 0, n = 0, calls = 0;
 for (const s of [25, 56, 17.333333333333332]) for (let i = 0; i < 200; i++) {
   const keep = Array.from({ length: 1 + i % 12 }, () => ({ kind: Math.floor(rnd() * 4), x: rnd() * 60, y: rnd() * 40, z: 0.05 + rnd() * 0.3, rot: rnd() * 7, t: rnd() * 8, ph: rnd() * 6.3, col: COLS[Math.floor(rnd() * COLS.length)] }));
   const a = recorder(); P.setCtx(a.g); P.confettiJS(keep, s);
-  const ps = keep.map(p => ({ kind: p.kind, x: p.x, y: p.y, z: p.z, rot: p.rot, t: p.t, ph: p.ph, col: P.confettoCol(p.col), white: p.col === "#ffffff" }));
+  const ps = keep.map(p => ({ ...p, pc: P.confettoCol(p.col), white: p.col === "#ffffff" }));   // (as the page gives each its colour, pc, once)
   const b = recorder(); hazel(() => J.value.confetti(s, Math.PI, ps, buf, at), b); n++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++;
     console.log("DIFFER", JSON.stringify({ s, i, at: q, of: [a.log.length, b.log.length] }), "\n  js:   ", JSON.stringify(a.log[q]).slice(0, 500), "\n  hazel:", JSON.stringify(b.log[q]).slice(0, 500)); } } }

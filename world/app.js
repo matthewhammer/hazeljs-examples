@@ -1770,8 +1770,9 @@
       keep.push(p); }
     // (2026-12-01: the pieces drawn by Hazel when the bits are, Bits.hz's confetti; the page still moves them)
     if (BTH.mode !== "js" && BTH.fn && typeof BTH.fn.confetti === "function" && !LINE) {
-      const ps = keep.map(p => ({ kind: p.kind, x: p.x, y: p.y, z: p.z, rot: p.rot || 0, t: p.t, ph: p.ph || 0, col: confettoCol(p.col), white: p.col === "#ffffff" }));
-      for (;;) { BTH.at[0] = 0; try { BTH.fn.confetti(s, Math.PI, ps, BTH.buf, BTH.at); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && BTH.buf.length < 1 << 24) { BTH.buf = new Float32Array(BTH.buf.length * 2); continue; } throw e; } break; }
+      // (2026-12-02: the pieces handed as they are, each given its colour as one number once (pc, white); they were copied each frame)
+      for (const p of keep) if (p.pc === undefined) { p.pc = confettoCol(p.col); p.white = p.col === "#ffffff"; if (p.rot === undefined) p.rot = 0; if (p.ph === undefined) p.ph = 0; }
+      for (;;) { BTH.at[0] = 0; try { BTH.fn.confetti(s, Math.PI, keep, BTH.buf, BTH.at); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && BTH.buf.length < 1 << 24) { BTH.buf = new Float32Array(BTH.buf.length * 2); continue; } throw e; } break; }
       replayCalls(BTH.buf, BTH.at[0]); }
     else confettiJS(keep, s);
     S.confetti = keep;
