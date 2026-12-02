@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.329",
- "base": 389916,
+ "version": "0.0.330",
+ "base": 388124,
  "baseBy": {
   "helpers": 128856,
   "checks": 30327,
-  "page": 74059,
+  "page": 75798,
   "drawing": 11707,
-  "update": 24879,
+  "update": 19524,
   "making": 24894,
-  "glue": 80519,
+  "glue": 82343,
   "bot": 14675
  },
  "parts": {
@@ -40,7 +40,7 @@
   "rivers": {
    "label": "the rivers and rain",
    "hazel": 2227,
-   "js": 1110,
+   "js": 2144,
    "cat": "rules"
   },
   "plan": {
@@ -88,7 +88,7 @@
   "drift": {
    "label": "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera",
    "hazel": 5951,
-   "js": 715,
+   "js": 1570,
    "cat": "update"
   },
   "make": {

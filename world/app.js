@@ -2037,14 +2037,18 @@
   function leavesStepJS(ls, wind) {
     for (const l of ls) { l.x += wind * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
   }
+  // (a leaf off a tree near the gnome in a strong wind: Drift.hz leafGo's twin)
+  function leafGoJS() {
+    if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
+      if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
+  }
   function windStep(h) {
     const W0 = S.wind || (S.wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 });
     const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
     const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
     W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now;
     if (driftHz()) DFH.fn.leafGo(FX, S.windNow, !!S.g, S.g ? S.g.x / 1000 : 0, S.trees, S.trees.length, surf0);   // (2026-12-02: in Hazel, step/Drift.hz leafGo)
-    else if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
-      if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
+    else leafGoJS();
     if (driftHz()) DFH.fn.blow(S.leaves, S.windNow); else leavesStepJS(S.leaves, S.windNow);   // (2026-12-01: in Hazel, step/Drift.hz blow)
     S.leaves = S.leaves.filter(l => l.life < 400 && l.y < WH);
   }
@@ -5440,6 +5444,9 @@
   // (the smoke from each tree house's chimney near the view)
   function houseSmoke() {
     if (driftHz()) { DFH.fn.smokeGo(FX, S.frame, S.cam.x, VW, S.houses); return; }   // (2026-12-02: in Hazel, step/Drift.hz smokeGo; a house's chimney the page's geometry, FX.chim)
+    houseSmokeJS();
+  }
+  function houseSmokeJS() {
     if (S.frame % 11) return; const mid = S.cam.x + VW / 2;
     for (const hs of S.houses) { if (hs.small || Math.abs(hs.x - mid) > VW) continue; const st = S.styles[hs.style % S.styles.length]; if (!st) continue; const [cx, cy] = houseGeom(st).chim;
       S.smoke.push({ x: hs.x + 0.5 + cx + (rand() - 0.5) * 0.1, y: hs.row + cy - 0.3, r: 0.12, life: 0, drift: 0.003 + rand() * 0.004 }); }

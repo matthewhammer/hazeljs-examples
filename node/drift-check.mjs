@@ -24,7 +24,7 @@ const SPAWN = new Function("S", "rand", "surf0", grab(/if \(Math\.abs\(S\.windNo
 const surf0 = new Int32Array(400).map((_, c) => 60 + Math.round(8 * Math.sin(c / 13)));
 const die = s0 => { let s = s0; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 // (2026-12-02) a house's chimney smoking: the page's own houseSmoke, its geometry a stand-in both ways share, on the same die
-const SMOKE_JS = new Function("S", "VW", "rand", "houseGeom", "driftHz", app.slice(app.indexOf("  function houseSmoke("), app.indexOf("\n  }\n", app.indexOf("  function houseSmoke(")) + 4) + "\nreturn houseSmoke;");
+const SMOKE_JS = new Function("S", "VW", "rand", "houseGeom", "driftHz", app.slice(app.indexOf("  function houseSmokeJS("), app.indexOf("\n  }\n", app.indexOf("  function houseSmokeJS(")) + 4) + "\nreturn houseSmokeJS;");
 const geom = st => ({ chim: [st.cx, st.cy] }), STYLES = Array.from({ length: 5 }, (_, i) => ({ cx: 0.3 + i * 0.2, cy: -2 - i * 0.3 }));
 const js = new Function("S", `${EARLY}\n${BEAV.replace(/ \}$/, "")}\n${SMOKE}\n${PARTS}`);
 let seed = 4242; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
