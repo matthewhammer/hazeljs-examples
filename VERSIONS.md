@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.339 (2026-12-02)
+
+- **Gnome world: the 🌰 shares to a tenth of a percent** (Matthew, of the drawing's 612k Hazel and 2k JavaScript shown as 100%: "is that rounding up?", "please add a decimal point so we show 99.7% then"). The HUD's 🌰 line and every row of its table read 99.7%, 81.3%, 72.0%, and 100% only when a part is all Hazel (99.96% reads 99.9%). The developer box's line is drawn by Hud.hz too, and the HUD check now runs it on shares of 100, 99.7, 99.96 and 0, both ways the same.
+
 ## 0.0.338 (2026-12-02)
 
 - **Gnome world: line art by Hazel** (Matthew: "push draw category to 100%"). world/draw/Line.hz line makes the line canvas the booklet and the zine draw through: a Proxy of the real canvas made by `construct(host("Proxy"), ...)`, its get and set Hazel's functions handed over by `callback`. Each filled shape white with a black outline, each thick stroke an outlined tube and each thin one a black line, text in black, and what is only shading left out (a fill or a stroke fainter than half, a gradient all of whose colors are, tested by Hazel through the host's RegExp). node/line-check.mjs draws 2,500 scripted steps on a recording canvas both ways (5,382 calls and fields, every color kind, gradients, scales, paths, rectangles, text, the canvas's own methods): all the same; and in a browser, trees and gnomes drawn through it give the same pixels both ways.

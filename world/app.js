@@ -7288,7 +7288,7 @@
     c.fillStyle = "rgba(0,0,0,0.6)"; c.beginPath(); c.roundRect(x, y1, w, lh * lines.length + 8 + bh, 6); c.fill();
     c.fillStyle = fps >= 55 ? "#9be89b" : fps >= 40 ? "#f2c12e" : "#ff7a6a"; c.textBaseline = "top"; lines.forEach((l, i) => { c.fillText(l, x + 8, y1 + 4 + i * lh); if (!i) c.fillStyle = "#e8e2d0"; });
     if (bh) { c.font = `${Math.round(Math.max(10, cv.height / 70))}px ui-monospace, monospace`;
-      const pct = SHARE.pct, label = `🌰 ${Math.round(pct * 100)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
+      const pct = SHARE.pct, label = `🌰 ${shareText(pct)}% Hazel`, ty = y1 + 4 + lines.length * lh, lw0 = c.measureText("🌰 100% Hazel").width, bx = x + 8 + lw0 + 8, bw = Math.max(20, w - (bx - x) - 8), bt = Math.max(3, Math.round(lh * 0.22));
       c.fillStyle = "#ffb02e"; c.fillText(label, x + 8, ty);
       const by = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, by, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, by, Math.round(bw * pct), bt); }   // (Matthew: "a bright color, and a dim color thats still not black")
   }
@@ -7697,6 +7697,9 @@
   // and the JavaScript it replaces, in characters with comments left out, and the JavaScript with no Hazel counterpart (base);
   // the share is the Hazel running now over all the code running now, by what is chosen (a part chosen counts before it is built)
   const SHARE = { d: null, at: -1, pct: null };
+  // (2026-12-02; Matthew, of the drawing's 612k Hazel and 2k JavaScript read as 100%: "is that rounding up?", "please add a decimal
+  // point so we show 99.7% then") a share to a tenth of a percent, and 100 only when it is all of it (99.96% reads 99.9)
+  const shareText = p => p >= 1 ? "100" : (Math.min(999, Math.round(p * 1000)) / 10).toFixed(1);
   fetch("hazel-share.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => { SHARE.d = d; }).catch(() => {});
   // (2026-12-01; Matthew: "when we hover over the bar that says what % is Hazel, let's have another bubble next to its FPS bubble, to
   // the right, that breaks down each category for Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories
@@ -7742,14 +7745,14 @@
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
     c.fillStyle = "#ffb02e"; c.fillText(title, x + 8, y + 4);
     const row = (i, label, a, b, bold) => { const ty = y + 4 + (i + 1) * lh, p = a / Math.max(1, a + b); c.fillStyle = bold ? "#ffffff" : "#e8e2d0"; c.fillText(label, x + 8, ty);
-      c.fillStyle = "#ffb02e"; c.fillText(`${Math.round(p * 100)}%`, x + 8 + lw + 12, ty);
+      c.fillStyle = "#ffb02e"; c.fillText(`${shareText(p)}%`, x + 8 + lw + 12, ty);
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, byy, Math.round(bw * p), bt);
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); };
     // (2026-12-01; Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a
     // different color") the page's side of calling Hazel, last, under the whole: its share of all the code running, which should
     // go to none (one program, call in place of the replay), a cyan bar filling from the right
     const glue = rows.length - 1, inv = (i, label, b) => { const ty = y + 4 + (i + 1) * lh, p = b / Math.max(1, hz + js); c.fillStyle = "#e8e2d0"; c.fillText(label, x + 8, ty);
-      c.fillStyle = "#5ad8ff"; c.fillText(`${Math.round(p * 100)}%`, x + 8 + lw + 12, ty);
+      c.fillStyle = "#5ad8ff"; c.fillText(`${shareText(p)}%`, x + 8 + lw + 12, ty);
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32), fw = Math.max(1, Math.round(bw * p));
       c.fillStyle = "#3d4a55"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#5ad8ff"; c.fillRect(bx + bw - fw, byy, fw, bt);
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(b)} JS of all · goal 0`, bx + bw + 12, ty); };

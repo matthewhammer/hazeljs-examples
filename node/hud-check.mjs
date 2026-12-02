@@ -55,7 +55,7 @@ const BODY = `let ctx = REC.g; const S = W0.S; const LINE = false, WW = 896, WH 
   const cv = { height: W0.ch }, SHARE = { pct: W0.pct }, map2Cv = { key: "map" }, words = [], GEMAIM = W0.GEMAIM, gem = W0.gem, hasFinder = () => W0.finder;
   const HDH = { fn: HH, mode: HH ? "act" : "js" }; const hudHz = () => !!HDH.fn;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("hudMapMarksJS")}${fn("hudMapJS")}${fn("hudMap")}${fn("hudNotesJS")}${fn("hudNotes")}${fn("perfBoxJS")}${fn("perfBox")}${fn("hudBannerJS")}${fn("hudBanner")}${fn("hudStatusJS")}${fn("hudStatus")}${fn("hudCellJS")}${fn("hudCell")}${fn("hudAirJS")}${grab(/  function hudAir\(k, below, air\) [^\n]*\n/)}
+  ${fn("hudMapMarksJS")}${fn("hudMapJS")}${fn("hudMap")}${fn("hudNotesJS")}${fn("hudNotes")}${grab(/  const shareText = [^\n]*\n/)}${fn("perfBoxJS")}${fn("perfBox")}${fn("hudBannerJS")}${fn("hudBanner")}${fn("hudStatusJS")}${fn("hudStatus")}${fn("hudCellJS")}${fn("hudCell")}${fn("hudAirJS")}${grab(/  function hudAir\(k, below, air\) [^\n]*\n/)}
   return { hudMap, hudBanner, hudStatus, hudCell, hudAir, hudNotes, perfBox, S, SHARE };`;
 const page = (HH, REC, W0) => new Function("HH", "REC", "W0", BODY)(HH, REC, W0);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Hud.hz", ROOT), "utf8");
@@ -69,7 +69,7 @@ for (const k of [1, 1.37, 2.2]) for (let m = 0; m < 20; m++) {
   const VW = 20 + (m % 5) * 3.7, VH = 11 + (m % 3) * 2.9, gx = 30 + m * 41.3, gy = 20 + m * 9.1;
   const world = () => { const gi = m % 4 === 3 ? -1 : (40 + m * 7) * 896 + 300 + m * 977;
     const gem = new Uint8Array(896 * 220); if (gi >= 0 && m % 4 !== 2) gem[gi] = 1;
-    return { ch: 500 + m * 31, pct: m % 5 === 0 ? null : (m * 0.0517) % 1, VW, VH, GEMAIM: { i: gi }, gem, finder: m % 5 !== 4,
+    return { ch: 500 + m * 31, pct: m % 5 === 0 ? null : [1, 0.9967, 0.99961, 0, 0.0004, 0.29, 0.57][m % 7] !== undefined && m % 3 === 0 ? [1, 0.9967, 0.99961, 0, 0.0004, 0.29, 0.57][m % 7] : (m * 0.0517) % 1, /* (and the shares that read 100, 99.7, 99.9, 0.0: shareText) */ VW, VH, GEMAIM: { i: gi }, gem, finder: m % 5 !== 4,
       S: { map: m % 4 !== 1, hudBox: m % 3 === 0 ? { left: 40 + m * 30, bottom: 50 + m } : null, banner: { t: 900 + m * 401.3, text: BANNERS[m % BANNERS.length] }, cam: { x: gx - VW / 2 + 0.37, y: gy - VH / 2 - 0.21 }, items: KINDS.map((kind, j) => ({ kind, x: 10 + j * 61.7 + m, y: 15 + (j * 37 + m * 11) % 190, taken: (j + m) % 6 === 0 })) } }; };
   const ra = recorder(), rb = recorder(), A = page(null, ra, world()), B = page(J.value, rb, world());
   const now = 1000 + m * 437.7; for (const fsOn of [false, true]) { A.S.hudLayout = {}; B.S.hudLayout = {}; A.hudMap(W, k, now, gx, gy, fsOn); B.hudMap(W, k, now, gx, gy, fsOn);

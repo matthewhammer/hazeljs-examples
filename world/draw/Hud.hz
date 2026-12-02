@@ -164,7 +164,7 @@ let perfLines : (ItemCtx, Float, Float, Float, Float, [String]) -> Act(()) = fun
   end;
 let shareBar : (ItemCtx, Obj(ItemFx), PerfView, Float) -> Act(()) = fun (c, fx, v, n) ->
   let _ <- (field(c, "font") := string_of_int(int_of_float(rnd(use Float in float_max(10, v.ch / 70)))) ++ "px ui-monospace, monospace") in
-  let label = "🌰 " ++ string_of_int(int_of_float(rnd(use Float in v.pct * 100))) ++ "% Hazel" in let ty = (use Float in v.y1 + 4 + n * v.lh) in
+  let tenths = (use Float in float_min(999, rnd(v.pct * 1000))) in let label = "🌰 " ++ (if (use Float in v.pct >= 1) then "100" else to_fixed((use Float in tenths / 10), 1)) ++ "% Hazel" in let ty = (use Float in v.y1 + 4 + n * v.lh) in
   let lw0 <- width(fx, "🌰 100% Hazel") in let bx = (use Float in v.x + 8 + lw0 + 8) in let bw = (use Float in float_max(20, v.w - (bx - v.x) - 8)) in let bt = (use Float in float_max(3, rnd(v.lh * 0.22))) in
   let _ <- fs(c, "#ffb02e") in let _ <- call(c, "fillText", (label, (use Float in v.x + 8), ty)) in
   let by = (use Float in ty + rnd(v.lh * 0.32)) in
