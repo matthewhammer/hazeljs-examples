@@ -5045,6 +5045,10 @@
     if (a) { dropCanvas(a.cv); SKYC.art.delete(key); }
     while (SKYC.art.size >= 80) { const k0 = SKYC.art.keys().next().value; dropCanvas(SKYC.art.get(k0).cv); SKYC.art.delete(k0); }   // (at most 80 kept, the least used let go: an iPad's canvas memory)
     const Wp = Math.ceil(w * res), Hp = Math.ceil(w * 0.5 * res), cv2 = newCanvas(Wp, Hp), g = cv2.getContext("2d");
+    // (2026-12-01: painted by Hazel when the sky is, Sky.hz's cloud, into a buffer of its own: this runs inside the sky's replay)
+    if (SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.cloud === "function" && !LINE) {
+      const P = SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(g, P, () => SKYH.fn.cloud(res, shape, w, !!storm, Math.PI, P.buf, P.at));
+      a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a; }
     const r = seededR(shape * 37 + 11), base = Hp * 0.84, n = 4 + shape % 3, lobes = [];
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.2 + 0.24 * Math.sin(Math.PI * t) * (0.8 + 0.4 * r(i)));
       lobes.push([Wp * (0.14 + 0.72 * t) + (r(i + 10) - 0.5) * Wp * 0.05, base - rad * (0.5 + 0.35 * r(i + 20)), rad]); }
@@ -5108,7 +5112,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.240 (2026-12-01)
+
+- **Gnome world: the clouds' pictures painted by Hazel** (towards 100% of the drawing). draw/Sky.hz, which already planned the clouds and placed them, now paints each cloud's picture the page keeps: its lobes along a flat base, lit on top a little up and to the left, shaded beneath, a pale rim on each puff; fair or stormy. Checked: 200 clouds (every shape at five widths and five resolutions, fair and stormy), the same calls as the JavaScript's (node/clouds-check.mjs, in CI); in the page, the sky the same to the pixel.
+
 ## 0.0.239 (2026-12-01)
 
 - **Gnome world: the beaver lodges' picture painted by Hazel** (towards 100% of the drawing). draw/Lodges.hz, which drew the dams and placed the lodges, now paints the lodge itself, the picture the page keeps: the mass of mud and 140 sticks inside its dome, the dry chamber above the water with its nest and two tunnels down to the entrances, the air vent, the outline, the stones round its foot. It paints into a buffer of its own, as the picture is made from inside the replay of the lodges' buffer. Checked: 240 lodges (widths, levels, in a channel or on the land, four tile sizes), the same calls as the JavaScript's (node/lodges-check.mjs, in CI); in the page every pixel the same. The beavers asleep in it are still the page's, drawn each frame.

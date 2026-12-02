@@ -1,0 +1,22 @@
+# Gnome world's clouds, the page's cloudArt against world/draw/Sky.hz's cloud (2026-12-01, towards 100% Hazel): node/clouds-check.mjs,
+# every shape at widths and resolutions, fair and stormy, painted both ways. Node only.
+name: clouds check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/draw/Sky.hz", "world/draw/preamble.hz", "world/app.js", "node/clouds-check.mjs", ".github/workflows/clouds-check.yml"]
+jobs:
+  clouds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every cloud, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=8000 node/clouds-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

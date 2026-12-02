@@ -91,4 +91,42 @@ let paint : (View, Sky, Floats32, Ints32) -> Act(()) = fun (v, k, buf, at) ->
     let _ <- pass(k.fair, 0.5, false) in
     let _ <- hill(0.5, (r = 134., g = 176., b = 122.), 3., 116.) in
     let _ <- (if st >. 0. then pass(k.storm, 0.6, true) else pure(())) in
-    pass(k.fair, 0.72, false))
+    pass(k.fair, 0.72, false));
+# ---- a cloud's picture (the page's cloudArt, which the page keeps for each shape and width, fair or stormy: 2026-12-01, towards 100% of the drawing): its puffs, lobes along a flat base, lit on top a little up and to the left, shaded beneath, a pale rim on each puff's lit side #
+let putC : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in putC(bf, at, more))
+  end;
+let seqC : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seqC(more))
+  end;
+let rndC : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let lobes : (Float, Float, Float, Float, Float, Float, Float) -> [(Float, Float, Float)] = fun (seed, wp, hp, base, n, pi, i) -> use Float in
+  if i < n then (let t = (i + 0.5) / n in let rad = hp * (0.2 + 0.24 * sin(pi * t) * (0.8 + 0.4 * rndC(seed, i))) in
+    (wp * (0.14 + 0.72 * t) + (rndC(seed, i + 10) - 0.5) * wp * 0.05, base - rad * (0.5 + 0.35 * rndC(seed, i + 20)), rad) :: lobes(seed, wp, hp, base, n, pi, i + 1))
+  else if i < 2 * n - 1 then (let j = i - n in let t = (j + 1) / n in let rad = hp * (0.15 + 0.1 * rndC(seed, j + 30)) in (wp * (0.14 + 0.72 * t), base - rad * 0.45, rad) :: lobes(seed, wp, hp, base, n, pi, i + 1))
+  else [];
+let puffs : (Floats32, Ints32, [(Float, Float, Float)], Float, Float, Float) -> Act(()) = fun (bf, at, ls, dx, dy, k) -> use Float in
+  case ls
+  | [] => pure(())
+  | (x, y, rr) :: more => (let _ <- putC(bf, at, [7., x + rr * dx + rr * k, y + rr * dy, 28., x + rr * dx, y + rr * dy, rr * k, 0., 7.]) in puffs(bf, at, more, dx, dy, k))
+  end;
+let rims : (Floats32, Ints32, [(Float, Float, Float)], Float) -> Act(()) = fun (bf, at, ls, pi) -> use Float in
+  case ls
+  | [] => pure(())
+  | (x, y, rr) :: more => (let _ <- putC(bf, at, [6., 28., x - rr * 0.1, y - rr * 0.2, rr * 0.72, pi * 1.08, pi * 1.55, 11.]) in rims(bf, at, more, pi))
+  end;
+let silhouette : (Floats32, Ints32, [(Float, Float, Float)], Float, Float, Float) -> Act(()) = fun (bf, at, ls, wp, hp, base) -> use Float in
+  seqC([putC(bf, at, [6.]), puffs(bf, at, ls, 0, 0, 1), putC(bf, at, [47., wp * 0.12, base - hp * 0.18, wp * 0.76, hp * 0.18])]);
+# A cloud's picture: res, its picture's pixels to a tile; its shape (0 to 3), width in tiles; stormy or fair #
+let cloud : (Float, Float, Float, Bool, Float, Floats32, Ints32) -> Act(()) = fun (res, shape, w, storm, pi, bf, at) -> use Float in
+  let wp = 0 - floor(0 - w * res) in let hp = 0 - floor(0 - w * 0.5 * res) in let seed = shape * 37 + 11 in let base = hp * 0.84 in let n = 4 + (shape - floor(shape / 3) * 3) in
+  let ls = lobes(seed, wp, hp, base, n, pi, 0) in
+  let shade = (if storm then 3949652. else 12175579.) in let lit = (if storm then 7240331. else 16777215.) in let rim = (if storm then 9674930. else 15660540.) in
+  let under = (if storm then [30., 34., 44., 600.] else [150., 170., 196., 550.]) in
+  seqC([putC(bf, at, [14., 6., 47., 0., 0., wp, base, 15., 1., shade]), silhouette(bf, at, ls, wp, hp, base), putC(bf, at, [10., 14.]), silhouette(bf, at, ls, wp, hp, base),
+    putC(bf, at, [15., 1., lit, 6.]), puffs(bf, at, ls, 0 - 0.1, 0 - 0.24, 0.9), putC(bf, at, [10., 61., 0., 0., base - hp * 0.4, 0., base, 2., 0., 0., 0., 0., 0., 1000.]), putC(bf, at, under),
+    putC(bf, at, [5., 0., 0., wp, base, 3., floor(rim / 65536), floor(rim / 256) - floor(rim / 65536) * 256, rim - floor(rim / 256) * 256, 1000., 4., float_max(1, res * 0.035), 32., 1.]), rims(bf, at, ls, pi), putC(bf, at, [16., 16.])])
