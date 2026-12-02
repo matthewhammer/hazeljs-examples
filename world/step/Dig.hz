@@ -1,0 +1,57 @@
+# A tile dug out, in Hazel (2026-12-02, the world's update, with call: Matthew, "you are unblocked for 100%"): the page's digOut. Dug along, a timber frame set in it and in the tile the gnome stands in, if dug; dug up or down, a ladder in both. The ground gone, its water kept as the tile's pores hold it, the tile dug behind; the roots' pictures there marked to redraw, the water near woken; its stones dropped as pebbles, its gem found (counted, kept, a word and a sound) or else the dig's drum on the beat; seven sparks of its colour; the land's top made again if it was the top; the map to be drawn again. Every effect the page's own, called in the page's order (call), so its die and its sounds go as they did #
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+let plus : (Int, Int) -> Int = fun (a, b) -> a + b;
+let nthS : ([String], Int) -> String = fun (xs, k) -> case xs | [] => "" | x :: more => (if k <= 0 then x else nthS(more, k - 1)) end;
+# the water near (c, r) woken till t: its block of eight by eight, and the next block if the tile is on its edge (the page's wakeNear) #
+let wakeNear : (Ints32, Int, Int, Int, Int, Int) -> Act(()) = fun (wake, ww, wh, c, r, t) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+    (let wbc = (ww + 7) / 8 in let k = (r / 8) * wbc + c / 8 in let cm = c - (c / 8) * 8 in let rm = r - (r / 8) * 8 in
+      let _ <- (wake[k] := t) in
+      let _ <- (if cm == 0 then (if c > 0 then (wake[k - 1] := t) else pure(())) else if cm == 7 && c + 1 < ww then (wake[k + 1] := t) else pure(())) in
+      if rm == 0 then (if r > 0 then (wake[k - wbc] := t) else pure(())) else if rm == 7 && r + 1 < wh then (wake[k + wbc] := t) else pure(()));
+# the land's top at column c: its first tile of ground from the top (the page's topOf) #
+let topFrom : (Bytes, Int, Int, Int, Int) -> Act(Int) = fun (mat, ww, wh, c, r) ->
+  if r >= wh then pure(wh) else (let m <- mat[r * ww + c] in if m != 0 then pure(r) else topFrom(mat, ww, wh, c, r + 1));
+# the frames and ladders the dig leaves (the works, a page's Map from a tile to its kind) #
+let works : (Obj(DigFx), Bytes, DigAt, Int) -> Act(()) = fun (fx, bg, a, i) ->
+  let gc = int_of_float(floor(use Float in a.gx / 1000)) in let gr = int_of_float(floor(use Float in (a.gy - 1) / 1000)) in
+  let inside = gc >= 0 && gc < a.ww && gr >= 0 && gr < a.wh in let here = (if inside then gr * a.ww + gc else 0 - 1) in
+  let up = a.c == gc && a.r != gr in
+  let dugHere <- (if here >= 0 then (let b <- bg[here] in pure(b == 1)) else pure(false)) in
+  if up then (let _ <- call(fx, "worksSet", (i, "ladder")) in if dugHere then (let _ <- call(fx, "worksSet", (here, "ladder")) in pure(())) else pure(()))
+  else
+    (let has <- call(fx, "worksHas", i) in let _ <- (if has then pure(()) else (let _ <- call(fx, "worksSet", (i, "frame")) in pure(()))) in
+      if dugHere then (let has2 <- call(fx, "worksHas", here) in if has2 then pure(()) else (let _ <- call(fx, "worksSet", (here, "frame")) in pure(()))) else pure(()));
+let sparks : (Obj(DigFx), Int, Int, String, Int) -> Act(()) = fun (fx, c, r, col, k) ->
+  if k >= 7 then pure(()) else
+    (let a <- call(fx, "rand", ()) in let b <- call(fx, "rand", ()) in let l <- call(fx, "rand", ()) in
+      let x = (use Float in float_of_int(c) + 0.5) in let y = (use Float in float_of_int(r) + 0.5) in
+      let _ <- call(fx, "spark", (x, y, (use Float in (a - 0.5) * 0.12), (use Float in 0 - b * 0.12), (use Float in 30 + l * 20), col)) in sparks(fx, c, r, col, k + 1));
+# A tile dug: the effects (fx: the works and the land's top row through it too, a method's answer crossing back only as a plain value), the world (w), the tile and the gnome (a); the world's arrays; the pores of each ground, and its colour #
+let dig : (Obj(DigFx), Obj(DigWorld), DigAt, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Ints32, Floats32, [String], Int) -> Act(()) = fun (fx, w, a, mat, bg, wat, shape, stone, gem, wake, pores, colors, wakeFor) ->
+  let i = a.r * a.ww + a.c in let m <- mat[i] in
+  if m == 0 then pure(()) else
+    (let _ <- works(fx, bg, a, i) in
+      let wt <- wat[i] in let po <- pores[m] in
+      let _ <- seq([mat[i] := 0, bg[i] := 1, wat[i] := (use Float in wt * po), shape[i] := 0]) in
+      let _ <- call(fx, "dirtyRootsAt", (a.c, a.r)) in
+      let frame <- get(field(w, "frame")) in
+      let _ <- wakeNear(wake, a.ww, a.wh, a.c, a.r, plus(int_of_float(frame), wakeFor)) in
+      let st <- stone[i] in let _ <- (if st != 0 then (let _ <- call(fx, "dropStones", (a.c, a.r, st)) in stone[i] := 0) else pure(())) in
+      let g <- gem[i] in
+      let _ <- (if g != 0 then
+          (let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
+            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
+            let _ <- call(fx, "popWord", ("💎", (use Float in float_of_int(a.c) + 0.5), (use Float in float_of_int(a.r) + 0.3))) in
+            let _ <- call(fx, "sound", "gem") in gem[i] := 0)
+        else
+          (let snd <- call(fx, "hasSound", ()) in let at <- get(field(w, "digSndAt")) in
+            if snd && (use Float in frame - at > 2) then (let _ <- call(fx, "digFill", ()) in field(w, "digSndAt") := frame) else pure(()))) in
+      let _ <- sparks(fx, a.c, a.r, nthS(colors, m), 0) in
+      let t <- call(fx, "topAt", a.c) in
+      let _ <- (if a.r <= t then (let nt <- topFrom(mat, a.ww, a.wh, a.c, 0) in let _ <- call(fx, "setTop", (a.c, nt)) in pure(())) else pure(())) in
+      field(w, "minimapDirty") := true)

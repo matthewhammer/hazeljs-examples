@@ -1,0 +1,4 @@
+# The dig's own types (step/Dig.hz; a preamble of its own). The page's effects, a JavaScript object whose methods Hazel calls (call): its die, its words, sounds, sparks and stones, the roots' pictures marked to redraw, a gem's count kept; the world as the dig writes it: its frame, its gems, when the dig last sounded, whether the map is to be drawn again; the step's view: the tile dug, the gnome (in thousandths of a tile), the world's size #
+type DigFx = (fx = Bool) in
+type DigWorld = (frame = Float, gems = Float, digSndAt = Float, minimapDirty = Bool) in
+type DigAt = (c = Int, r = Int, gx = Float, gy = Float, ww = Int, wh = Int) in

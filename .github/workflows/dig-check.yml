@@ -1,0 +1,21 @@
+# Gnome world's dig: the page's digOut with its JavaScript and with world/step/Dig.hz calling the page's effects (call), every array, the works, the world's fields, the sparks, the die and every effect in order the same after every dig. Node only.
+name: dig check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Dig.hz", "world/step/dig-preamble.hz", "world/app.js", "node/dig-check.mjs", ".github/workflows/dig-check.yml"]
+jobs:
+  dig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 4,500 digs, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/dig-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

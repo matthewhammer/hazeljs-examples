@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.284",
- "base": 425737,
+ "version": "0.0.285",
+ "base": 425882,
  "baseBy": {
-  "checks": 60688,
-  "page": 109304,
-  "helpers": 55316,
+  "checks": 60702,
+  "page": 109675,
+  "helpers": 56135,
   "drawing": 70742,
-  "update": 42988,
+  "update": 41739,
   "making": 25753,
-  "glue": 60946
+  "glue": 61136
  },
  "parts": {
   "rules": {
@@ -100,6 +100,12 @@
    "label": "the frogs', wild bunnies' and villagers' minds, writing them in place",
    "hazel": 22216,
    "js": 3930,
+   "cat": "update"
+  },
+  "effects": {
+   "label": "the update's steps with effects, by call: a tile dug",
+   "hazel": 4547,
+   "js": 1519,
    "cat": "update"
   },
   "takes": {

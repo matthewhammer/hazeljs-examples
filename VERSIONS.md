@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.285 (2026-12-02)
+
+- **Gnome world: a tile dug, by Hazel calling the page's effects** (the update; the first port with `call`, merged into Hazel's package branch as hazelgrove/hazel#2875 on Matthew's word: "you are unblocked for 100%"). step/Dig.hz does the page's digOut: the frames and ladders it leaves, the ground gone and its water kept by the pores, the water near woken, the stones dropped, a gem found (counted, kept, a word and a sound) or the dig's drum on the beat, seven sparks, the land's top made again, the map to be drawn again. Its effects are the page's own, each a line of an object FX that Hazel calls in the page's order, the page's die among them, so every sound and spark goes as before. A new holder, ⛏️ the update's steps with effects (?effects=act). A method whose answer is a big object (a Map's set, an array's fill) made an action do nothing, silently; the works and the land's top go through FX methods that answer nothing. node/dig-check.mjs (CI: dig check) digs 4,500 tiles both ways on made-up ground, the gnome beside, above and below, a sound on and off: every array, the works, the world's fields, the sparks, the die and every effect in order the same. In the page, 40 digs on level 1 the same either way (the world's digest, the works, all 280 sparks).
+- The HUD's Hazel share is recounted in the release itself now, not only by the parts job minutes later.
+
 ## 0.0.284 (2026-12-02)
 
 - **Gnome world: the villagers' walks write the villagers in place** (the update). step/Villagers.hz, a third program in the minds' holder (🐸), does the page's villagerMove on the villagers themselves: each in view stands, walks its span at its pace, gets busy at its job, stops while it talks; then each not walking turns to face the gnome close by; the page's die in and out. A villager's walk is set up the first time it moves the same way in every version (villagerInit: its span and job as before, and as numbers and flags its walk writes in place), and every villager is made standing. Their greetings stay the page's. node/walks-check.mjs (CI: walks check) runs the page's own villagersStep both ways for 16,000 steps: every field of every villager and the die the same after every step (walking, busy and talking all seen).
