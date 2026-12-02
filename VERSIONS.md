@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.280 (2026-12-02)
+
+- **Gnome world: one way to build a part** (calling Hazel, whose goal is 0%). 24 of the 36 parts' build functions were the same twelve lines, each its own copy: fetch the preamble and the module, compile them, check the functions the part must have, keep its error and its time. They are one function now, partBuild, and each of the 24 is a line naming its holder, its files, its module, its tail, whether its preamble is cut to the types it names, and the functions it needs. About 20,000 characters of the page's JavaScript gone. Each part is compiled from the same spec as before, so every part still comes ahead of time from the same key (in the page with all Hazel: all 36 parts built, 45 programs from parts-aot.json, none compiled in the browser). The other 12 (two programs, colours, a cache to clear) keep their own.
+
 ## 0.0.279 (2026-12-02)
 
 - **Gnome world: the wild bunnies' minds write the bunnies in place** (the update). step/Bunnies.hz, a second program in the frogs' holder (🐸, now the frogs' and wild bunnies' minds), does what rules/Bunny.hz's step decides on the page's own bunnies: all in view in one call, each throwing the page's die six times as before; hopping on along a hop, fleeing the gnome, nibbling, wandering home, never into a river nor up a step of more than a tile and a third. Both versions now keep a bunny's hop as an object it always has, `on` while it hops (it was set to null between hops), and every bunny has `flee` from the start; the bunnies' drawing reads `hop.on`. Clover's own hops stay the page's. node/bunnies-check.mjs (CI: bunnies check) runs the page's own bunniesStep both ways for 12,000 steps on made-up land with steps and rivers, a gnome walking by and riding now and then: every field of every bunny and the die the same after every step (hopping, fleeing and nibbling all seen).

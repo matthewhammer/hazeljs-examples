@@ -1038,17 +1038,23 @@
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
   // trees growing, beavers' drawn places easing, smoke rising and drifting, sparks flying, written in place (node/drift-check.mjs)
   const DFH = { mode: ["act", "js"].includes(Q.get("drift")) ? Q.get("drift") : kept("drift", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null };
-  async function driftBuild() {
+  // (2026-12-02, calling Hazel: one way to build a part, for the 24 parts whose build was only that, each its own copy before)
+  // A part's program: its preamble (cut to the types its module names, when trim) and its module fetched once and kept (H.src),
+  // compiled (jitPart: ahead of time when it can be, the same spec as before, so the same key), and the functions it must have
+  // checked (needs; none, for a part that is one function); its error and its time kept on the holder
+  async function partBuild(H, preFile, modFile, name, tail, trim, needs) {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!DFH.src) { const [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Drift.hz?v=" + Date.now())]); DFH.src = { pre, mod }; } }
-    catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
+    try { if (!H.src) { const [pre, mod] = await Promise.all([text(preFile + "?v=" + Date.now()), text(modFile + "?v=" + Date.now())]); H.src = { pre, mod }; } }
+    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: DFH.src.pre, modules: [{ name: "Drift", text: DFH.src.mod }], tail: "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow)" }); }
-    catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
-    DFH.ms = TNOW() - t0; DFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.early === "function" && typeof J.value.late === "function" && typeof J.value.cam === "function" && typeof J.value.blow === "function" ? J.value : null;
-    if (!DFH.fn) DFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!DFH.fn, compiled: !!(J && J.compiled), ms: Math.round(DFH.ms), err: DFH.err };
+    try { J = jitPart({ preamble: trim ? preambleFor(H.src.pre, H.src.mod) : H.src.pre, modules: [{ name, text: H.src.mod }], tail }); }
+    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
+    H.ms = TNOW() - t0; H.fn = J && J.ok && J.compiled && (needs.length ? J.value && needs.every(k => typeof J.value[k] === "function") : typeof J.value === "function") ? J.value : null;
+    if (!H.fn) H.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
+    return { ok: !!H.fn, compiled: !!(J && J.compiled), ms: Math.round(H.ms), err: H.err };
   }
+  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow)", false, ["early", "late", "cam", "blow"]); }
+
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
@@ -4743,17 +4749,8 @@
   const FLY_KIND = { monarch: 0, brimstone: 1, white: 2, blue: 3 };
   const WDH = { mode: ["act", "js"].includes(Q.get("wild")) ? Q.get("wild") : kept("wild", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
-  async function wildBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!WDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Wild.hz?v=" + Date.now())]); WDH.src = { pre, mod }; } }
-    catch (e) { WDH.err = String(e && e.message || e); return { ok: false, err: WDH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(WDH.src.pre, WDH.src.mod), modules: [{ name: "Wild", text: WDH.src.mod }], tail: "Wild.paint" }); }
-    catch (e) { WDH.err = String(e && e.message || e); return { ok: false, err: WDH.err }; }
-    WDH.ms = TNOW() - t0; WDH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!WDH.fn) WDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!WDH.fn, compiled: !!(J && J.compiled), ms: Math.round(WDH.ms), err: WDH.err };
-  }
+  function wildBuild() { return partBuild(WDH, "draw/preamble.hz", "draw/Wild.hz", "Wild", "Wild.paint", true, []); }
+
   const frogLean = f => { if (f.mode !== "jump") return 0; const J = f.jump; return Math.atan2((J.y1 - J.y0) - Math.cos(Math.PI * Math.min(1, J.t)) * Math.PI * J.h, Math.abs(J.x1 - J.x0) + 0.01) * 0.6; };
   function wildPaintCall(s, now, c0, c1, r0, r1) {
     const col = c => { let k = WDH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); WDH.cols.set(c, k); } return k; };
@@ -4775,17 +4772,8 @@
   const BIRD_KIND = { sparrow: 0, robin: 1, jay: 2, hawk: 3, goose: 4, gull: 5, duck: 6, swan: 7 };
   const BDH = { mode: ["act", "js", "call", "callh"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, fnCall: null, fnCallH: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
-  async function birdsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!BDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Birds.hz?v=" + Date.now())]); BDH.src = { pre, mod }; } }
-    catch (e) { BDH.err = String(e && e.message || e); return { ok: false, err: BDH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BDH.src.pre, BDH.src.mod), modules: [{ name: "Birds", text: BDH.src.mod }], tail: "Birds.paint" }); }
-    catch (e) { BDH.err = String(e && e.message || e); return { ok: false, err: BDH.err }; }
-    BDH.ms = TNOW() - t0; BDH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!BDH.fn) BDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!BDH.fn, compiled: !!(J && J.compiled), ms: Math.round(BDH.ms), err: BDH.err };
-  }
+  function birdsBuild() { return partBuild(BDH, "draw/preamble.hz", "draw/Birds.hz", "Birds", "Birds.paint", true, []); }
+
   // (^ticket(919), trial) the birds drawn by Hazel calling the canvas itself (world/draw/BirdsCall.hz, made from Birds.hz by
   // world/draw/make_call.py; Hazel's call, on the library ?libat=trial/908-call): ?birds=call; no buffer, no replay
   async function birdsCallBuild(mod0 = "BirdsCall") {
@@ -5213,17 +5201,8 @@
   // (node/things-check.mjs, every kind at sizes and frames)
   const ITH = { mode: ["act", "js"].includes(Q.get("things")) ? Q.get("things") : kept("things", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 };
-  async function thingsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!ITH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Things.hz?v=" + Date.now())]); ITH.src = { pre, mod }; } }
-    catch (e) { ITH.err = String(e && e.message || e); return { ok: false, err: ITH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(ITH.src.pre, ITH.src.mod), modules: [{ name: "Things", text: ITH.src.mod }], tail: "(thing = Things.thing, room = Things.room)" }); }
-    catch (e) { ITH.err = String(e && e.message || e); return { ok: false, err: ITH.err }; }
-    ITH.ms = TNOW() - t0; ITH.fn = J && J.ok && J.compiled && J.value && typeof J.value.thing === "function" && typeof J.value.room === "function" ? J.value : null;
-    if (!ITH.fn) ITH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!ITH.fn, compiled: !!(J && J.compiled), ms: Math.round(ITH.ms), err: ITH.err };
-  }
+  function thingsBuild() { return partBuild(ITH, "draw/preamble.hz", "draw/Things.hz", "Things", "(thing = Things.thing, room = Things.room)", true, ["thing", "room"]); }
+
   const thingsHz = () => ITH.mode !== "js" && !!ITH.fn && !LINE;
   function drawThing(k, x, y, w) {
     if (!thingsHz()) { drawThingJS(k, x, y, w); return; }
@@ -5747,17 +5726,8 @@
   // ⚙️ Hazel/JS Balance, or ?gnome=act|js; kept on this device
   const GNH = { mode: ["act", "js"].includes(Q.get("gnome")) ? Q.get("gnome") : kept("gnome", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), looks: new Map(), calls: 0, building: false };
-  async function gnomeBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!GNH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Gnome.hz?v=" + Date.now())]); GNH.src = { pre, mod }; } }
-    catch (e) { GNH.err = String(e && e.message || e); return { ok: false, err: GNH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(GNH.src.pre, GNH.src.mod), modules: [{ name: "Gnome", text: GNH.src.mod }], tail: "Gnome.gnome" }); }
-    catch (e) { GNH.err = String(e && e.message || e); return { ok: false, err: GNH.err }; }
-    GNH.ms = TNOW() - t0; GNH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!GNH.fn) GNH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!GNH.fn, compiled: !!(J && J.compiled), ms: Math.round(GNH.ms), err: GNH.err };
-  }
+  function gnomeBuild() { return partBuild(GNH, "draw/preamble.hz", "draw/Gnome.hz", "Gnome", "Gnome.gnome", true, []); }
+
   // (a hero's look, as numbers: its colours packed, its marks, made once a hero)
   function gnomeLook(L) {
     let k = GNH.looks.get(L); if (k) return k;
@@ -5781,17 +5751,8 @@
   // (0.0.207) The gnome from the side in Hazel (world/draw/GnomeSide.hz): the same, as gnomeProfile draws him; its cat tail the
   // page's (call 59). Chosen with the gnome facing us, or ?gnome=act|js
   const GSH = { fn: null, ms: 0, err: "", src: null, buf: new Float32Array(1 << 13), at: new Int32Array(1), calls: 0, building: false };
-  async function gnomeSideBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!GSH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/GnomeSide.hz?v=" + Date.now())]); GSH.src = { pre, mod }; } }
-    catch (e) { GSH.err = String(e && e.message || e); return { ok: false, err: GSH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(GSH.src.pre, GSH.src.mod), modules: [{ name: "GnomeSide", text: GSH.src.mod }], tail: "GnomeSide.profile" }); }
-    catch (e) { GSH.err = String(e && e.message || e); return { ok: false, err: GSH.err }; }
-    GSH.ms = TNOW() - t0; GSH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!GSH.fn) GSH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!GSH.fn, compiled: !!(J && J.compiled), ms: Math.round(GSH.ms), err: GSH.err };
-  }
+  function gnomeSideBuild() { return partBuild(GSH, "draw/preamble.hz", "draw/GnomeSide.hz", "GnomeSide", "GnomeSide.profile", true, []); }
+
   function gnomeSideCall(x, y, u, face, moving, ground, vy, now, diving, pose, who) {
     const ride = !!(pose && pose.ride), tail = !!(!who && S.tail && S.tail.on && !ride), g = S.g, swim = !!(pose && pose.swim);
     const args = { x, y, u, face, moving: !!moving, ground: !!ground, vy, now, diving: !!diving, swim, stroke: !!(swim && pose.stroke), ride, tail, wag: tail ? tailWag(now) : 0,
@@ -5811,17 +5772,8 @@
   // carpet's top the page's kept picture. Chosen in ⚙️ Hazel/JS Balance, or ?rides=act|js; kept on this device
   const RDH = { mode: ["act", "js"].includes(Q.get("rides")) ? Q.get("rides") : kept("rides", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  async function ridesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!RDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rides.hz?v=" + Date.now())]); RDH.src = { pre, mod }; } }
-    catch (e) { RDH.err = String(e && e.message || e); return { ok: false, err: RDH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(RDH.src.pre, RDH.src.mod), modules: [{ name: "Rides", text: RDH.src.mod }], tail: "(carpet = Rides.carpet, jelly = Rides.jelly)" }); }
-    catch (e) { RDH.err = String(e && e.message || e); return { ok: false, err: RDH.err }; }
-    RDH.ms = TNOW() - t0; RDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.carpet === "function" && typeof J.value.jelly === "function" ? J.value : null;
-    if (!RDH.fn) RDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!RDH.fn, compiled: !!(J && J.compiled), ms: Math.round(RDH.ms), err: RDH.err };
-  }
+  function ridesBuild() { return partBuild(RDH, "draw/preamble.hz", "draw/Rides.hz", "Rides", "(carpet = Rides.carpet, jelly = Rides.jelly)", true, ["carpet", "jelly"]); }
+
   function carpetCall(g, now, s) {
     const C = S.carpet, art = carpetTop(s), sp = Math.min(1, Math.hypot(C.vx || 0, C.vy || 0) / CARPET.fast);
     const ws = (C.wisps || []).map(w => ({ u: w.u, side: w.side }));
@@ -5858,17 +5810,8 @@
   const ACT_CODE = { stir: 0, sweep: 1, hammer: 2, read: 3, knit: 4, scrub: 5, water: 6, bucket: 7, carry: 8, rock: 9 };
   const VLH = { mode: ["act", "js"].includes(Q.get("villagers")) ? Q.get("villagers") : kept("villagers", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  async function villagersBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!VLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Villagers.hz?v=" + Date.now())]); VLH.src = { pre, mod }; } }
-    catch (e) { VLH.err = String(e && e.message || e); return { ok: false, err: VLH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(VLH.src.pre, VLH.src.mod), modules: [{ name: "Villagers", text: VLH.src.mod }], tail: "Villagers.paint" }); }
-    catch (e) { VLH.err = String(e && e.message || e); return { ok: false, err: VLH.err }; }
-    VLH.ms = TNOW() - t0; VLH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!VLH.fn) VLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!VLH.fn, compiled: !!(J && J.compiled), ms: Math.round(VLH.ms), err: VLH.err };
-  }
+  function villagersBuild() { return partBuild(VLH, "draw/preamble.hz", "draw/Villagers.hz", "Villagers", "Villagers.paint", true, []); }
+
   function villagersCall(list, s, now) {
     const col = c => { if (!c) return 0; let k = VLH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); VLH.cols.set(c, k); } return k; };
     const vs = list.map(v => { const L = v.look;
@@ -5900,17 +5843,8 @@
   const RABBIT_POSE = { sit: 0, hop: 1, nibble: 2, swim: 3, climb: 4 };
   const RBH = { mode: ["act", "js"].includes(Q.get("rabbits")) ? Q.get("rabbits") : kept("rabbits", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
-  async function rabbitsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!RBH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rabbits.hz?v=" + Date.now())]); RBH.src = { pre, mod }; } }
-    catch (e) { RBH.err = String(e && e.message || e); return { ok: false, err: RBH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(RBH.src.pre, RBH.src.mod), modules: [{ name: "Rabbits", text: RBH.src.mod }], tail: "Rabbits.paint" }); }
-    catch (e) { RBH.err = String(e && e.message || e); return { ok: false, err: RBH.err }; }
-    RBH.ms = TNOW() - t0; RBH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!RBH.fn) RBH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!RBH.fn, compiled: !!(J && J.compiled), ms: Math.round(RBH.ms), err: RBH.err };
-  }
+  function rabbitsBuild() { return partBuild(RBH, "draw/preamble.hz", "draw/Rabbits.hz", "Rabbits", "Rabbits.paint", true, []); }
+
   function rabbitsCall(list) {
     const col = c => { let k = RBH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); RBH.cols.set(c, k); } return k; };
     const rs = list.map(r => { const { x, y, o } = r, [fur, dark, belly] = o.fur || RABBIT_FUR[0];
@@ -5941,17 +5875,8 @@
   // ⚙️ Hazel/JS Balance, or ?critters=act|js; kept on this device
   const CRH = { mode: ["act", "js"].includes(Q.get("critters")) ? Q.get("critters") : kept("critters", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  async function crittersBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!CRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Critters.hz?v=" + Date.now())]); CRH.src = { pre, mod }; } }
-    catch (e) { CRH.err = String(e && e.message || e); return { ok: false, err: CRH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(CRH.src.pre, CRH.src.mod), modules: [{ name: "Critters", text: CRH.src.mod }], tail: "(squirrels = Critters.squirrels, beavers = Critters.beavers)" }); }
-    catch (e) { CRH.err = String(e && e.message || e); return { ok: false, err: CRH.err }; }
-    CRH.ms = TNOW() - t0; CRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.squirrels === "function" && typeof J.value.beavers === "function" ? J.value : null;
-    if (!CRH.fn) CRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!CRH.fn, compiled: !!(J && J.compiled), ms: Math.round(CRH.ms), err: CRH.err };
-  }
+  function crittersBuild() { return partBuild(CRH, "draw/preamble.hz", "draw/Critters.hz", "Critters", "(squirrels = Critters.squirrels, beavers = Critters.beavers)", true, ["squirrels", "beavers"]); }
+
   function squirrelsCall(places) {
     const qs = places.map(p => ({ x: p.x, y: p.y, face: p.q.face, rot: p.rot, moving: !!p.moving, sit: p.sit, grey: !!p.q.kind, scared: !!p.q.scared, id: p.q.id, acorn: !!p.q.acorn, scold: p.q.scold || 0 }));
     const need = 256 + qs.length * 400; if (CRH.buf.length < need) CRH.buf = new Float32Array(need * 2);
@@ -6200,17 +6125,8 @@
   // ⚙️ Hazel/JS Balance, or ?props=act|js; kept on this device
   const PRH = { mode: ["act", "js"].includes(Q.get("props")) ? Q.get("props") : kept("props", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), surf0: new Int32Array(WW), of: null, shrooms: null, calls: 0, building: false };
-  async function propsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!PRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Props.hz?v=" + Date.now())]); PRH.src = { pre, mod }; } }
-    catch (e) { PRH.err = String(e && e.message || e); return { ok: false, err: PRH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(PRH.src.pre, PRH.src.mod), modules: [{ name: "Props", text: PRH.src.mod }], tail: "(shrooms = Props.shrooms, piles = Props.piles)" }); }
-    catch (e) { PRH.err = String(e && e.message || e); return { ok: false, err: PRH.err }; }
-    PRH.ms = TNOW() - t0; PRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.shrooms === "function" && typeof J.value.piles === "function" ? J.value : null;
-    if (!PRH.fn) PRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!PRH.fn, compiled: !!(J && J.compiled), ms: Math.round(PRH.ms), err: PRH.err };
-  }
+  function propsBuild() { return partBuild(PRH, "draw/preamble.hz", "draw/Props.hz", "Props", "(shrooms = Props.shrooms, piles = Props.piles)", true, ["shrooms", "piles"]); }
+
   function shroomsCall(s, c0, c1) {
     if (PRH.of !== S.shrooms) { PRH.of = S.shrooms; PRH.shrooms = S.shrooms.map(m => ({ x: m.x, v: m.v })); }
     PRH.surf0.set(surf0); const need = 64 + PRH.shrooms.length * 90; if (PRH.buf.length < need) PRH.buf = new Float32Array(need * 2);
@@ -6243,17 +6159,8 @@
   // the page's dice, rolled where Hazel says a head is (call 44). Chosen in ⚙️ Hazel/JS Balance, or ?flowers=act|js; kept on this device
   const FLH = { mode: ["act", "js"].includes(Q.get("flowers")) ? Q.get("flowers") : kept("flowers", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), top: new Int32Array(WW), surf0: new Int32Array(WW), of: null, flowers: null, calls: 0, building: false };
-  async function flowersBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!FLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Flowers.hz?v=" + Date.now())]); FLH.src = { pre, mod }; } }
-    catch (e) { FLH.err = String(e && e.message || e); return { ok: false, err: FLH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(FLH.src.pre, FLH.src.mod), modules: [{ name: "Flowers", text: FLH.src.mod }], tail: "(paint = Flowers.paint)" }); }
-    catch (e) { FLH.err = String(e && e.message || e); return { ok: false, err: FLH.err }; }
-    FLH.ms = TNOW() - t0; FLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!FLH.fn) FLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!FLH.fn, compiled: !!(J && J.compiled), ms: Math.round(FLH.ms), err: FLH.err };
-  }
+  function flowersBuild() { return partBuild(FLH, "draw/preamble.hz", "draw/Flowers.hz", "Flowers", "(paint = Flowers.paint)", true, ["paint"]); }
+
   function flowersCall(s, c0, c1, now) {
     if (FLH.of !== S.flowers) { FLH.of = S.flowers; FLH.flowers = S.flowers.map(f => ({ x: f.x, v: f.v, n: f.n })); }
     FLH.top.set(top); FLH.surf0.set(surf0);
@@ -6274,17 +6181,8 @@
   // this device
   const MGH = { mode: ["act", "js"].includes(Q.get("magic")) ? Q.get("magic") : kept("magic", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  async function magicBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MGH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Magic.hz?v=" + Date.now())]); MGH.src = { pre, mod }; } }
-    catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(MGH.src.pre, MGH.src.mod), modules: [{ name: "Magic", text: MGH.src.mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)" }); }
-    catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
-    MGH.ms = TNOW() - t0; MGH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" ? J.value : null;
-    if (!MGH.fn) MGH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!MGH.fn, compiled: !!(J && J.compiled), ms: Math.round(MGH.ms), err: MGH.err };
-  }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)", true, ["coins", "rainbows"]); }
+
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));
     const need = 64 + cs.length * 90; if (MGH.buf.length < need) MGH.buf = new Float32Array(need * 2);
@@ -6331,17 +6229,8 @@
   // ?bits=act|js; kept on this device. (The booklet's line drawings, LINE, are the JavaScript's)
   const BTH = { mode: ["act", "js"].includes(Q.get("bits")) ? Q.get("bits") : kept("bits", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  async function bitsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
-    catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex, roots = Bits.roots)" }); }
-    catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
-    BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
-    if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!BTH.fn, compiled: !!(J && J.compiled), ms: Math.round(BTH.ms), err: BTH.err };
-  }
+  function bitsBuild() { return partBuild(BTH, "draw/preamble.hz", "draw/Bits.hz", "Bits", "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex, roots = Bits.roots)", true, ["paint", "bits"]); }
+
   function bouldersCall(s, c0, c1, r0, r1, now) {
     const bs = S.boulders.map(b => ({ c: b.c, r: b.r, oy: b.oy, wob: b.wob > 0 })), hs = (S.heartItems || []).filter(h => !h.taken).map(h => ({ x: h.x, y: h.y }));
     const need = 64 + bs.length * 24 + hs.length * 120; if (BTH.buf.length < need) BTH.buf = new Float32Array(need * 2);
@@ -6379,17 +6268,8 @@
   // Hazel/JS Balance, or ?weather=act|js; kept on this device
   const WTH = { mode: ["act", "js"].includes(Q.get("weather")) ? Q.get("weather") : kept("weather", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), top: new Int32Array(WW), cols: new Map(), calls: 0, building: false };
-  async function weatherBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!WTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Weather.hz?v=" + Date.now())]); WTH.src = { pre, mod }; } }
-    catch (e) { WTH.err = String(e && e.message || e); return { ok: false, err: WTH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(WTH.src.pre, WTH.src.mod), modules: [{ name: "Weather", text: WTH.src.mod }], tail: "(rain = Weather.rain, leaves = Weather.leaves)" }); }
-    catch (e) { WTH.err = String(e && e.message || e); return { ok: false, err: WTH.err }; }
-    WTH.ms = TNOW() - t0; WTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.rain === "function" && typeof J.value.leaves === "function" ? J.value : null;
-    if (!WTH.fn) WTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!WTH.fn, compiled: !!(J && J.compiled), ms: Math.round(WTH.ms), err: WTH.err };
-  }
+  function weatherBuild() { return partBuild(WTH, "draw/preamble.hz", "draw/Weather.hz", "Weather", "(rain = Weather.rain, leaves = Weather.leaves)", true, ["rain", "leaves"]); }
+
   function rainCall(s, c0, c1, r0, r1) {
     WTH.top.set(top); WTH.at[0] = 0;
     WTH.fn.rain({ s, c0, c1, r0, r1, ww: WW, frame: S.frame, wind: S.windNow || 0 }, WTH.top, WTH.buf, WTH.at); WTH.calls++;
@@ -6429,17 +6309,8 @@
   // Balance, or ?dark=act|js; kept on this device
   const DKH = { mode: ["act", "js"].includes(Q.get("dark")) ? Q.get("dark") : kept("dark", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 top: new Int32Array(WW), surf0: new Int32Array(WW), bytes: null, of: null, calls: 0, building: false };
-  async function darkBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!DKH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Dark.hz?v=" + Date.now())]); DKH.src = { pre, mod }; } }
-    catch (e) { DKH.err = String(e && e.message || e); return { ok: false, err: DKH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(DKH.src.pre, DKH.src.mod), modules: [{ name: "Dark", text: DKH.src.mod }], tail: "(paint = Dark.paint)" }); }
-    catch (e) { DKH.err = String(e && e.message || e); return { ok: false, err: DKH.err }; }
-    DKH.ms = TNOW() - t0; DKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!DKH.fn) DKH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!DKH.fn, compiled: !!(J && J.compiled), ms: Math.round(DKH.ms), err: DKH.err };
-  }
+  function darkBuild() { return partBuild(DKH, "draw/preamble.hz", "draw/Dark.hz", "Dark", "(paint = Dark.paint)", true, ["paint"]); }
+
   function darkCall(c0, c1, r0, r1, gx, gy, img) {
     if (DKH.of !== img.data) { DKH.of = img.data; DKH.bytes = new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.length); }
     DKH.top.set(top); DKH.surf0.set(surf0);
@@ -6466,17 +6337,8 @@
   // ⚙️ Hazel/JS Balance, or ?plants=act|js; kept on this device
   const PLH = { mode: ["act", "js"].includes(Q.get("plants")) ? Q.get("plants") : kept("plants", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), kinds: { tape: 0, pondweed: 1, milfoil: 2, reed: 3, lily: 4 }, lists: new WeakMap(), calls: 0, building: false };
-  async function plantsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!PLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Plants.hz?v=" + Date.now())]); PLH.src = { pre, mod }; } }
-    catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(PLH.src.pre, PLH.src.mod), modules: [{ name: "Plants", text: PLH.src.mod }], tail: "(paint = Plants.paint, over = Plants.over)" }); }
-    catch (e) { PLH.err = String(e && e.message || e); return { ok: false, err: PLH.err }; }
-    PLH.ms = TNOW() - t0; PLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.over === "function" ? J.value : null;
-    if (!PLH.fn) PLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!PLH.fn, compiled: !!(J && J.compiled), ms: Math.round(PLH.ms), err: PLH.err };
-  }
+  function plantsBuild() { return partBuild(PLH, "draw/preamble.hz", "draw/Plants.hz", "Plants", "(paint = Plants.paint, over = Plants.over)", true, ["paint", "over"]); }
+
   // (the rivers with plants, as records each frame: their plants' list made once; and, for the lilies over the water, where each
   // lotus is this frame, from its plant's at)
   function plantsRivers(blooms) {
@@ -6536,17 +6398,8 @@
   // Hazel/JS Balance, or ?works=act|js; kept on this device
   const WKH = { mode: ["act", "js"].includes(Q.get("works")) ? Q.get("works") : kept("works", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), of: null, villages: null, ducts: null, rooms: null, calls: 0, building: false };
-  async function worksBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!WKH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Works.hz?v=" + Date.now())]); WKH.src = { pre, mod }; } }
-    catch (e) { WKH.err = String(e && e.message || e); return { ok: false, err: WKH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(WKH.src.pre, WKH.src.mod), modules: [{ name: "Works", text: WKH.src.mod }], tail: "(paint = Works.paint)" }); }
-    catch (e) { WKH.err = String(e && e.message || e); return { ok: false, err: WKH.err }; }
-    WKH.ms = TNOW() - t0; WKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!WKH.fn) WKH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!WKH.fn, compiled: !!(J && J.compiled), ms: Math.round(WKH.ms), err: WKH.err };
-  }
+  function worksBuild() { return partBuild(WKH, "draw/preamble.hz", "draw/Works.hz", "Works", "(paint = Works.paint)", true, ["paint"]); }
+
   function worksCall(s, c0, c1) {
     if (WKH.of !== S.ducts || WKH.villagesOf !== S.villages || WKH.roomsOf !== S.rooms) { WKH.of = S.ducts; WKH.villagesOf = S.villages; WKH.roomsOf = S.rooms;
       WKH.villages = S.villages.map(v => ({ x0: v.x0, top: v.top })); WKH.rooms = S.rooms.map((R, i) => ({ i, x: R.x, y: R.y, w: R.w }));
@@ -6577,17 +6430,8 @@
   // remember an object). Chosen in ⚙️ Hazel/JS Balance, or ?lodges=act|js; kept on this device
   const LDH = { mode: ["act", "js"].includes(Q.get("lodges")) ? Q.get("lodges") : kept("lodges", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, lodges: null, lodgesOf: null, calls: 0, building: false };
-  async function lodgesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!LDH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Lodges.hz?v=" + Date.now())]); LDH.src = { pre, mod }; } }
-    catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(LDH.src.pre, LDH.src.mod), modules: [{ name: "Lodges", text: LDH.src.mod }], tail: "(paint = Lodges.paint, body = Lodges.body)" }); }
-    catch (e) { LDH.err = String(e && e.message || e); return { ok: false, err: LDH.err }; }
-    LDH.ms = TNOW() - t0; LDH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.body === "function" ? J.value : null;
-    if (!LDH.fn) LDH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!LDH.fn, compiled: !!(J && J.compiled), ms: Math.round(LDH.ms), err: LDH.err };
-  }
+  function lodgesBuild() { return partBuild(LDH, "draw/preamble.hz", "draw/Lodges.hz", "Lodges", "(paint = Lodges.paint, body = Lodges.body)", true, ["paint", "body"]); }
+
   function lodgesCall(s, c0, c1, r0, r1) {
     if (LDH.lodgesOf !== S.lodges) { LDH.lodgesOf = S.lodges; LDH.lodges = S.lodges.map((L, i) => ({ i, x: L.x, w: L.w, river: !!L.river })); }
     const dams = []; for (const d of S.dams) { const R = d.river; if (R) dams.push({ x: R.x, w: R.w, level: R.level, bed: R.bed.slice(0, R.w) }); }
@@ -6615,17 +6459,8 @@
   // its ladder takes, as ladderTree tests them: made once a world). Chosen in ⚙️ Hazel/JS Balance, or ?fixtures=act|js; kept on this device
   const FXH = { mode: ["act", "js"].includes(Q.get("fixtures")) ? Q.get("fixtures") : kept("fixtures", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), trees: null, treesOf: null, calls: 0, building: false };
-  async function fixturesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!FXH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Fixtures.hz?v=" + Date.now())]); FXH.src = { pre, mod }; } }
-    catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(FXH.src.pre, FXH.src.mod), modules: [{ name: "Fixtures", text: FXH.src.mod }], tail: "(paint = Fixtures.paint, trees = Fixtures.trees)" }); }
-    catch (e) { FXH.err = String(e && e.message || e); return { ok: false, err: FXH.err }; }
-    FXH.ms = TNOW() - t0; FXH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.trees === "function" ? J.value : null;
-    if (!FXH.fn) FXH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!FXH.fn, compiled: !!(J && J.compiled), ms: Math.round(FXH.ms), err: FXH.err };
-  }
+  function fixturesBuild() { return partBuild(FXH, "draw/preamble.hz", "draw/Fixtures.hz", "Fixtures", "(paint = Fixtures.paint, trees = Fixtures.trees)", true, ["paint", "trees"]); }
+
   const stairTrees = () => { if (FXH.treesOf !== S.greats) { FXH.treesOf = S.greats; FXH.trees = S.greats.filter(G => G.kind === 30).map(G => ({ x: G.x, foot: G.foot, top: G.foot - Math.max(...G.limbs.map(l => l.y)) - 1 })); } return FXH.trees; };
   function fixturesCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 40 + 8; if (FXH.buf.length < need) FXH.buf = new Float32Array(need * 2);
@@ -6664,17 +6499,8 @@
   // by the page's drawThing called by number (call 25). Chosen in ⚙️ Hazel/JS Balance, or ?rooms=act|js; kept on this device
   const RMH = { mode: ["act", "js"].includes(Q.get("rooms")) ? Q.get("rooms") : kept("rooms", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, calls: 0, building: false };
-  async function roomsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!RMH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Rooms.hz?v=" + Date.now())]); RMH.src = { pre, mod }; } }
-    catch (e) { RMH.err = String(e && e.message || e); return { ok: false, err: RMH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(RMH.src.pre, RMH.src.mod), modules: [{ name: "Rooms", text: RMH.src.mod }], tail: "(paint = Rooms.paint)" }); }
-    catch (e) { RMH.err = String(e && e.message || e); return { ok: false, err: RMH.err }; }
-    RMH.ms = TNOW() - t0; RMH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!RMH.fn) RMH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!RMH.fn, compiled: !!(J && J.compiled), ms: Math.round(RMH.ms), err: RMH.err };
-  }
+  function roomsBuild() { return partBuild(RMH, "draw/preamble.hz", "draw/Rooms.hz", "Rooms", "(paint = Rooms.paint)", true, ["paint"]); }
+
   function roomsCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 16 + S.rooms.reduce((n, R) => n + 30 + 6 * R.things.length, 0) + 8; if (RMH.buf.length < need) RMH.buf = new Float32Array(need * 2);
     RMH.at[0] = 0; RMH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, S.rooms, fix, RMH.buf, RMH.at); RMH.calls++;
@@ -6728,17 +6554,8 @@
   // kept on this device. The booklet's line pictures (LINE), the page's
   const SFH = { mode: ["act", "js"].includes(Q.get("surface")) ? Q.get("surface") : kept("surface", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), top: new Int32Array(WW), surf: new Int32Array(WW), calls: 0, building: false };
-  async function surfaceBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!SFH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Surface.hz?v=" + Date.now())]); SFH.src = { pre, mod }; } }
-    catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SFH.src.pre, SFH.src.mod), modules: [{ name: "Surface", text: SFH.src.mod }], tail: "(paint = Surface.paint)" }); }
-    catch (e) { SFH.err = String(e && e.message || e); return { ok: false, err: SFH.err }; }
-    SFH.ms = TNOW() - t0; SFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!SFH.fn) SFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!SFH.fn, compiled: !!(J && J.compiled), ms: Math.round(SFH.ms), err: SFH.err };
-  }
+  function surfaceBuild() { return partBuild(SFH, "draw/preamble.hz", "draw/Surface.hz", "Surface", "(paint = Surface.paint)", true, ["paint"]); }
+
   // (what the surface is drawn from besides the world's arrays: the view, the wind and the clock, the frame (the damp ground's
   // glints), and the tile being dug, if one is, with how far its digging has gone)
   function surfaceView(s, c0, c1, r0, r1, now, g) {
@@ -6819,17 +6636,8 @@
   // (call 17, replayCalls), the pictures still the page's (tex). Chosen in ⚙️ Hazel/JS Balance, or ?walls=act|js; kept on this device
   const WLH = { mode: ["act", "js"].includes(Q.get("walls")) ? Q.get("walls") : kept("walls", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
-  async function wallsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!WLH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Walls.hz?v=" + Date.now())]); WLH.src = { pre, mod }; } }
-    catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(WLH.src.pre, WLH.src.mod), modules: [{ name: "Walls", text: WLH.src.mod }], tail: "(paint = Walls.paint)" }); }
-    catch (e) { WLH.err = String(e && e.message || e); return { ok: false, err: WLH.err }; }
-    WLH.ms = TNOW() - t0; WLH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!WLH.fn) WLH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!WLH.fn, compiled: !!(J && J.compiled), ms: Math.round(WLH.ms), err: WLH.err };
-  }
+  function wallsBuild() { return partBuild(WLH, "draw/preamble.hz", "draw/Walls.hz", "Walls", "(paint = Walls.paint)", true, ["paint"]); }
+
   function wallsCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 5 + 8; if (WLH.buf.length < need) WLH.buf = new Float32Array(need * 2);
     WLH.at[0] = 0; WLH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, mat, bg, WLH.buf, WLH.at); WLH.calls++;
@@ -6867,17 +6675,8 @@
   // ?wet=act|js; kept on this device; built when first chosen, by the library the page loaded
   const WAH = { mode: ["act", "js"].includes(Q.get("wet")) ? Q.get("wet") : kept("wet", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0, building: false };
-  async function wetBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!WAH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/OpenWater.hz?v=" + Date.now())]); WAH.src = { pre, mod }; } }
-    catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(WAH.src.pre, WAH.src.mod), modules: [{ name: "OpenWater", text: WAH.src.mod }], tail: "(paint = OpenWater.paint)" }); }
-    catch (e) { WAH.err = String(e && e.message || e); return { ok: false, err: WAH.err }; }
-    WAH.ms = TNOW() - t0; WAH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!WAH.fn) WAH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!WAH.fn, compiled: !!(J && J.compiled), ms: Math.round(WAH.ms), err: WAH.err };
-  }
+  function wetBuild() { return partBuild(WAH, "draw/preamble.hz", "draw/OpenWater.hz", "OpenWater", "(paint = OpenWater.paint)", true, ["paint"]); }
+
   const wetView = (s, c0, c1, r0, r1, now) => ({ s, ww: WW, wh: WH, c0, c1, r0, r1, wind: S.windNow || 0, now });
   function wetCall(s, c0, c1, r0, r1, now) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 52 + 8; if (WAH.buf.length < need) WAH.buf = new Float32Array(need * 2);
