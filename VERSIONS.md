@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.275 (2026-12-02)
+
+- **Gnome world: the big trees' crowns, as the world knows them, made by Hazel** (the making). A seventh program, make/Crowns.hz, grows each great and tall tree's crown as draw/Trees.hz grows it for its picture, a tile to a unit, and from it makes where the gnome can climb (buildTreeMask: each tile of open air a limb passes through or a leaf pad covers, and a great tree's trunk) and the squirrels' ways along the limbs (treeGraph: points along each limb, widest first, linked one to the next, to the nearest point on a limb before it, and leaps from a limb's end). Both versions now measure those lengths as Hazel does (a square root, not Math.hypot, which can differ in the last bit). node/crowns-check.mjs (CI: crowns check) runs the page's own JavaScript beside it on six made-up worlds: every tile of the mask, every point to the bit, every link in order the same. In the page, both levels and two new worlds came out the same either way (the world's digest, the mask, every tree's ways, the squirrels). The ways cost: about 70 ms in Hazel for a level's eight trees, once when the world is made (the whole making 105-170 ms in Hazel, 50-80 ms in JavaScript).
+
 ## 0.0.274 (2026-12-01)
 
 - **Gnome world: the vortex placed by Hazel** (the making). make/Finish.hz now places the vortex as vortexOf did: where the level puts it (so far over the land's top, if it says) and where one arrives through it; on the first level with another seed, out past the farthest great tree's highest limb to the right. Checked: both levels in the page, and two worlds of other seeds made both ways, every part of the world's digest the same (so all the making in Hazel, on new seeds too).

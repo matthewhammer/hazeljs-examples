@@ -19,3 +19,14 @@ type Wild = (frogs = [Frog], bugs = [Bug], birds = [Bird]) in
 type VortexAt = (x = Float, y = Float, up = Float, ax = Float, ay = Float, face = Float, onFirst = Bool) in
 type GreatAt = (x = Float, foot = Float, half = Float, limbs = [(side = Float, y = Float, len = Float)]) in
 type VortexPlaced = (found = Bool, x = Float, y = Float, ax = Float, ay = Float, face = Float) in
+# the big trees' crowns as the world knows them (make/Crowns.hz): a limb (a cubic curve, its widths, its seed, where its shading starts), a crown growing (its limbs, their ends, their inner forks, their joints, newest first), how it grows; a great tree's limb under a platform; a crown grown (its limbs in the order grown, its leaf pads' places); a great tree and a tall one as the crowns need them; a point on the squirrels' ways, numbered, a link between two, the ways #
+type Limb = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Float, x3 = Float, y3 = Float, w0 = Float, w1 = Float, k = Float, base = Float) in
+type Limbs = (id = Float, segs = [Limb], tips = [(Float, Float, Float)], mids = [(Float, Float)], joints = [(Float, Float, Float)]) in
+type Growth = (up = Float, spread = Float, shrink = Float, wob = Float) in
+type GreatLimb = (y = Float, side = Float, len = Float) in
+type Crown = (segs = [Limb], pads = [(Float, Float)]) in
+type GreatTree = (x = Float, foot = Float, half = Float, h = Float, v = Float, limbs = [GreatLimb]) in
+type TallTree = (x = Float, base = Float, h = Float, seed = Float) in
+type TreePt = (i = Int, x = Float, y = Float) in
+type Link = (a = Int, b = Int) in
+type Graph = (pts = [TreePt], links = [Link]) in

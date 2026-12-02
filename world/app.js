@@ -720,11 +720,17 @@
   // with (greatCrown, tallCrown, grown in tiles): its trunk, each limb (as wide as it is, and a little more), and each leaf pad
   // at the limbs' ends and inner forks (a flattened oval, a tile either side and half a tile up and down); a great tree's
   // trunk up to its crown. Not the sky over it, nor between its limbs where no leaves are; not the trees behind
+  // (2026-12-02, making the world in Hazel: make/Crowns.hz's mask, the crowns grown as draw/Trees.hz grows them; node/crowns-check.mjs)
+  const greatTreeOf = G => ({ x: G.x, foot: G.foot, half: G.half, h: G.h, v: G.v, limbs: G.limbs.map(l => ({ y: l.y, side: l.side, len: l.len })) });
+  const tallTreeOf = t => ({ x: t.x, base: surf0[t.x], h: t.h, seed: t.seed });
+  const WAYS_DEG = new Int32Array(8192);   // (each point's links counted, for the ends; a great tree's ways have a few hundred points)
+  const graphOf = g => { const nb = g.pts.map(() => []); for (const k of g.links) { nb[k.a].push(k.b); nb[k.b].push(k.a); } return { pts: g.pts.map(p => [p.x, p.y]), nb }; };
   function buildTreeMask() {
+    if (makeHz()) { MKH.fn.mask(Math.PI, WW, WH, mat, treeMask, S.greats.map(greatTreeOf), S.trees.filter(t => t.tall).map(tallTreeOf)); return; }
     treeMask.fill(0);
     const mark = (c, r) => { if (inside(c, r) && mat[at(c, r)] === AIR) treeMask[at(c, r)] = 1; };
     const lay = (L, ox, oy) => {
-      for (const sg of L.segs) { const len = Math.hypot(sg.P[3][0] - sg.P[0][0], sg.P[3][1] - sg.P[0][1]) * 1.15, n = Math.max(2, Math.ceil(len / 0.2));
+      for (const sg of L.segs) { const len = hyp(sg.P[3][0] - sg.P[0][0], sg.P[3][1] - sg.P[0][1]) * 1.15, n = Math.max(2, Math.ceil(len / 0.2));
         for (let i = 0; i <= n; i++) { const t = i / n, [x, y] = cubicAt(sg.P, t), rad = (sg.w0 + (sg.w1 - sg.w0) * t) / 2 + 0.2, X = ox + x, Y = oy + y;
           for (let c = Math.floor(X - rad); c <= Math.floor(X + rad); c++) for (let r = Math.floor(Y - rad); r <= Math.floor(Y + rad); r++) mark(c, r); } }
       for (const [x, y] of [...L.tips, ...L.mids]) { const X = ox + x, Y = oy + y + 0.15;
@@ -1011,21 +1017,22 @@
   async function makeBuild() {
     MKH.err = "";
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5, mod6] = await Promise.all(["preamble", "Ground", "Caverns", "Village", "Finish", "Plants", "Wild"].map(f => text("make/" + f + ".hz?v=" + Date.now()))); MKH.src = { pre, mod, mod2, mod3, mod4, mod5, mod6 }; } }
+    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5, mod6, mod7] = await Promise.all(["preamble", "Ground", "Caverns", "Village", "Finish", "Plants", "Wild", "Crowns"].map(f => text("make/" + f + ".hz?v=" + Date.now()))); MKH.src = { pre, mod, mod2, mod3, mod4, mod5, mod6, mod7 }; } }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const t0 = TNOW(); let J;
     // (two programs, each within the browser's stack)
-    let J2, J3, J4, J5, J6; try { J = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod), modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
+    let J2, J3, J4, J5, J6, J7; try { J = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod), modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
       J2 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod2), modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
       J3 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod3), modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
       J4 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod4), modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)" });
       J5 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod5), modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" });
-      J6 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod6), modules: [{ name: "Wild", text: MKH.src.mod6 }], tail: "(wild = Wild.wild)" }); }
+      J6 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod6), modules: [{ name: "Wild", text: MKH.src.mod6 }], tail: "(wild = Wild.wild)" });
+      J7 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod7), modules: [{ name: "Crowns", text: MKH.src.mod7 }], tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value } : null;
-    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || []), ...((J6 && J6.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
-    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled && J6 && J6.compiled), ms: Math.round(MKH.ms), err: MKH.err };
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && okJ(J7) && ["mask", "greatGraph", "tallGraph"].every(k => typeof J7.value[k] === "function") && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value, ...J7.value } : null;
+    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || []), ...((J6 && J6.errors) || []), ...((J7 && J7.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
+    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled && J6 && J6.compiled && J7 && J7.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
@@ -3488,23 +3495,23 @@
   function treeGraph(segs, ox, oy) {
     const pts = [], nb = [], link = (a, b) => { if (a !== b && !nb[a].includes(b)) { nb[a].push(b); nb[b].push(a); } };
     for (const sg of [...segs].sort((a, b) => b.w0 - a.w0)) {
-      const len = Math.hypot(sg.P[3][0] - sg.P[0][0], sg.P[3][1] - sg.P[0][1]) * 1.1, n = Math.max(1, Math.round(len / 0.6)), from = pts.length;
+      const len = hyp(sg.P[3][0] - sg.P[0][0], sg.P[3][1] - sg.P[0][1]) * 1.1, n = Math.max(1, Math.round(len / 0.6)), from = pts.length;
       for (let i = 0; i <= n; i++) { const [x, y] = cubicAt(sg.P, i / n); pts.push([ox + x, oy + y]); nb.push([]); if (i) link(pts.length - 2, pts.length - 1); }
       let bi = -1, bj = -1, bd = 2.5;
-      for (let i = from; i < pts.length; i++) for (let j = 0; j < from; j++) { const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (d < bd) { bd = d; bi = i; bj = j; } }
+      for (let i = from; i < pts.length; i++) for (let j = 0; j < from; j++) { const d = hyp(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]); if (d < bd) { bd = d; bi = i; bj = j; } }
       if (bi >= 0) link(bi, bj); }
     // (and the leaps: from the end of a limb to any other limb within a tile and a half of it)
     const ends = []; for (let i = 0; i < pts.length; i++) if (nb[i].length === 1) ends.push(i);
-    for (const i of ends) for (let j = 0; j < pts.length; j++) if (j !== i && !nb[i].includes(j) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 1.5 && Math.abs(i - j) > 3) { link(i, j); break; }
+    for (const i of ends) for (let j = 0; j < pts.length; j++) if (j !== i && !nb[i].includes(j) && hyp(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 1.5 && Math.abs(i - j) > 3) { link(i, j); break; }
     return { pts, nb };
   }
   function makeSquirrels() {
     S.squirrels = []; const rr = seededR(S.seed * 3 + 11); let id = 0;
     const homes = [...S.greats.map(G => { const C = greatCrown(G, 1), topY = -G.h * 0.74;
         C.segs.push({ P: [[0, -0.1], [0.15, topY * 0.33], [-0.1, topY * 0.66], [0, topY + 0.4]], w0: 3, w1: 1 }, { P: [[-4.5, 0], [-1.5, 0], [1.5, 0], [4.5, 0]], w0: 2.5, w1: 2.5 });
-        const B = greatBox(G); return { n: 3, graph: treeGraph(C.segs, G.x + 0.5, G.foot), cx: G.x + 0.5, half: G.half + 0.4, oy: G.foot, spH: B.h, spOy: B.oy, lean: () => sway(G.v, 0.18) }; }),
+        const B = greatBox(G); return { n: 3, graph: makeHz() ? graphOf(MKH.fn.greatGraph(Math.PI, greatTreeOf(G), WAYS_DEG)) : treeGraph(C.segs, G.x + 0.5, G.foot), cx: G.x + 0.5, half: G.half + 0.4, oy: G.foot, spH: B.h, spOy: B.oy, lean: () => sway(G.v, 0.18) }; }),
       ...S.trees.filter(t => t.tall).map(t => { const hT = t.h * 1.45, C = tallCrown(t, hT, 1); C.segs.push({ P: [[-3, 0], [-1, 0], [1, 0], [3, 0]], w0: 0.5, w1: 0.5 });
-        const B = tallBox(t); return { n: 1, tree: t, graph: treeGraph(C.segs, t.x + 0.5, surf0[t.x]), cx: t.x + 0.5, half: 0.5, oy: surf0[t.x], spH: B.h, spOy: B.oy, lean: () => sway(t.seed, 1) }; })];
+        const B = tallBox(t); return { n: 1, tree: t, graph: makeHz() ? graphOf(MKH.fn.tallGraph(Math.PI, tallTreeOf(t), WAYS_DEG)) : treeGraph(C.segs, t.x + 0.5, surf0[t.x]), cx: t.x + 0.5, half: 0.5, oy: surf0[t.x], spH: B.h, spOy: B.oy, lean: () => sway(t.seed, 1) }; })];
     S.treeHomes = homes;   // (the birds perch along these limbs too)
     for (const H of homes) for (let k = 0; k < H.n; k++) { const at = Math.floor(rr(id * 5 + 1) * H.graph.pts.length);
       S.squirrels.push({ H, id: id++, at, to: at, prev: -1, f: 0, wait: Math.floor(rr(id * 5 + 2) * 120), face: 1, kind: rr(id * 5 + 3) < 0.3 ? 1 : 0 }); }

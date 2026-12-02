@@ -1,0 +1,179 @@
+# Making the world in Hazel, its seventh program (2026-12-02; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): the big trees' crowns as the world knows them, not as they are drawn. Where the gnome can climb in them (the page's buildTreeMask), and the squirrels' ways along their limbs (the page's treeGraph, for makeSquirrels). Each crown grown as draw/Trees.hz grows it (the page's growLimbs, tallCrown and greatCrown), a tile to a unit #
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let atan2h : (Float, Float, Float) -> Float = fun (pi, y, x) -> use Float in
+  if x > 0 then atan(y / x) else if x < 0 then (if y >= 0 then atan(y / x) + pi else atan(y / x) - pi) else if y > 0 then pi / 2 else if y < 0 then (0 - pi) / 2 else 0;
+let hyp : (Float, Float) -> Float = fun (x, y) -> use Float in sqrt(x * x + y * y);
+let wrapUp : (Float, Float) -> Float = fun (pi, d) -> use Float in if d > pi then wrapUp(pi, d - 2 * pi) else d;
+let wrapDown : (Float, Float) -> Float = fun (pi, d) -> use Float in if d < 0 - pi then wrapDown(pi, d + 2 * pi) else d;
+let toward : (Float, Float, Float, Float) -> Float = fun (pi, a, b, f) -> use Float in a + wrapDown(pi, wrapUp(pi, b - a)) * f;
+let cubicAt : (Limb, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (m * m * m * p.x0 + 3 * m * m * t * p.x1 + 3 * m * t * t * p.x2 + t * t * t * p.x3, m * m * m * p.y0 + 3 * m * m * t * p.y1 + 3 * m * t * t * p.y2 + t * t * t * p.y3);
+let cubicTan : (Limb, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (3 * m * m * (p.x1 - p.x0) + 6 * m * t * (p.x2 - p.x1) + 3 * t * t * (p.x3 - p.x2), 3 * m * m * (p.y1 - p.y0) + 6 * m * t * (p.y2 - p.y1) + 3 * t * t * (p.y3 - p.y2));
+# a limb grown, and what it grows in turn (as draw/Trees.hz's grow) #
+let grow : (Float, Float, Growth, Limbs, Float, Float, Float, Float, Float, Float, Float) -> Limbs = fun (pi, seed, o, st, x, y, a, len, w, lvl, flare) -> use Float in
+  let id = st.id + 1 in let k = id * 23 in
+  let aE = toward(pi, a, (0 - pi) / 2, o.up) + (rnd(seed, k) - 0.5) * 0.45 in let am = toward(pi, a, aE, 0.5) in
+  let ex = x + cos(am) * len * 0.96 in let ey = y + sin(am) * len * 0.96 in
+  let px = 0 - sin(am) in let py = cos(am) in let v1 = (rnd(seed, k + 1) - 0.5) * 2 * o.wob * len in let v2 = (rnd(seed, k + 2) - 0.5) * 2 * o.wob * len in
+  let w1 = w * (if lvl == 0 then 0.42 else 0.72) in
+  let sg = (x0 = x, y0 = y, x1 = x + cos(a) * len * 0.36 + px * v1, y1 = y + sin(a) * len * 0.36 + py * v1, x2 = ex - cos(aE) * len * 0.34 + px * v2, y2 = ey - sin(aE) * len * 0.34 + py * v2, x3 = ex, y3 = ey, w0 = w * flare, w1 = w1, k = k, base = 0 - 1) in
+  if lvl == 0 then (id = id, segs = sg :: st.segs, tips = (ex, ey, aE) :: st.tips, mids = st.mids, joints = st.joints)
+  else
+    (let st1 = (id = id, segs = sg :: st.segs, tips = st.tips, mids = (if lvl == 1 then (ex, ey) :: st.mids else st.mids), joints = (ex, ey, w1 * 0.58) :: st.joints) in
+      let bx = ex - cos(aE) * w1 * 0.3 in let by = ey - sin(aE) * w1 * 0.3 in let side = (if rnd(seed, k + 6) < 0.5 then 0 - 1 else 1) in let two = rnd(seed, k + 5) < 0.55 in
+      let st2 = grow(pi, seed, o, st1, bx, by, aE + (rnd(seed, k + 3) - 0.5) * 0.35, len * (0.72 + 0.12 * rnd(seed, k + 4)), w1 * 0.86, lvl - 1, 1.12) in
+      let st3 = grow(pi, seed, o, st2, bx, by, aE + side * (o.spread + 0.35 * rnd(seed, k + 7)), len * (o.shrink + 0.1 * rnd(seed, k + 9)), w1 * 0.64, lvl - 1, 1.2) in
+      let st4 = (if two then grow(pi, seed, o, st3, bx, by, aE + (0 - side) * (o.spread + 0.35 * rnd(seed, k + 8)), len * (o.shrink + 0.1 * rnd(seed, k + 10)), w1 * 0.64, lvl - 1, 1.2) else st3) in
+      if lvl >= 2 && rnd(seed, k + 12) < 0.7 then
+        (let t = 0.4 + 0.25 * rnd(seed, k + 13) in let s = cubicAt(sg, t) in let tg = cubicTan(sg, t) in let sd = (if rnd(seed, k + 14) < 0.5 then 0 - 1 else 1) in let wt = w + (w1 - w) * t in
+          case (s, tg)
+          | ((sx, sy), (tx, ty)) => grow(pi, seed, o, st4, sx, sy, atan2h(pi, ty, tx) + sd * (0.75 + 0.3 * rnd(seed, k + 15)), len * 0.5, wt * 0.46, lvl - 2, 1.3)
+          end)
+      else st4);
+let revSegs : ([Limb], [Limb]) -> [Limb] = fun (xs, acc) -> case xs | [] => acc | x :: more => revSegs(more, x :: acc) end;
+let padsOf : ([(Float, Float, Float)], [(Float, Float)], [(Float, Float)]) -> [(Float, Float)] = fun (ts, ms, acc) ->
+  case ts
+  | (x, y, _) :: more => padsOf(more, ms, (x, y) :: acc)
+  | [] => (case ms | [] => acc | m :: more => padsOf([], more, m :: acc) end)
+  end;
+# A tall tree's crown (the page's tallCrown at a tile a unit): its height (hT, the tree's times 1.45) and seed; its limbs in the order grown, the trunk last; its leaf pads' places #
+let tallCrown : (Float, Float, Float) -> Crown = fun (pi, hT, tseed) -> use Float in
+  let seed = tseed + 21 in let h = hT in let topY = (0 - h) * 0.55 in
+  let tw = float_max(0.9, h * 0.026) in let tw1 = tw * 0.62 in let sd = (if rnd(seed, 4) < 0.5 then 0 - 1 else 1) in
+  let o = (up = 0.22, spread = 0.6, shrink = 0.66, wob = 0.15) in let e0 = (id = 0, segs = [], tips = [], mids = [], joints = []) in
+  let st1 = grow(pi, seed, o, e0, 0, topY + 0.3, (0 - pi) / 2 + (rnd(seed, 1) - 0.5) * 0.2, h * 0.085, tw1 * 0.85, 3, 1.2) in
+  let st2 = grow(pi, seed, o, st1, 0 - 0.05, topY + 1.0, (0 - pi) / 2 - 0.7 - 0.2 * rnd(seed, 2), h * 0.08, tw1 * 0.72, 3, 1.3) in
+  let st3 = grow(pi, seed, o, st2, 0.05, topY + 1.8, (0 - pi) / 2 + 0.7 + 0.2 * rnd(seed, 3), h * 0.08, tw1 * 0.72, 3, 1.3) in
+  let st = grow(pi, seed, o, st3, sd * 0.1, topY + 3.6, (0 - pi) / 2 + sd * (1.1 + 0.2 * rnd(seed, 5)), h * 0.06, tw1 * 0.5, 2, 1.4) in
+  let trunk = (x0 = 0, y0 = 0.05, x1 = 0.2, y1 = topY * 0.33, x2 = 0 - 0.14, y2 = topY * 0.68, x3 = 0, y3 = topY + 0.2, w0 = tw, w1 = tw1, k = tseed + 7, base = 0 - 1) in
+  (segs = revSegs(st.segs, [trunk]), pads = padsOf(st.tips, st.mids, []));
+let greatStarts : (Float, Float, Growth, Limbs, Float, [GreatLimb]) -> Limbs = fun (pi, seed, o, st, half, ls) -> use Float in
+  case ls
+  | [] => st
+  | l :: more => greatStarts(pi, seed, o, grow(pi, seed, o, st, l.side * (half + l.len) * 0.62, (0 - l.y) + 0.2, (0 - pi) / 2 + l.side * 0.35, 1.9, 0.3, 1, 1.25), half, more)
+  end;
+let platformLimbs : (Float, Float, [GreatLimb], [Limb]) -> [Limb] = fun (half, bw, ls, tail) -> use Float in
+  case ls
+  | [] => tail
+  | l :: more => (let ly = 0 - l.y in let ex = l.side * (half + l.len + 0.3) in let x0 = l.side * bw * 0.3 in
+      (x0 = x0, y0 = ly + 1.8, x1 = x0 + (ex - x0) * 0.3, y1 = ly + 1.15, x2 = x0 + (ex - x0) * 0.68, y2 = ly + 0.45, x3 = ex, y3 = ly + 0.3, w0 = 1.25, w1 = 0.34, k = 900 + l.y, base = 0.22) :: platformLimbs(half, bw, more, tail))
+  end;
+# A great tree's crown (the page's greatCrown at a tile a unit): its height, half its trunk's width, its seed (v), its limbs under the platforms; its limbs in the order grown, the platforms' last, then tail; its leaf pads' places #
+let greatCrown : (Float, Float, Float, Float, [GreatLimb], [Limb]) -> Crown = fun (pi, gh, half, v, ls, tail) -> use Float in
+  let seed = v + 5 in let h = gh in let bw = half + 0.75 in let topY = (0 - h) * 0.74 in let topW = 1.5 in
+  let o = (up = 0.2, spread = 0.6, shrink = 0.66, wob = 0.14) in let e0 = (id = 0, segs = [], tips = [], mids = [], joints = []) in
+  let st1 = grow(pi, seed, o, e0, 0, topY + 0.4, (0 - pi) / 2 + (rnd(seed, 1) - 0.5) * 0.25, h * 0.12, topW * 0.72, 3, 1.25) in
+  let st2 = grow(pi, seed, o, st1, 0 - 0.15, topY + 1.2, (0 - pi) / 2 - 0.62 - 0.2 * rnd(seed, 2), h * 0.115, topW * 0.62, 3, 1.3) in
+  let st3 = grow(pi, seed, o, st2, 0.15, topY + 0.9, (0 - pi) / 2 + 0.62 + 0.2 * rnd(seed, 3), h * 0.115, topW * 0.62, 3, 1.3) in
+  let st4 = grow(pi, seed, o, st3, 0 - 0.3, topY + 3.4, (0 - pi) / 2 - 1.05 - 0.15 * rnd(seed, 4), h * 0.09, topW * 0.42, 2, 1.45) in
+  let st5 = grow(pi, seed, o, st4, 0.3, topY + 4.3, (0 - pi) / 2 + 1.05 + 0.15 * rnd(seed, 5), h * 0.09, topW * 0.42, 2, 1.45) in
+  let st = greatStarts(pi, seed, o, st5, half, ls) in
+  (segs = revSegs(st.segs, platformLimbs(half, bw, ls, tail)), pads = padsOf(st.tips, st.mids, []));
+# ---- where the gnome can climb in the trees (the page's buildTreeMask): each tile of open air a limb passes through (as wide as it is, and a little more), or a leaf pad covers, or a great tree's trunk #
+let mark : (Int, Int, Bytes, Bytes, Int, Int) -> Act(()) = fun (ww, wh, mat, mask, c, r) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else (let m <- mat[r * ww + c] in if m == 0 then (mask[r * ww + c] := 1) else pure(()));
+let fl : Float -> Int = fun x -> int_of_float(floor(x));
+let layLimb : (Int, Int, Bytes, Bytes, Float, Float, Limb) -> Act(()) = fun (ww, wh, mat, mask, ox, oy, sg) ->
+  let len = (use Float in hyp(sg.x3 - sg.x0, sg.y3 - sg.y0) * 1.15) in let n0 = 0 - fl(use Float in 0 - len / 0.2) in let n = (if n0 > 2 then n0 else 2) in
+  each(0, n + 1, fun i ->
+    let t = (use Float in float_of_int(i) / float_of_int(n)) in
+    case cubicAt(sg, t)
+    | (x, y) => (let rad = (use Float in (sg.w0 + (sg.w1 - sg.w0) * t) / 2 + 0.2) in let bx = (use Float in ox + x) in let by = (use Float in oy + y) in
+        each(fl(use Float in bx - rad), fl(use Float in bx + rad) + 1, fun c -> each(fl(use Float in by - rad), fl(use Float in by + rad) + 1, fun r -> mark(ww, wh, mat, mask, c, r))))
+    end);
+let layPad : (Int, Int, Bytes, Bytes, Float, Float, Float, Float) -> Act(()) = fun (ww, wh, mat, mask, ox, oy, x, y) ->
+  let bx = (use Float in ox + x) in let by = (use Float in oy + y + 0.15) in
+  each(fl(use Float in bx - 1.2), fl(use Float in bx + 1.2) + 1, fun c -> each(fl(use Float in by - 0.8), fl(use Float in by + 0.8) + 1, fun r ->
+    let dx = (use Float in (float_of_int(c) + 0.5 - bx) / 1.2) in let dy = (use Float in (float_of_int(r) + 0.5 - by) / 0.75) in
+    if (use Float in dx * dx + dy * dy <= 1) then mark(ww, wh, mat, mask, c, r) else pure(())));
+let layLimbs : (Int, Int, Bytes, Bytes, Float, Float, [Limb]) -> Act(()) = fun (ww, wh, mat, mask, ox, oy, ls) ->
+  case ls | [] => pure(()) | l :: more => (let _ <- layLimb(ww, wh, mat, mask, ox, oy, l) in layLimbs(ww, wh, mat, mask, ox, oy, more)) end;
+let layPads : (Int, Int, Bytes, Bytes, Float, Float, [(Float, Float)]) -> Act(()) = fun (ww, wh, mat, mask, ox, oy, ps) ->
+  case ps | [] => pure(()) | (x, y) :: more => (let _ <- layPad(ww, wh, mat, mask, ox, oy, x, y) in layPads(ww, wh, mat, mask, ox, oy, more)) end;
+let lay : (Int, Int, Bytes, Bytes, Float, Float, Crown) -> Act(()) = fun (ww, wh, mat, mask, ox, oy, cr) ->
+  let _ <- layLimbs(ww, wh, mat, mask, ox, oy, cr.segs) in layPads(ww, wh, mat, mask, ox, oy, cr.pads);
+let layGreats : (Float, Int, Int, Bytes, Bytes, [GreatTree]) -> Act(()) = fun (pi, ww, wh, mat, mask, gs) ->
+  case gs
+  | [] => pure(())
+  | g :: more => (let _ <- lay(ww, wh, mat, mask, (use Float in g.x + 0.5), g.foot, greatCrown(pi, g.h, g.half, g.v, g.limbs, [])) in
+      let x = fl(g.x) in let foot = fl(g.foot) in let half = fl(g.half) in let up = 0 - fl(use Float in 0 - g.h * 0.74) in
+      let _ <- each(foot - up - 1, foot, fun r -> each(x - half, x + half + 1, fun c -> mark(ww, wh, mat, mask, c, r))) in
+      layGreats(pi, ww, wh, mat, mask, more))
+  end;
+let layTalls : (Float, Int, Int, Bytes, Bytes, [TallTree]) -> Act(()) = fun (pi, ww, wh, mat, mask, ts) ->
+  case ts
+  | [] => pure(())
+  | t :: more => (let _ <- lay(ww, wh, mat, mask, (use Float in t.x + 0.5), t.base, tallCrown(pi, (use Float in t.h * 1.45), t.seed)) in layTalls(pi, ww, wh, mat, mask, more))
+  end;
+# The climbing mask (cleared first), the great trees' then the tall ones' #
+let mask : (Float, Int, Int, Bytes, Bytes, [GreatTree], [TallTree]) -> Act(()) = fun (pi, ww, wh, mat, mask, gs, ts) ->
+  let _ <- each(0, ww * wh, fun i -> mask[i] := 0) in
+  let _ <- layGreats(pi, ww, wh, mat, mask, gs) in layTalls(pi, ww, wh, mat, mask, ts);
+# ---- the squirrels' ways along a tree's limbs (the page's treeGraph): points along each limb, widest first (the same widths in the order grown), each linked to the next; a limb's nearest point to one before it linked to it, within two and a half tiles; then from each end of a limb a leap to the first point within a tile and a half, not near it along its own limb. Points as a list, the links in the order made #
+let byWidth : (Limb, [Limb]) -> [Limb] = fun (s, ls) ->
+  case ls
+  | [] => [s]
+  | l :: more => (if (use Float in l.w0 >= s.w0) then l :: byWidth(s, more) else s :: ls)
+  end;
+let sortW : ([Limb], [Limb]) -> [Limb] = fun (ls, acc) -> case ls | [] => acc | l :: more => sortW(more, byWidth(l, acc)) end;
+let linked : ([Link], Int, Int) -> Bool = fun (ks, a, b) ->
+  case ks | [] => false | k :: more => (k.a == a && k.b == b) || (k.a == b && k.b == a) || linked(more, a, b) end;
+let appendSegs : ([Limb], [Limb]) -> [Limb] = fun (xs, ys) -> case xs | [] => ys | x :: more => x :: appendSegs(more, ys) end;
+let appendPts : ([TreePt], [TreePt]) -> [TreePt] = fun (xs, ys) -> case xs | [] => ys | x :: more => x :: appendPts(more, ys) end;
+# a limb's points, i to n, numbered on from first #
+let limbPts : (Limb, Float, Float, Int, Int, Int) -> [TreePt] = fun (sg, ox, oy, i, n, first) ->
+  if i > n then [] else
+    (case cubicAt(sg, (use Float in float_of_int(i) / float_of_int(n)))
+     | (x, y) => (i = first + i, x = (use Float in ox + x), y = (use Float in oy + y)) :: limbPts(sg, ox, oy, i + 1, n, first)
+     end);
+# each point linked to the next along its limb (new points: never linked before, as the page's link finds) #
+let chain : ([TreePt], [Link]) -> [Link] = fun (ps, ks) ->
+  case ps | p :: q :: more => chain(q :: more, (a = p.i, b = q.i) :: ks) | _ => ks end;
+# the nearest pair, a new point to an old one, nearer than bd (the first found on a tie, as the page scans; a pair as far apart across as bd, or more, is never nearer) #
+let nearOld : (TreePt, [TreePt], Int, Int, Float) -> (Int, Int, Float) = fun (p, olds, bi, bj, bd) ->
+  case olds
+  | [] => (bi, bj, bd)
+  | q :: more => (let dx = (use Float in p.x - q.x) in
+      if (use Float in dx >= bd || 0 - dx >= bd) then nearOld(p, more, bi, bj, bd) else
+        (let d = hyp(dx, (use Float in p.y - q.y)) in if (use Float in d < bd) then nearOld(p, more, p.i, q.i, d) else nearOld(p, more, bi, bj, bd)))
+  end;
+let nearest : ([TreePt], [TreePt], Int, Int, Float) -> (Int, Int, Float) = fun (news, olds, bi, bj, bd) ->
+  case news | [] => (bi, bj, bd) | p :: more => (case nearOld(p, olds, bi, bj, bd) | (i, j, d) => nearest(more, olds, i, j, d) end) end;
+let addLimbs : ([Limb], Float, Float, [TreePt], Int, [Link]) -> Graph = fun (ls, ox, oy, pts, n, ks) ->
+  case ls
+  | [] => (pts = pts, links = ks)
+  | sg :: more => (let len = (use Float in hyp(sg.x3 - sg.x0, sg.y3 - sg.y0) * 1.1) in let m0 = int_of_float(round(use Float in len / 0.6)) in let m = (if m0 > 1 then m0 else 1) in
+      let news = limbPts(sg, ox, oy, 0, m, n) in let ks1 = chain(news, ks) in
+      let ks2 = (case nearest(news, pts, 0 - 1, 0 - 1, 2.5) | (bi, bj, _) => (if bi >= 0 then (a = bi, b = bj) :: ks1 else ks1) end) in
+      addLimbs(more, ox, oy, appendPts(pts, news), n + m + 1, ks2))
+  end;
+# each point's links counted into deg #
+let degrees : ([Link], Ints32) -> Act(()) = fun (ks, deg) ->
+  case ks | [] => pure(()) | k :: more => (let x <- deg[k.a] in let _ <- (deg[k.a] := x + 1) in let y <- deg[k.b] in let _ <- (deg[k.b] := y + 1) in degrees(more, deg)) end;
+let clearDeg : ([TreePt], Ints32) -> Act(()) = fun (ps, deg) -> case ps | [] => pure(()) | p :: more => (let _ <- (deg[p.i] := 0) in clearDeg(more, deg)) end;
+let endsOf : ([TreePt], Ints32) -> Act([TreePt]) = fun (ps, deg) ->
+  case ps | [] => pure([]) | p :: more => (let d <- deg[p.i] in let es <- endsOf(more, deg) in pure(if d == 1 then p :: es else es)) end;
+let leapFrom : (TreePt, [TreePt], [Link]) -> [Link] = fun (p, ps, ks) ->
+  case ps
+  | [] => ks
+  | q :: more => (let dx = (use Float in p.x - q.x) in let far = (if p.i > q.i then p.i - q.i else q.i - p.i) > 3 in
+      if q.i != p.i && far && (use Float in dx < 1.5 && 0 - dx < 1.5) && (use Float in hyp(dx, p.y - q.y) < 1.5) && !linked(ks, p.i, q.i) then (a = p.i, b = q.i) :: ks else leapFrom(p, more, ks))
+  end;
+let leaps : ([TreePt], [TreePt], [Link]) -> [Link] = fun (es, ps, ks) -> case es | [] => ks | e :: more => leaps(more, ps, leapFrom(e, ps, ks)) end;
+let revLinks : ([Link], [Link]) -> [Link] = fun (xs, acc) -> case xs | [] => acc | x :: more => revLinks(more, x :: acc) end;
+# the ways (deg, the page's, as long as the points at least: each point's links counted) #
+let graphOf : ([Limb], Float, Float, Ints32) -> Act(Graph) = fun (segs, ox, oy, deg) ->
+  let g = addLimbs(sortW(segs, []), ox, oy, [], 0, []) in
+  let _ <- clearDeg(g.pts, deg) in let _ <- degrees(g.links, deg) in let es <- endsOf(g.pts, deg) in
+  pure((pts = g.pts, links = revLinks(leaps(es, g.pts, g.links), [])));
+# A great tree's ways (makeSquirrels' home): its crown, its trunk up to the top and its foot across the ground as limbs too #
+let greatGraph : (Float, GreatTree, Ints32) -> Act(Graph) = fun (pi, g, deg) -> use Float in
+  let topY = (0 - g.h) * 0.74 in
+  let up = (x0 = 0, y0 = 0 - 0.1, x1 = 0.15, y1 = topY * 0.33, x2 = 0 - 0.1, y2 = topY * 0.66, x3 = 0, y3 = topY + 0.4, w0 = 3, w1 = 1, k = 0, base = 0 - 1) in
+  let foot = (x0 = 0 - 4.5, y0 = 0, x1 = 0 - 1.5, y1 = 0, x2 = 1.5, y2 = 0, x3 = 4.5, y3 = 0, w0 = 2.5, w1 = 2.5, k = 0, base = 0 - 1) in
+  graphOf(greatCrown(pi, g.h, g.half, g.v, g.limbs, [up, foot]).segs, g.x + 0.5, g.foot, deg);
+# A tall tree's: its crown, and its foot across the ground #
+let tallGraph : (Float, TallTree, Ints32) -> Act(Graph) = fun (pi, t, deg) -> use Float in
+  let foot = (x0 = 0 - 3, y0 = 0, x1 = 0 - 1, y1 = 0, x2 = 1, y2 = 0, x3 = 3, y3 = 0, w0 = 0.5, w1 = 0.5, k = 0, base = 0 - 1) in
+  graphOf(appendSegs(tallCrown(pi, t.h * 1.45, t.seed).segs, [foot]), t.x + 0.5, t.base, deg)

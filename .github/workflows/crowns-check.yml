@@ -1,0 +1,21 @@
+# Gnome world's big trees' crowns as the world knows them: the page's buildTreeMask and treeGraph by its JavaScript and by world/make/Crowns.hz, every tile of the climbing mask and every point and link of the squirrels' ways the same. Node only.
+name: crowns check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/make/Crowns.hz", "world/make/preamble.hz", "world/app.js", "node/crowns-check.mjs", ".github/workflows/crowns-check.yml"]
+jobs:
+  crowns:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Six made-up worlds, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/crowns-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
