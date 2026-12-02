@@ -33,4 +33,12 @@ let cam : (Obj(Cam), Float, Float) -> Act(()) = fun (c, tx, ty) ->
   let set <- get(field(c, "set")) in
   let _ <- (if set then pure(()) else (let _ <- (field(c, "x") := tx) in let _ <- (field(c, "y") := ty) in field(c, "set") := true)) in
   let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in
-  let _ <- (field(c, "x") := (use Float in x + (tx - x) * 0.12)) in field(c, "y") := (use Float in y + (ty - y) * 0.12)
+  let _ <- (field(c, "x") := (use Float in x + (tx - x) * 0.12)) in field(c, "y") := (use Float in y + (ty - y) * 0.12);
+# Each falling leaf blown with the wind (as the step's wind left it), swinging as it turns, falling, ageing #
+let blow : ([Obj(Leaf)], Float) -> Act(()) = fun (ls, wind) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let x <- get(field(l, "x")) in let y <- get(field(l, "y")) in let vy <- get(field(l, "vy")) in let a <- get(field(l, "a")) in let life <- get(field(l, "life")) in
+      let _ <- (field(l, "x") := (use Float in x + (wind * 0.06 + sin(a) * 0.01))) in let _ <- (field(l, "y") := (use Float in y + (vy + cos(a * 0.7) * 0.004))) in
+      let _ <- (field(l, "a") := (use Float in a + 0.08)) in let _ <- (field(l, "life") := (use Float in life + 1)) in blow(more, wind))
+  end

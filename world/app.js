@@ -871,9 +871,9 @@
     try { if (!DFH.src) { const [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Drift.hz?v=" + Date.now())]); DFH.src = { pre, mod }; } }
     catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: DFH.src.pre, modules: [{ name: "Drift", text: DFH.src.mod }], tail: "(early = Drift.early, late = Drift.late, cam = Drift.cam)" }); }
+    try { J = jitPart({ preamble: DFH.src.pre, modules: [{ name: "Drift", text: DFH.src.mod }], tail: "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow)" }); }
     catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
-    DFH.ms = TNOW() - t0; DFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.early === "function" && typeof J.value.late === "function" && typeof J.value.cam === "function" ? J.value : null;
+    DFH.ms = TNOW() - t0; DFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.early === "function" && typeof J.value.late === "function" && typeof J.value.cam === "function" && typeof J.value.blow === "function" ? J.value : null;
     if (!DFH.fn) DFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!DFH.fn, compiled: !!(J && J.compiled), ms: Math.round(DFH.ms), err: DFH.err };
   }
@@ -1667,6 +1667,9 @@
     const gust = (r.d < 0.0035 + 0.006 * Math.abs(w.v) ? (0.35 + r.e * 0.45) * (aim >= 0 ? 1 : -1) : w.gust) * 0.975, v = w.v + (aim - w.v) * 0.004;
     return { wind: { v, aim, next, gust }, now: Math.max(-1.4, Math.min(1.4, v + gust)) };
   };
+  function leavesStepJS(ls, wind) {
+    for (const l of ls) { l.x += wind * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
+  }
   function windStep(h) {
     const W0 = S.wind || (S.wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 });
     const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
@@ -1674,7 +1677,7 @@
     W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now;
     if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
       if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
-    for (const l of S.leaves) { l.x += S.windNow * 0.06 + Math.sin(l.a) * 0.01; l.y += l.vy + Math.cos(l.a * 0.7) * 0.004; l.a += 0.08; l.life++; }
+    if (driftHz()) DFH.fn.blow(S.leaves, S.windNow); else leavesStepJS(S.leaves, S.windNow);   // (2026-12-01: in Hazel, step/Drift.hz blow)
     S.leaves = S.leaves.filter(l => l.life < 400 && l.y < WH);
   }
   // (how far a thing standing in the wind leans at its top, in tiles a tile of its height: the wind's lean, and a sway at the
@@ -8199,7 +8202,7 @@
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
-  const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying, the camera easing after the gnome; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
+  const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying, leaves blowing, the camera easing after the gnome; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
   const hzTakes = hzBox("takes-hazel", TKH.mode !== "js", "🪙 the coins and rainbow clouds a step takes, by Hazel (step/Takes.hz): a coin touched taken, a rainbow touched gone, and back once it is due and out of sight, the vortex armed and touched; every field the same as the JavaScript’s", on => drawMode(TKH, "takes", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));

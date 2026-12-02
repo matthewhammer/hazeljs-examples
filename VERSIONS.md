@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.254 (2026-12-01)
+
+- **Gnome world: the falling leaves blown in Hazel** (the world update). step/Drift.hz now also moves each falling leaf as windStep did: blown with the step's wind, swinging as it turns, falling, ageing. The page still drops leaves from the trees in a gale and lets old ones go. Checked with the drift: 2,000 steps, every field the same, to the bit (node/drift-check.mjs, in CI).
+
 ## 0.0.253 (2026-12-01)
 
 - **Gnome world: the camera's easing in Hazel** (the world update). step/Drift.hz now also eases the camera an eighth of the way toward the gnome each frame (placed at once the first time), as camStep did. Checked with the drift: 2,000 steps, every field the same (node/drift-check.mjs, in CI).
