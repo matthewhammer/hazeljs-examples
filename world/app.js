@@ -7970,46 +7970,49 @@
   const hazelPartsNote = () => { if (partsProgress) partsProgress(); const st = $("status"); if (!st || BQ.all === 0) return; let n = $("hazel-parts");
     if (!n) { n = document.createElement("p"); n.id = "hazel-parts"; n.className = "status"; st.after(n); }
     const left = BQ.all - BQ.done; n.textContent = left > 0 ? `🌰 Hazel parts: ${BQ.done} of ${BQ.all} built; until then, each its JavaScript` : `🌰 Hazel parts: all ${BQ.all} built`; };
+  // (2026-12-02, calling Hazel: one way to start a part's build, each line its own copy before) A part's build started once, while
+  // its holder (or modeH, for a part that follows another's switch) is not on JavaScript and it is not built; the note after
+  const buildOne = (H, build, what, modeH = H) => { if (modeH.mode !== "js" && !H.fn && !H.building) { H.building = true; queued(build).then(r => { H.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: " + what + " in Hazel did not build: " + r.err); }); } };
   function drawPortsBuild() {
     if (!jitReady()) return;
-    if (SKYH.mode !== "js" && !SKYH.fn && !SKYH.building) { SKYH.building = true; queued(skyBuild).then(r => { SKYH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the sky in Hazel did not build: " + r.err); }); }
-    if (PRH.mode !== "js" && !PRH.fn && !PRH.building) { PRH.building = true; queued(propsBuild).then(r => { PRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the mushrooms and piles in Hazel did not build: " + r.err); }); }
-    if (CVH.mode !== "js" && !CVH.fn && !CVH.building) { CVH.building = true; queued(cavesBuild).then(r => { CVH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns in Hazel did not build: " + r.err); }); }
-    if (WDH.mode !== "js" && !WDH.fn && !WDH.building) { WDH.building = true; queued(wildBuild).then(r => { WDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs and bugs in Hazel did not build: " + r.err); }); }
-    if (CSH.mode !== "js" && !CSH.fn && !CSH.building) { CSH.building = true; queued(cavesStepBuild).then(r => { CSH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the caverns' life in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.211)
-    if (BOH.mode !== "js" && !BOH.fn && !BOH.building) { BOH.building = true; queued(bouldersBuild).then(r => { BOH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the boulders in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.210)
-    if (PBH.mode !== "js" && !PBH.fn && !PBH.building) { PBH.building = true; queued(pebblesBuild).then(r => { PBH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the pebbles in Hazel did not build: " + r.err); }); }   // (^ticket(920), 0.0.209)
+    buildOne(SKYH, skyBuild, "the sky");
+    buildOne(PRH, propsBuild, "the mushrooms and piles");
+    buildOne(CVH, cavesBuild, "the caverns");
+    buildOne(WDH, wildBuild, "the frogs and bugs");
+    buildOne(CSH, cavesStepBuild, "the caverns' life");   // (^ticket(920), 0.0.211)
+    buildOne(BOH, bouldersBuild, "the boulders");   // (^ticket(920), 0.0.210)
+    buildOne(PBH, pebblesBuild, "the pebbles");   // (^ticket(920), 0.0.209)
     if (KEYH.on && !KEYH.installed && !KEYH.building) { KEYH.building = true; keysInstall().then(r => { if (!r.ok) console.warn("Gnome world: the keys in Hazel (trial):", r.err); }); }   // (^ticket(922), trial: never cleared, so a failed install is not tried each frame)
     if (BDH.mode === "call" && !BDH.fnCall && !BDH.buildingCall) { BDH.buildingCall = true; queued(birdsCallBuild).then(r => { if (!r.ok) console.warn("Gnome world: the birds by Hazel's call (trial):", r.err); }); }   // (^ticket(919), trial: never cleared, so a failed build is not retried each frame)
-    if (BDH.mode !== "js" && !BDH.fn && !BDH.building) { BDH.building = true; queued(birdsBuild).then(r => { BDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the birds in Hazel did not build: " + r.err); }); }
-    if (CRH.mode !== "js" && !CRH.fn && !CRH.building) { CRH.building = true; queued(crittersBuild).then(r => { CRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the squirrels and beavers in Hazel did not build: " + r.err); }); }
-    if (RBH.mode !== "js" && !RBH.fn && !RBH.building) { RBH.building = true; queued(rabbitsBuild).then(r => { RBH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rabbits in Hazel did not build: " + r.err); }); }
-    if (VLH.mode !== "js" && !VLH.fn && !VLH.building) { VLH.building = true; queued(villagersBuild).then(r => { VLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the villagers in Hazel did not build: " + r.err); }); }
-    if (RDH.mode !== "js" && !RDH.fn && !RDH.building) { RDH.building = true; queued(ridesBuild).then(r => { RDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the carpet and jellyfish in Hazel did not build: " + r.err); }); }
-    if (GNH.mode !== "js" && !GNH.fn && !GNH.building) { GNH.building = true; queued(gnomeBuild).then(r => { GNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the gnome in Hazel did not build: " + r.err); }); }
-    if (GNH.mode !== "js" && !GSH.fn && !GSH.building) { GSH.building = true; queued(gnomeSideBuild).then(r => { GSH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the gnome from the side in Hazel did not build: " + r.err); }); }
-    if (FLH.mode !== "js" && !FLH.fn && !FLH.building) { FLH.building = true; queued(flowersBuild).then(r => { FLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the flowers in Hazel did not build: " + r.err); }); }
-    if (MGH.mode !== "js" && !MGH.fn && !MGH.building) { MGH.building = true; queued(magicBuild).then(r => { MGH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the magic in Hazel did not build: " + r.err); }); }
-    if (BTH.mode !== "js" && !BTH.fn && !BTH.building) { BTH.building = true; queued(bitsBuild).then(r => { BTH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the bits in Hazel did not build: " + r.err); }); }
-    if (WTH.mode !== "js" && !WTH.fn && !WTH.building) { WTH.building = true; queued(weatherBuild).then(r => { WTH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the weather in Hazel did not build: " + r.err); }); }
-    if (DKH.mode !== "js" && !DKH.fn && !DKH.building) { DKH.building = true; queued(darkBuild).then(r => { DKH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the dark in Hazel did not build: " + r.err); }); }
-    if (PLH.mode !== "js" && !PLH.fn && !PLH.building) { PLH.building = true; queued(plantsBuild).then(r => { PLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rivers' plants in Hazel did not build: " + r.err); }); }
-    if (WKH.mode !== "js" && !WKH.fn && !WKH.building) { WKH.building = true; queued(worksBuild).then(r => { WKH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the village's works in Hazel did not build: " + r.err); }); }
-    if (LDH.mode !== "js" && !LDH.fn && !LDH.building) { LDH.building = true; queued(lodgesBuild).then(r => { LDH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the lodges in Hazel did not build: " + r.err); }); }
-    if (DFH.mode !== "js" && !DFH.fn && !DFH.building) { DFH.building = true; queued(driftBuild).then(r => { DFH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the drift in Hazel did not build: " + r.err); }); }
-    if (TKH.mode !== "js" && !TKH.fn && !TKH.building) { TKH.building = true; queued(takesBuild).then(r => { TKH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the coins and rainbows taken in Hazel did not build: " + r.err); }); }
-    if (FGH.mode !== "js" && !FGH.fn && !FGH.building) { FGH.building = true; queued(frogsBuild).then(r => { FGH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the frogs in Hazel did not build: " + r.err); }); }
-    if (MKH.mode !== "js" && !MKH.fn && !MKH.building) { MKH.building = true; queued(makeBuild).then(r => { MKH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the world's making in Hazel did not build: " + r.err); }); }
-    if (ITH.mode !== "js" && !ITH.fn && !ITH.building) { ITH.building = true; queued(thingsBuild).then(r => { ITH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the things in Hazel did not build: " + r.err); }); }
-    if (TRH.mode !== "js" && !TRH.fn && !TRH.building) { TRH.building = true; queued(treesBuild).then(r => { TRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the trees in Hazel did not build: " + r.err); }); }
-    if (HSH.mode !== "js" && !HSH.fn && !HSH.building) { HSH.building = true; queued(housesBuild).then(r => { HSH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the houses in Hazel did not build: " + r.err); }); }
-    if (FXH.mode !== "js" && !FXH.fn && !FXH.building) { FXH.building = true; queued(fixturesBuild).then(r => { FXH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the fixtures in Hazel did not build: " + r.err); }); }
-    if (RMH.mode !== "js" && !RMH.fn && !RMH.building) { RMH.building = true; queued(roomsBuild).then(r => { RMH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the rooms in Hazel did not build: " + r.err); }); }
-    if (SFH.mode !== "js" && !SFH.fn && !SFH.building) { SFH.building = true; queued(surfaceBuild).then(r => { SFH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the surface in Hazel did not build: " + r.err); }); }
-    if (TNH.mode !== "js" && !TNH.fn && !TNH.building) { TNH.building = true; queued(tunnelsBuild).then(r => { TNH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the tunnels in Hazel did not build: " + r.err); }); }
-    if (WLH.mode !== "js" && !WLH.fn && !WLH.building) { WLH.building = true; queued(wallsBuild).then(r => { WLH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the walls in Hazel did not build: " + r.err); }); }
-    if (WAH.mode !== "js" && !WAH.fn && !WAH.building) { WAH.building = true; queued(wetBuild).then(r => { WAH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the water in Hazel did not build: " + r.err); }); }
-    if (GRH.mode !== "js" && !GRH.fn && !GRH.building) { GRH.building = true; queued(groundBuild).then(r => { GRH.building = false; drawPortsNote(); if (!r.ok) console.warn("Gnome world: the ground in Hazel did not build: " + r.err); }); }
+    buildOne(BDH, birdsBuild, "the birds");
+    buildOne(CRH, crittersBuild, "the squirrels and beavers");
+    buildOne(RBH, rabbitsBuild, "the rabbits");
+    buildOne(VLH, villagersBuild, "the villagers");
+    buildOne(RDH, ridesBuild, "the carpet and jellyfish");
+    buildOne(GNH, gnomeBuild, "the gnome");
+    buildOne(GSH, gnomeSideBuild, "the gnome from the side", GNH);
+    buildOne(FLH, flowersBuild, "the flowers");
+    buildOne(MGH, magicBuild, "the magic");
+    buildOne(BTH, bitsBuild, "the bits");
+    buildOne(WTH, weatherBuild, "the weather");
+    buildOne(DKH, darkBuild, "the dark");
+    buildOne(PLH, plantsBuild, "the rivers' plants");
+    buildOne(WKH, worksBuild, "the village's works");
+    buildOne(LDH, lodgesBuild, "the lodges");
+    buildOne(DFH, driftBuild, "the drift");
+    buildOne(TKH, takesBuild, "the coins and rainbows taken");
+    buildOne(FGH, frogsBuild, "the frogs");
+    buildOne(MKH, makeBuild, "the world's making");
+    buildOne(ITH, thingsBuild, "the things");
+    buildOne(TRH, treesBuild, "the trees");
+    buildOne(HSH, housesBuild, "the houses");
+    buildOne(FXH, fixturesBuild, "the fixtures");
+    buildOne(RMH, roomsBuild, "the rooms");
+    buildOne(SFH, surfaceBuild, "the surface");
+    buildOne(TNH, tunnelsBuild, "the tunnels");
+    buildOne(WLH, wallsBuild, "the walls");
+    buildOne(WAH, wetBuild, "the water");
+    buildOne(GRH, groundBuild, "the ground");
   }
   function drawPortsNote() { const n = $("draw-ports-note"); if (!n) return; const say = (name, H) => H.mode === "js" ? "" : H.fn ? `${name} built in ${Math.round(H.ms)} ms. ` : H.err ? `${name} did not build (${H.err}), so it is the page's JavaScript. ` : `${name} is building… `;
     n.textContent = (say("Sky.hz", SKYH) + say("Ground.hz", GRH) + say("Walls.hz", WLH) + say("Tunnels.hz", TNH) + say("Surface.hz", SFH) + say("Rooms.hz", RMH) + say("Fixtures.hz", FXH) + say("Houses.hz", HSH) + say("Trees.hz", TRH) + say("Things.hz", ITH) + say("Lodges.hz", LDH) + say("Works.hz", WKH) + say("Plants.hz", PLH) + say("Dark.hz", DKH) + say("Weather.hz", WTH) + say("Bits.hz", BTH) + say("Magic.hz", MGH) + say("Flowers.hz", FLH) + say("Props.hz", PRH) + say("Caves.hz", CVH) + say("Wild.hz", WDH) + say("Birds.hz", BDH) + say("Critters.hz", CRH) + say("Rabbits.hz", RBH) + say("Villagers.hz", VLH) + say("Rides.hz", RDH) + say("Gnome.hz", GNH) + say("GnomeSide.hz", GSH) + say("OpenWater.hz", WAH)).trim() || "Each is built when first chosen, by the library the page loaded."; }

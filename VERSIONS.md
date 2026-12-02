@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.281 (2026-12-02)
+
+- **Gnome world: one way to start a part's build** (calling Hazel). drawPortsBuild started each of 36 parts' builds with its own copy of the same line (the part on Hazel and not built, its build queued, a note and a warning after); each is now a call of one helper, buildOne, in the same order. About 6,500 more characters of the page gone. In the page with all Hazel: all 36 parts built, 45 programs ahead of time, none in the browser.
+
 ## 0.0.280 (2026-12-02)
 
 - **Gnome world: one way to build a part** (calling Hazel, whose goal is 0%). 24 of the 36 parts' build functions were the same twelve lines, each its own copy: fetch the preamble and the module, compile them, check the functions the part must have, keep its error and its time. They are one function now, partBuild, and each of the 24 is a line naming its holder, its files, its module, its tail, whether its preamble is cut to the types it names, and the functions it needs. About 20,000 characters of the page's JavaScript gone. Each part is compiled from the same spec as before, so every part still comes ahead of time from the same key (in the page with all Hazel: all 36 parts built, 45 programs from parts-aot.json, none compiled in the browser). The other 12 (two programs, colours, a cache to clear) keep their own.
