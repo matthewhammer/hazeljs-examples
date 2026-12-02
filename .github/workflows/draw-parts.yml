@@ -4,6 +4,11 @@
 name: draw parts, three balances
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "balances to run (all-js,mix,most-hazel), all when empty"
+        required: false
+        default: ""
   push:
     branches: ["main"]
     paths: ["node/draw-parts.mjs", ".github/workflows/draw-parts.yml"]
@@ -22,6 +27,8 @@ jobs:
           sleep 1
       - name: The save's speed run, three balances
         run: node node/draw-parts.mjs http://127.0.0.1:8000/ draw-parts
+        env:
+          ONLY: ${{ inputs.only }}
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:

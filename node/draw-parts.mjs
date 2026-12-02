@@ -10,7 +10,7 @@ import path from "node:path";
 import { chrome } from "./cdp.mjs";
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "draw-parts";
 const RUN_MS = +(process.env.RUN_MS || 90000), SAMPLE_US = 500;
-const SETUPS = [{ name: "all-js", q: "&all=js" }, { name: "mix", q: "&all=mix" }, { name: "most-hazel", q: "&all=hazel" }];
+const SETUPS = [{ name: "all-js", q: "&all=js" }, { name: "mix", q: "&all=mix" }, { name: "most-hazel", q: "&all=hazel" }].filter(U => !process.env.ONLY || process.env.ONLY.split(",").includes(U.name));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [], log = (...a) => { const s = a.join(" "); console.log(s); lines.push(s); };
@@ -47,6 +47,8 @@ for (const U of SETUPS) {
     const rec = R.rec.filter(r => r.draw > 0), draws = rec.map(r => r.draw), gaps = rec.map(r => r.gap).filter(x => x > 0);
     const parts = {}; for (const r of rec) for (const [k, v] of Object.entries(r.dparts || {})) (parts[k] = parts[k] || []).push(v);
     const med = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, q(v.concat(Array(rec.length - v.length).fill(0)), 0.5)]).sort((a, b) => b[1] - a[1]));
+    const steps = rec.map(r => r.ticks || 0), slow = gaps.filter(g => g > 100);
+    log(`  frame gaps: p90 ${f1(q(gaps, 0.9))}, p99 ${f1(q(gaps, 0.99))}, worst ${f1(Math.max(...gaps))} ms; over 100 ms: ${slow.length} (${f1(slow.reduce((a, b) => a + b, 0) / 1000)} s in all); the steps a frame: median ${f1(q(steps, 0.5))} ms, p99 ${f1(q(steps, 0.99))}; the run at the end: ${R.phase || "-"}`);
     log(`  ${rec.length} frames; frame gap median ${f1(q(gaps, 0.5))} ms; drawing median ${f1(q(draws, 0.5))} ms, p90 ${f1(q(draws, 0.9))}`);
     log(`  drawing parts, median ms a frame: ` + Object.entries(med).filter(([, v]) => v >= 0.1).map(([k, v]) => `${k} ${f1(v)}`).join(" · "));
     const byId = new Map(P.nodes.map(n => [n.id, n])), self = new Map(); let total = 0;
