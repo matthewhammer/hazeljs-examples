@@ -15,16 +15,16 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const WW = 300, WH = 120, NN = WW * WH;
 const PAGE = new Function("WW", "WH", "NN", `const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, LIME = 6, GRANITE = 7, B_CAVE = 5, B_NONE = 0; let CAVE; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
-  let mat, gem, stone, wat, surf0, PORES, bg, fix, root, shape, top, seedRand = 1; const SHALE = 5, B_DUG = 1, MASON = 8, TIMBER = 9, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4, F_DOOR = 6, F_HATCH = 5, F_LADDER = 1; const S = { rivers: [], villages: [], greats: [], caves: [], seed: 1 };
-  ${grab(/const rand = \(\) => [^\n]*\n/)}${grab(/const blobJS = [^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("underJS")}${grab(/const riverName = [^\n]*\n/)}${fn("slopeBanks")}${fn("riversJS")}${grab(/  const diggable = [^\n]*\n/)}${fn("gemsJS")}${fn("bouldersJS")}${grab(/const topOf = [^\n]*\n/)}${fn("shapeSurfaceJS")}${grab(/const caveBusy = [^\n]*\n/)}${fn("cavernsJS")}${fn("pondsJS")}${fn("villageCarveJS")}
+  let mat, gem, stone, wat, surf0, PORES, bg, fix, root, shape, top, seedRand = 1; const SHALE = 5, B_DUG = 1, MASON = 8, TIMBER = 9, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4, F_DOOR = 6, F_HATCH = 5, F_LADDER = 1, F_STAIR = 3, F_PLAT = 2, F_BRIDGE = 4; const S = { rivers: [], villages: [], greats: [], caves: [], seed: 1 };
+  ${grab(/const rand = \(\) => [^\n]*\n/)}${grab(/const blobJS = [^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("underJS")}${grab(/const riverName = [^\n]*\n/)}${fn("slopeBanks")}${fn("riversJS")}${grab(/  const diggable = [^\n]*\n/)}${fn("gemsJS")}${fn("bouldersJS")}${grab(/const topOf = [^\n]*\n/)}${fn("shapeSurfaceJS")}${grab(/const caveBusy = [^\n]*\n/)}${fn("cavernsJS")}${fn("pondsJS")}${fn("villageCarveJS")}${fn("greatFixJS")}
   ${grab(/const seededR = [^\n]*\n/)}${grab(/const planLerp = [^\n]*\n/)}${fn("landJS")}${fn("stonesJS")}${fn("wetJS")}
-  return { set: w => { ({ mat, gem, stone, wat, surf0, PORES, bg, fix, root, shape, top, CAVE } = w); S.rivers = w.rivers; }, S, caveBusy: x => caveBusy(x), die: s => { if (s !== undefined) seedRand = s; return seedRand; }, landJS, stonesJS, wetJS, underJS, riversJS, gemsJS, bouldersJS, shapeSurfaceJS, cavernsJS, pondsJS, villageCarveJS, topOf };`)(WW, WH, NN);
+  return { set: w => { ({ mat, gem, stone, wat, surf0, PORES, bg, fix, root, shape, top, CAVE } = w); S.rivers = w.rivers; }, S, caveBusy: x => caveBusy(x), die: s => { if (s !== undefined) seedRand = s; return seedRand; }, landJS, stonesJS, wetJS, underJS, riversJS, gemsJS, bouldersJS, shapeSurfaceJS, cavernsJS, pondsJS, villageCarveJS, greatFixJS, topOf };`)(WW, WH, NN);
 const pre = fs.readFileSync(new URL("make/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("make/Ground.hz", ROOT), "utf8");
 const mod2 = fs.readFileSync(new URL("make/Caverns.hz", ROOT), "utf8");
 const J1 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Ground", text: mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
 const J2 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Caverns", text: mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
 for (const [nm, X] of [["Ground.hz", J1], ["Caverns.hz", J2]]) if (!(X && X.ok && X.compiled)) { console.log(nm + " did not build:", JSON.stringify({ ok: X && X.ok, compiled: X && X.compiled, reason: X && X.reason, errors: (X && X.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
-const J3 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Village", text: fs.readFileSync(new URL("make/Village.hz", ROOT), "utf8") }], tail: "(village = Village.village)" });
+const J3 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Village", text: fs.readFileSync(new URL("make/Village.hz", ROOT), "utf8") }], tail: "(village = Village.village, great = Village.great)" });
 if (!(J3 && J3.ok && J3.compiled)) { console.log("Village.hz did not build:", JSON.stringify({ ok: J3 && J3.ok, compiled: J3 && J3.compiled, reason: J3 && J3.reason, errors: (J3 && J3.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 const J = { value: { ...J1.value, ...J2.value, ...J3.value } };
 let seed = 1234; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -37,7 +37,7 @@ const plc = () => { const one = kind => ({ kind, x: Math.floor(rnd() * WW) - 10,
   return [41, 42, 43, 40].flatMap(k => Array.from({ length: 2 + Math.floor(rnd() * 4) }, () => one(k))); };
 const world = () => ({ mat: new Uint8Array(NN), gem: new Uint8Array(NN), stone: new Uint8Array(NN), wat: new Float32Array(NN), surf0: new Int32Array(WW), PORES: Float32Array.from([0, 0.3, 0.1, 0.4, 0.2, 0.05, 0.15, 0, 0, 0]), bg: new Uint8Array(NN), fix: new Uint8Array(NN), root: new Uint8Array(NN), shape: new Uint8Array(NN), top: new Int16Array(WW), CAVE: new Uint8Array(NN), rivers: [] });
 const same = (A, B) => ["mat", "bg", "gem", "stone", "wat", "surf0", "shape", "root", "top", "CAVE", "fix"].filter(k => !A[k].every((x, i) => Object.is(x, B[k][i])));
-let bad = 0, n = 0, tiles = 0, stones = 0, wets = 0, rivs = 0, nbould = 0, nlev = 0, nslope = 0, ncave = 0, nvil = 0, nroom = 0;
+let bad = 0, n = 0, tiles = 0, stones = 0, wets = 0, rivs = 0, nbould = 0, nlev = 0, nslope = 0, ncave = 0, nvil = 0, nroom = 0, ngreat = 0;
 for (let w = 0; w < (+process.env.WORLDS || 12); w++) {
   const p = plan(), A = world(), B = world();
   // (the same gems and open tiles in both, as build makes before these passes)
@@ -87,8 +87,13 @@ for (let w = 0; w < (+process.env.WORLDS || 12); w++) {
     const rows = new Float32Array(rooms.length * 6); rooms.forEach((R, k) => rows.set([R.x, R.y, R.w, R.kind, R.up, cxs[k]], k * 6)); const oB = new Int32Array(2 + rooms.length);
     J.value.village(WW, WH, B.mat, B.bg, B.wat, B.gem, B.root, B.stone, B.shape, B.fix, B.surf0, rows, rooms.length, x0, oB);
     if (JSON.stringify([...oA]) !== JSON.stringify([...oB])) { bad++; console.log("DIFFER village out", w, [...oA].slice(0, 8), [...oB].slice(0, 8)); } nvil++; nroom += rooms.length; }
+  // (great trees: a trunk's ladder or stair, platforms along the limbs, bridges where there is room)
+  for (let gk = 0; gk < 3; gk++) { const kind = rnd() < 0.5 ? 30 : 31, x = 30 + Math.floor(rnd() * (WW - 60)), foot = 45 + Math.floor(rnd() * 10), half = kind === 31 ? 2 : 1;
+    const limbs = Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => ({ y: 4 + Math.floor(rnd() * 25), side: rnd() < 0.5 ? -1 : 1, len: 2 + Math.floor(rnd() * 6) })), room = limbs.map(() => rnd() < 0.4 ? 1 : 0);
+    PAGE.set({ ...A, rivers }); PAGE.greatFixJS({ x, kind }, foot, half, limbs, room);
+    const rows = new Float32Array(limbs.length * 4); limbs.forEach((L, k) => rows.set([L.y, L.side, L.len, room[k]], k * 4)); J.value.great(WW, WH, B.mat, B.fix, x, kind, foot, half, rows, limbs.length); ngreat++; }
   n++; tiles += NN; stones += A.stone.filter(x => x).length; wets += A.wat.filter(x => x).length;
   const d = same(A, B); if (d.length) { bad++; if (bad <= 3) { const k = d[0], i = A[k].findIndex((x, j) => !Object.is(x, B[k][j])); console.log("DIFFER", w, k, "at", i, A[k][i], B[k][i]); } } }
-console.log(`${n} worlds' ground made both ways (${tiles} tiles; ${rivs} rivers, ${stones} stones, ${wets} wet, ${nbould} boulders, ${nlev} bumps levelled, ${nslope} slopes, ${ncave} caverns, ${nvil} villages of ${nroom} rooms), every array compared: ${bad ? bad + " DIFFER" : "all the same"}`);
+console.log(`${n} worlds' ground made both ways (${tiles} tiles; ${rivs} rivers, ${stones} stones, ${wets} wet, ${nbould} boulders, ${nlev} bumps levelled, ${nslope} slopes, ${ncave} caverns, ${nvil} villages of ${nroom} rooms, ${ngreat} great trees), every array compared: ${bad ? bad + " DIFFER" : "all the same"}`);
 console.log(bad ? `MAKE-CHECK: ${bad} DIFFER` : "MAKE-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.267 (2026-12-01)
+
+- **Gnome world: the great trees' ladders, stairs, platforms and bridges built by Hazel** (the making). make/Village.hz now builds a great tree's things as greatTree did: the ladder up its trunk or the stair inside it, a platform along each limb, and the rope bridges out to the tall trees beside it, where the page says there is room. The page makes the houses, the bridges' records and the tall trees. Checked: 36 made-up great trees with the villages, every tile the same (node/make-check.mjs, in CI).
+
 ## 0.0.266 (2026-12-01)
 
 - **Gnome world: the villages' tiles carved by Hazel** (the making). make/Village.hz (the making's third program) carves each village around the rooms the rules lay out, as village did: each room's masonry walls over a timber floor, its inside open with plaster or wood behind; the doorways between rooms and from the stair; the stair from the hill's hatch down to the lowest floor; each room's chimney, light shaft or air shaft up through the ground. The page still asks the rules for the rooms and their things and makes the records (rooms, lamps, ducts, things) from what Hazel hands back. Checked: 24 made-up villages of 128 rooms, every tile the same (node/make-check.mjs, in CI).

@@ -57,5 +57,26 @@ let village : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Byt
   let _ <- each(x0 - 1, x0 + 3, fun c -> if c < 0 || c >= ww then pure(()) else (let v <- surf0[c] in if s0 > v then (surf0[c] := s0) else pure(()))) in
   each(0, n, fun k ->
     let up <- roomAt(rooms, k, 4) in let cx <- roomAt(rooms, k, 5) in let ry <- roomAt(rooms, k, 1) in
-    if up == 0 then pure(()) else (let t <- duct(ww, wh, mat, bg, wat, gem, root, stone, shape, surf0, cx, ry) in out[2 + k] := t))
-
+    if up == 0 then pure(()) else (let t <- duct(ww, wh, mat, bg, wat, gem, root, stone, shape, surf0, cx, ry) in out[2 + k] := t));
+# ---- a great tree's built things (the page's greatTree): a ladder up its trunk (kind 30) or a stair inside it (31, three columns), from its foot to over its highest limb; a platform along each limb; and where a limb's bridge has room (the page says so), a rope bridge six tiles out and a platform on the tall tree there. Only in open air; a platform not over another built thing #
+let fixOpen : (Int, Int, Bytes, Bytes, Int, Int, Int, Bool) -> Act(()) = fun (ww, wh, mat, fx, c, r, f, over) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+    (let i = r * ww + c in let m <- mat[i] in
+      if m != 0 then pure(()) else (let had <- fx[i] in if over || had == 0 then (fx[i] := f) else pure(())));
+let limbAt : (Floats32, Int, Int) -> Act(Int) = fun (limbs, k, f) -> let v <- limbs[k * 4 + f] in pure(int_of_float(v));
+let highestFrom : (Floats32, Int, Int, Int) -> Act(Int) = fun (limbs, n, k, acc) ->
+  if k >= n then pure(acc) else (let y <- limbAt(limbs, k, 0) in highestFrom(limbs, n, k + 1, (if y > acc then y else acc)));
+# The great tree at column x, its kind, its foot's row, its trunk's half width, its limbs (n rows of four: height, side, length, whether its bridge has room) #
+let great : (Int, Int, Bytes, Bytes, Int, Int, Int, Int, Floats32, Int) -> Act(()) = fun (ww, wh, mat, fx, x, kind, foot, half, limbs, n) ->
+  if n == 0 then pure(()) else
+  let wide = (if kind == 31 then 1 else 0) in let trunk = (if kind == 31 then 3 else 1) in
+  let y0 <- limbAt(limbs, 0, 0) in let highest <- highestFrom(limbs, n, 1, y0) in
+  let _ <- each(foot - highest - 1, foot, fun r -> each(x - wide, x + wide + 1, fun c -> fixOpen(ww, wh, mat, fx, c, r, trunk, true))) in
+  each(0, n, fun k ->
+    let y <- limbAt(limbs, k, 0) in let side <- limbAt(limbs, k, 1) in let len <- limbAt(limbs, k, 2) in let room <- limbAt(limbs, k, 3) in
+    let row = foot - y in
+    let _ <- each(half, half + len + 1, fun j -> fixOpen(ww, wh, mat, fx, x + side * j, row, 2, false)) in
+    if room == 0 then pure(()) else
+      (let cx = x + side * (half + len + 8) in
+        let _ <- each(half + len + 1, half + len + 7, fun j -> fixOpen(ww, wh, mat, fx, x + side * j, row, 4, true)) in
+        each(cx - 2, cx + 3, fun c -> fixOpen(ww, wh, mat, fx, c, row, 2, true))))
