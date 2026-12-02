@@ -1089,6 +1089,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
+      { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
   }
@@ -2369,7 +2370,17 @@
   }
   // (one tree's roots, or a mushroom's threads, from Hazel: their lines to draw, and, growing, the water's quicker way down them in
   // the tiles they cross; a saved world loaded has those tiles already (0.0.101), so its roots are only drawn again)
+  // (2026-12-02: a tree's or a mushroom's roots set in the ground by Hazel when the making is, make/Roots.hz rootSet: the lines (the
+  // rules' own, which the page asks for) sorted thinnest first, kept packed, the ground they cross marked as rooted if they grow now, and
+  // their reach noted; or here, rootSetJS. node/rootset-check.mjs)
+  let ROOTD = null;
+  const rootsOf = () => ROOTD || (ROOTD = { floats: n => new Float32Array(n), sets: shroom => shroom ? S.threadSets : S.rootSets, dirty: dirtyRootsX });
   function rootSet(h, t, grow) {
+    if (makeHz() && MKH.fn.rootSet) { const shroom = t.kind === "shroom", lines = shroom ? h.threads(t.x * 100 + 50, t.row, t.seed) : h.roots(t.x * 100 + 50, t.row, t.k, t.seed);
+      MKH.fn.rootSet(rootsOf(), { tx: t.x * 100 + 50, x: t.x, shroom, grow: !!grow, ww: WW, wh: WH }, lines, mat, root, PORES); return; }
+    rootSetJS(h, t, grow);
+  }
+  function rootSetJS(h, t, grow) {
     { const lines = t.kind === "shroom" ? h.threads(t.x * 100 + 50, t.row, t.seed) : h.roots(t.x * 100 + 50, t.row, t.k, t.seed);
       lines.sort((a, b) => a.w - b.w);
       const L = new Float32Array(lines.length * 5); let lo = t.x, hi = t.x;

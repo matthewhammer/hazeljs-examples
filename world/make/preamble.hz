@@ -50,3 +50,9 @@ type RootGreat = (x = Float, foot = Float, v = Float) in
 type TreeAt = (x = Float, h = Float, seed = Float) in
 type ShroomAt = (x = Float, v = Float) in
 type KindAt = (kind = String) in
+# A tree's or a mushroom's roots as they are set in the ground (2026-12-02, make/Roots.hz): a line of them (its ends, in hundredths of a tile, and its width); the set's middle (tx), its column, a mushroom's threads or a tree's roots, growing now or not, the world's size #
+type RsLine = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, w = Float) in
+type RsView = (tx = Float, x = Float, shroom = Bool, grow = Bool, ww = Int, wh = Int) in
+type RsFns = (fns = Bool) in
+type RsOpq = (opq = Bool) in
+

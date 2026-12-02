@@ -1,0 +1,37 @@
+# A tree's or a mushroom's roots set in the ground, in Hazel (2026-12-02, the making toward 100%): the page's rootSetJS. The rules' lines (handed in) sorted thinnest first (a stable sort, as JavaScript's), packed five numbers a line into the page's new array, the ground each line crosses (its ends and middle) marked as rooted where the ground holds water and the roots grow now (a tree's, not a mushroom's), and the set's reach in columns kept with it on the page's list; the root pictures there marked to be painted again #
+let len : [RsLine] -> Int = fun ls -> case ls | [] => 0 | l :: more => 1 + len(more) end;
+let take : ([RsLine], Int) -> [RsLine] = fun (ls, n) -> if n <= 0 then [] else (case ls | [] => [] | l :: more => l :: take(more, n - 1) end);
+let drop : ([RsLine], Int) -> [RsLine] = fun (ls, n) -> if n <= 0 then ls else (case ls | [] => [] | l :: more => drop(more, n - 1) end);
+let merge : ([RsLine], [RsLine]) -> [RsLine] = fun (a, b) ->
+  case a
+  | [] => b
+  | x :: xs => (case b | [] => a | y :: ys => if (use Float in y.w < x.w) then y :: merge(a, ys) else x :: merge(xs, b) end)
+  end;
+let sortW : [RsLine] -> [RsLine] = fun ls -> let n = len(ls) in if n <= 1 then ls else (let h = n / 2 in merge(sortW(take(ls, h)), sortW(drop(ls, h))));
+let floatsOf : (Obj(RsFns), Float) -> Act(Floats32) = fun (d, n) -> call(d, "floats", n);
+let setsOf : (Obj(RsFns), Bool) -> Act(Obj(RsOpq)) = fun (d, sh) -> call(d, "sets", sh);
+# a line's ground marked: at its ends and its middle (q = 0, 1, 2), where in the world and the ground holds water, rooted up to 3 (2 for a thick line, 1 a thin) #
+let mark : (RsView, Bytes, Bytes, Floats32, RsLine, Float) -> Act(()) = fun (v, mat, root, pores, l, q) ->
+  if (use Float in q <= 2) then
+    (let c = int_of_float(use Float in floor((l.x0 + (l.x1 - l.x0) * q / 2) / 100)) in let r = int_of_float(use Float in floor((l.y0 + (l.y1 - l.y0) * q / 2) / 100)) in
+      let _ <- (if c >= 0 && c < v.ww && r >= 0 && r < v.wh then
+        (let i = r * v.ww + c in let m <- mat[i] in let p <- pores[m] in
+          if (use Float in p > 0) then (let o <- root[i] in root[i] := (if o + (if (use Float in l.w >= 10) then 2 else 1) < 3 then o + (if (use Float in l.w >= 10) then 2 else 1) else 3)) else pure(()))
+        else pure(())) in mark(v, mat, root, pores, l, (use Float in q + 1)))
+  else pure(());
+# the lines packed, their reach (lo, hi: the leftmost and rightmost column any end reaches, from the set's own) #
+let pack : (RsView, Bytes, Bytes, Floats32, Floats32, [RsLine], Int, Float, Float) -> Act((Float, Float)) = fun (v, mat, root, pores, out, ls, i, lo, hi) ->
+  case ls
+  | [] => pure((lo, hi))
+  | l :: more =>
+    (let _ <- (out[i * 5] := l.x0) in let _ <- (out[i * 5 + 1] := l.y0) in let _ <- (out[i * 5 + 2] := l.x1) in let _ <- (out[i * 5 + 3] := l.y1) in let _ <- (out[i * 5 + 4] := l.w) in
+      let lo2 = (use Float in float_min(float_min(lo, l.x0 / 100), l.x1 / 100)) in let hi2 = (use Float in float_max(float_max(hi, l.x0 / 100), l.x1 / 100)) in
+      let _ <- (if v.grow && !v.shroom then mark(v, mat, root, pores, l, 0.) else pure(())) in
+      pack(v, mat, root, pores, out, more, i + 1, lo2, hi2))
+  end;
+let rootSet : (Obj(RsFns), RsView, [RsLine], Bytes, Bytes, Floats32) -> Act(()) = fun (d, v, lines, mat, root, pores) ->
+  let ls = sortW(lines) in let out <- floatsOf(d, (use Float in float_of_int(len(ls)) * 5)) in
+  let ext <- pack(v, mat, root, pores, out, ls, 0, v.x, v.x) in let (lo, hi) = ext in
+  let x0 = (use Float in floor(lo) - 1) in let x1 = (use Float in (0 - floor(0 - hi)) + 1) in
+  let sets <- setsOf(d, v.shroom) in let _ <- call(sets, "push", obj((tx = v.tx, x0 = x0, x1 = x1, lines = out))) in
+  let _ <- call(d, "dirty", (x0, x1)) in pure(())
