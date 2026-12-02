@@ -139,6 +139,11 @@
   // (0.0.102; Matthew, 2026-11-24: "To make the world all 'fit', let's extend the entire world to be larger, in terms of tiles")
   // twice as wide, and 80 rows more sky over the land (SKY), for trees three times as tall
   const WW = 896, WH = 208, NN = WW * WH, SKY = 80;
+  // (2026-12-02, the drawing-cost hunt: the works drawn walked every work in the world each frame, some 4,000 in a long game) the
+  // works by tile as well as in S.works: 1 a ladder, 2 a frame or a plank; kept with it (workSet, worksGridFrom), read by the drawing
+  const WK = new Uint8Array(NN);
+  const workSet = (i, kind) => { S.works.set(i, kind); WK[i] = kind === "ladder" ? 1 : 2; };
+  const worksGridFrom = () => { WK.fill(0); for (const [i, k] of S.works) WK[i] = k === "ladder" ? 1 : 2; };
   const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, SSTONE = 4, SHALE = 5, LIME = 6, GRANITE = 7, MASON = 8, TIMBER = 9;
   const B_NONE = 0, B_DUG = 1, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4, B_CAVE = 5;
   const CAVE = new Uint8Array(NN);   // (0.0.127: 1, a tile of one of the caverns, as the world was made)
@@ -331,7 +336,7 @@
       if (R) S.heartItems.push({ x: R.x + R.w * 0.5, y: R.y + 3.3, taken: false }); }
     for (const hs of S.houses) if (!hs.small) S.heartItems.push({ x: hs.x + 0.5 + hs.side * 0.6, y: hs.row - 0.55, taken: false });
     sweep = 1; wetFrom = 0;   // (0.0.153: the water's pass across goes the same way in every world made, so a run repeats exactly)
-    S.works = new Map(); S.hearts = 5; S.hurtAt = -1e9; S.faintAt = 0; S.cam.set = false; S.smoke = []; S.parts = []; S.pebbles = []; S.piles = []; S.fallen = []; S.talk = null; hushTalk(); rootChunks.clear(); S.minimapAt = -1e9; S.rain = 0; S.rainAt = S.frame + 60 * 60; S.banner = { text: hand ? "🌈 " + LV.name : "🌍 Gnome world", t: performance.now() };
+    S.works = new Map(); WK.fill(0); S.hearts = 5; S.hurtAt = -1e9; S.faintAt = 0; S.cam.set = false; S.smoke = []; S.parts = []; S.pebbles = []; S.piles = []; S.fallen = []; S.talk = null; hushTalk(); rootChunks.clear(); S.minimapAt = -1e9; S.rain = 0; S.rainAt = S.frame + 60 * 60; S.banner = { text: hand ? "🌈 " + LV.name : "🌍 Gnome world", t: performance.now() };
   }
   const riverAt = x => S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null;
   const topOf = c => { for (let r = 0; r < WH; r++) if (mat[at(c, r)] !== AIR) return r; return WH; };
@@ -791,8 +796,8 @@
     // reinforcements too") Gnome dig's works: a tile dug along, a timber set in it and in the one the gnome stands in; a tile
     // dug up or down, a ladder in both, its rails against cribbing
     { const g = S.g, gc = Math.floor(g.x / 1000), gr = Math.floor((g.y - 1) / 1000), here = inside(gc, gr) ? at(gc, gr) : -1, up = c === gc && r !== gr;
-      if (up) { S.works.set(i, "ladder"); if (here >= 0 && bg[here] === B_DUG) S.works.set(here, "ladder"); }
-      else { if (!S.works.has(i)) S.works.set(i, "frame"); if (here >= 0 && bg[here] === B_DUG && !S.works.has(here)) S.works.set(here, "frame"); } }
+      if (up) { workSet(i, "ladder"); if (here >= 0 && bg[here] === B_DUG) workSet(here, "ladder"); }
+      else { if (!S.works.has(i)) workSet(i, "frame"); if (here >= 0 && bg[here] === B_DUG && !S.works.has(here)) workSet(here, "frame"); } }
     const water = wat[i] * PORES[m];
     mat[i] = AIR; bg[i] = B_DUG; wat[i] = water; shape[i] = 0; dirtyRootsAt(c, r); wakeNear(c, r);
     if (stone[i]) { dropStones(c, r, stone[i]); stone[i] = 0; }
@@ -1124,7 +1129,7 @@
     wildCall: (n, x, y) => wildCall(n, x, y), dirtyRootsAt: (c, r) => dirtyRootsAt(c, r), dropStones: (c, r, v) => dropStones(c, r, v), gemFound: () => gemFound(),
     popWord: (t, x, y) => popWord(t, x, y), keep: (k, v) => keep(k, v), sound: name => { if (SND && SND[name]) SND[name](); }, hasSound: () => !!SND,
     digFill: () => { S.lastFill = SND.digFill ? SND.digFill() : (SND.dig(), null); },
-    worksHas: i => S.works.has(i), worksSet: (i, kind) => { S.works.set(i, kind); }, topAt: c => top[c], setTop: (c, v) => { top[c] = v; },
+    worksHas: i => S.works.has(i), worksSet: (i, kind) => { workSet(i, kind); }, topAt: c => top[c], setTop: (c, v) => { top[c] = v; },
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
@@ -1187,7 +1192,7 @@
     const g = S.g; if (!g || S.faintAt) return;
     const c = Math.floor(g.x / 1000), stand = Math.floor(g.y / 1000), feet = Math.floor((g.y - 1) / 1000), ahead = c + g.face;
     const open = (cc, rr) => inside(cc, rr) && mat[at(cc, rr)] === AIR && !fix[at(cc, rr)] && !boulderAt(cc, rr);
-    if (g.ground && open(ahead, stand)) { fix[at(ahead, stand)] = F_PLAT; S.works.set(at(ahead, stand), "plank"); popWord("🪵", ahead + 0.5, stand - 0.4); if (SND) SND.land(); return; }
+    if (g.ground && open(ahead, stand)) { fix[at(ahead, stand)] = F_PLAT; workSet(at(ahead, stand), "plank"); popWord("🪵", ahead + 0.5, stand - 0.4); if (SND) SND.land(); return; }
     let n = 0;
     for (let r = feet; r > feet - 6 && n < 2; r--) { if (!inside(c, r) || mat[at(c, r)] !== AIR) break; if (!fix[at(c, r)]) { fix[at(c, r)] = F_LADDER; n++; } }
     if (n) { popWord("🪜", c + 0.5, feet - 1); if (SND) SND.land(); }
@@ -2222,18 +2227,19 @@
   function drawWorks(c0, c1, r0, r1, u) {
     const c = ctx, dug = (k, r) => inside(k, r) && mat[at(k, r)] === AIR;
     const plank = (x, y, w2, h2, col, edge) => { c.fillStyle = col; c.fillRect(x, y, w2, h2); c.fillStyle = edge; c.fillRect(x, y + h2 * 0.72, w2, h2 * 0.28); };
-    for (const [i, kind] of S.works) {
-      const k = i % WW, r = Math.floor(i / WW); if (k < c0 || k > c1 || r < r0 || r > r1 || mat[i] !== AIR) continue;
+    // (2026-12-02: its colours written as Hazel's replay writes them, rgb(...), the same colours) (the tiles in view, row by row, each with its work (WK), as world/draw/Tunnels.hz draws them; it had walked every work)
+    for (let r = Math.max(0, r0); r <= Math.min(WH - 1, r1); r++) for (let k = Math.max(0, c0); k <= Math.min(WW - 1, c1); k++) {
+      const i = at(k, r), w = WK[i]; if (!w || mat[i] !== AIR) continue;
       const x = k * u, y = r * u;
-      if (kind === "ladder") {
-        for (const px of [0.02, 0.9]) plank(x + px * u, y - 0.5, u * 0.08, u + 1, "#8f6233", "#5f3d1c");
-        for (const rx of [0.24, 0.7]) plank(x + rx * u, y - 0.5, u * 0.07, u + 1, "#b07d45", "#8a5c2e");
-        for (let j = 0; j < 4; j++) { const ry = y + (j + 0.4) * u / 4; plank(x + 0.24 * u, ry, u * 0.53, u * 0.055, "#c48f55", "#8a5c2e"); }
+      if (w === 1) {
+        for (const px of [0.02, 0.9]) plank(x + px * u, y - 0.5, u * 0.08, u + 1, "rgb(143,98,51)", "rgb(95,61,28)");
+        for (const rx of [0.24, 0.7]) plank(x + rx * u, y - 0.5, u * 0.07, u + 1, "rgb(176,125,69)", "rgb(138,92,46)");
+        for (let j = 0; j < 4; j++) { const ry = y + (j + 0.4) * u / 4; plank(x + 0.24 * u, ry, u * 0.53, u * 0.055, "rgb(196,143,85)", "rgb(138,92,46)"); }
       } else {
-        for (const px of [0.06, 0.86]) plank(x + px * u, y + u * 0.06, u * 0.08, u * 0.9, "#9a6a37", "#6e4721");
-        if (!dug(k, r - 1)) plank(x - 0.5, y + u * 0.02, u + 1, u * 0.1, "#a8743e", "#6e4721");
-        if (!dug(k, r + 1)) plank(x - 0.5, y + u * 0.9, u + 1, u * 0.08, "#8f6233", "#5f3d1c");
-        c.strokeStyle = "rgba(110, 71, 33, 0.85)"; c.lineWidth = u * 0.035; c.beginPath(); c.moveTo(x + u * 0.12, y + u * 0.14); c.lineTo(x + u * 0.3, y + u * 0.12); c.moveTo(x + u * 0.88, y + u * 0.14); c.lineTo(x + u * 0.7, y + u * 0.12); c.stroke();
+        for (const px of [0.06, 0.86]) plank(x + px * u, y + u * 0.06, u * 0.08, u * 0.9, "rgb(154,106,55)", "rgb(110,71,33)");
+        if (!dug(k, r - 1)) plank(x - 0.5, y + u * 0.02, u + 1, u * 0.1, "rgb(168,116,62)", "rgb(110,71,33)");
+        if (!dug(k, r + 1)) plank(x - 0.5, y + u * 0.9, u + 1, u * 0.08, "rgb(143,98,51)", "rgb(95,61,28)");
+        c.strokeStyle = "rgba(110,71,33,0.85)"; c.lineWidth = u * 0.035; c.beginPath(); c.moveTo(x + u * 0.12, y + u * 0.14); c.lineTo(x + u * 0.3, y + u * 0.12); c.moveTo(x + u * 0.88, y + u * 0.14); c.lineTo(x + u * 0.7, y + u * 0.12); c.stroke();
       }
     }
   }
@@ -6721,15 +6727,15 @@
     return { ok: !!TNH.fn, compiled: !!(J && J.compiled), ms: Math.round(TNH.ms), err: TNH.err };
   }
   function tunnelsCall(s, c0, c1, r0, r1) {
-    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 29 + 8; if (TNH.buf.length < need) TNH.buf = new Float32Array(need * 2);
-    TNH.surf.set(surf0); TNH.at[0] = 0; TNH.at[1] = 0; TNH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, WH, mat, bg, TNH.surf, TNH.cols, TNH.buf, TNH.at); TNH.calls++;
+    const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 120 + 8; if (TNH.buf.length < need) TNH.buf = new Float32Array(need * 2);
+    TNH.surf.set(surf0); TNH.at[0] = 0; TNH.at[1] = 0; TNH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, WH, mat, bg, TNH.surf, TNH.cols, WK, TNH.buf, TNH.at); TNH.calls++;
     return TNH.at[0];
   }
   function tunnelsLayer(s, c0, c1, r0, r1, mode = TNH.mode) {
     if (mode === "js" || !TNH.fn || LINE) return tunnelsLayerJS(s, c0, c1, r0, r1);
     const n = tunnelsCall(s, c0, c1, r0, r1), split = TNH.at[1];
     replayCalls(TNH.buf, split);
-    if (split > 0) { drawRootChunks(c0, c1, r0, r1, s, "back"); replayCalls(TNH.buf, n, split); drawWorks(c0, c1, r0, r1, s); }
+    if (split > 0) { drawRootChunks(c0, c1, r0, r1, s, "back"); replayCalls(TNH.buf, n, split); }   // (2026-12-02: the works in pass two's calls, Hazel's)
     return split > 0 ? 1 : 0;   // (whether any tile in view is dug, as dugN says it)
   }
   // ---- tunnels: end
@@ -7726,7 +7732,7 @@
     seedRand = d.rand; S.damAt = d.damAt;
     const w = d.weather; S.wind = w.wind ? { ...w.wind } : undefined; S.windNow = w.windNow; S.rain = w.rain; S.rainAt = w.rainAt; S.leaves = (w.leaves || []).map(l => ({ ...l }));
     S.g = Object.fromEntries(Object.entries(d.gnome).map(([k, v]) => (k === "shoes" ? ["kit", v ? KIT.shoes : 0] : [k, v]))); if (S.g.kit === undefined) S.g.kit = 0;   /* (0.0.111: a save from before the shoes; the gnome's fields in their saved order, so a save loaded and saved again is the same file. 0.0.114: a save from 0.0.109 to 0.0.113 has the shoes as a field of their own: the kit, in its place) */ S.hearts = d.hearts > 0 ? d.hearts : 5; S.faintAt = 0; S.found = d.found; S.gemTotal = d.gemTotal;
-    S.works = new Map(d.works);
+    S.works = new Map(d.works); worksGridFrom();
     d.items.forEach((t, k) => { S.items[k].taken = !!t; });
     // (0.0.138: a save from before, both diggers taken, kept only the better one: both now)
     if ((S.g.tool | 0) < 3 && S.items.some(it => it.kind === "good" && it.taken) && S.items.some(it => it.kind === "super" && it.taken)) S.g = { ...S.g, tool: 3 };
@@ -7786,7 +7792,7 @@
     for (const [, i] of ranked.slice(leave)) { gem[i] = 0; found++; }
     for (let i = 0; i < NN; i++) if (O.bg[i] === B_DUG && mat[i] >= 1 && mat[i] <= 7) { mat[i] = AIR; bg[i] = B_DUG; wat[i] = 0; shape[i] = 0; dug++; }
     for (let c = 0; c < WW; c++) top[c] = topOf(c);
-    for (const [i, k] of d.works || []) if (bg[i] === B_DUG) S.works.set(i, k);
+    for (const [i, k] of d.works || []) if (bg[i] === B_DUG) workSet(i, k);
     S.g = Object.fromEntries(Object.entries(d.gnome).map(([k, v]) => (k === "shoes" ? ["kit", v ? KIT.shoes : 0] : [k, v]))); if (S.g.kit === undefined) S.g.kit = 0;
     S.hearts = d.hearts > 0 ? d.hearts : 5;
     const n = Math.min((d.items || []).length, S.items.length); for (let k = 0; k < n; k++) if (d.items[k]) S.items[k].taken = true;

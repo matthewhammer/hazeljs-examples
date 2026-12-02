@@ -52,10 +52,13 @@ for (let k = 0; k < 700; k++) { let c = Math.floor(rnd() * WW), r = surf0[c] + M
 // works; the edges' shading pictures, by name)
 let LOG = null;
 const edges = () => ({ top: { key: "edge:top" }, left: { key: "edge:left" }, right: { key: "edge:right" } });
-const drawRootChunks = (...a) => { LOG.push({ op: "roots", a }); }, drawWorks = (...a) => { LOG.push({ op: "works", a }); }, tex = (k, v) => ({ key: k + ":" + v });
-const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg", "surf0", "at", "inside", "tex", "edges", "drawRootChunks", "drawWorks",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { TNH, tunnelsLayerJS, tunnelsLayer, tunnelsCall, backCol, replayCalls, setCtx: g => { ctx = g; } };`);
-const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, surf0, (c, r) => r * WW + c, (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, tex, edges, drawRootChunks, drawWorks);
+const drawRootChunks = (...a) => { LOG.push({ op: "roots", a }); }, tex = (k, v) => ({ key: k + ":" + v });
+// (2026-12-02) the works, ladders and frames on dug tiles, by tile (the page's WK), drawn by the page's own drawWorks one way and by Tunnels.hz the other
+const WK = new Uint8Array(NN); for (let i = 0; i < NN; i++) if (mat[i] === 0 && bg[i] === 1 && rnd() < 0.35) WK[i] = rnd() < 0.5 ? 1 : 2;
+const WORKS = (() => { const k = app.indexOf("  function drawWorks("); return app.slice(k, app.indexOf("\n  }\n", k) + 5); })();
+const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg", "surf0", "at", "inside", "tex", "edges", "drawRootChunks", "WK",
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${WORKS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { TNH, tunnelsLayerJS, tunnelsLayer, tunnelsCall, backCol, replayCalls, setCtx: g => { ctx = g; } };`);
+const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, surf0, (c, r) => r * WW + c, (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, tex, edges, drawRootChunks, WK);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Tunnels.hz", ROOT), "utf8");
 const t0 = performance.now();
 const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Tunnels", text: mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" });

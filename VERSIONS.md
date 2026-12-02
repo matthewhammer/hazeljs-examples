@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.307 (2026-12-02)
+
+- **Gnome world: the works in the tunnels are drawn by Hazel, and only those in view are looked at** (the drawing toward 100%, and the drawing-cost hunt). The ladders, frames and planks a dig leaves were the page's drawWorks, called between the Hazel tunnels' two halves, and it walked every work in the world each frame to find those in view (some 4,000 in a long game). The works are now kept by tile as well (WK: 1 a ladder, 2 a frame or a plank, beside S.works), and both versions walk only the tiles in view, row by row; world/draw/Tunnels.hz draws them in its second pass (planks, rails, rungs, posts, beams and braces). drawWorks writes its colours as the replay does (rgb(...), the same colours). The tunnels check now draws made-up works both ways: every call the same.
+
 ## 0.0.306 (2026-12-02)
 
 - **Gnome world: a gem found is counted by Hazel** (the world's update, toward 100%). The dig and the pickups (step/Dig.hz, step/Pickups.hz) count it themselves: the world's count one more and, for the last gem, the party (made by Hazel), its banner, the clearing sound and, with the music on, the celebration. The dig and pickups checks now run the page's own gemFound both ways and compare the count, the party and the banner.

@@ -37,7 +37,7 @@ const C = [
   ["talk", "a villager's words", ["draw/Talk.hz"], /^(drawTalk)$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
-  ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
+  ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels and the works in them", ["draw/Tunnels.hz"], /^(tunnelsLayerJS|drawWorks)$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
   ["rooms", "the rooms", ["draw/Rooms.hz"], /^roomsLayerJS$/], ["fixtures", "ladders, platforms, bridges", ["draw/Fixtures.hz"], /^(fixturesLayerJS|drawTreeLadders)$/],
   ["lodges", "lodges and dams", ["draw/Lodges.hz"], /^(lodgesLayerJS|drawLodge)$/], ["works", "the village's works", ["draw/Works.hz"], /^worksLayerJS$/],

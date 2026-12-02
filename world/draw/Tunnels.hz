@@ -21,8 +21,33 @@ let dug : (Bytes, Bytes, Int) -> Act(Bool) = fun (mat, bg, i) ->
 let is_open : (GroundView, Int, Bytes, Int, Int) -> Act(Bool) = fun (v, wh, mat, c, r) ->
   if c < 0 || c >= v.ww || r < 0 || r >= wh then pure(false)
   else (let m <- mat[r * v.ww + c] in pure(m == 0));
+# A plank (the page's drawWorks, 2026-12-02): its colour over (x, y, w, h), its lower edge (the last 28 hundredths of it) darker #
+let plank : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, w, h, col, edge) ->
+  let n <- at[0] in
+  let _ <- (buf[n] := 1.; buf[n + 1] := col; buf[n + 2] := 5.; buf[n + 3] := x; buf[n + 4] := y; buf[n + 5] := w; buf[n + 6] := h) in
+  let _ <- (buf[n + 7] := 1.; buf[n + 8] := edge; buf[n + 9] := 5.; buf[n + 10] := x; buf[n + 11] := (use Float in y + h * 0.72); buf[n + 12] := w; buf[n + 13] := (use Float in h * 0.28)) in
+  at[0] := n + 14;
+# A ladder's work on a tile (x, y, a tile u): two rails, two inner rails, four rungs #
+let ladder : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (buf, at, x, y, u) ->
+  let _ <- plank(buf, at, (use Float in x + 0.02 * u), (use Float in y - 0.5), (use Float in u * 0.08), (use Float in u + 1), float_of_int(9396787), float_of_int(6241564)) in
+  let _ <- plank(buf, at, (use Float in x + 0.9 * u), (use Float in y - 0.5), (use Float in u * 0.08), (use Float in u + 1), float_of_int(9396787), float_of_int(6241564)) in
+  let _ <- plank(buf, at, (use Float in x + 0.24 * u), (use Float in y - 0.5), (use Float in u * 0.07), (use Float in u + 1), float_of_int(11566405), float_of_int(9067566)) in
+  let _ <- plank(buf, at, (use Float in x + 0.7 * u), (use Float in y - 0.5), (use Float in u * 0.07), (use Float in u + 1), float_of_int(11566405), float_of_int(9067566)) in
+  let rung = fun j -> plank(buf, at, (use Float in x + 0.24 * u), (use Float in y + (j + 0.4) * u / 4), (use Float in u * 0.53), (use Float in u * 0.055), float_of_int(12881749), float_of_int(9067566)) in
+  let _ <- rung(0.) in let _ <- rung(1.) in let _ <- rung(2.) in rung(3.);
+# A frame's work (or a plank's), open above or below or not: two posts, a beam above and below where the tile there is not open, two braces #
+let frame : (Floats32, Ints32, Float, Float, Float, Bool, Bool) -> Act(()) = fun (buf, at, x, y, u, upOpen, dnOpen) ->
+  let _ <- plank(buf, at, (use Float in x + 0.06 * u), (use Float in y + u * 0.06), (use Float in u * 0.08), (use Float in u * 0.9), float_of_int(10119735), float_of_int(7227169)) in
+  let _ <- plank(buf, at, (use Float in x + 0.86 * u), (use Float in y + u * 0.06), (use Float in u * 0.08), (use Float in u * 0.9), float_of_int(10119735), float_of_int(7227169)) in
+  let _ <- (if upOpen then pure(()) else plank(buf, at, (use Float in x - 0.5), (use Float in y + u * 0.02), (use Float in u + 1), (use Float in u * 0.1), float_of_int(11039806), float_of_int(7227169))) in
+  let _ <- (if dnOpen then pure(()) else plank(buf, at, (use Float in x - 0.5), (use Float in y + u * 0.9), (use Float in u + 1), (use Float in u * 0.08), float_of_int(9396787), float_of_int(6241564))) in
+  let n <- at[0] in
+  let _ <- (buf[n] := 3.; buf[n + 1] := 110.; buf[n + 2] := 71.; buf[n + 3] := 33.; buf[n + 4] := 850.; buf[n + 5] := 4.; buf[n + 6] := (use Float in u * 0.035); buf[n + 7] := 6.) in
+  let _ <- (buf[n + 8] := 7.; buf[n + 9] := (use Float in x + u * 0.12); buf[n + 10] := (use Float in y + u * 0.14); buf[n + 11] := 8.; buf[n + 12] := (use Float in x + u * 0.3); buf[n + 13] := (use Float in y + u * 0.12)) in
+  let _ <- (buf[n + 14] := 7.; buf[n + 15] := (use Float in x + u * 0.88); buf[n + 16] := (use Float in y + u * 0.14); buf[n + 17] := 8.; buf[n + 18] := (use Float in x + u * 0.7); buf[n + 19] := (use Float in y + u * 0.12); buf[n + 20] := 11.) in
+  at[0] := n + 21;
 # A frame's tunnels. Pass one: each dug tile in view, row by row, its back wall, its depth's colour. Then at[1], where pass one ends. Pass two: each dug tile again, a shading picture on each edge against something not open (top, left, right), and a floor's light where the tile under it is not open #
-let paint : (GroundView, Int, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) -> Act(()) = fun (v, wh, mat, bg, surf, cols, buf, at) ->
+let paint : (GroundView, Int, Bytes, Bytes, Ints32, Ints32, Bytes, Floats32, Ints32) -> Act(()) = fun (v, wh, mat, bg, surf, cols, wk, buf, at) ->
   let s = v.s in
   let e = (use Float in s + 0.5) in
   let _ <- each(v.r0, v.r1 + 1, fun r ->
@@ -38,7 +63,7 @@ let paint : (GroundView, Int, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) ->
           at[0] := n + 7)))) in
   let split <- at[0] in
   let _ <- (at[1] := split) in
-  each(v.r0, v.r1 + 1, fun r ->
+  let _ <- each(v.r0, v.r1 + 1, fun r ->
     each(v.c0, v.c1 + 1, fun c ->
       (let i = r * v.ww + c in
         let d <- dug(mat, bg, i) in
@@ -55,4 +80,13 @@ let paint : (GroundView, Int, Bytes, Bytes, Ints32, Ints32, Floats32, Ints32) ->
           else (let n <- at[0] in
             let _ <- (buf[n] := 2.; buf[n + 1] := 255.; buf[n + 2] := 228.; buf[n + 3] := 196.; buf[n + 4] := 70.) in
             let _ <- (buf[n + 5] := 5.; buf[n + 6] := x; buf[n + 7] := (use Float in y + s * 0.9); buf[n + 8] := e; buf[n + 9] := (use Float in s * 0.1)) in
-            at[0] := n + 10)))))
+            at[0] := n + 10))))) in
+  # the works (the page's drawWorks), where any tile in view is dug: each tile in view, row by row, open and with a work on it #
+  if split == 0 then pure(()) else
+    each((if v.r0 < 0 then 0 else v.r0), (if v.r1 > wh - 1 then wh else v.r1 + 1), fun r ->
+      each((if v.c0 < 0 then 0 else v.c0), (if v.c1 > v.ww - 1 then v.ww else v.c1 + 1), fun c ->
+        (let i = r * v.ww + c in let w <- wk[i] in let m <- mat[i] in
+          if w == 0 || m != 0 then pure(())
+          else (let (x, y) = (use Float in (float_of_int(c) * v.s, float_of_int(r) * v.s)) in
+            if w == 1 then ladder(buf, at, x, y, v.s)
+            else (let up <- is_open(v, wh, mat, c, r - 1) in let dn <- is_open(v, wh, mat, c, r + 1) in frame(buf, at, x, y, v.s, up, dn))))))
