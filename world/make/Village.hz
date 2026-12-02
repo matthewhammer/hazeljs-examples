@@ -9,10 +9,10 @@ let setTile : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int
 # whether a tile's back is a room's (plaster or wood), read only in range #
 let roomBack : (Bytes, Int, Int) -> Act(Bool) = fun (bg, n, i) -> if i >= 0 && i < n then (let b <- bg[i] in pure(b == 2 || b == 3)) else pure(false);
 # a room (x, y, w, kind): its walls of masonry over a timber floor where no room is yet, then its inside open #
-let room : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind) ->
+let room : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int, Int, Bool) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind, strict) ->
   let n = ww * wh in
   let _ <- each(x - 1, x + w + 1, fun c -> each(y - 1, y + 5, fun r ->
-    let rb <- roomBack(bg, n, r * ww + c) in if rb then pure(()) else setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, (if r == y + 4 then 9 else 8), 0 - 1))) in
+    let rb <- (if strict then pure(false) else roomBack(bg, n, r * ww + c)) in if rb then pure(()) else setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, (if r == y + 4 then 9 else 8), 0 - 1))) in
   let back = (if kind == 5 || kind == 10 || kind == 2 || kind == 12 then 3 else 2) in
   each(x, x + w, fun c -> each(y, y + 4, fun r -> setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 0, back)));
 # a doorway (three tiles high) at column c, from row y + 1: open, plaster behind, a door #
@@ -43,13 +43,13 @@ let duct : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Ints32
       let _ <- each(top0, ry, fun r -> (let i = r * ww + cx in
         if i < 0 || i >= ww * wh then pure(()) else (let m <- mat[i] in let rb <- roomBack(bg, ww * wh, i) in if m != 0 && !rb then setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, cx, r, 8, 0 - 1) else pure(())))) in
       pure(top0));
-# A village: its stair's column x0, its rooms (n rows of six) as the rules laid them out; its lowest floor, its stair's top and each room's duct's top written to out #
-let village : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Floats32, Int, Int, Ints32) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, surf0, rooms, n, x0, out) ->
+# A village (or a hand-placed level's pod, strict: its walls laid whatever is there): its stair's column x0, its rooms (n rows of six) as the rules laid them out; its lowest floor, its stair's top and each room's duct's top written to out #
+let village : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Floats32, Int, Int, Bool, Ints32) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, surf0, rooms, n, x0, strict, out) ->
   let _ <- (out[0] := 0) in
   let _ <- each(0, n, fun k ->
     let x <- roomAt(rooms, k, 0) in let y <- roomAt(rooms, k, 1) in let w <- roomAt(rooms, k, 2) in let kind <- roomAt(rooms, k, 3) in
     let b <- out[0] in let _ <- (out[0] := (if y + 4 > b then y + 4 else b)) in
-    room(ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind)) in
+    room(ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind, strict)) in
   let _ <- doorways(ww, wh, mat, bg, wat, gem, root, stone, shape, fx, rooms, n, x0) in
   let a <- surf0[x0] in let b <- surf0[x0 + 1] in let s0 = (if a < b then a else b) in let _ <- (out[1] := s0) in
   let bottom <- out[0] in
@@ -79,4 +79,63 @@ let great : (Int, Int, Bytes, Bytes, Int, Int, Int, Int, Floats32, Int) -> Act((
     if room == 0 then pure(()) else
       (let cx = x + side * (half + len + 8) in
         let _ <- each(half + len + 1, half + len + 7, fun j -> fixOpen(ww, wh, mat, fx, x + side * j, row, 4, true)) in
-        each(cx - 2, cx + 3, fun c -> fixOpen(ww, wh, mat, fx, c, row, 2, true))))
+        each(cx - 2, cx + 3, fun c -> fixOpen(ww, wh, mat, fx, c, row, 2, true))));
+# ---- a level placed by hand (the page's handMade, levels.json's caves, shafts, passages): its caves carved where the level says, a shaft of ladder down from the land into a cave, a passage between two caves; never through a room's walls, its stair or the bedrock #
+let rowAt : (Floats32, Int, Int, Int) -> Act(Int) = fun (a, w, k, f) -> let x <- a[k * w + f] in pure(int_of_float(x));
+let carveT : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, b) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh - 4 then pure(()) else
+    (let i = r * ww + c in let m <- mat[i] in let g <- bg[i] in
+      if g == 2 || g == 3 || g == 4 || m == 8 || m == 9 then pure(()) else
+        (let _ <- (mat[i] := 0) in let _ <- (bg[i] := b) in let _ <- (wat[i] := 0.) in let _ <- (gem[i] := 0) in let _ <- (stone[i] := 0) in let _ <- (root[i] := 0) in shape[i] := 0));
+let lowOf : (Ints32, Int, Int, Int, Int) -> Act(Int) = fun (cells, ww, a, b, acc) ->
+  if a >= b then pure(acc) else (let i <- cells[a] in let r = i / ww in lowOf(cells, ww, a + 1, b, (if r > acc then r else acc)));
+# a cave (rows of five in: x, w, h, deep, pond; out: y, tiles, lowest row, pond's top, floor), its tiles one after another in cells from st[1] #
+let handCave : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Floats32, Int, Ints32, Ints32, Ints32) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, cave, surf0, kc, k, out, cells, st) ->
+  let x <- rowAt(kc, 5, k, 0) in let w <- rowAt(kc, 5, k, 1) in let h <- rowAt(kc, 5, k, 2) in let deep <- rowAt(kc, 5, k, 3) in let pond <- rowAt(kc, 5, k, 4) in
+  let m0 = x + w / 2 in let mid = (if m0 < ww - 1 then m0 else ww - 1) in let sm <- surf0[mid] in let y = sm + deep in
+  let o <- st[1] in let _ <- (st[2] := 0) in
+  let cx = (use Float in float_of_int(x) + float_of_int(w) / 2) in let cy = (use Float in float_of_int(y) + float_of_int(h) / 2) in
+  let _ <- each(x, x + w, fun c -> each(y, y + h, fun r ->
+    if c < 0 || c >= ww || r < 0 || r >= wh - 4 then pure(()) else
+      (let cf = float_of_int(c) in let rf = float_of_int(r) in
+        let u = (use Float in (cf + 0.5 - cx) / (float_of_int(w) / 2)) in let v = (use Float in (rf + 0.5 - cy) / (float_of_int(h) / 2)) in
+        if (use Float in u * u + v * v <= 1 + 0.25 * sin(cf * 1.7 + rf)) then
+          (let _ <- carveT(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 5) in let i = r * ww + c in
+            let m <- mat[i] in let g <- bg[i] in let cv <- cave[i] in
+            if m == 0 && g == 5 && cv == 0 then (let _ <- (cave[i] := 1) in let n <- st[2] in let _ <- (cells[o + n] := i) in st[2] := n + 1) else pure(()))
+        else pure(())))) in
+  let n <- st[2] in let low <- lowOf(cells, ww, o, o + n, 0) in let top = (if pond != 0 then low else low + 1) in
+  let _ <- each(o, o + n, fun q -> let i <- cells[q] in wat[i] := (if i / ww >= top then 1. else 0.)) in
+  let _ <- (out[k * 5] := y) in let _ <- (out[k * 5 + 1] := n) in let _ <- (out[k * 5 + 2] := low) in let _ <- (out[k * 5 + 3] := top) in let _ <- (out[k * 5 + 4] := low - 1) in
+  st[1] := o + n;
+# a tunnel three tiles high along row, from x0 to x1 #
+let across : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, x0, x1, row) ->
+  each((if x0 < x1 then x0 else x1), (if x0 < x1 then x1 else x0) + 1, fun c -> each(row - 2, row + 1, fun r -> carveT(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 1)));
+# a ladder's tile: in the world and open, a ladder (or the hatch, at the top) #
+let ladderAt : (Int, Int, Bytes, Bytes, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, fx, c, r, f) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else (let m <- mat[r * ww + c] in if m == 0 then (fx[r * ww + c] := f) else pure(()));
+# The level's caves (nk rows of five), shafts (ns rows of two: x, the cave it goes to), passages (np rows of two: from, to) #
+let hand : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Floats32, Int, Floats32, Int, Floats32, Int, Ints32, Ints32, Ints32) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, cave, surf0, kc, nk, sh, ns, ps, np, out, cells, st) ->
+  let _ <- (st[1] := 0) in
+  let _ <- each(0, nk, fun k -> handCave(ww, wh, mat, bg, wat, gem, root, stone, shape, cave, surf0, kc, k, out, cells, st)) in
+  let _ <- each(0, ns, fun j ->
+    let dx <- rowAt(sh, 2, j, 0) in let to <- rowAt(sh, 2, j, 1) in
+    if to < 0 || to >= nk then pure(()) else
+      (let cxx <- rowAt(kc, 5, to, 0) in let cw <- rowAt(kc, 5, to, 1) in let floor <- out[to * 5 + 4] in
+        let a <- surf0[dx] in let b <- surf0[dx + 1] in let s0 = (if a < b then a else b) in
+        let _ <- each(s0 - 1, floor + 1, fun r ->
+          let one : Int -> Act(()) = fun c -> (let _ <- (if r >= s0 then carveT(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 1) else pure(())) in ladderAt(ww, wh, mat, fx, c, r, (if r == s0 then 5 else 1))) in
+          let _ <- one(dx) in one(dx + 1)) in
+        across(ww, wh, mat, bg, wat, gem, root, stone, shape, (if dx < cxx then dx + 2 else dx - 1), cxx + cw / 2, floor))) in
+  each(0, np, fun j ->
+    let fa <- rowAt(ps, 2, j, 0) in let tb <- rowAt(ps, 2, j, 1) in
+    if fa < 0 || fa >= nk || tb < 0 || tb >= nk then pure(()) else
+      (let axx <- rowAt(kc, 5, fa, 0) in let aw <- rowAt(kc, 5, fa, 1) in let af <- out[fa * 5 + 4] in
+        let bxx <- rowAt(kc, 5, tb, 0) in let bw <- rowAt(kc, 5, tb, 1) in let bf <- out[tb * 5 + 4] in
+        let ax = axx + aw / 2 in let bx = bxx + bw / 2 in let lx = (if bx > ax then bxx - 3 else bxx + bw + 1) in
+        let _ <- across(ww, wh, mat, bg, wat, gem, root, stone, shape, ax, lx, af) in
+        let _ <- each((if af < bf then af else bf) - 2, (if af > bf then af else bf) + 1, fun r ->
+          let one : Int -> Act(()) = fun c -> (let _ <- carveT(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 1) in ladderAt(ww, wh, mat, fx, c, r, 1)) in
+          let _ <- one(lx) in one(lx + 1)) in
+        across(ww, wh, mat, bg, wat, gem, root, stone, shape, lx, bx, bf)))
+

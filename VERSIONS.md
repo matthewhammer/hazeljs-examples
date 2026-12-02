@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.268 (2026-12-01)
+
+- **Gnome world: the level placed by hand carved by Hazel** (the making). make/Village.hz now carves a hand-placed level's caves where levels.json puts them (each one's tiles, lowest row, pond and floor), the shafts of ladder down from the land into them and the passages between them, and its pods (one-room gnome houses) as villages of one room. The page keeps the coins, the cat heads and the rainbow clouds, and makes the caves' and rooms' records from what Hazel hands back. Checked: 48 made-up caves with their shafts and passages (node/make-check.mjs, in CI); and in the page, both levels made the same either way, every part of the world's digest and its rooms, caves, lamps and things.
+
 ## 0.0.267 (2026-12-01)
 
 - **Gnome world: the great trees' ladders, stairs, platforms and bridges built by Hazel** (the making). make/Village.hz now builds a great tree's things as greatTree did: the ladder up its trunk or the stair inside it, a platform along each limb, and the rope bridges out to the tall trees beside it, where the page says there is room. The page makes the houses, the bridges' records and the tall trees. Checked: 36 made-up great trees with the villages, every tile the same (node/make-check.mjs, in CI).
