@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.302 (2026-12-02)
+
+- **Gnome world: digging no longer floods the browser with new pictures** (Matthew, watching a speed run dig in Firefox: "drawing seems especially expensive now ... by itself, it's over our 16.7ms budget", then "oh, maybe a memory leak" and "restarting the page helped"). The draw-parts job (node/draw-parts.mjs, his own save under each balance) found no leak in what the page keeps: its pictures level off near 120 million pixels under every balance. But the dig had it make some 60 new canvases a second (5,640 made and 5,201 let go in 90 s), nearly all the roots' 12-by-12-tile pictures painted again as tiles were dug, each up to 672 by 672 pixels. Firefox gives such memory back late, so it grew till the page was loaded again, and drawing slowed. A patch of roots is now painted again into its own pictures, cleared, and one scratch picture serves every patch. The roots check finds every call the same.
+
 ## 0.0.301 (2026-12-02)
 
 - **Gnome world: the wind's leaves are made by Hazel too** (the world's update, toward 100%, now that Hazel makes objects). step/Drift.hz's leafGo does the page's windStep's leaves: in a strong wind (past 0.75 either way), one step in four, a tree picked by the page's die; alive and within 30 tiles of the gnome, a leaf off its crown (where across and up, its turn and one of four colours by the die), pushed onto the page's list of leaves. node/drift-check.mjs now makes leaves both ways on the same die and compares them after every step.

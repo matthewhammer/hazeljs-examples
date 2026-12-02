@@ -2265,6 +2265,14 @@
   const dirtyRootsAt = (c, r) => { const ch = rootChunks.get(Math.floor(c / RCH) + "," + Math.floor(r / RCH)); if (ch) ch.dirty = true; };
   const dirtyRootsX = (x0, x1) => { for (const [k, ch] of rootChunks) { const cx = +k.split(",")[0]; if ((cx + 1) * RCH >= x0 && cx * RCH <= x1) ch.dirty = true; } };
   function dropChunk(ch) { if (!ch) return; dropCanvas(ch.ground); dropCanvas(ch.back); dropCanvas(ch.front); ch.ground = ch.back = ch.front = null; }
+  // (2026-12-02; Matthew, watching a speed run dig in Firefox: "drawing seems especially expensive now", "oh, maybe a memory leak",
+  // "restarting the page helped") A patch painted again paints into its own pictures, cleared, not new ones: the dig had the page
+  // make some 60 canvases a second (draw-parts job: 5,640 made in 90 s, 5,201 let go), and Firefox gives their memory back late,
+  // so the pictures' memory grew till the page was loaded again. One scratch picture for every patch's painting, kept
+  let rootTmp = null;
+  const reuseCanvas = (old, w, h) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h));
+    if (old && old._px && old.width === w && old.height === h) { const g = old.getContext("2d"); if (g && g.reset) { g.reset(); return old; } }
+    dropCanvas(old); return newCanvas(w, h); };
   const NO_ROOTS = { ground: null, back: null, front: null };
   function rootChunk(cx, cy) {
     const k = cx + "," + cy, res = Math.min(T, TCAP); let ch = rootChunks.get(k);
@@ -2275,7 +2283,7 @@
     if (!ch && !paintOK()) { PAINT.put++; return NO_ROOTS; }
     const pt0 = performance.now();
     const x0 = cx * RCH, y0 = cy * RCH, W = Math.ceil(RCH * res), sets = S.rootSets.filter(R => R.x1 >= x0 - 1 && R.x0 <= x0 + RCH + 1), tsets = S.threadSets.filter(R => R.x1 >= x0 - 1 && R.x0 <= x0 + RCH + 1);
-    if (ch) dropChunk(ch);
+    const old = ch || {};   // (its pictures painted again in place, reuseCanvas)
     // (2026-12-01; Matthew: "do those other things you said to get to 100%") painted by Hazel when the bits are, Bits.hz's roots: it
     // writes every call for the four pictures (67 picks one, 68 clears, 69 lays one on another, 70 a shifted transform) and answers
     // whether any tile is dug; the page makes the pictures that needs and replays. The lines handed over in rows of six (x0, y0,
@@ -2287,34 +2295,33 @@
       const [ls, ns] = pack(sets), [ts, nt] = pack(tsets), P = BTH.roots || (BTH.roots = { buf: new Float32Array(1 << 14), at: new Int32Array(1), st: new Float32Array(3) }); let any = false;
       for (;;) { P.at[0] = 0; try { any = BTH.fn.roots({ x0, y0, rch: RCH, res, w: W, ww: WW, wh: WH, ns, nt }, ls, ts, mat, bg, shape, P.st, P.buf, P.at); }
         catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && P.buf.length < 1 << 26) { P.buf = new Float32Array(P.buf.length * 2); continue; } throw e; } break; }
-      const mk = () => newCanvas(W, W), tmp = mk(), ground = mk(), back = any ? mk() : null, front = any ? mk() : null, k0 = ctx;
+      const tmp = rootTmp = reuseCanvas(rootTmp, W, W), ground = reuseCanvas(old.ground, W, W), back = any ? reuseCanvas(old.back, W, W) : (dropCanvas(old.back), null), front = any ? reuseCanvas(old.front, W, W) : (dropCanvas(old.front), null), k0 = ctx;
       REPLAY_CVS = [tmp, ground, back, front]; try { replayCalls(P.buf, P.at[0]); } finally { ctx = k0; REPLAY_CVS = []; }
-      dropCanvas(tmp);
       ch = { res, ground, back, front, dirty: false, at: performance.now() }; rootChunks.set(k, ch);
       while (rootChunks.size > (IOS ? 10 : 30)) { const q = rootChunks.keys().next().value; dropChunk(rootChunks.get(q)); rootChunks.delete(q); }
       PAINT.ms += performance.now() - pt0;
       return ch; }
-    const mk = () => newCanvas(W, W), tmp = mk(), tg = tmp.getContext("2d");
+    const tmp = rootTmp = reuseCanvas(rootTmp, W, W), tg = tmp.getContext("2d");
     const pass = fn => { tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, W, W); tg.setTransform(1, 0, 0, 1, -x0 * res, -y0 * res); fn(tg); };
     const mask = (g, keep) => { g.globalCompositeOperation = "destination-in"; g.fillStyle = "#000"; g.beginPath();
       for (let r = y0; r < y0 + RCH; r++) for (let c = x0; c < x0 + RCH; c++) { if (!inside(c, r) || !keep(at(c, r))) continue; const X = (c - x0) * res, Y = (r - y0) * res, sk = shape[at(c, r)];
         if (sk === 1) { g.moveTo(X, Y + res + 0.5); g.lineTo(X + res + 0.5, Y); g.lineTo(X + res + 0.5, Y + res + 0.5); g.closePath(); }
         else if (sk === 2) { g.moveTo(X, Y); g.lineTo(X + res + 0.5, Y + res + 0.5); g.lineTo(X, Y + res + 0.5); g.closePath(); } else g.rect(X, Y, res + 0.5, res + 0.5); }
       g.fill(); g.globalCompositeOperation = "source-over"; };
-    const ground = mk(), gg = ground.getContext("2d");
+    const ground = reuseCanvas(old.ground, W, W), gg = ground.getContext("2d");
     pass(t => { strokeLines(t, sets, "#24120a", 1, 0, 0, 0, false, res); strokeLines(t, sets, "#3d2414", 0.35, -1, -1, 9, false, res); }); gg.globalAlpha = 0.3; gg.drawImage(tmp, 0, 0);
     pass(t => strokeLines(t, tsets, "#fafaf5", 1, 0, 0, 0, false, res, 3)); gg.globalAlpha = 0.4; gg.drawImage(tmp, 0, 0); gg.globalAlpha = 1;
     mask(gg, i => mat[i] >= SOIL && mat[i] <= GRANITE);
     let back = null, front = null; const dug = i => mat[i] === AIR && bg[i] === B_DUG;
     let any = false; for (let r = y0; r < y0 + RCH && !any; r++) for (let c = x0; c < x0 + RCH; c++) if (inside(c, r) && dug(at(c, r))) { any = true; break; }
-    if (any) { back = mk(); const bgc = back.getContext("2d");
+    if (!any) { dropCanvas(old.back); dropCanvas(old.front); }
+    if (any) { back = reuseCanvas(old.back, W, W); const bgc = back.getContext("2d");
       pass(t => strokeLines(t, sets, "#24120a", 1, 0, 0, 0, true, res)); bgc.globalAlpha = 0.42; bgc.drawImage(tmp, 0, 0);
       pass(t => strokeLines(t, sets, "#b08a63", 1, 0, 0, 0, false, res)); bgc.globalAlpha = 0.2; bgc.drawImage(tmp, 0, 0);
       pass(t => strokeLines(t, tsets, "#fafaf5", 1, 0, 0, 0, false, res, 3)); bgc.globalAlpha = 0.14; bgc.drawImage(tmp, 0, 0); bgc.globalAlpha = 1; mask(bgc, dug);
-      front = mk(); const fg = front.getContext("2d"); fg.setTransform(1, 0, 0, 1, -x0 * res, -y0 * res);
+      front = reuseCanvas(old.front, W, W); const fg = front.getContext("2d"); fg.setTransform(1, 0, 0, 1, -x0 * res, -y0 * res);
       strokeLines(fg, sets, "rgba(5,2,1,0.45)", 1.05, res * 0.05, res * 0.07, 5, false, res); strokeLines(fg, sets, "#5b3a22", 1, 0, 0, 5, false, res); strokeLines(fg, sets, "#8a6440", 0.35, -res * 0.012, -res * 0.012, 5, false, res);
       fg.setTransform(1, 0, 0, 1, 0, 0); mask(fg, dug); }
-    dropCanvas(tmp);
     ch = { res, ground, back, front, dirty: false, at: performance.now() }; rootChunks.set(k, ch);
     while (rootChunks.size > (IOS ? 10 : 30)) { const k0 = rootChunks.keys().next().value; dropChunk(rootChunks.get(k0)); rootChunks.delete(k0); }
     PAINT.ms += performance.now() - pt0;
@@ -2835,7 +2842,7 @@
     const each = (f) => { try { f(); } catch (e) { noteError("purge: " + (e && e.message || e)); } };
     each(() => { for (const sp of spriteCache.values()) forget(sp); spriteCache.clear(); wholePx = 0; });
     each(() => { for (const e of strips.values()) { if (e.sp.strips) { dropCanvas(e.sp.strips[e.i]); e.sp.strips[e.i] = null; } } strips.clear(); stripPx = 0; });
-    each(() => { for (const ch of rootChunks.values()) dropChunk(ch); rootChunks.clear(); });
+    each(() => { for (const ch of rootChunks.values()) dropChunk(ch); rootChunks.clear(); dropCanvas(rootTmp); rootTmp = null; });
     each(() => { for (const t of texCache.values()) dropCanvas(t); texCache.clear(); for (const t of stoneTiles.values()) dropCanvas(t); stoneTiles.clear(); });
     each(() => { if (edgeSet) { dropCanvas(edgeSet.top); dropCanvas(edgeSet.left); dropCanvas(edgeSet.right); edgeSet = null; } if (carpetArt) { dropCanvas(carpetArt.cv); carpetArt = null; } });
     each(() => { for (const t of propLRU) if (t.props) { dropCanvas(t.props.cv); t.props = null; } propLRU.length = 0; });
