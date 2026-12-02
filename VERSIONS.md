@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.266 (2026-12-01)
+
+- **Gnome world: the villages' tiles carved by Hazel** (the making). make/Village.hz (the making's third program) carves each village around the rooms the rules lay out, as village did: each room's masonry walls over a timber floor, its inside open with plaster or wood behind; the doorways between rooms and from the stair; the stair from the hill's hatch down to the lowest floor; each room's chimney, light shaft or air shaft up through the ground. The page still asks the rules for the rooms and their things and makes the records (rooms, lamps, ducts, things) from what Hazel hands back. Checked: 24 made-up villages of 128 rooms, every tile the same (node/make-check.mjs, in CI).
+
 ## 0.0.265 (2026-12-01)
 
 - **Gnome world: the caverns and their ponds made by Hazel** (the making). A new make/Caverns.hz (the making's second program: one grew past the browser's stack) cuts the caverns as build did, by their own chance (sixteen or so, deep in the rock, a chamber off one side, away from villages, rivers and great trees, which the page hands over by column), and fills each one's pond in its lowest row; the gems, boulders and slopes moved into it too. Checked with the rest of the ground: 188 caverns in 12 made-up worlds, every tile, cavern and pond the same (node/make-check.mjs, in CI).

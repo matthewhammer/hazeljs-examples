@@ -1,0 +1,61 @@
+# Making the world in Hazel, its third program (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): a village's tiles carved, as the page's village did, around the rooms the rules lay out (World.village): each room's masonry walls and timber floor, its inside open with plaster or wood behind; the doorways between rooms side by side and from the stair; the stair (two columns, a ladder, a hatch, masonry walls) from the hill down to the lowest floor; each room's duct (a chimney, a light shaft or an air shaft) of masonry up through the ground #
+# a write the page's typed arrays allow: in range, else nothing (as a typed array ignores one out of range) #
+let put : (Bytes, Int, Int, Int) -> Act(()) = fun (a, n, i, x) -> if i >= 0 && i < n then (a[i] := x) else pure(());
+# the page's set: a tile in the world made m (and its back b, unless b is -1), its water, gem, roots, stone and slope cleared #
+let setTile : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, m, b) ->
+  if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else
+    (let i = r * ww + c in let _ <- (mat[i] := m) in let _ <- (if b >= 0 then (bg[i] := b) else pure(())) in
+      let _ <- (wat[i] := 0.) in let _ <- (gem[i] := 0) in let _ <- (root[i] := 0) in let _ <- (stone[i] := 0) in shape[i] := 0);
+# whether a tile's back is a room's (plaster or wood), read only in range #
+let roomBack : (Bytes, Int, Int) -> Act(Bool) = fun (bg, n, i) -> if i >= 0 && i < n then (let b <- bg[i] in pure(b == 2 || b == 3)) else pure(false);
+# a room (x, y, w, kind): its walls of masonry over a timber floor where no room is yet, then its inside open #
+let room : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Int, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind) ->
+  let n = ww * wh in
+  let _ <- each(x - 1, x + w + 1, fun c -> each(y - 1, y + 5, fun r ->
+    let rb <- roomBack(bg, n, r * ww + c) in if rb then pure(()) else setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, (if r == y + 4 then 9 else 8), 0 - 1))) in
+  let back = (if kind == 5 || kind == 10 || kind == 2 || kind == 12 then 3 else 2) in
+  each(x, x + w, fun c -> each(y, y + 4, fun r -> setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 0, back)));
+# a doorway (three tiles high) at column c, from row y + 1: open, plaster behind, a door #
+let doorway : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, c, y) ->
+  each(y + 1, y + 4, fun r -> let _ <- setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 0, 2) in put(fx, ww * wh, r * ww + c, 6));
+# the rooms (rows of six: x, y, w, kind, duct kind, duct column) handed in #
+let roomAt : (Floats32, Int, Int) -> Act(Int) = fun (rooms, k, f) -> let x <- rooms[k * 6 + f] in pure(int_of_float(x));
+let doorways : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Floats32, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, rooms, n, x0) ->
+  each(0, n, fun k ->
+    let rx <- roomAt(rooms, k, 0) in let ry <- roomAt(rooms, k, 1) in let rw <- roomAt(rooms, k, 2) in
+    let _ <- each(0, n, fun o ->
+      if o == k then pure(()) else (let ox <- roomAt(rooms, o, 0) in let oy <- roomAt(rooms, o, 1) in
+        if oy == ry && ox == rx + rw + 1 then doorway(ww, wh, mat, bg, wat, gem, root, stone, shape, fx, rx + rw, ry) else pure(()))) in
+    if rx == x0 + 3 then doorway(ww, wh, mat, bg, wat, gem, root, stone, shape, fx, x0 + 2, ry) else pure(()));
+# the stair, rows s0 - 1 to the lowest floor: masonry walls either side (not over a door), its two columns open with a ladder, a hatch at the top; masonry under it #
+let stair : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Int, Int, Int) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, x0, s0, bottom) ->
+  let n = ww * wh in
+  let _ <- each(s0 - 1, bottom, fun r ->
+    let wall : Int -> Act(()) = fun c -> (let i = r * ww + c in let d <- (if i >= 0 && i < n then fx[i] else pure(0)) in
+      if r >= s0 && d != 6 then setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 8, 0 - 1) else pure(())) in
+    let shaft : Int -> Act(()) = fun c -> (let _ <- setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, r, 0, (if r >= s0 then 4 else 0)) in put(fx, n, r * ww + c, (if r == s0 then 5 else 1))) in
+    let _ <- wall(x0 - 1) in let _ <- wall(x0 + 2) in let _ <- shaft(x0) in shaft(x0 + 1)) in
+  each(x0 - 1, x0 + 3, fun c -> setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, c, bottom, 8, 0 - 1));
+# a room's duct at column cx: masonry up through the ground from the land's surface to the room, where not open and not a room's #
+let duct : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Ints32, Int, Int) -> Act(Int) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, surf0, cx, ry) ->
+  if cx < 0 || cx >= ww then pure(0) else
+    (let top0 <- surf0[cx] in
+      let _ <- each(top0, ry, fun r -> (let i = r * ww + cx in
+        if i < 0 || i >= ww * wh then pure(()) else (let m <- mat[i] in let rb <- roomBack(bg, ww * wh, i) in if m != 0 && !rb then setTile(ww, wh, mat, bg, wat, gem, root, stone, shape, cx, r, 8, 0 - 1) else pure(())))) in
+      pure(top0));
+# A village: its stair's column x0, its rooms (n rows of six) as the rules laid them out; its lowest floor, its stair's top and each room's duct's top written to out #
+let village : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Bytes, Bytes, Ints32, Floats32, Int, Int, Ints32) -> Act(()) = fun (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, surf0, rooms, n, x0, out) ->
+  let _ <- (out[0] := 0) in
+  let _ <- each(0, n, fun k ->
+    let x <- roomAt(rooms, k, 0) in let y <- roomAt(rooms, k, 1) in let w <- roomAt(rooms, k, 2) in let kind <- roomAt(rooms, k, 3) in
+    let b <- out[0] in let _ <- (out[0] := (if y + 4 > b then y + 4 else b)) in
+    room(ww, wh, mat, bg, wat, gem, root, stone, shape, x, y, w, kind)) in
+  let _ <- doorways(ww, wh, mat, bg, wat, gem, root, stone, shape, fx, rooms, n, x0) in
+  let a <- surf0[x0] in let b <- surf0[x0 + 1] in let s0 = (if a < b then a else b) in let _ <- (out[1] := s0) in
+  let bottom <- out[0] in
+  let _ <- stair(ww, wh, mat, bg, wat, gem, root, stone, shape, fx, x0, s0, bottom) in
+  let _ <- each(x0 - 1, x0 + 3, fun c -> if c < 0 || c >= ww then pure(()) else (let v <- surf0[c] in if s0 > v then (surf0[c] := s0) else pure(()))) in
+  each(0, n, fun k ->
+    let up <- roomAt(rooms, k, 4) in let cx <- roomAt(rooms, k, 5) in let ry <- roomAt(rooms, k, 1) in
+    if up == 0 then pure(()) else (let t <- duct(ww, wh, mat, bg, wat, gem, root, stone, shape, surf0, cx, ry) in out[2 + k] := t))
+
