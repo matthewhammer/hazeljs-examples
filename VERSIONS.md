@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.243 (2026-12-01)
+
+- **Gnome world: the houses' rooms drawn by Hazel** (towards 100% of the drawing). draw/Things.hz now draws a house's room, as the page's drawRoom did, while the gnome is inside: the walls papered with sprigs above and paneled below a rail, the floor boards, the beam with herbs drying, a picture in a gilt frame, the window with a branch through it and curtains tied back, the rug, the room's things (Things.hz's own), and the lamp's warm light flickering with the frame. Checked: 432 rooms (each style's colours and none, things in them, frames through the flicker), with every kind of thing 2,256 drawings and 70,000 calls, the same as the JavaScript's (node/things-check.mjs, in CI).
+
 ## 0.0.242 (2026-12-01)
 
 - **Gnome world: the trees' prop roots painted by Hazel** (towards 100% of the drawing). draw/PinesWillows.hz now paints the mangrove-like roots each tree puts down, as the page did: two or three a side, more by the water, each arching from a little way up the trunk out and down to where it lands, lower down a bank, by the water to the bed; a rootlet off the bigger ones; their tops lit. The page hands in whether the tree stands by a river and where a root would land in each column round it. Checked: 240 trees' roots (every kind, tall or not, by the water or not), with every other tree 3,476 pictures, the same calls as the JavaScript's.

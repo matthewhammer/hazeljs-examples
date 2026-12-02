@@ -4453,7 +4453,15 @@
   // its window lit, a lamp, and its things (World.furnish), the kind of room its style says
   const HOUSE_ROOM = [10, 2, 12, 4, 1, 6, 11, 5, 2, 1, 4, 10, 5, 1, 12, 2];
   const insideHouse = H0 => { const g = S.g; return !!g && !H0.small && Math.abs(g.x / 1000 - (H0.x + 0.5)) < 1.8 && Math.abs(g.y / 1000 - H0.row) < 0.35; };
+  // (2026-12-01: a house's room drawn by Hazel when the things are, Things.hz's room, its things with it)
   function drawRoom(H0, x, y) {
+    if (!thingsHz()) { drawRoomJS(H0, x, y); return; }
+    const st = S.styles[H0.style % S.styles.length];
+    for (;;) { ITH.at[0] = 0; try { ITH.fn.room(T, S.frame, x, y, H0.x, st ? st.walls : 0xc9a26b, st ? st.roofc : 0x9f1239, H0.things || [], ITH.buf, ITH.at); }
+      catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && ITH.buf.length < 1 << 22) { ITH.buf = new Float32Array(ITH.buf.length * 2); continue; } throw e; } break; }
+    ITH.calls++; replayCalls(ITH.buf, ITH.at[0]);
+  }
+  function drawRoomJS(H0, x, y) {
     const c = ctx, s = T, st = S.styles[H0.style % S.styles.length], wall = st ? hexOf(st.walls) : "#c9a26b", w = 3.8 * s, L = x - w / 2, top = y - 2.5 * s, r = seededR(H0.x * 5 + 3);
     const box = (col, bx, by, bw, bh, rr = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(bx, by, bw, bh, rr); c.fill(); }, lw = v => Math.max(1, v * s);
     const paper = mixHex(wall, "#f5ead2", 0.45), wains = mixHex(wall, "#3a2412", 0.55), rug = st ? hexOf(st.roofc) : "#9f1239";
@@ -4819,9 +4827,9 @@
     try { if (!ITH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Things.hz?v=" + Date.now())]); ITH.src = { pre, mod }; } }
     catch (e) { ITH.err = String(e && e.message || e); return { ok: false, err: ITH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(ITH.src.pre, ITH.src.mod), modules: [{ name: "Things", text: ITH.src.mod }], tail: "(thing = Things.thing)" }); }
+    try { J = jitPart({ preamble: preambleFor(ITH.src.pre, ITH.src.mod), modules: [{ name: "Things", text: ITH.src.mod }], tail: "(thing = Things.thing, room = Things.room)" }); }
     catch (e) { ITH.err = String(e && e.message || e); return { ok: false, err: ITH.err }; }
-    ITH.ms = TNOW() - t0; ITH.fn = J && J.ok && J.compiled && J.value && typeof J.value.thing === "function" ? J.value : null;
+    ITH.ms = TNOW() - t0; ITH.fn = J && J.ok && J.compiled && J.value && typeof J.value.thing === "function" && typeof J.value.room === "function" ? J.value : null;
     if (!ITH.fn) ITH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!ITH.fn, compiled: !!(J && J.compiled), ms: Math.round(ITH.ms), err: ITH.err };
   }

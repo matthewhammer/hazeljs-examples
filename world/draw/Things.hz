@@ -163,4 +163,59 @@ let thing : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(
   else if k == 21 then t21(bf, at, s, x, y, w, frame) else if k == 22 then t22(bf, at, s, x, y, w) else if k == 23 then t23(bf, at, s, x, y, w) else if k == 25 then t25(bf, at, s, x, y, w)
   else if k == 26 then t26(bf, at, s, x, y, w) else if k == 27 then t27(bf, at, s, x, y, w, frame) else if k == 28 then t28(bf, at, s, x, y, w) else if k == 29 then t29(bf, at, s, x, y, w)
   else if k == 30 then t30(bf, at, s, x, y, w) else if k == 31 then t31(bf, at, s, x, y, w) else if k == 32 then t32(bf, at, s, x, y, w) else if k == 33 then t33(bf, at, s, x, y, w)
-  else if k == 34 then t34(bf, at, s, x, y, w) else if k == 35 then t35(bf, at, s, x, y, w) else if k == 36 then t36(bf, at, s, x, y, w) else pure(())
+  else if k == 34 then t34(bf, at, s, x, y, w) else if k == 35 then t35(bf, at, s, x, y, w) else if k == 36 then t36(bf, at, s, x, y, w) else pure(());
+# ---- a house's room (the page's drawRoom, drawn each frame while the gnome is inside: 2026-12-01, towards 100% of the drawing): the walls papered above with sprigs, paneled below a rail; the floor boards; the ceiling's beam, herbs drying from it; a picture in a gilt frame; the window, the sky and a branch through it, curtains tied back; a rug; the room's things; the lamp hanging from the beam, its warm light flickering on the room #
+let mixR : (Float, Float, Float) -> Float = fun (c, d, t) -> use Float in
+  let cr = floor(c / 65536) in let cg = floor(c / 256) - cr * 256 in let cb = c - floor(c / 256) * 256 in
+  let dr = floor(d / 65536) in let dg = floor(d / 256) - dr * 256 in let db = d - floor(d / 256) * 256 in
+  (round(cr + (dr - cr) * t) * 256 + round(cg + (dg - cg) * t)) * 256 + round(cb + (db - cb) * t);
+let rndR : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let lwR : (Float, Float) -> Float = fun (s, v) -> use Float in float_max(1, v * s);
+let sprigs : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, l, w, top, j, k) -> use Float in
+  if j >= 9 then pure(())
+  else if k >= 4 then sprigs(bf, at, s, l, w, top, j + 1, 0)
+  else (let px = l + (j + (k - floor(k / 2) * 2) * 0.5) * w / 9 + 0.1 * s in let py = top + 0.45 * s + k * 0.33 * s in
+    let _ <- put(bf, at, [6., 28., px, py, 0.035 * s, 0., 7., 10., 5., px - lwR(s, 0.01), py, lwR(s, 0.02), 0.08 * s]) in sprigs(bf, at, s, l, w, top, j, k + 1));
+let panels : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, l, w, y, k) -> use Float in
+  if k < 6 then (let _ <- put(bf, at, [3., 0., 0., 0., 250., 4., lwR(s, 0.02), 50., l + 0.1 * s + k * w / 6, y - 0.78 * s, w / 6 - 0.2 * s, 0.6 * s]) in panels(bf, at, s, l, w, y, k + 1)) else pure(());
+let boards : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, l, w, y, k) -> use Float in
+  if k < 9 then (let _ <- put(bf, at, [5., l + k * w / 9 + (k - floor(k / 2) * 2) * 0.1 * s, y - 0.12 * s, lwR(s, 0.02), 0.12 * s]) in boards(bf, at, s, l, w, y, k + 1)) else pure(());
+let herb : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, l, top, k) -> use Float in
+  let hxx = l + (0.55 + k * 0.32) * s in
+  put(bf, at, [3., 122., 90., 48., 1000., 4., lwR(s, 0.02), 6., 7., hxx, top + 0.16 * s, 8., hxx, top + 0.3 * s, 11., 1., (if k == 0 then 6258490. else if k == 1 then 8018592. else 9083466.),
+    6., 7., hxx - 0.08 * s, top + 0.3 * s, 8., hxx + 0.08 * s, top + 0.3 * s, 8., hxx + 0.03 * s, top + 0.62 * s, 8., hxx - 0.03 * s, top + 0.62 * s, 10.]);
+let roomThings : (Floats32, Ints32, Float, Float, Float, Float, [Thing]) -> Act(()) = fun (bf, at, s, frame, l, y, ts) ->
+  case ts
+  | [] => pure(())
+  | t :: more => (let _ <- thing(s, frame, float_of_int(t.kind), (use Float in l - 0.1 * s + float_of_int(t.at) / 10 * s), y, (use Float in float_of_int(t.w) / 10 * s), bf, at) in roomThings(bf, at, s, frame, l, y, more))
+  end;
+let roomWindow : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, cur) -> use Float in
+  let wx = x + 0.9 * s in let wy = y - 1.9 * s in let ww = 0.6 * s in
+  let curtain = fun e -> (let ex = (if e == 1 then wx + ww + 0.08 * s else wx - 0.08 * s) in let ix = (if e == 1 then wx + ww - 0.1 * s else wx + 0.1 * s) in
+    put(bf, at, [1., cur, 6., 7., ex, wy - 0.1 * s, 8., ix, wy - 0.1 * s, 19., (if e == 1 then ex - 0.02 * s else ex + 0.02 * s), wy + 0.35 * s, ex, wy + ww + 0.12 * s, 9., 10.])) in
+  let leaf = fun k -> put(bf, at, [6., 29., wx + (0.1 + 0.15 * k) * s, wy + (0.12 + 0.06 * (k - floor(k / 2) * 2)) * s, 0.09 * s, 0.05 * s, 0.4, 0., 7., 10.]) in
+  seq([box(bf, at, 6176034., wx - 0.06 * s, wy - 0.06 * s, ww + 0.12 * s, ww + 0.12 * s, 0.02 * s),
+    put(bf, at, [61., 0., 0., wy, 0., wy + ww, 2., 0., 140., 196., 236., 1000., 1000., 207., 232., 247., 1000., 5., wx, wy, ww, ww, 1., 5212730.]), leaf(0), leaf(1), leaf(2), leaf(3),
+    put(bf, at, [1., 6176034., 5., wx + ww / 2 - lwR(s, 0.015), wy, lwR(s, 0.03), ww, 5., wx, wy + ww / 2 - lwR(s, 0.015), ww, lwR(s, 0.03)]), curtain(0), curtain(1),
+    box(bf, at, 6176034., wx - 0.15 * s, wy - 0.14 * s, ww + 0.3 * s, 0.05 * s, 0), box(bf, at, 6176034., wx - 0.1 * s, wy + ww + 0.04 * s, ww + 0.2 * s, 0.06 * s, 0)]);
+let curtainCol : Float -> Float = fun i -> use Float in
+  if i == 0 then 12131356. else if i == 1 then 1920728. else if i == 2 then 1409085. else if i == 3 then 10576391. else if i == 4 then 8266446. else if i == 5 then 12730636. else if i == 6 then 1013358. else 12458077.;
+# A house's room: the tile size, the page's frame count; where the house stands (x, y, in pixels) and its column (hx); its walls' and roof's colours (packed); its things #
+let room : (Float, Float, Float, Float, Float, Float, Float, [Thing], Floats32, Ints32) -> Act(()) = fun (s, frame, x, y, hcol, wall, roofc, ts, bf, at) -> use Float in
+  let w = 3.8 * s in let l = x - w / 2 in let top = y - 2.5 * s in let seed = hcol * 5 + 3 in
+  let paper = mixR(wall, 16116434., 0.45) in let wains = mixR(wall, 3810322., 0.55) in
+  let px = l + 0.45 * s in let py = top + 0.75 * s in
+  let fl = 0.5 + 0.5 * sin(frame / 6 + hcol) * sin(frame / 3.7) in let ly = top + 0.55 * s in
+  seq([box(bf, at, paper, l, top, w, 2.5 * s, 0), put(bf, at, [1., mixR(paper, 0, 0.12)]), sprigs(bf, at, s, l, w, top, 0, 0),
+    box(bf, at, wains, l, y - 0.9 * s, w, 0.9 * s, 0), put(bf, at, [2., 0., 0., 0., 180.]), panels(bf, at, s, l, w, y, 0), box(bf, at, mixR(wains, 0, 0.25), l, y - 0.95 * s, w, 0.08 * s, 0),
+    put(bf, at, [61., 0., 0., y - 0.12 * s, 0., y, 2., 0., 138., 90., 50., 1000., 1000., 94., 60., 30., 1000., 5., l, y - 0.12 * s, w, 0.12 * s, 2., 0., 0., 0., 250.]), boards(bf, at, s, l, w, y, 1),
+    box(bf, at, 5913118., l, top, w, 0.16 * s, 0), put(bf, at, [2., 255., 255., 255., 120., 5., l, top + 0.12 * s, w, 0.03 * s]), herb(bf, at, s, l, top, 0), herb(bf, at, s, l, top, 1), herb(bf, at, s, l, top, 2),
+    box(bf, at, 12092939., px - 0.04 * s, py - 0.04 * s, 0.68 * s, 0.5 * s, 0.03 * s), box(bf, at, 10473710., px, py, 0.6 * s, 0.42 * s, 0),
+    put(bf, at, [1., 5937722., 6., 7., px, py + 0.42 * s, 19., px + 0.25 * s, py + 0.1 * s, px + 0.6 * s, py + 0.3 * s, 8., px + 0.6 * s, py + 0.42 * s, 10., 1., 15909166., 6., 28., px + 0.45 * s, py + 0.12 * s, 0.05 * s, 0., 7., 10.]),
+    roomWindow(bf, at, s, x, y, curtainCol(floor(rndR(seed, 1) * 8))),
+    put(bf, at, [1., roofc, 6., 29., x - 0.2 * s, y - 0.06 * s, 1.15 * s, 0.09 * s, 0., 0., 7., 10., 3., 255., 240., 200., 500., 4., lwR(s, 0.02), 6., 29., x - 0.2 * s, y - 0.06 * s, 0.9 * s, 0.06 * s, 0., 0., 7., 11.,
+      14., 6., 47., l, top, w, 2.5 * s, 15.]), roomThings(bf, at, s, frame, l, y, ts), put(bf, at, [16.]),
+    put(bf, at, sc(3355443.)), put(bf, at, [4., lwR(s, 0.025), 6., 7., x, top + 0.16 * s, 8., x, ly - 0.08 * s, 11.]), box(bf, at, 2763306., x - 0.1 * s, ly - 0.1 * s, 0.2 * s, 0.04 * s, 0),
+    box(bf, at, 16639626., x - 0.07 * s, ly - 0.06 * s, 0.14 * s, 0.18 * s, 0.03 * s), box(bf, at, 2763306., x - 0.09 * s, ly + 0.12 * s, 0.18 * s, 0.03 * s, 0),
+    put(bf, at, [61., 1., x, ly, 0., x, ly, 2.4 * s, 2., 0., 255., 214., 140., round((0.24 + 0.06 * fl) * 1000), 1000., 255., 214., 140., 0., 5., l, top, w, 2.5 * s,
+      61., 0., l, 0., l + w, 0., 4., 0., 0., 0., 0., 250., 200., 0., 0., 0., 0., 800., 0., 0., 0., 0., 1000., 0., 0., 0., 250., 5., l, top, w, 2.5 * s])])
