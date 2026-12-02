@@ -409,6 +409,10 @@
   // limb on the right of the great tree farthest right, as it is in the seed's own world
   function vortexOf(LV) {
     const V = LV && LV.vortex; if (!V || !levelOf(V.to)) return null;
+    // (2026-12-01: placed in Hazel, make/Finish.hz vortexAt; -1 for what the level leaves out)
+    if (makeHz()) { const A = V.arrive, P = MKH.fn.vortexAt({ x: V.x, y: V.y, up: V.up != null ? V.up : -1, ax: A && A.x != null ? A.x : -1, ay: A && A.y != null ? A.y : -1, face: (A && A.face) || 1, onFirst: S.level === "1" && S.seed !== LV.seed },
+        S.greats.map(G => ({ x: G.x, foot: G.foot, half: G.half, limbs: G.limbs.map(l => ({ side: l.side, y: l.y, len: l.len })) })), Int32Array.from(top), WW);
+      return P.found ? { x: P.x, y: P.y, to: V.to, arrive: { x: P.ax, y: P.ay, face: P.face }, armed: false, told: false } : null; }
     let x = V.x, y = V.y, ax = V.arrive ? V.arrive.x : V.x + 3, ay = V.arrive ? V.arrive.y : null;
     if (V.up != null) y = top[Math.floor(x)] - V.up;
     if (S.level === "1" && S.seed !== LV.seed) {
@@ -1014,12 +1018,12 @@
     let J2, J3, J4, J5, J6; try { J = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod), modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
       J2 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod2), modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
       J3 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod3), modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
-      J4 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod4), modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" });
+      J4 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod4), modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)" });
       J5 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod5), modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" });
       J6 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod6), modules: [{ name: "Wild", text: MKH.src.mod6 }], tail: "(wild = Wild.wild)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value } : null;
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value } : null;
     if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || []), ...((J6 && J6.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
     return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled && J6 && J6.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }

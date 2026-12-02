@@ -15,3 +15,7 @@ type Bug = (kind = String, river = Int, flower = Int, hx = Float, hw = Float, hy
 type Bird = (kind = String, perch = Int, river = Int, home = Float, x = Float, y = Float, face = Int, wait = Int, hen = Bool, cx = Float, r = Float, a = Float, id = Int) in
 type WildRiver = (x = Float, w = Float, level = Float, big = Bool, lilies = Int, padx = [[Float]]) in
 type Wild = (frogs = [Frog], bugs = [Bug], birds = [Bird]) in
+# the vortex as the level says (its x and y, how far over the land, where one arrives, -1 for "not given"), and a great tree with its limbs, for placing it; the vortex placed (found false when there is none) #
+type VortexAt = (x = Float, y = Float, up = Float, ax = Float, ay = Float, face = Float, onFirst = Bool) in
+type GreatAt = (x = Float, foot = Float, half = Float, limbs = [(side = Float, y = Float, len = Float)]) in
+type VortexPlaced = (found = Bool, x = Float, y = Float, ax = Float, ay = Float, face = Float) in

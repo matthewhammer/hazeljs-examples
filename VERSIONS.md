@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.274 (2026-12-01)
+
+- **Gnome world: the vortex placed by Hazel** (the making). make/Finish.hz now places the vortex as vortexOf did: where the level puts it (so far over the land's top, if it says) and where one arrives through it; on the first level with another seed, out past the farthest great tree's highest limb to the right. Checked: both levels in the page, and two worlds of other seeds made both ways, every part of the world's digest the same (so all the making in Hazel, on new seeds too).
+
 ## 0.0.273 (2026-12-01)
 
 - **Gnome world: the wild made by Hazel** (the making). A sixth program, make/Wild.hz, makes the frogs, insects and birds as makeWild did, by the wild's own chance, one throw after another (whose count is some creatures' id too): a frog on each river's first lilies (or on a bank), dragonflies over the rivers, a fly or a bee at some flowers, jays on the trees' perches, sparrows by the bushes, robins along the land, two hawks, ducks on the rivers and swans on the river. Hazel hands back three lists; the page makes each creature with its own fields, its river, its lily's pad and its perch by number. Each of the making's programs now gets only the types it names (as the drawing's do): with the wild's types, the shared ones overflowed the browser's stack building it. Checked: both levels in the page, every frog, insect and bird the same either way (6, 70 and 100 on the first).

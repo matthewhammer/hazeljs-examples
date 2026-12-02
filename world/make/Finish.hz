@@ -79,5 +79,23 @@ let rabbitsFrom : (Int, Float, Ints32, Floats32, Int, Ints32, Int, Ints32, Int, 
 let rabbits : (Int, Float, Ints32, Floats32, Int, Ints32, Int, Ints32) -> Act(()) = fun (ww, seed, surf0, rivers, nr, greats, ng, out) ->
   let _ <- (out[0] := 0) in let _ <- rabbitsFrom(ww, seed, surf0, rivers, nr, greats, ng, out, 20, 0) in
   let c <- firstOpen(ww, surf0, rivers, nr, greats, ng, 44, 90) in let _ <- (out[1] := c) in
-  let cc <- firstOpen(ww, surf0, rivers, nr, greats, ng, c + 2, c + 10) in out[2] := cc
+  let cc <- firstOpen(ww, surf0, rivers, nr, greats, ng, c + 2, c + 10) in out[2] := cc;
+# ---- the vortex (the page's vortexOf): where the level puts it (so far over the land's top, if it says), and where one arrives through it; on the first level, when its seed is not the level's, out past the farthest great tree's highest limb to the right, by the limb's end #
+let greatestX : ([GreatAt], GreatAt, Bool) -> (GreatAt, Bool) = fun (gs, best, have) ->
+  case gs | [] => (best, have) | g :: more => greatestX(more, (if !have || (use Float in g.x > best.x) then g else best), true) end;
+let highestRight : ([(side = Float, y = Float, len = Float)], (side = Float, y = Float, len = Float), Bool) -> ((side = Float, y = Float, len = Float), Bool) = fun (ls, best, have) ->
+  case ls | [] => (best, have) | l :: more => highestRight(more, (if (use Float in l.side > 0) && (!have || (use Float in l.y > best.y)) then l else best), have || (use Float in l.side > 0)) end;
+let vortexAt : (VortexAt, [GreatAt], Ints32, Int) -> Act(VortexPlaced) = fun (v, gs, top, ww) ->
+  let topAt : Float -> Act(Float) = fun x -> (let c = int_of_float(floor(x)) in if c < 0 || c >= ww then pure(0.) else (let t <- top[c] in pure(float_of_int(t)))) in
+  let y0 <- (if (use Float in v.up >= 0) then (let t <- topAt(v.x) in pure(use Float in t - v.up)) else pure(v.y)) in
+  let ax0 = (if (use Float in v.ax >= 0) then v.ax else (use Float in v.x + 3)) in
+  let nog = (x = 0., foot = 0., half = 0., limbs = []) in let nol = (side = 0., y = 0., len = 0.) in
+  if v.onFirst then
+    (let (g, hg) = greatestX(gs, nog, false) in let (l, hl) = highestRight(g.limbs, nol, false) in
+      if !hg || !hl then pure((found = false, x = 0., y = 0., ax = 0., ay = 0., face = 1.)) else
+        (let e = (use Float in g.x + g.half + l.len) in let row = (use Float in g.foot - l.y) in
+          pure((found = true, x = (use Float in e + 1.3), y = (use Float in row - 1), ax = (use Float in e - 2.5), ay = row, face = v.face))))
+  else
+    (let ay <- (if (use Float in v.ay >= 0) then pure(v.ay) else topAt(ax0)) in
+      pure((found = true, x = v.x, y = y0, ax = ax0, ay = ay, face = v.face)))
 
