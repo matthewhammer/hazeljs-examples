@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.273 (2026-12-01)
+
+- **Gnome world: the wild made by Hazel** (the making). A sixth program, make/Wild.hz, makes the frogs, insects and birds as makeWild did, by the wild's own chance, one throw after another (whose count is some creatures' id too): a frog on each river's first lilies (or on a bank), dragonflies over the rivers, a fly or a bee at some flowers, jays on the trees' perches, sparrows by the bushes, robins along the land, two hawks, ducks on the rivers and swans on the river. Hazel hands back three lists; the page makes each creature with its own fields, its river, its lily's pad and its perch by number. Each of the making's programs now gets only the types it names (as the drawing's do): with the wild's types, the shared ones overflowed the browser's stack building it. Checked: both levels in the page, every frog, insect and bird the same either way (6, 70 and 100 on the first).
+
 ## 0.0.272 (2026-12-01)
 
 - **Gnome world: the villagers made by Hazel** (the making). make/Plants.hz now makes the villagers as makeVillagers did, by their own chance, each one's dice from its number: two in each room six wide or more (else one), sixteen spread along the land (stepped off the rivers, some by the water), one on a platform by each house; each one's kind, way and look (cap, stripe, patch, beard, hair, coat, pants, what it carries, its size, its nose, its cheeks). Hazel hands back the villagers with their looks by number; the page takes the colours from its own lists. Checked: 331 villagers in 12 made-up worlds by the page's own makeVillagers both ways (node/make-check.mjs, in CI); and both levels in the page (80 and 51 villagers, the same).

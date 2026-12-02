@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/make/Ground.hz", "world/make/Caverns.hz", "world/make/Village.hz", "world/make/Finish.hz", "world/make/Plants.hz", "world/make/preamble.hz", "world/app.js", "node/make-check.mjs", ".github/workflows/make-check.yml"]
+    paths: ["world/make/Ground.hz", "world/make/Caverns.hz", "world/make/Village.hz", "world/make/Finish.hz", "world/make/Plants.hz", "world/make/Wild.hz", "world/make/preamble.hz", "world/app.js", "node/make-check.mjs", ".github/workflows/make-check.yml"]
 jobs:
   make:
     runs-on: ubuntu-latest

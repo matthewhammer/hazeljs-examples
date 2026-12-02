@@ -1,0 +1,119 @@
+# Making the world in Hazel, its sixth program (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): the wild, as the page's makeWild makes it, by its own chance (seed: the world's times 5, plus 77), one throw after another (the count of throws, in st[0], is some creatures' id too): on each river a frog on up to three lilies (or, with none, maybe one on its bank) and dragonflies over it; a fly or a bee at some flowers; jays on the trees' perches (the page's, by number); sparrows by some bushes and robins along the land; two hawks; ducks on each river and swans on the river #
+let plus : (Int, Int) -> Int = fun (a, b) -> a + b;
+let chance : (Float, Int) -> Float = fun (seed, i) -> use Float in let x = sin(seed * 71.3 + float_of_int(i) * 13.7) * 43758.5453 in x - floor(x);
+# one throw of the die, and the count of throws so far #
+let throw : (Float, Ints32) -> Act(Float) = fun (seed, st) -> let j <- st[0] in let _ <- (st[0] := plus(j, 1)) in pure(chance(seed, j));
+let pick : (Float, Int) -> Int = fun (z, n) -> int_of_float(floor(use Float in z * float_of_int(n)));
+let landY : (Int, Int, Ints32, Bytes, Int) -> Act(Float) = fun (ww, wh, surf0, shape, c) ->
+  let s <- surf0[c] in
+  if s < 0 || s >= wh then pure(float_of_int(s)) else (let sh <- shape[s * ww + c] in pure(if sh != 0 then (use Float in float_of_int(s) + 0.5) else float_of_int(s)));
+let riverAt : ([WildRiver], Float) -> Bool = fun (rv, x) -> case rv | [] => false | r :: more => (use Float in x >= r.x - 0.5 && x < r.x + r.w + 0.5) || riverAt(more, x) end;
+let nth : ([[Float]], Int) -> [Float] = fun (xs, n) -> case xs | [] => [] | x :: more => if n == 0 then x else nth(more, n - 1) end;
+let nthF : ([Float], Int) -> Float = fun (xs, n) -> case xs | [] => 0. | x :: more => if n == 0 then x else nthF(more, n - 1) end;
+let len : [Float] -> Int = fun xs -> case xs | [] => 0 | _ :: more => plus(1, len(more)) end;
+# a river's frogs: one on a pad of each of its first three lilies; with no lily, maybe one on a bank #
+let lilyFrogs : (Float, Ints32, WildRiver, Int, [[Float]], Int) -> Act([Frog]) = fun (seed, st, r, ri, ls, li) ->
+  case ls
+  | [] => pure([])
+  | pads :: more =>
+    let z <- throw(seed, st) in let p = pick(z, len(pads)) in let f <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in
+    let frog = (river = ri, lily = li, pad = p, bank = 0., x = nthF(pads, p), y = r.level, face = (if (use Float in f < 0.5) then 0 - 1 else 1), wait = plus(60, pick(w, 300)), id = id) in
+    let rest <- lilyFrogs(seed, st, r, ri, more, plus(li, 1)) in pure(frog :: rest)
+  end;
+let bankFrog : (Float, Ints32, Int, Int, Ints32, Bytes, WildRiver, Int) -> Act([Frog]) = fun (seed, st, ww, wh, surf0, shape, r, ri) ->
+  if r.lilies > 0 then pure([]) else
+    (let z <- throw(seed, st) in
+      if (use Float in z >= 0.7) then pure([]) else
+        (let sd <- throw(seed, st) in let left = (use Float in sd < 0.5) in
+          let c = (if left then int_of_float(r.x) - 1 else int_of_float(use Float in r.x + r.w)) in let y <- landY(ww, wh, surf0, shape, c) in let id <- st[0] in
+          pure([(river = ri, lily = 0 - 1, pad = 0 - 1, bank = (use Float in float_of_int(c) + 0.5), x = (use Float in float_of_int(c) + 0.5), y = y, face = (if left then 1 else 0 - 1), wait = 100, id = id)])));
+# a river's dragonflies, k to n #
+let dragons : (Float, Ints32, WildRiver, Int, Int, Int) -> Act([Bug]) = fun (seed, st, r, ri, k, n) ->
+  if k >= n then pure([]) else
+    (let z <- throw(seed, st) in let cz <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+      let b = (kind = "dragon", river = ri, flower = 0 - 1, hx = (use Float in r.x + r.w * (0.2 + 0.6 * z)), hw = (use Float in float_max(1.5, r.w / 2)), hy = r.level, col = pick(cz, 3), id = id) in
+      let rest <- dragons(seed, st, r, ri, plus(k, 1), n) in pure(b :: rest));
+let riverLife : (Float, Ints32, Int, Int, Ints32, Bytes, [WildRiver], Int) -> Act(([Frog], [Bug])) = fun (seed, st, ww, wh, surf0, shape, rv, ri) ->
+  case rv
+  | [] => pure(([], []))
+  | r :: more =>
+    let a <- lilyFrogs(seed, st, r, ri, r.padx, 0) in let b <- bankFrog(seed, st, ww, wh, surf0, shape, r, ri) in
+    let n0 = plus(1, int_of_float(floor(use Float in r.w / 6))) in let d <- dragons(seed, st, r, ri, 0, (if n0 < 3 then n0 else 3)) in
+    let rest <- riverLife(seed, st, ww, wh, surf0, shape, more, plus(ri, 1)) in let (fs, bs) = rest in pure((a @ b @ fs, d @ bs))
+  end;
+# the flowers' insects: at each flower, by chance, a fly (of four colours) or a bee #
+let flowerBugs : (Float, Ints32, Int, Int, Ints32, Bytes, [Float], Int) -> Act([Bug]) = fun (seed, st, ww, wh, surf0, shape, fl, fi) ->
+  case fl
+  | [] => pure([])
+  | x :: more =>
+    let z <- throw(seed, st) in
+    let mine <- (if (use Float in z >= 0.3) then pure([]) else
+      (let fz <- throw(seed, st) in let fly = (use Float in fz < 0.65) in let c = int_of_float(x) in let y <- landY(ww, wh, surf0, shape, c) in
+        let col <- (if fly then (let cz <- throw(seed, st) in pure(pick(cz, 4))) else pure(0 - 1)) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+        pure([(kind = (if fly then "fly" else "bee"), river = 0 - 1, flower = fi, hx = (use Float in x + 0.5), hw = 3., hy = y, col = col, id = id)]))) in
+    let rest <- flowerBugs(seed, st, ww, wh, surf0, shape, more, plus(fi, 1)) in pure(mine @ rest)
+  end;
+let none : Bird = (kind = "", perch = 0 - 1, river = 0 - 1, home = 0., x = 0., y = 0., face = 1, wait = 0, hen = false, cx = 0., r = 0., a = 0., id = 0);
+# the jays, k to n, each on a perch (by number of np) #
+let jays : (Float, Ints32, Int, Int, Int) -> Act([Bird]) = fun (seed, st, np, k, n) ->
+  if k >= n then pure([]) else
+    (let z <- throw(seed, st) in let f <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+      let b = (kind = "jay", perch = pick(z, np), river = 0 - 1, home = 0., x = 0., y = 0., face = (if (use Float in f < 0.5) then 0 - 1 else 1), wait = plus(60, pick(w, 400)), hen = false, cx = 0., r = 0., a = 0., id = id) in
+      let rest <- jays(seed, st, np, plus(k, 1), n) in pure(b :: rest));
+# a bird on the ground near x (a column inside the world's edges) #
+let ground : (Float, Ints32, Int, Int, Ints32, Bytes, String, Float) -> Act(Bird) = fun (seed, st, ww, wh, surf0, shape, kind, x) ->
+  let c0 = int_of_float(floor(x)) in let hi = ww - 2 in let c = (if c0 < 1 then 1 else if c0 > hi then hi else c0) in
+  let y <- landY(ww, wh, surf0, shape, c) in let f <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+  let cf = (use Float in float_of_int(c) + 0.5) in
+  pure((kind = kind, perch = 0 - 1, river = 0 - 1, home = cf, x = cf, y = y, face = (if (use Float in f < 0.5) then 0 - 1 else 1), wait = pick(w, 120), hen = false, cx = 0., r = 0., a = 0., id = id));
+let sparrowsAt : (Float, Ints32, Int, Int, Ints32, Bytes, Float, Int, Int) -> Act([Bird]) = fun (seed, st, ww, wh, surf0, shape, bx, i, n) ->
+  if i >= n then pure([]) else
+    (let z <- throw(seed, st) in let b <- ground(seed, st, ww, wh, surf0, shape, "sparrow", (use Float in bx + (z - 0.5) * 3)) in
+      let rest <- sparrowsAt(seed, st, ww, wh, surf0, shape, bx, plus(i, 1), n) in pure(b :: rest));
+let sparrows : (Float, Ints32, Int, Int, Ints32, Bytes, [WildRiver], [Float]) -> Act([Bird]) = fun (seed, st, ww, wh, surf0, shape, rv, bushes) ->
+  case bushes
+  | [] => pure([])
+  | bx :: more =>
+    let z <- throw(seed, st) in
+    let mine <- (if (use Float in z < 0.35) && !riverAt(rv, bx) then (let nz <- throw(seed, st) in sparrowsAt(seed, st, ww, wh, surf0, shape, bx, 0, plus(3, pick(nz, 3)))) else pure([])) in
+    let rest <- sparrows(seed, st, ww, wh, surf0, shape, rv, more) in pure(mine @ rest)
+  end;
+let robins : (Float, Ints32, Int, Int, Ints32, Bytes, [WildRiver], Int) -> Act([Bird]) = fun (seed, st, ww, wh, surf0, shape, rv, x) ->
+  if x >= ww - 6 then pure([]) else
+    (let z <- throw(seed, st) in let xf = float_of_int(x) in
+      let mine <- (if (use Float in z < 0.35) && !riverAt(rv, xf) && !riverAt(rv, (use Float in xf + 3)) then (let o <- throw(seed, st) in let b <- ground(seed, st, ww, wh, surf0, shape, "robin", (use Float in xf + o * 3)) in pure([b])) else pure([])) in
+      let rest <- robins(seed, st, ww, wh, surf0, shape, rv, plus(x, 9)) in pure(mine @ rest));
+let hawks : (Float, Ints32, Int) -> Act([Bird]) = fun (seed, st, k) ->
+  if k >= 2 then pure([]) else
+    (let rz <- throw(seed, st) in let az <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+      let b = (kind = "hawk", perch = 0 - 1, river = 0 - 1, home = 0., x = 12., y = 10., face = 1, wait = plus(1200, pick(w, 1800)), hen = false, cx = float_of_int(plus(12, k * 30)), r = (use Float in 6 + rz * 4), a = (use Float in az * 6.28), id = id) in
+      let rest <- hawks(seed, st, plus(k, 1)) in pure(b :: rest));
+let ducks : (Float, Ints32, WildRiver, Int, Int, Int) -> Act([Bird]) = fun (seed, st, r, ri, i, n) ->
+  if i >= n then pure([]) else
+    (let xz <- throw(seed, st) in let f <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+      let b = (kind = "duck", perch = 0 - 1, river = ri, home = 0., x = (use Float in r.x + 0.8 + xz * (r.w - 1.6)), y = 0., face = (if (use Float in f < 0.5) then 0 - 1 else 1), wait = pick(w, 200), hen = i - (i / 2) * 2 == 1, cx = 0., r = 0., a = 0., id = id) in
+      let rest <- ducks(seed, st, r, ri, plus(i, 1), n) in pure(b :: rest));
+let swans : (Float, Ints32, WildRiver, Int, Int) -> Act([Bird]) = fun (seed, st, r, ri, i) ->
+  if i >= 2 then pure([]) else
+    (let xz <- throw(seed, st) in let w <- throw(seed, st) in let id <- st[0] in let _ <- (st[0] := plus(id, 1)) in
+      let b = (kind = "swan", perch = 0 - 1, river = ri, home = 0., x = (use Float in r.x + 2 + float_of_int(i) * 1.6 + xz * 2), y = 0., face = 1, wait = pick(w, 300), hen = false, cx = 0., r = 0., a = 0., id = id) in
+      let rest <- swans(seed, st, r, ri, plus(i, 1)) in pure(b :: rest));
+let waterBirds : (Float, Ints32, [WildRiver], Int) -> Act([Bird]) = fun (seed, st, rv, ri) ->
+  case rv
+  | [] => pure([])
+  | r :: more =>
+    let z <- throw(seed, st) in
+    let n = (if (use Float in r.w >= 8) then plus(2, pick(z, 3)) else if (use Float in z < 0.5) then 1 else 0) in
+    let d <- ducks(seed, st, r, ri, 0, n) in let s <- (if r.big then swans(seed, st, r, ri, 0) else pure([])) in
+    let rest <- waterBirds(seed, st, more, plus(ri, 1)) in pure(d @ s @ rest)
+  end;
+# The wild: its chance, a cell for the count of throws, the world's size and land, the rivers, the flowers' and bushes' columns, how many perches #
+let wild : (Float, Ints32, Int, Int, Ints32, Bytes, [WildRiver], [Float], [Float], Int) -> Act(Wild) = fun (seed, st, ww, wh, surf0, shape, rv, flowers, bushes, np) ->
+  let _ <- (st[0] := 0) in
+  let life <- riverLife(seed, st, ww, wh, surf0, shape, rv, 0) in let (frogs, dragonflies) = life in
+  let fb <- flowerBugs(seed, st, ww, wh, surf0, shape, flowers, 0) in
+  let nj0 = np / 10 in let j <- (if np > 0 then jays(seed, st, np, 0, (if nj0 < 12 then nj0 else 12)) else pure([])) in
+  let sp <- sparrows(seed, st, ww, wh, surf0, shape, rv, bushes) in let ro <- robins(seed, st, ww, wh, surf0, shape, rv, 6) in
+  let hk <- hawks(seed, st, 0) in let wb <- waterBirds(seed, st, rv, 0) in
+  pure((frogs = frogs, bugs = dragonflies @ fb, birds = j @ sp @ ro @ hk @ wb))
+

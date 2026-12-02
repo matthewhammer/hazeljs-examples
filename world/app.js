@@ -1007,20 +1007,21 @@
   async function makeBuild() {
     MKH.err = "";
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5] = await Promise.all([text("make/preamble.hz?v=" + Date.now()), text("make/Ground.hz?v=" + Date.now()), text("make/Caverns.hz?v=" + Date.now()), text("make/Village.hz?v=" + Date.now()), text("make/Finish.hz?v=" + Date.now()), text("make/Plants.hz?v=" + Date.now())]); MKH.src = { pre, mod, mod2, mod3, mod4, mod5 }; } }
+    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5, mod6] = await Promise.all(["preamble", "Ground", "Caverns", "Village", "Finish", "Plants", "Wild"].map(f => text("make/" + f + ".hz?v=" + Date.now()))); MKH.src = { pre, mod, mod2, mod3, mod4, mod5, mod6 }; } }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const t0 = TNOW(); let J;
     // (two programs, each within the browser's stack)
-    let J2, J3, J4, J5; try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
-      J2 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
-      J3 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
-      J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" });
-      J5 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" }); }
+    let J2, J3, J4, J5, J6; try { J = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod), modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
+      J2 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod2), modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
+      J3 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod3), modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
+      J4 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod4), modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" });
+      J5 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod5), modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants, villagers = Plants.villagers)" });
+      J6 = jitPart({ preamble: preambleFor(MKH.src.pre, MKH.src.mod6), modules: [{ name: "Wild", text: MKH.src.mod6 }], tail: "(wild = Wild.wild)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value } : null;
-    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
-    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled), ms: Math.round(MKH.ms), err: MKH.err };
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && typeof J5.value.villagers === "function" && okJ(J6) && typeof J6.value.wild === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value, ...J6.value } : null;
+    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || []), ...((J6 && J6.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
+    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled && J6 && J6.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
@@ -3583,9 +3584,34 @@
   const WILD = { callAt: -1e9 };
   const wildCall = (name, x, y) => { const g = S.g; if (!SND || !SND[name] || S.frame - WILD.callAt < 90 || !g || Math.hypot(x - g.x / 1000, y - g.y / 1000) > 12) return; WILD.callAt = S.frame; SND[name](); };
   const viewNear = (x, m = 8) => x > S.cam.x - m && x < S.cam.x + VW + m;
+  // (the perches: along the limbs of the great and tall trees, away from the trunk's foot, every so many kept; and three in each
+  // small tree's crown)
+  function wildPerches() {
+    S.perches = []; for (const H of S.treeHomes || []) H.graph.pts.forEach((p, i) => { if (p[1] < H.oy - 2.5 && H.graph.nb[i].length <= 2 && Math.abs(p[0] - H.cx) > H.half + 0.6) S.perches.push({ H, i, px: p[0] }); });
+    { const k = Math.max(1, Math.ceil(S.perches.length / 600)); S.perches = S.perches.filter((pr, i) => i % k === 0); }
+    for (const t of S.trees) if (!t.tall && t.kind !== 4) for (const [fx, fy] of [[-0.28, 0.5], [0.24, 0.66], [0.05, 0.84]]) S.perches.push({ tree: t, fx: fx * (t.kind === 1 ? 0.5 : 1), fy, px: t.x + 0.5 });
+  }
   function makeWild() {
     const rr = seededR(S.seed * 5 + 77); let j = 0; const q = () => rr(j++);
     S.frogs = []; S.bugs = []; S.birds = [];
+    // (2026-12-01: made in Hazel, make/Wild.hz wild: its frogs, insects and birds by number into the page's rivers, lilies' pads,
+    // flowers and perches; each kind's own fields kept, in the page's order)
+    if (makeHz()) { wildPerches();
+      const lil = S.rivers.map(R => (R.plants || []).filter(P => P.kind === "lily"));
+      const rv = S.rivers.map((R, k) => ({ x: R.x, w: R.w, level: R.level, big: R.name === "the river", lilies: lil[k].length, padx: lil[k].slice(0, 3).map(P => P.pads.map(d => d.x)) }));
+      const W = MKH.fn.wild(S.seed * 5 + 77, new Int32Array(1), WW, WH, surf0, shape, rv, S.flowers.map(f => f.x), S.bushes.map(b => b.x), S.perches.length);
+      for (const f of W.frogs) { const R = S.rivers[f.river];
+        S.frogs.push(f.lily >= 0 ? { R, pad: lil[f.river][f.lily].pads[f.pad], x: f.x, y: f.y, mode: "sit", face: f.face, wait: f.wait, croak: -1e9, tongue: -1e9, id: f.id }
+          : { R, pad: null, bank: f.bank, x: f.x, y: f.y, mode: "sit", face: f.face, wait: f.wait, croak: -1e9, tongue: -1e9, id: f.id }); }
+      for (const b of W.bugs) { if (b.kind === "dragon") { const R = S.rivers[b.river];
+          S.bugs.push({ kind: "dragon", hx: b.hx, hw: b.hw, hy: b.hy, x: R.x + R.w / 2, y: R.level - 1, tx: R.x + R.w / 2, ty: R.level - 1, wait: 0, col: ["#2e7bd6", "#c8322a", "#1f9e8a"][b.col], id: b.id }); }
+        else S.bugs.push({ kind: b.kind, hx: b.hx, hw: b.hw, hy: b.hy, x: b.hx, y: b.hy - 1, tx: b.hx, ty: b.hy - 1, vx: 0, vy: 0, wait: 0, rest: 0, col: b.kind === "fly" ? ["monarch", "brimstone", "white", "blue"][b.col] : "bee", id: b.id }); }
+      for (const b of W.birds) S.birds.push(b.kind === "jay" ? { kind: "jay", mode: "perch", perch: S.perches[b.perch], x: 0, y: 0, face: b.face, wait: b.wait, id: b.id }
+        : b.kind === "hawk" ? { kind: "hawk", mode: "soar", cx: b.cx, r: b.r, a: b.a, x: 12, y: 10, face: 1, wait: b.wait, id: b.id }
+        : b.kind === "duck" ? { kind: "duck", R: S.rivers[b.river], mode: "swim", x: b.x, tx: 0, face: b.face, hen: b.hen, dab: 0, wait: b.wait, id: b.id }
+        : b.kind === "swan" ? { kind: "swan", R: S.rivers[b.river], mode: "swim", x: b.x, tx: 0, face: 1, dab: 0, wait: b.wait, id: b.id }
+        : { kind: b.kind, mode: "ground", home: b.home, x: b.x, y: b.y, face: b.face, wait: b.wait, hop: null, peck: 0, id: b.id });
+      return; }
     for (const R of S.rivers) { const lilies = (R.plants || []).filter(P => P.kind === "lily");
       for (const P of lilies.slice(0, 3)) { const pd = P.pads[Math.floor(q() * P.pads.length)]; S.frogs.push({ R, pad: pd, x: pd.x, y: R.level, mode: "sit", face: q() < 0.5 ? -1 : 1, wait: 60 + Math.floor(q() * 300), croak: -1e9, tongue: -1e9, id: j }); }
       if (!lilies.length && q() < 0.7) { const side = q() < 0.5 ? -1 : 1, c = side < 0 ? R.x - 1 : R.x + R.w; S.frogs.push({ R, pad: null, bank: c + 0.5, x: c + 0.5, y: landY(c), mode: "sit", face: -side, wait: 100, croak: -1e9, tongue: -1e9, id: j }); }

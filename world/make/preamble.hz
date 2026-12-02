@@ -9,3 +9,9 @@ type Plant = (kind = String, k = Int, x = Float, n = Int, cat = Bool, hgt = Floa
 # a villager as Hazel makes one: who, what kind (0 a gnome, 1 a wife, 2 a child), where (0 a room, 1 the land, 2 a platform, 3 by the water), where it stands, its way, its look by numbers (the page's lists of caps, beards, hairs, coats, pants), its room's number in the page's list (or -1); the lists' lengths #
 type Villager = (id = Int, kind = Int, where = Int, x = Float, y = Float, face = Int, cap = Int, stripe = Bool, patch = Bool, droop = Float, beard = Int, beardLen = Float, hair = Int, coat = Int, pants = Int, item = Int, size = Float, nose = Float, cheeks = Bool, room = Int) in
 type Looks = (wife = Int, caps = Int, beards = Int, hairs = Int, dresses = Int, tunics = Int, pants = Int) in
+# the wild as Hazel makes it (the page's makeWild): a frog (its river, lily and pad by number, or -1 and a bank), an insect (a dragonfly over a river, or a fly or bee at a flower), a bird (a jay on a perch, a sparrow or robin on the ground, a hawk, a duck or swan on a river), each with its id; a river as the wild sees it #
+type Frog = (river = Int, lily = Int, pad = Int, bank = Float, x = Float, y = Float, face = Int, wait = Int, id = Int) in
+type Bug = (kind = String, river = Int, flower = Int, hx = Float, hw = Float, hy = Float, col = Int, id = Int) in
+type Bird = (kind = String, perch = Int, river = Int, home = Float, x = Float, y = Float, face = Int, wait = Int, hen = Bool, cx = Float, r = Float, a = Float, id = Int) in
+type WildRiver = (x = Float, w = Float, level = Float, big = Bool, lilies = Int, padx = [[Float]]) in
+type Wild = (frogs = [Frog], bugs = [Bug], birds = [Bird]) in
