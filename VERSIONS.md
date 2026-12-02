@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.315 (2026-12-02)
+
+- **Gnome world: the stair tree's hollow is drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). Inside the great tree with a stair (kind 31), the trunk cut away as the gnome walks in (fading open), its post, the winding stair lit on the side it turns toward us, and a door out to each limb were drawn inside draw() itself; they are now drawHollowJS, and world/draw/Hollow.hz draws the same by call, in a program of its own (Items.hz, with the hollow too, ran the compile out of stack). How open the hollow is stays the page's (it eases each frame). One new page effect, rrTop, rounds a box's top two corners (Hazel has no arrays to hand the canvas). The items check now also draws three hollow trees each frame, trunks of several widths, limbs either side, from shut to wide open: 17,723 calls, all the same. ⚙️ Advanced has its own 🪜 switch for it; the 🌰 bar counts it with the drawing (68% Hazel overall).
+
 ## 0.0.314 (2026-12-02)
 
 - **Gnome world: the gem finder's aim is drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). The violet glow pulsing on the nearest gem and the compass over the gnome's cap, drawn inside draw(), are now drawAimJS, and world/draw/Items.hz's aim draws the same by call; where the gem is and the needle's angle stay the page's (Hazel has no atan2). The items check now draws the aim too, the gem anywhere and the gnome here and there: 12,485 calls, every one the same.

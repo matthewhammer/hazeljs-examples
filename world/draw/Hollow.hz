@@ -1,0 +1,38 @@
+# The stair tree's hollow, in Hazel (2026-12-02, the drawing toward 100%: draw()'s own drawing moved out; its own program, as Items.hz's compile ran out of stack): drawn on the canvas by call, as the page's drawHollowJS #
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let mv : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "moveTo", (x, y)) in pure(());
+let ln : (ItemCtx, Float, Float) -> Act(()) = fun (c, x, y) -> let _ <- call(c, "lineTo", (x, y)) in pure(());
+let fr : (ItemCtx, Float, Float, Float, Float) -> Act(()) = fun (c, x, y, w, h) -> let _ <- call(c, "fillRect", (x, y, w, h)) in pure(());
+let fs : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "fillStyle") := col;
+let ss : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "strokeStyle") := col;
+let lw : (ItemCtx, Float) -> Act(()) = fun (c, w) -> field(c, "lineWidth") := w;
+# The stair tree's hollow (the page's drawHollowJS, 2026-12-02): the stair winding up the trunk, a step each half tile from the foot up to just under the top, lit on the side it turns toward us (cos > 0) #
+let stepCol : Float -> String = fun a -> if (use Float in cos(a) > 0) then "#b07a48" else "#7a5230";
+let doorOff : (Float, Float) -> Float = fun (side, s) -> if (use Float in side > 0) then 0. else (use Float in 0.35 * s);
+let stairs : (ItemCtx, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (c, x, yy, s, top0, iw, j) ->
+  if (use Float in yy > top0 + 0.4 * s) then
+    (let a = (use Float in j * 0.9) in let sx = (use Float in sin(a)) in let w = (use Float in x + sx * iw * 0.46) in
+      let _ <- fs(c, stepCol(a)) in let _ <- k0(c, "beginPath") in
+      let _ <- mv(c, x, yy) in let _ <- ln(c, w, (use Float in yy - 0.12 * s)) in let _ <- ln(c, w, (use Float in yy + 0.02 * s)) in let _ <- ln(c, x, (use Float in yy + 0.12 * s)) in
+      let _ <- k0(c, "fill") in stairs(c, x, (use Float in yy - 0.5 * s), s, top0, iw, (use Float in j + 1)))
+  else pure(());
+# A door from the hollow out to each limb, on the limb's side of the trunk (the page's corners: rrTop rounds the top two) #
+let doors : (ItemCtx, Obj(ItemFx), Float, Float, Float, Float, [Obj(GreatLimb)]) -> Act(()) = fun (c, fx, x, y, s, iw, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let ly0 <- get(field(l, "y")) in let side <- get(field(l, "side")) in
+      let ly = (use Float in y - ly0 * s) in let off = doorOff(side, s) in
+      let _ <- fs(c, "#4a2e1a") in let _ <- k0(c, "beginPath") in
+      let _ <- call(fx, "rrTop", ((use Float in x + side * (iw / 2) - off), (use Float in ly - 1 * s), (use Float in 0.35 * s), (use Float in 1 * s), (use Float in 0.15 * s))) in
+      let _ <- k0(c, "fill") in doors(c, fx, x, y, s, iw, more))
+  end;
+# The hollow: the trunk cut away as open as alpha (dark, rimmed), its post, the stair; then the doors, at full strength #
+let hollow : (ItemCtx, Obj(ItemFx), HollowAt, [Obj(GreatLimb)]) -> Act(()) = fun (c, fx, h, ls) ->
+  let s = h.s in let x = h.x in let y = h.y in let top0 = h.top0 in let iw = h.iw in
+  let _ <- k0(c, "save") in let _ <- (field(c, "globalAlpha") := h.alpha) in
+  let _ <- fs(c, "#24160c") in let _ <- k0(c, "beginPath") in
+  let _ <- call(fx, "rrTop", ((use Float in x - iw / 2), top0, iw, (use Float in y - top0), (use Float in iw / 2))) in let _ <- k0(c, "fill") in
+  let _ <- ss(c, "#5e3d22") in let _ <- lw(c, (use Float in float_max(2, s / 8))) in let _ <- k0(c, "stroke") in
+  let _ <- fs(c, "#5e3d22") in let _ <- fr(c, (use Float in x - 0.12 * s), (use Float in top0 + 0.3 * s), (use Float in 0.24 * s), (use Float in y - top0 - 0.3 * s)) in
+  let _ <- stairs(c, x, (use Float in y - 0.5 * s), s, top0, iw, 0.) in
+  let _ <- k0(c, "restore") in doors(c, fx, x, y, s, iw, ls)

@@ -49,25 +49,33 @@ const BODY = `let ctx = REC.g; const S = { items: ITEMS }; const LINE = false, T
   const ITEM = new Proxy({}, { get: (o, k) => ({ label: "the " + String(k) + (String(k).length % 2 ? " ✨" : "") }) });
   const pick = (c, s, sup, now) => c.save(), catTail = (c, x, y, k, a) => c.rotate(a), catHeadGem = (c, s, now) => c.scale(s, now % 7), gemCompass = (c, u, a, now) => c.translate(u, a);
   const carpetTop = s => ({ cv: { key: "carpet" + s }, W: 50 + s, H: 14 });
-  const ITM = { fn: FGH, mode: FGH ? "act" : "js" }; const itemsHz = () => !!ITM.fn;
+  const ITM = { fn: FGH, mode: FGH ? "act" : "js" }; const itemsHz = () => !!ITM.fn; const HLW = { fn: HLH, mode: HLH ? "act" : "js" }; const hollowHz = () => !!HLW.fn;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
   const WW = 896, HEADTOP = { x: 0, y: 0 }; let GI = -1; const gemAim = () => GI;
-  ${fn("drawItemsJS")}${grab(/  function drawItems\(s, now\) [^\n]*\n/)}${fn("drawAimJS")}${fn("drawAim")}
-  return { drawItems, drawAim, aimAt: (gi, hx, hy) => { GI = gi; HEADTOP.x = hx; HEADTOP.y = hy; } };`;
-const page = (FGH, REC, ITEMS) => new Function("FGH", "REC", "ITEMS", BODY)(FGH, REC, ITEMS);
+  ${fn("drawItemsJS")}${grab(/  function drawItems\(s, now\) [^\n]*\n/)}${fn("drawAimJS")}${fn("drawAim")}${fn("drawHollowJS")}${fn("drawHollow")}
+  return { drawItems, drawAim, drawHollow, aimAt: (gi, hx, hy) => { GI = gi; HEADTOP.x = hx; HEADTOP.y = hy; } };`;
+const page = (FGH, REC, ITEMS, HLH) => new Function("FGH", "REC", "ITEMS", "HLH", BODY)(FGH, REC, ITEMS, HLH);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Items.hz", ROOT), "utf8");
 const t0 = Date.now();
 const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Items", text: mod }], tail: "(items = Items.items, aim = Items.aim)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
+const hol = fs.readFileSync(new URL("draw/Hollow.hz", ROOT), "utf8"), t1 = Date.now();
+const JH = Hazel.jitProgram({ preamble: preambleFor(pre, hol), modules: [{ name: "Hollow", text: hol }], tail: "(hollow = Hollow.hollow)" });
+if (!JH || !JH.ok || !JH.compiled) { console.log("hollow not compiled:", JSON.stringify(JH, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
+console.log("the hollow compiled in", Date.now() - t1, "ms");
 let bad = 0, calls = 0, n = 0;
 for (const s of [18, 32, 40, 56, 80]) for (let m = 0; m < 12; m++) {
   const its = () => KINDS.map((kind, k) => ({ kind, x: 3 + k * 2.5 + m * 0.1, y: 10 + (k % 4), taken: (k + m) % 5 === 0 }));
-  const ra = recorder(), rb = recorder(), A = page(null, ra, its()), B = page(J.value, rb, its());
+  const ra = recorder(), rb = recorder(), A = page(null, ra, its()), B = page(J.value, rb, its(), JH.value);
   const now = 1000 + m * 437.7; A.drawItems(s, now); B.drawItems(s, now); n++;
   for (const W of [A, B]) { W.aimAt(m * 9137 % (896 * 208), 3 + m * 1.7, 9 - m * 0.3); W.drawAim({ x: 1 }, s, now); }   // (the finder's aim, the gem anywhere, the gnome here and there)
+  // (the stair tree's hollow, 2026-12-02: trunks of several widths, limbs up either side, as open as anything from shut to wide)
+  for (let k = 0; k < 3; k++) { const half = 0.8 + k * 0.45 + m * 0.03, limbs = Array.from({ length: 2 + (k + m) % 4 }, (_, i) => ({ y: 3 + i * 2.6 + k * 0.3, side: (i + m) % 2 ? 1 : -1, len: 4 + i }));
+    const x = 120 + k * 211.3 + m * 7.9, y = 400 + m * 13.1 - k * 5, top0 = y - (Math.max(...limbs.map(l => l.y)) + 1.2) * s, iw = (half + 0.2) * 2 * s * 0.75, open = ((m * 3 + k) % 9) / 8;
+    for (const W of [A, B]) W.drawHollow({ open, limbs }, x, y, s, top0, iw); }
   const la = f32(ra.log), lb = f32(rb.log); calls += ra.log.length;
   if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 4) console.log("frame", n, "s", s, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 300), i + 200) + "\n HZ " + lb.slice(Math.max(0, i - 300), i + 200)); }
 }
-console.log(n, "frames of", KINDS.length, "things,", calls, "calls:", bad ? bad + " differ" : "all the same");
+console.log(n, "frames of", KINDS.length, "things and 3 hollow trees,", calls, "calls:", bad ? bad + " differ" : "all the same");
 process.exit(bad ? 1 : 0);

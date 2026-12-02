@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/draw/Items.hz", "world/draw/preamble.hz", "world/app.js", "node/items-check.mjs", ".github/workflows/items-check.yml"]
+    paths: ["world/draw/Items.hz", "world/draw/preamble.hz", "world/app.js", "world/draw/Hollow.hz", "node/items-check.mjs", ".github/workflows/items-check.yml"]
 jobs:
   items:
     runs-on: ubuntu-latest
