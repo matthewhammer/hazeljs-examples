@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.309 (2026-12-02)
+
+- **Gnome world: a cat head gem found is counted by Hazel** (the world's update, toward 100%). step/Pickups.hz's catFound counts the cat heads taken, puts "🐱 n/need" over the gem and, for the last of them, gives the cat tail and its note (or a note that the tail is had already) and plays the clearing sound; the notes themselves stay the page's (FX: catTail, catAgain). The pickups check runs the page's own catHeadFound both ways, its last cat head reached.
+
 ## 0.0.308 (2026-12-02)
 
 - **Gnome world: the pebbles are drawn from where they are** (the drawing-cost hunt). The Hazel pebbles (world/draw/Bits.hz) were handed a fresh copy of every pebble each frame (a new record for each, twice a frame, in front and behind); they now read the page's own pebbles in place. The confetti and pebbles check finds every call the same.

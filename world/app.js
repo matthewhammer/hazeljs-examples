@@ -1138,7 +1138,8 @@
     textWidth: t => ctx.measureText(t).width, noTalkBtn: () => { S.talkBtn = null; },
     talkBtn: (cx, cy, R) => { const c = ctx; if (!c.getTransform) return; const m = c.getTransform(), p0 = m.transformPoint(new DOMPoint(cx - R * 1.4, cy - R * 1.4)), p1 = m.transformPoint(new DOMPoint(cx + R * 1.4, cy + R * 1.4));
       S.talkBtn = { x0: Math.min(p0.x, p1.x), y0: Math.min(p0.y, p1.y), x1: Math.max(p0.x, p1.x), y1: Math.max(p0.y, p1.y), talk: S.talk }; },
-    catHead: i => catHeadFound(S.items[i]), ride: k => { S[k].have = true; useRide(k); }, finder: () => { GEMAIM.at = -1e9; }, powerNote: (kind, both) => powerNote(kind, both ? BOTH_DIGGERS : null), spark: (x, y, vx, vy, life, col) => { S.parts.push({ fire: false, x, y, vx, vy, life, col }); } };
+    catNeed: () => S.catNeed || 10, tailHave: () => !!S.tail.have, catTail: () => powerNote("tail", CAT_TAIL),   // (2026-12-02: a cat head found, Pickups.hz catFound)
+    catAgain: () => powerNote("tail", { label: "🐱 ten cat head gems", banner: "🐱 All ten cat head gems! You have the cat tail already: hold ↑ and press R to put it on" }), ride: k => { S[k].have = true; useRide(k); }, finder: () => { GEMAIM.at = -1e9; }, powerNote: (kind, both) => powerNote(kind, both ? BOTH_DIGGERS : null), spark: (x, y, vx, vy, life, col) => { S.parts.push({ fire: false, x, y, vx, vy, life, col }); } };
   const PBH = { mode: modeOf("pebbles"), fn: null, ms: 0, err: "", calls: 0, building: false };
   async function pebblesBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };

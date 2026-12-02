@@ -42,13 +42,28 @@ let heartsNear : ([Obj(PickHeart)], Float, Float, Int, Float) -> Act(([Int], Flo
   end;
 let nthT : ([Obj(PickThing)], Int, Obj(PickThing)) -> Obj(PickThing) = fun (ts, k, d) -> case ts | [] => d | t :: more => (if k <= 0 then t else nthT(more, k - 1, d)) end;
 let nthH : ([Obj(PickHeart)], Int, Obj(PickHeart)) -> Obj(PickHeart) = fun (hs, k, d) -> case hs | [] => d | h :: more => (if k <= 0 then h else nthH(more, k - 1, d)) end;
+# A cat head gem taken (the page's catHeadFound, 2026-12-02): how many of them are taken now, out of the level's need (fx's catNeed), over the gem; the last of them: the cat tail given and its note, or, with the tail had already, a note saying so; and the clearing sound #
+let catsTaken : [Obj(PickThing)] -> Act(Int) = fun ts ->
+  case ts
+  | [] => pure(0)
+  | t :: more => (let k <- get(field(t, "kind")) in let tk <- get(field(t, "taken")) in let n <- catsTaken(more) in pure(if k == "cathead" && tk then n + 1 else n))
+  end;
+let catFound : (Obj(DigFx), [Obj(PickThing)], Obj(PickThing)) -> Act(()) = fun (fx, ts, it) ->
+  let n <- catsTaken(ts) in let need <- call(fx, "catNeed", ()) in
+  let x <- get(field(it, "x")) in let y <- get(field(it, "y")) in
+  let _ <- word(fx, "🐱 " ++ string_of_int(if n < need then n else need) ++ "/" ++ string_of_int(need), x, (use Float in y - 0.7)) in
+  if n == need then
+    (let have <- call(fx, "tailHave", ()) in
+      let _ <- (if have then (let _ <- call(fx, "catAgain", ()) in pure(())) else (let _ <- call(fx, "ride", "tail") in let _ <- call(fx, "catTail", ()) in pure(()))) in
+      let _ <- call(fx, "sound", "cleared") in pure(()))
+  else pure(());
 # each thing taken: taken, a sound, then the page's part of it: a cat head, a ride, the finder looking at once, its note (both diggers' with both) #
 let takeThings : (Obj(DigFx), [Obj(PickThing)], [Int], Int) -> Act(()) = fun (fx, ts, is, tool) ->
   case (is, ts)
   | ([], _) => pure(())
   | (_, []) => pure(())
   | (i :: more, t0 :: _) => (let t = nthT(ts, i, t0) in let _ <- (field(t, "taken") := true) in let _ <- call(fx, "sound", "gem") in let k <- get(field(t, "kind")) in
-      let _ <- (if k == "cathead" then (let _ <- call(fx, "catHead", i) in pure(()))
+      let _ <- (if k == "cathead" then catFound(fx, ts, t)
         else (let _ <- (if k == "carpet" || k == "tail" || k == "jelly" then call(fx, "ride", k) else if k == "finder" then call(fx, "finder", ()) else pure(())) in
           let _ <- call(fx, "powerNote", (k, (k == "good" || k == "super") && tool == 3)) in pure(()))) in
       takeThings(fx, ts, more, tool))
