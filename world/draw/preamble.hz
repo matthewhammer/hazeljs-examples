@@ -219,5 +219,8 @@ type CaFns = (map = Obj(CaMap), paint = Obj(CaPaint), sprites = Obj(CaCount)) in
 # a tree as its picture's key needs it, and what Hazel works out for the picture: its key, its size and anchor in tiles, the tree's drawn height, tall or not, painted by Hazel's Trees or not #
 type CaTree = (h = Float, kind = Float, seed = Float) in
 type CaBox = (key = String, w = Float, h = Float, ox = Float, oy = Float, hT = Float, tall = Bool, hz = Bool) in
+# The canvases (2026-12-02, draw/Canvas.hz): the page's counts (pixels kept, the peak, made, let go, given again, could not be made and the last wanted, purges and the last one's time, the test cap and the page's own limit; who asked, when a check counts: by; the first and last failure, the last purge) and the page's table: its counts, its pool of canvases let go (and their pixels, and its most), its nothing, its caches and its world, and what it does by name #
+type CvState = (px = Float, peak = Float, made = Float, freed = Float, reused = Float, fails = Float, failPx = Float, purges = Float, purgeT = Float, cap = Float, hard = Float, by = Obj(FmOpq), firstFail = String, lastFail = String, lastPurge = String) in
+type CvFns = (state = Obj(CvState), pool = Obj(FmOpq), poolPx = Float, poolMax = Float, none = Obj(FmOpq), sprites = Obj(FmOpq), wholePx = Float, strips = Obj(FmOpq), stripPx = Float, roots = Obj(FmOpq), rootTmp = Obj(FmOpq), tex = Obj(FmOpq), stones = Obj(FmOpq), edgeSet = Obj(FmOpq), carpetArt = Obj(FmOpq), props = Obj(FmOpq), fallenLRU = Obj(FmOpq), world = Obj(FmOpq)) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

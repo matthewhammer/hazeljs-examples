@@ -1,0 +1,126 @@
+# The canvases by Hazel (2026-12-02; Matthew: "push draw category to 100%"): the page's newCanvasJS, dropCanvasJS and purgePicturesJS. A canvas wanted is given again from the pool if one of its size waits there (cleared), else made (unless past the test cap), and one that cannot be made has every picture let go of and is tried once more, else a blank one of a pixel is given; a canvas let go of waits in the pool while it has room, else is let go of to the browser; all counted. The host's fields a canvas lacks are set by Reflect, a host's exception is caught by try_act and try_catch, its objects made by construct (2026-12-02, ^report(82)) #
+let setF : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setS : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(FmOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setO : (Obj(FmOpq), Float, Obj(FmOpq)) -> Act(()) = fun (o, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, i, v)) in pure(());
+let rgetF : (Obj(FmOpq), String) -> Act(Float) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let rgetS : (Obj(FmOpq), String) -> Act(String) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr0 : (Obj(FmOpq), String) -> Act(Float) = fun (o, k) -> field_or(o, k, 0.);
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let gt <- host("globalThis") in call(gt, "Boolean", x);
+let lenOf : Obj(FmOpq) -> Act(Float) = fun o -> let r <- host("Reflect") in call(r, "get", (o, "length"));
+let valuesOf : Obj(FmOpq) -> Act(Obj(FmOpq)) = fun m -> let it <- call(m, "values", ()) in let a <- host("Array") in call(a, "from", it);
+let iso : () -> Act(String) = fun () -> let dc <- host("Date") in let dt <- construct(dc, ()) in call(dt, "toISOString", ());
+let perfNow : () -> Act(Float) = fun () -> let pf <- host("performance") in call(pf, "now", ());
+let ceilF : Float -> Float = fun x -> use Float in 0 - floor(0 - x);
+# each of an array (read afresh as it goes, as for of does) #
+let eachIn : (Obj(FmOpq), Obj(FmOpq) -> Act(()), Float) -> Act(()) = fun (a, f, i) ->
+  let n <- lenOf(a) in if (use Float in i < n) then (let x <- call(a, "at", i) in let _ <- f(x) in eachIn(a, f, (use Float in i + 1))) else pure(());
+let zero : Obj(FmOpq) -> Act(()) = fun cv -> let _ <- setF(cv, "height", 0.) in setF(cv, "width", 0.);
+let up : (Obj(CvState), String) -> Act(()) = fun (st, k) -> let r <- host("Reflect") in let n <- call(r, "get", (st, k)) in let _ <- call(r, "set", (st, k, (use Float in n + 1))) in pure(());
+# who asked for it, when a check counts: CANVAS.by #
+let tally : (Obj(CvFns), Obj(CvState), Obj(FmOpq), Float) -> Act(()) = fun (d, st, cv, px) ->
+  let on <- defined(st, "by") in
+  if on then (let k <- call(d, "trace", ()) in let _ <- setS(cv, "_by", k) in let by <- get(field(st, "by")) in let n <- numOr0(by, k) in setF(by, k, (use Float in n + px))) else pure(());
+let peakUp : Obj(CvState) -> Act(()) = fun st -> let p <- get(field(st, "px")) in let pk <- get(field(st, "peak")) in if (use Float in p > pk) then (field(st, "peak") := p) else pure(());
+# a canvas let go of: into the pool while it has room (and the canvas can be cleared), else to the browser at once #
+let drop : (Obj(CvFns), Obj(FmOpq)) -> Act(()) = fun (d, cv) ->
+  let px <- numOr0(cv, "_px") in
+  if (use Float in px == 0) then pure(()) else
+    (let st <- get(field(d, "state")) in let p <- get(field(st, "px")) in let _ <- (field(st, "px") := (use Float in p - px)) in
+      let on <- defined(st, "by") in let tb <- defined(cv, "_by") in
+      let _ <- (if on && tb then (let by <- get(field(st, "by")) in let k <- rgetS(cv, "_by") in let n <- rgetF(by, k) in setF(by, k, (use Float in n - px))) else pure(())) in
+      let _ <- setF(cv, "_px", 0.) in let _ <- up(st, "freed") in
+      let pp <- get(field(d, "poolPx")) in let mx <- get(field(d, "poolMax")) in
+      let g <- (if (use Float in pp + px <= mx) then call(cv, "getContext", "2d") else get(field(d, "none"))) in
+      let rs <- defined(g, "reset") in
+      if rs then
+        (let cw <- rgetF(cv, "width") in let ch <- rgetF(cv, "height") in let k = js_string(cw) ++ "x" ++ js_string(ch) in
+          let pool <- get(field(d, "pool")) in let has <- call(pool, "has", k) in
+          let _ <- (if has then pure(()) else (let ac <- host("Array") in let a <- construct(ac, ()) in let _ <- call(pool, "set", (k, a)) in pure(()))) in
+          let l <- call(pool, "get", k) in let _ <- call(l, "push", cv) in field(d, "poolPx") := (use Float in pp + px))
+      else zero(cv));
+let emptyPool : Obj(CvFns) -> Act(()) = fun d ->
+  let pool <- get(field(d, "pool")) in let ls <- valuesOf(pool) in
+  let _ <- eachIn(ls, fun l -> eachIn(l, zero, 0.), 0.) in let _ <- call(pool, "clear", ()) in field(d, "poolPx") := 0.;
+# every picture let go of, cache by cache, a failure in one noted and the rest let go of still #
+let each : (Obj(CvFns), Act(())) -> Act(()) = fun (d, m) -> try_catch(m, fun e -> let _ <- call(d, "noteError", "purge: " ++ e) in pure(()));
+let clearOf : (Obj(CvFns), Obj(FmOpq), Obj(FmOpq) -> Act(())) -> Act(()) = fun (d, m, f) -> let ls <- valuesOf(m) in let _ <- eachIn(ls, f, 0.) in let _ <- call(m, "clear", ()) in pure(());
+let thePictures : Obj(CvFns) -> Act(()) = fun d ->
+  let sp <- get(field(d, "sprites")) in let _ <- clearOf(d, sp, fun x -> let _ <- call(d, "forget", x) in pure(())) in field(d, "wholePx") := 0.;
+let theStrips : Obj(CvFns) -> Act(()) = fun d ->
+  let ss <- get(field(d, "strips")) in
+  let _ <- clearOf(d, ss, fun e -> let sp <- objOf(e, "sp") in let has <- defined(sp, "strips") in
+      if has then (let a <- objOf(sp, "strips") in let i <- rgetF(e, "i") in let c <- call(a, "at", i) in let _ <- drop(d, c) in let n <- get(field(d, "none")) in setO(a, i, n)) else pure(())) in
+  field(d, "stripPx") := 0.;
+let theRoots : Obj(CvFns) -> Act(()) = fun d ->
+  let rc <- get(field(d, "roots")) in let _ <- clearOf(d, rc, fun ch -> let _ <- call(d, "dropChunk", ch) in pure(())) in
+  let rt <- get(field(d, "rootTmp")) in let _ <- drop(d, rt) in let n <- get(field(d, "none")) in field(d, "rootTmp") := n;
+let theTextures : Obj(CvFns) -> Act(()) = fun d ->
+  let tx <- get(field(d, "tex")) in let _ <- clearOf(d, tx, fun c -> drop(d, c)) in let sn <- get(field(d, "stones")) in clearOf(d, sn, fun c -> drop(d, c));
+let dropAt : (Obj(CvFns), Obj(FmOpq), String) -> Act(()) = fun (d, o, k) -> let c <- objOf(o, k) in drop(d, c);
+let theEdges : Obj(CvFns) -> Act(()) = fun d ->
+  let n <- get(field(d, "none")) in
+  let e <- defined(d, "edgeSet") in
+  let _ <- (if e then (let es <- get(field(d, "edgeSet")) in let _ <- dropAt(d, es, "top") in let _ <- dropAt(d, es, "left") in let _ <- dropAt(d, es, "right") in field(d, "edgeSet") := n) else pure(())) in
+  let c <- defined(d, "carpetArt") in
+  if c then (let ca <- get(field(d, "carpetArt")) in let _ <- dropAt(d, ca, "cv") in field(d, "carpetArt") := n) else pure(());
+# a thing's picture (its field k), if it has one, let go of #
+let unpic : (Obj(CvFns), String) -> Obj(FmOpq) -> Act(()) = fun (d, k) -> fun t ->
+  let has <- defined(t, k) in
+  if has then (let pic <- objOf(t, k) in let _ <- dropAt(d, pic, "cv") in let n <- get(field(d, "none")) in let r <- host("Reflect") in let _ <- call(r, "set", (t, k, n)) in pure(())) else pure(());
+let theProps : Obj(CvFns) -> Act(()) = fun d ->
+  let pl <- get(field(d, "props")) in let _ <- eachIn(pl, unpic(d, "props"), 0.) in let _ <- call(pl, "splice", 0.) in pure(());
+let theFallen : Obj(CvFns) -> Act(()) = fun d ->
+  let w <- get(field(d, "world")) in
+  let hf <- defined(w, "fallen") in let _ <- (if hf then (let fl <- objOf(w, "fallen") in eachIn(fl, unpic(d, "pic"), 0.)) else pure(())) in
+  let lru <- get(field(d, "fallenLRU")) in let _ <- call(lru, "splice", 0.) in
+  let hl <- defined(w, "lodges") in if hl then (let ls <- objOf(w, "lodges") in eachIn(ls, unpic(d, "cache"), 0.)) else pure(());
+let purge : (Obj(CvFns), String) -> Act(()) = fun (d, why) ->
+  let st <- get(field(d, "state")) in let now <- perfNow(()) in let pt <- get(field(st, "purgeT")) in
+  if !(use Float in pt == 0) && (use Float in now - pt < 250) then pure(()) else
+    (let _ <- (field(st, "purgeT") := now) in let _ <- up(st, "purges") in let t <- iso(()) in let _ <- (field(st, "lastPurge") := t ++ " (" ++ why ++ ")") in
+      let _ <- each(d, thePictures(d)) in let _ <- each(d, theStrips(d)) in let _ <- each(d, theRoots(d)) in let _ <- each(d, theTextures(d)) in
+      let _ <- each(d, theEdges(d)) in let _ <- each(d, theProps(d)) in let _ <- each(d, theFallen(d)) in
+      emptyPool(d));
+# a canvas wanted: given again from the pool, made, or (none to be had) a blank one #
+let fromPool : (Obj(CvFns), Obj(CvState), Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (d, st, l, px) ->
+  let cv <- call(l, "pop", ()) in
+  let pp <- get(field(d, "poolPx")) in let _ <- (field(d, "poolPx") := (use Float in pp - px)) in
+  let g <- call(cv, "getContext", "2d") in let _ <- call(g, "reset", ()) in let _ <- setF(cv, "_px", px) in
+  let p <- get(field(st, "px")) in let _ <- (field(st, "px") := (use Float in p + px)) in
+  let _ <- up(st, "reused") in let _ <- peakUp(st) in let _ <- tally(d, st, cv, px) in pure(cv);
+let made : (Obj(CvFns), Obj(CvState), Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (d, st, cv, px) ->
+  let _ <- setF(cv, "_px", px) in let p <- get(field(st, "px")) in let _ <- (field(st, "px") := (use Float in p + px)) in
+  let _ <- up(st, "made") in let _ <- tally(d, st, cv, px) in let _ <- peakUp(st) in pure(cv);
+let failed : (Obj(CvFns), Obj(CvState), Float) -> Act(()) = fun (d, st, px) ->
+  let _ <- up(st, "fails") in let _ <- (field(st, "failPx") := px) in let t <- iso(()) in let _ <- (field(st, "lastFail") := t) in
+  let had <- defined(st, "firstFail") in let _ <- (if had then pure(()) else (field(st, "firstFail") := t)) in
+  let ff <- get(field(st, "firstFail")) in let f <- get(field(st, "fails")) in let p <- get(field(st, "px")) in let pk <- get(field(st, "peak")) in let pu <- get(field(st, "purges")) in
+  let _ <- call(d, "keep", ("canvasTrouble", obj((at = t, first = ff, fails = f, keptMpx = js_number(to_fixed((use Float in p / (1000 * 1000)), 1)), peakMpx = js_number(to_fixed((use Float in pk / (1000 * 1000)), 1)), wantPx = px, purges = pu)))) in
+  pure(());
+let blank : () -> Act(Obj(FmOpq)) = fun () ->
+  let doc <- host("document") in let b <- call(doc, "createElement", "canvas") in let _ <- setF(b, "height", 1.) in let _ <- setF(b, "width", 1.) in let _ <- setB(b, "_blank", true) in pure(b);
+let fresh : (Obj(FmOpq), Float, Float) -> Act(Bool) = fun (cv, w, h) ->
+  let _ <- setF(cv, "width", w) in let _ <- setF(cv, "height", h) in
+  let ok <- try_act((let g <- call(cv, "getContext", "2d") in truthy(g)), false) in
+  if ok then (let cw <- rgetF(cv, "width") in let ch <- rgetF(cv, "height") in pure((use Float in cw == w) && (use Float in ch == h))) else pure(false);
+let attempt : (Obj(CvFns), Obj(CvState), Float, Float, Float, Float) -> Act(Obj(FmOpq)) = fun (d, st, w, h, px, k) ->
+  let p <- get(field(st, "px")) in let cap <- get(field(st, "cap")) in
+  let fits = (use Float in p + px <= cap) in
+  let doc <- host("document") in
+  let cv <- (if fits then call(doc, "createElement", "canvas") else get(field(d, "none"))) in
+  let good <- (if fits then fresh(cv, w, h) else pure(false)) in
+  if good then made(d, st, cv, px) else
+    (let _ <- (if fits then zero(cv) else pure(())) in let _ <- failed(d, st, px) in
+      if (use Float in k == 0) then (let _ <- purge(d, "a canvas could not be made") in attempt(d, st, w, h, px, 1.)) else blank(()));
+let make : (Obj(CvFns), Float, Float) -> Act(Obj(FmOpq)) = fun (d, w0, h0) ->
+  let w = (use Float in float_max(1, ceilF(w0))) in let h = (use Float in float_max(1, ceilF(h0))) in let px = (use Float in w * h) in
+  let st <- get(field(d, "state")) in let pool <- get(field(d, "pool")) in let key = js_string(w) ++ "x" ++ js_string(h) in
+  let has <- call(pool, "has", key) in
+  let l <- (if has then call(pool, "get", key) else get(field(d, "none"))) in
+  let n <- (if has then lenOf(l) else pure(0.)) in
+  if (use Float in n > 0) then fromPool(d, st, l, px) else
+    (let p <- get(field(st, "px")) in let hard <- get(field(st, "hard")) in
+      let _ <- (if (use Float in p + px > hard) then purge(d, "past the page's own limit") else pure(())) in
+      attempt(d, st, w, h, px, 0.))

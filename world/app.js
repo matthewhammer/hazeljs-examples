@@ -79,7 +79,7 @@
   const modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "cache", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "cache", "canvas", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
@@ -98,7 +98,7 @@
   // frame never stops half way. What happened is kept for 🐞 (and in this browser, for the next visit). ?canvasCap=MB imitates
   // Safari's cap, for trying it on a computer
   const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (q => q.has("ios") || q.get("test") === "ios")(new URLSearchParams(location.search));   // (?ios=1, or ?test=ios with the test hooks: its budgets, on a computer; one parameter, for the GitHub check, whose way of opening a page loses a second)
-  const CANVAS = { px: 0, peak: 0, made: 0, freed: 0, fails: 0, failPx: 0, firstFail: null, lastFail: null, purges: 0, lastPurge: null, purgeFrame: -1,
+  const CANVAS = { px: 0, peak: 0, made: 0, freed: 0, fails: 0, failPx: 0, firstFail: null, lastFail: null, purges: 0, lastPurge: null, purgeFrame: -1, reused: 0, purgeT: 0,
                    cap: (() => { const q = new URLSearchParams(location.search).get("canvasCap"); return q ? Number(q) * 1e6 / 4 : Infinity; })(),
                    hard: IOS ? 64e6 : Infinity };   // (pixels: the page's own limit, 256 MB on iOS, past which the caches let go first)
   // (2026-12-02; Matthew: "drawing seems especially expensive now", "oh, maybe a memory leak", "restarting the page helped": the
@@ -106,17 +106,20 @@
   // gives such memory back late) A canvas let go of waits in a pool, up to 16 million pixels, for the next one of its size, and
   // is given again cleared (reset): the browser is not asked for new memory for it. A purge empties the pool
   const POOL = new Map(); let poolPx = 0; const POOL_MAX = IOS ? 0 : 16e6;
-  function newCanvas(w, h) {
+  // (2026-12-02: who asked for a canvas, when a check counts them, CANVAS.by: the line of the page's code that called newCanvas, the frame
+  // after the last that names it, newCanvas or its JavaScript twin, whichever made it, Hazel's draw/Canvas.hz or not)
+  function canvasTrace() { const L = (new Error().stack || "").split("\n"); let i = L.length - 1; while (i > 0 && !/newCanvas/.test(L[i])) i--; return ((i > 0 && L[i + 1]) || "?").trim().replace(/\?[^:]*/, ""); }
+  function newCanvasJS(w, h) {
     w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); const px = w * h;
     { const L = POOL.get(w + "x" + h); if (L && L.length) { const cv = L.pop(); poolPx -= px; const g = cv.getContext("2d"); g.reset(); cv._px = px; CANVAS.px += px; CANVAS.reused = (CANVAS.reused || 0) + 1; if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px;
-        if (CANVAS.by) { const k = ((new Error().stack || "").split("\n").find((l, i) => i > 1 && !/newCanvas/.test(l)) || "?").trim().replace(/\?[^:]*/, ""); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }
+        if (CANVAS.by) { const k = canvasTrace(); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }
         return cv; } }
     if (CANVAS.px + px > CANVAS.hard) purgePictures("past the page's own limit");
     for (let k = 0; k < 2; k++) {
       let cv = null, g = null;
       if (CANVAS.px + px <= CANVAS.cap) { cv = document.createElement("canvas"); cv.width = w; cv.height = h; try { g = cv.getContext("2d"); } catch (e) { g = null; } }
       if (g && cv.width === w && cv.height === h) { cv._px = px; CANVAS.px += px; CANVAS.made++;
-        if (CANVAS.by) { const k = ((new Error().stack || "").split("\n").find((l, i) => i > 1 && !/newCanvas/.test(l)) || "?").trim().replace(/\?[^:]*/, ""); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }   /* (2026-12-02: who keeps what, when a check asks: CANVAS.by = {}) */ if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px; return cv; }
+        if (CANVAS.by) { const k = canvasTrace(); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }   /* (2026-12-02: who keeps what, when a check asks: CANVAS.by = {}) */ if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px; return cv; }
       if (cv) cv.width = cv.height = 0;
       CANVAS.fails++; CANVAS.failPx = px; CANVAS.lastFail = new Date().toISOString(); if (!CANVAS.firstFail) CANVAS.firstFail = CANVAS.lastFail;
       keep("canvasTrouble", { at: CANVAS.lastFail, first: CANVAS.firstFail, fails: CANVAS.fails, keptMpx: +(CANVAS.px / 1e6).toFixed(1), peakMpx: +(CANVAS.peak / 1e6).toFixed(1), wantPx: px, purges: CANVAS.purges });
@@ -124,11 +127,26 @@
     }
     const b = document.createElement("canvas"); b.width = b.height = 1; b._blank = true; return b;   // (drawn as next to nothing; let go of with the caches)
   }
-  function dropCanvas(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; if (CANVAS.by && cv._by) CANVAS.by[cv._by] -= cv._px; const px = cv._px; cv._px = 0; CANVAS.freed++;
+  function dropCanvasJS(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; if (CANVAS.by && cv._by) CANVAS.by[cv._by] -= cv._px; const px = cv._px; cv._px = 0; CANVAS.freed++;
     const g = poolPx + px <= POOL_MAX ? cv.getContext("2d") : null;
     if (g && g.reset) { const k = cv.width + "x" + cv.height; (POOL.get(k) || (POOL.set(k, []), POOL.get(k))).push(cv); poolPx += px; return; }
     cv.width = cv.height = 0; }
-  function emptyPool() { for (const L of POOL.values()) for (const cv of L) cv.width = cv.height = 0; POOL.clear(); poolPx = 0; }
+  function emptyPoolJS() { for (const L of POOL.values()) for (const cv of L) cv.width = cv.height = 0; POOL.clear(); poolPx = 0; }
+  // (2026-12-02; Matthew: "push draw category to 100%") The canvases by Hazel (draw/Canvas.hz): each canvas made, given again from the
+  // pool, let go of into it or to the browser, counted, and every picture let go of at once when one cannot be made: newCanvasJS,
+  // dropCanvasJS and purgePicturesJS, the same way. The page's counts, its pool, its caches and its world (CANVASES); the line's
+  // that asked for a canvas, canvasTrace. node/canvas-check.mjs
+  const CNV = { mode: modeOf("canvas"), fn: null, ms: 0, err: "", src: null };
+  function canvasBuild() { return partBuild(CNV, "draw/preamble.hz", "draw/Canvas.hz", "Canvas", "(make = Canvas.make, drop = Canvas.drop, purge = Canvas.purge)", true, ["make", "drop", "purge"]); }
+  const canvasHz = () => CNV.mode !== "js" && !!CNV.fn;
+  let CANVASES = null;
+  const canvasesOf = () => CANVASES || (CANVASES = { state: CANVAS, pool: POOL, get poolPx() { return poolPx; }, set poolPx(v) { poolPx = v; }, poolMax: POOL_MAX, none: null, keep, trace: canvasTrace, noteError,
+    sprites: spriteCache, forget, get wholePx() { return wholePx; }, set wholePx(v) { wholePx = v; }, strips, get stripPx() { return stripPx; }, set stripPx(v) { stripPx = v; },
+    roots: rootChunks, dropChunk, get rootTmp() { return rootTmp; }, set rootTmp(v) { rootTmp = v; }, tex: texCache, stones: stoneTiles,
+    get edgeSet() { return edgeSet; }, set edgeSet(v) { edgeSet = v; }, get carpetArt() { return carpetArt; }, set carpetArt(v) { carpetArt = v; }, props: propLRU, fallenLRU, world: S });
+  function newCanvas(w, h) { return canvasHz() ? CNV.fn.make(canvasesOf(), w, h) : newCanvasJS(w, h); }
+  function dropCanvas(cv) { if (canvasHz()) CNV.fn.drop(canvasesOf(), cv); else dropCanvasJS(cv); }
+  function purgePictures(why) { if (canvasHz()) CNV.fn.purge(canvasesOf(), why); else purgePicturesJS(why); }
   const SND = window.DigSound || null;
   // (^ticket(902)) numbers with their thousands marked, by one formatter made as the page loads: the first toLocaleString sets up
   // the browser's number formats (12 ms in Node on the laptop), and the HUD's first line of the speed run's dig took a 70 ms frame
@@ -3010,7 +3028,7 @@
   const STRIP_T = 8, BIG_PX = 6e6, STRIP_BUDGET = IOS ? 12e6 : 40e6, WHOLE_BUDGET = IOS ? 16e6 : 48e6, SPRITES_KEPT = IOS ? 40 : 70, strips = new Map(); let stripPx = 0, wholePx = 0;   // (0.0.115: smaller on an iPad or iPhone)
   const VIEW = { y0: -1e9, y1: 1e9 };   // (the rows in view, in the world's pixels, for skipping strips out of it: draw sets it)
   function forget(sp) { if (sp && sp.cv) { wholePx -= sp.w * sp.h; dropCanvas(sp.cv); sp.cv = null; } if (!sp || !sp.strips) return; sp.strips.forEach((cv, i) => { const k = sp.key + "#" + i, e = strips.get(k); if (e) { stripPx -= e.px; strips.delete(k); } dropCanvas(cv); }); sp.strips = []; }
-  function purgePictures(why) {
+  function purgePicturesJS(why) {
     const now = performance.now(); if (CANVAS.purgeT && now - CANVAS.purgeT < 250) return; CANVAS.purgeT = now;
     CANVAS.purges++; CANVAS.lastPurge = new Date().toISOString() + " (" + why + ")";
     const each = (f) => { try { f(); } catch (e) { noteError("purge: " + (e && e.message || e)); } };
@@ -3021,7 +3039,7 @@
     each(() => { if (edgeSet) { dropCanvas(edgeSet.top); dropCanvas(edgeSet.left); dropCanvas(edgeSet.right); edgeSet = null; } if (carpetArt) { dropCanvas(carpetArt.cv); carpetArt = null; } });
     each(() => { for (const t of propLRU) if (t.props) { dropCanvas(t.props.cv); t.props = null; } propLRU.length = 0; });
     each(() => { for (const fl of S.fallen || []) if (fl.pic) { dropCanvas(fl.pic.cv); fl.pic = null; } fallenLRU.length = 0; for (const L of S.lodges || []) if (L.cache) { dropCanvas(L.cache.cv); L.cache = null; } });
-    emptyPool();   // (what was let go goes back to the browser too)
+    emptyPoolJS();   // (what was let go goes back to the browser too)
   }
   function spriteJS(key, wT, hT, ox, oy, paint) {
     if (LINE) key = "line:" + key;
@@ -7684,7 +7702,7 @@
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, cache: CCH, make: MKH };
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, cache: CCH, canvas: CNV, make: MKH };
     let drawOn = false, stepOn = false, makeOn = false;
     for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
@@ -8587,6 +8605,7 @@
     buildOne(SPH, spritesBuild, "placing the pictures");
     buildOne(TKS, tickBuild, "the step");
     buildOne(CCH, cacheBuild, "the picture cache");
+    buildOne(CNV, canvasBuild, "the canvases");
     buildOne(MKH, makeBuild, "the world's making");
     buildOne(ITH, thingsBuild, "the things");
     buildOne(TRH, treesBuild, "the trees");
@@ -8864,7 +8883,7 @@
   partsProgress = () => { if (balSpin.hidden) return; const n = BQ.all - BQ0.all, d = BQ.done - BQ0.done, left = BQ.q.length + (BQ.running ? 1 : 0);
     balSpin.querySelector(".balance-spin-words").textContent = left ? `⚖️ JIT-compiling the Hazel parts chosen, ${Math.min(d + 1, n)} of ${n}; the game goes on, each part its JavaScript until then` : "";
     if (!left) balSpin.hidden = true; };
-  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, cache: CCH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
+  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, cache: CCH, canvas: CNV, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
     birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, flowers: FLH, magic: MGH, bits: BTH, weather: WTH, dark: DKH, plants: PLH, works: WKH, lodges: LDH, wet: WAH };
   const PART_F = { plan: [PLAN, "hazel"], rivers: [RIVERS, "hazel"], folk: [FOLK, "hazel"], way: [WAY, "hazelOn"] };
   const waterWay = () => WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
@@ -8947,6 +8966,7 @@
   const hzSprites = hzBox("sprites-hazel", SPH.mode !== "js", "🌳 placing the pictures by Hazel (draw/Sprites.hz): the trees swaying, opening and falling, the houses opening, the roots, every picture in its bands; every call the same as the JavaScript's", on => drawMode(SPH, "sprites", on));
   const hzTick = hzBox("tick-hazel", TKS.mode !== "js", "⏱️ the step by Hazel (step/Tick.hz): what happens each step and in what order, a faint and its waking, a chimney's smoke; every call the same as the JavaScript's", on => drawMode(TKS, "tick", on));
   const hzCache = hzBox("cache-hazel", CCH.mode !== "js", "🖼️ the picture cache by Hazel (draw/Cache.hz): which pictures are kept, painted afresh or let go; every call the same as the JavaScript's", on => drawMode(CCH, "cache", on));
+  const hzCanvas = hzBox("canvas-hazel", CNV.mode !== "js", "🧻 the canvases by Hazel (draw/Canvas.hz): each picture's canvas made, given again, let go of and counted, and all let go of when one cannot be made; every call the same as the JavaScript's", on => drawMode(CNV, "canvas", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
@@ -8982,9 +9002,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzCache, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzCache, hzCanvas, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzCache, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzCache, hzCanvas, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

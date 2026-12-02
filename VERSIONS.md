@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.337 (2026-12-02)
+
+- **Gnome world: the canvases by Hazel** (Matthew: "push draw category to 100%"; ^report(82)'s builtins at work). world/draw/Canvas.hz does what the page's newCanvas, dropCanvas and purgePictures did. A canvas wanted is given again from the pool if one of its size waits there (cleared), else made (unless past the test cap); one that cannot be made, too wide or refused its context (a host's exception caught by `try_act`), has a note kept, every picture let go of and is tried once more, else a blank one of a pixel is given. A canvas let go of waits in the pool while it has room, else goes back to the browser; all counted. Letting every picture go goes cache by cache, a cache that throws noted with its message (`try_catch`, new today) and the rest let go of still. The pool's lists are made by `construct`, the canvases by `host("document")`, their missing fields set by Reflect. node/canvas-check.mjs runs 1,511 scripted steps both ways (4,155 canvas operations: made, sized, cleared, pooled, refused, purged) and finds every one the same. Who asked for a canvas (CANVAS.by, for the checks) is one page function now, canvasTrace, for both ways.
+
 ## 0.0.336 (2026-12-02)
 
 - **Gnome world: a hand-made level's pods placed by Hazel** (the making toward 100%). Each pod, a gnome house of one room under the land: its room three columns in from its column, under the lower of its two columns' land, carved as a village's room is, lit, kept and furnished, and its power up by the far wall. That was in handMade; it is now podsJS, and world/make/Greats.hz pods does the same (the page fills in the plan's defaults, carves through Village.hz and furnishes through the rules); handMade now only calls the caves', the pods' and the placings' parts. The placed check now builds 80 pods both ways: all the same.
