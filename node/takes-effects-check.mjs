@@ -15,7 +15,7 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const BODY = `const VW = 30, VH = 17; const S = { g: null, coins: [], rainbows: [], parts: [], points: 0, frame: 0, cam: { x: 0, y: 0, set: true }, rainbowPts: 100, rainbowBack: 300, jelly: { on: false } };
-  const LOG = []; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
+  const LOG = []; const workSet = (i, kind) => { S.works && S.works.set(i, kind); }; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
   // (the page's own rainbowBurst, its die the check's seeded Math.random; the confetti and beams compared after)
   S.confetti = []; S.beams = [];
   const popWord = (t, x, y) => LOG.push(["word", t, x, y]);

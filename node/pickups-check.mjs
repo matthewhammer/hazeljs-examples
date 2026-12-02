@@ -18,7 +18,7 @@ const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(ap
 const WW = 64, WH = 40, KINDS = ["climb", "gear", "carrot", "carpet", "tail", "finder", "cathead", "jelly", "shoes", "flippers", "climber", "good", "super"];
 const BODY = `const NN = WW * WH, AIR = 0; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, Q = new Map();
   const mat = new Uint8Array(NN), gem = new Uint8Array(NN), top = new Int16Array(WW);
-  const S = { g: { x: 0, y: 0 }, items: [], heartItems: [], hearts: 3, carrots: 0, gems: 0, carpet: {}, tail: {}, jelly: {}, works: new Map(), parts: [], found: 0, gemTotal: 5, party: null, banner: null }; const LOG = []; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
+  const S = { g: { x: 0, y: 0 }, items: [], heartItems: [], hearts: 3, carrots: 0, gems: 0, carpet: {}, tail: {}, jelly: {}, works: new Map(), parts: [], found: 0, gemTotal: 5, party: null, banner: null }; const LOG = []; const workSet = (i, kind) => { S.works && S.works.set(i, kind); }; let SND = null; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) }; 
   const H = () => null, dirtyRootsAt = () => {}, dropStones = () => {},  popWord = (t, x, y) => LOG.push(["word", t, x, y]), keep = (k, v) => LOG.push(["keep", k, v]),
     catHeadFound = it => LOG.push(["cathead", it.x]), useRide = k => LOG.push(["ride", k]), powerNote = (k, o) => LOG.push(["note", k, o ? o.label : null]);
   const EFH = FGH; const effectsHz = () => !!EFH;

@@ -14,7 +14,7 @@ const ROOT = new URL("../world/", import.meta.url);
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const BODY = `const S = { parts: [], jelly: { lean: 0, rings: [] }, confetti: [], beams: [], smoke: [], leaves: [] }; const LOG = []; let GLOW = false; const words = { push: o => LOG.push(["word", o.t]) };
+const BODY = `const S = { parts: [], jelly: { lean: 0, rings: [] }, confetti: [], beams: [], smoke: [], leaves: [] }; const LOG = []; const workSet = (i, kind) => { S.works && S.works.set(i, kind); }; let GLOW = false; const words = { push: o => LOG.push(["word", o.t]) };
   const SND = { flash: () => LOG.push(["snd flash"]), bloop: () => LOG.push(["snd bloop"]) }; const jellyGlow = () => GLOW ? 1 : 0;
   const rand = () => 0, popWord = () => {}, dirtyRootsAt = () => {}, dropStones = () => {}, gemFound = () => {}, keep = () => {}, catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, travel = () => {}, rainbowBurst = () => {};
   ${grab(/  const RAINBOW = [^\n]*\n/)}${grab(/  const JELLY_SILVER = [^\n]*\n/)}

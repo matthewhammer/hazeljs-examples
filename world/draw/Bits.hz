@@ -136,12 +136,13 @@ let stone : (Floats32, Ints32, Float, Float, Float, Float, Bool, Bool, Float) ->
   let _ <- (if set then putB(bf, at, [3., 20., 12., 6., 550., 4., float_max(1, rad * 0.22), 11.]) else pure(())) in
   putB(bf, at, [2., 255., 245., 225., (if dim then 100 else 300), 6., 29., x + rad * 0.2, y - rad * 0.25, rad * 0.38, rad * 0.16, 0 - 0.3, 0., 7., 10.,
     2., 0., 0., 0., 180., 6., 29., x - rad * 0.1, y + rad * 0.3, rad * 0.55, rad * 0.14, 0., 0., pi, 10.]);
-# The pebbles in view, in front of the walls or behind (the page's drawPebbles): the tile size, which, the tiles in view (c0 to c1, r0 to r1), pi #
-let pebbles : (Float, Bool, Float, Float, Float, Float, Float, [PebbleAt], Floats32, Ints32) -> Act(()) = fun (s, front, c0, c1, r0, r1, pi, ps, bf, at) -> use Float in
+# The pebbles in view, in front of the walls or behind (the page's drawPebbles; 2026-12-02: the page's own pebbles read in place, not copied each frame): the tile size, which, the tiles in view (c0 to c1, r0 to r1), pi #
+let pebbles : (Float, Bool, Float, Float, Float, Float, Float, [Obj(PebbleAt)], Floats32, Ints32) -> Act(()) = fun (s, front, c0, c1, r0, r1, pi, ps, bf, at) -> use Float in
   case ps
   | [] => pure(())
-  | p :: more => (let _ <- (if (if p.front then !front else front) || p.x < c0 - 1 || p.x > c1 + 1 || p.y < r0 - 1 || p.y > r1 + 2 then pure(())
-      else (let k = (if front then 1 else 0.82) in stone(bf, at, p.x * s, (p.y - p.rad * 0.55 * k) * s, p.rad * k * s, p.v, false, !front, pi))) in
+  | q :: more => (let pf <- get(field(q, "front")) in let px <- get(field(q, "x")) in let py <- get(field(q, "y")) in
+      let _ <- (if (if pf then !front else front) || px < c0 - 1 || px > c1 + 1 || py < r0 - 1 || py > r1 + 2 then pure(())
+      else (let rad <- get(field(q, "rad")) in let v <- get(field(q, "v")) in let k = (if front then 1 else 0.82) in stone(bf, at, px * s, (py - rad * 0.55 * k) * s, rad * k * s, v, false, !front, pi))) in
     pebbles(s, front, c0, c1, r0, r1, pi, more, bf, at))
   end;
 # ---- a tile's stones, set in it (the page's stoneTile and stonesIn, a picture a tile square kept for each kind and size): one, two or three stones by the tile's kind, each with a dark edge; and the shaded edges of a dug tile (the page's edges: a fade from the top, the left or the right) #

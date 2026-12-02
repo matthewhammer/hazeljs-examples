@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.308 (2026-12-02)
+
+- **Gnome world: the pebbles are drawn from where they are** (the drawing-cost hunt). The Hazel pebbles (world/draw/Bits.hz) were handed a fresh copy of every pebble each frame (a new record for each, twice a frame, in front and behind); they now read the page's own pebbles in place. The confetti and pebbles check finds every call the same.
+- **Checks: the dig, pickups, steps, takes, jelly and talk checks know the page's workSet** (0.0.307 kept the works by tile; the dig check's stand-in lacked it and failed on GitHub).
+
 ## 0.0.307 (2026-12-02)
 
 - **Gnome world: the works in the tunnels are drawn by Hazel, and only those in view are looked at** (the drawing toward 100%, and the drawing-cost hunt). The ladders, frames and planks a dig leaves were the page's drawWorks, called between the Hazel tunnels' two halves, and it walked every work in the world each frame to find those in view (some 4,000 in a long game). The works are now kept by tile as well (WK: 1 a ladder, 2 a frame or a plank, beside S.works), and both versions walk only the tiles in view, row by row; world/draw/Tunnels.hz draws them in its second pass (planks, rails, rungs, posts, beams and braces). drawWorks writes its colours as the replay does (rgb(...), the same colours). The tunnels check now draws made-up works both ways: every call the same.

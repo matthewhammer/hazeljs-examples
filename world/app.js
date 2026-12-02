@@ -1177,7 +1177,7 @@
   function drawPebbles(front, c0, c1, r0, r1) {
     if (!S.pebbles) return;
     if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.pebbles === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 });
-      const ps = S.pebbles.map(p => ({ x: p.x, y: p.y, rad: p.rad, v: p.v, front: !!p.front })); hzPaint(ctx, P, () => BTH.fn.pebbles(T, !!front, c0, c1, r0, r1, Math.PI, ps, P.buf, P.at)); return; }
+      hzPaint(ctx, P, () => BTH.fn.pebbles(T, !!front, c0, c1, r0, r1, Math.PI, S.pebbles, P.buf, P.at)); return; }   // (2026-12-02: the pebbles read in place, not copied each frame)
     drawPebblesJS(front, c0, c1, r0, r1);
   }
   function drawPebblesJS(front, c0, c1, r0, r1) {
