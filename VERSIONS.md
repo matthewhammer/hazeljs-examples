@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.271 (2026-12-01)
+
+- **Gnome world: the rivers' plants grown by Hazel** (the making). A fifth program, make/Plants.hz, grows each river's plants as plantRiver did, by the river's own chance: reeds and cattails by the banks, tape grass, pondweed and milfoil in the water, lilies with their pads and lotuses near the banks, none behind a lodge's dam. Hazel hands back the plants themselves (a list of records, which come back to the page as objects with every number exact); the page keeps each kind's own fields. Checked: 132 plants in 25 made-up rivers by the page's own plantRiver both ways (node/make-check.mjs, in CI); and both levels in the page, the frogs on the lilies' pads included.
+
 ## 0.0.270 (2026-12-01)
 
 - **Gnome world: the rabbits placed by Hazel** (the making). make/Finish.hz now decides where the rabbits live as makeBunnies did: every 28 to 57 columns on open ground (away from the world's edges, the rivers, steep steps and the great trees), one or two, each its way facing, its wait and its fur by the rabbits' own chance; where Clover waits, and her carrot. The page makes the records from Hazel's whole numbers, so every position is the same to the bit. Checked: 41 rabbits in 12 made-up worlds, by the page's own makeBunnies both ways (node/make-check.mjs, in CI); and both levels in the page.

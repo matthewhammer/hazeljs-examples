@@ -8,7 +8,7 @@
 // (0.0.45) The front page is an app of its own (manifest.webmanifest): one icon on a tablet's home screen holding every
 // activity. So the worker saves, at once, the front page's own files, offline.js, and Hazel's library, which the Petri net
 // runs its rules with (and every app falls back to): before, those were saved only once a page had asked for them online.
-const VERSION = "0.0.270";
+const VERSION = "0.0.271";
 const CACHE = "hazeljs-examples-" + VERSION;
 // (files a page saves on request, the Tarot's woodcut faces, and every face a page has shown: kept across versions)
 const EXTRA = "hazeljs-examples-extra";
@@ -241,6 +241,7 @@ const PRECACHE = [
   "world/make/Caverns.hz",
   "world/make/Village.hz",
   "world/make/Finish.hz",
+  "world/make/Plants.hz",
   "world/hazel-share.json",
   "world/draw/Lodges.hz",
   "world/draw/Works.hz",

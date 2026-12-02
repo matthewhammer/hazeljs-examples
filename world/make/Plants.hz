@@ -1,0 +1,43 @@
+# Making the world in Hazel, its fifth program (2026-12-01; Matthew: "I'd also like to handle 'making the world' at nearest to 100% as possible too"): a river's plants, as the page's plantRiver grows them, by the river's own chance (seed: its x times 31, its width times 7, its kind): at each column (not behind a lodge's dam), by the bank and shallow, reeds (some cattails); else, in water a tile deep at least, tape grass (deep), pondweed or milfoil; and, from one to five deep and near a bank, lilies (two to four pads, some with a lotus in bloom or in bud) #
+let chance : (Float, Float) -> Float = fun (seed, i) -> use Float in let x = sin(seed * 71.3 + i * 13.7) * 43758.5453 in x - floor(x);
+let plus : (Int, Int) -> Int = fun (a, b) -> a + b;
+let none : Plant = (kind = "", k = 0, x = 0., n = 0, cat = false, hgt = 0., seed = 0., pads = [], lotus = "", lx = 0.);
+let behindDam : ([(a = Float, b = Float)], Float) -> Bool = fun (spans, c) -> case spans | [] => false | s :: more => (use Float in c >= s.a && c <= s.b) || behindDam(more, c) end;
+# a lily's pads, i to n, the chance at j: each placed across the column, kept inside the river #
+let pads : (Float, Float, Float, Float, Float, Float, Float) -> ([Pad], Float) = fun (seed, rx, rw, c, n, i, j) -> use Float in
+  if i >= n then ([], j) else
+    (let x = float_max(rx + 0.4, float_min(rx + rw - 0.4, c + 0.5 + (i - (n - 1) / 2) * (0.7 + chance(seed, j) * 0.35))) in
+      let p = (x = x, rx = 0.34 + chance(seed, j + 1) * 0.2, notch = chance(seed, j + 2) * 6.28, seed = chance(seed, j + 3) * 100) in
+      let (more, j2) = pads(seed, rx, rw, c, n, i + 1, j + 4) in (p :: more, j2));
+# a column's lily, if it has one (at least one plant else none), the chance at j #
+let lily : (Float, Float, Float, Float, Int, Float, Float, Float) -> ([Plant], Float) = fun (seed, rx, rw, c, k, depth, edge, j) -> use Float in
+  if depth >= 1 && depth <= 5 && edge <= 4 && chance(seed, j) < 0.3 then
+    (let n = 2 + floor(chance(seed, j + 1) * 3) in let (ps, j2) = pads(seed, rx, rw, c, n, 0, j + 2) in
+      let bloom = chance(seed, j2) < 0.5 in
+      let (lotus, j3) = (if bloom then (if chance(seed, j2 + 1) < 0.72 then ("bloom", j2 + 2) else ("bud", j2 + 2)) else ("", j2 + 1)) in
+      ([(kind = "lily", k = k, x = c + 0.5, n = 0, cat = false, hgt = 0, seed = chance(seed, j3 + 1) * 100, pads = ps, lotus = lotus, lx = c + 0.3 + chance(seed, j3) * 0.4)], j3 + 2))
+  else ([], (if depth >= 1 && depth <= 5 && edge <= 4 then j + 1 else j));
+# a column's reed or weed (at most one), the chance at j #
+let reedOrWeed : (Float, Float, Int, Float, Float, Float) -> ([Plant], Float) = fun (seed, c, k, depth, edge, j) -> use Float in
+  let shore = edge <= 1 && depth <= 3 in
+  if shore && chance(seed, j) < 0.7 then
+    ([(kind = "reed", k = k, x = c + 0.2 + chance(seed, j + 1) * 0.6, n = plus(3, int_of_float(floor(chance(seed, j + 2) * 4))), cat = chance(seed, j + 3) < 0.65, hgt = 0, seed = chance(seed, j + 4) * 100, pads = [], lotus = "", lx = 0)], j + 5)
+  else
+    (let j1 = (if shore then j + 1 else j) in
+      if depth >= 1 && chance(seed, j1) < 0.42 then
+        (let v = chance(seed, j1 + 1) in let kind = (if depth >= 4 && v < 0.5 then "tape" else if v < 0.78 then "pondweed" else "milfoil") in
+          ([(kind = kind, k = k, x = c + 0.15 + chance(seed, j1 + 2) * 0.7, n = plus(4, int_of_float(floor(chance(seed, j1 + 3) * 5))), cat = false, hgt = 0.45 + chance(seed, j1 + 4) * 0.4, seed = chance(seed, j1 + 5) * 100, pads = [], lotus = "", lx = 0)], j1 + 6))
+      else ([], (if depth >= 1 then j1 + 1 else j1)));
+# the plants from column k on (the bed's depths from there), the chance at j #
+let plantsFrom : (Float, Float, Float, Float, [Float], [(a = Float, b = Float)], Int, Float) -> [Plant] = fun (seed, rx, rw, level, beds, spans, k, j) -> use Float in
+  case beds
+  | [] => []
+  | b :: more =>
+    let k1 = plus(k, 1) in let c = rx + float_of_int(k) in let depth = b - level in let edge = float_min(float_of_int(k), rw - 1 - float_of_int(k)) in
+    if behindDam(spans, c) then plantsFrom(seed, rx, rw, level, more, spans, k1, j) else
+      (let (a, j1) = reedOrWeed(seed, c, k, depth, edge, j) in let (l, j2) = lily(seed, rx, rw, c, k, depth, edge, j1) in
+        a @ l @ plantsFrom(seed, rx, rw, level, more, spans, k1, j2))
+  end;
+# A river's plants: its x, width and kind, its level, its bed by column, the spans its lodges' dams stand across #
+let plants : (Float, Float, Float, Float, [Float], [(a = Float, b = Float)]) -> [Plant] = fun (rx, rw, kind, level, beds, spans) -> use Float in
+  plantsFrom(rx * 31 + rw * 7 + kind, rx, rw, level, beds, spans, 0, 0)

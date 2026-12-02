@@ -1007,19 +1007,20 @@
   async function makeBuild() {
     MKH.err = "";
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4] = await Promise.all([text("make/preamble.hz?v=" + Date.now()), text("make/Ground.hz?v=" + Date.now()), text("make/Caverns.hz?v=" + Date.now()), text("make/Village.hz?v=" + Date.now()), text("make/Finish.hz?v=" + Date.now())]); MKH.src = { pre, mod, mod2, mod3, mod4 }; } }
+    try { if (!MKH.src) { const [pre, mod, mod2, mod3, mod4, mod5] = await Promise.all([text("make/preamble.hz?v=" + Date.now()), text("make/Ground.hz?v=" + Date.now()), text("make/Caverns.hz?v=" + Date.now()), text("make/Village.hz?v=" + Date.now()), text("make/Finish.hz?v=" + Date.now()), text("make/Plants.hz?v=" + Date.now())]); MKH.src = { pre, mod, mod2, mod3, mod4, mod5 }; } }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const t0 = TNOW(); let J;
     // (two programs, each within the browser's stack)
-    let J2, J3, J4; try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
+    let J2, J3, J4, J5; try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
       J2 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
       J3 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
-      J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" }); }
+      J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" });
+      J5 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Plants", text: MKH.src.mod5 }], tail: "(plants = Plants.plants)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value } : null;
-    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
-    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled), ms: Math.round(MKH.ms), err: MKH.err };
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && okJ(J5) && typeof J5.value.plants === "function" && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value, ...J5.value } : null;
+    if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || []), ...((J5 && J5.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
+    return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled && J5 && J5.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
@@ -3022,6 +3023,11 @@
   // clumps of lily pads, each pad floating on the waves on its stem from a rhizome rooted in the bed; over some a lotus, its
   // bloom held up out of the water on its own stalk, or a bud. None where a lodge stands.
   function plantRiver(R) {
+    // (2026-12-01: grown in Hazel, make/Plants.hz plants: each kind's own fields kept, in the page's order)
+    if (makeHz()) { const spans = S.lodges.filter(L => L.river === R).map(L => ({ a: L.x - 1, b: L.x + L.w }));
+      R.plants = MKH.fn.plants(R.x, R.w, R.kind, R.level, R.bed, spans).map(p => p.kind === "reed" ? { kind: p.kind, k: p.k, x: p.x, n: p.n, cat: p.cat, seed: p.seed }
+        : p.kind === "lily" ? { kind: p.kind, k: p.k, x: p.x, pads: p.pads.map(d => ({ x: d.x, rx: d.rx, notch: d.notch, seed: d.seed })), lotus: p.lotus || null, lx: p.lx, seed: p.seed }
+        : { kind: p.kind, k: p.k, x: p.x, n: p.n, hgt: p.hgt, seed: p.seed }); return; }
     const r = seededR(R.x * 31 + R.w * 7 + R.kind), P = []; let j = 0; const q = () => r(j++);
     for (let k = 0; k < R.w; k++) { const c = R.x + k, depth = R.bed[k] - R.level, edge = Math.min(k, R.w - 1 - k);
       if (S.lodges.some(L => L.river === R && c >= L.x - 1 && c <= L.x + L.w)) continue;   // (a dam spans the channel, behind the water: plants grow before it)

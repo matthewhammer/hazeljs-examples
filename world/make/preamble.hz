@@ -3,3 +3,6 @@ type LandView = (ww = Int, wh = Int, sl = Int, nl = Int) in
 type WetView = (ww = Int, wh = Int, tl = Int, table = Float, nr = Int) in
 # under the ground: the world's size, whether the level is placed by hand (its caves its own, no clay bowls), the places' count #
 type UnderView = (ww = Int, wh = Int, hand = Bool, n = Int) in
+# a river's plant as Hazel makes it (one shape for every kind; the page keeps each kind's fields): a reed, a tape grass, a pondweed, a milfoil or a lily (its pads, its lotus, "" for none) #
+type Pad = (x = Float, rx = Float, notch = Float, seed = Float) in
+type Plant = (kind = String, k = Int, x = Float, n = Int, cat = Bool, hgt = Float, seed = Float, pads = [Pad], lotus = String, lx = Float) in
