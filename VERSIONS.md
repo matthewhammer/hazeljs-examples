@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.245 (2026-12-01)
+
+- **Gnome world: the party's confetti drawn by Hazel** (towards 100% of the drawing). draw/Bits.hz now draws the confetti of a level's party, as the page's drawParty did: paper squares spinning and flipping, stars twinkling, bubbles rising, a rainbow cloud's gems with their glint, fading. The page still moves the pieces (that is the world's update, next). Checked: 600 handfuls of every kind, the same calls as the JavaScript's (node/confetti-check.mjs, in CI).
+
 ## 0.0.244 (2026-12-01)
 
 - **Gnome world: the houses' fronts drawn by Hazel each frame** (towards 100% of the drawing). draw/Houses.hz now draws, over each house's kept picture, what the page's drawHouseFront drew each frame: the lantern's flame and its flickering glow, the sign on its bracket swinging in the wind with its emblem in the roof's colour, the weathercock turned to face the wind, the bees about the skeps. Checked: 324 fronts (every one thing more, roofs, frames, winds either way, tile sizes), with every house 4,740 drawings and 4.8 million calls, the same as the JavaScript's; in the page, three village views the same to the pixel. Houses.hz is at 72 top-level lets, within the browser's stack.

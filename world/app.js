@@ -1406,6 +1406,21 @@
     for (let i = 0; i < n && S.confetti.length < 500; i++) { const k = Math.random();
       S.confetti.push({ kind: k < 0.62 ? 0 : k < 0.86 ? 1 : 2, x, y, vx: vx0 + (Math.random() - 0.5) * spread, vy: vy0 - Math.random() * spread * 0.6, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 14, col: PARTY[Math.floor(Math.random() * PARTY.length)], z: 0.12 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0 }); }
   }
+  // (a colour as one number, for Hazel: #rrggbb or #rgb)
+  const confettoCol = c => { if (typeof c !== "string" || c[0] !== "#") return 0; const h = c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1, 7); return parseInt(h, 16) || 0; };
+  // (the confetti drawn, as drawParty drew each piece after moving it)
+  function confettiJS(keep, s) {
+    const c = ctx;
+    for (const p of keep) { const x = p.x * s, y = p.y * s, z = p.z * s;
+
+      if (p.kind === 0) { c.save(); c.translate(x, y); c.rotate(p.rot); c.scale(1, Math.cos(p.t * 9 + p.ph)); c.fillStyle = p.col; c.fillRect(-z, -z * 0.45, z * 2, z * 0.9); c.restore(); }
+      else if (p.kind === 1) { const tw = 0.75 + 0.25 * Math.sin(p.t * 14 + p.ph); c.fillStyle = p.col === "#ffffff" ? "#fef08a" : p.col; c.beginPath();
+        for (let i = 0; i < 10; i++) { const a = p.rot + i * Math.PI / 5, r = (i % 2 ? 0.45 : 1.15) * z * tw; if (i) c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); else c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
+      else if (p.kind === 3) { const k = Math.max(0, 1 - p.t / 3); c.save(); c.globalAlpha = Math.min(1, k * 1.6); c.translate(x, y); c.rotate(p.rot); const zz = z * 1.25;   // (0.0.140: a rainbow cloud's gems, cut stones in its colours, a glint on each)
+        c.fillStyle = p.col; c.beginPath(); c.moveTo(0, -zz); c.lineTo(zz * 0.7, -zz * 0.25); c.lineTo(0, zz); c.lineTo(-zz * 0.7, -zz * 0.25); c.closePath(); c.fill();
+        c.fillStyle = "rgba(255,255,255,0.55)"; c.beginPath(); c.moveTo(0, -zz); c.lineTo(zz * 0.7, -zz * 0.25); c.lineTo(0, -zz * 0.05); c.closePath(); c.fill(); c.restore(); }
+      else { c.strokeStyle = "rgba(224,242,254,0.85)"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.arc(x, y, z * 1.6, 0, 7); c.stroke(); } }
+  }
   function drawParty(s, now) {
     const P = S.party; if (!P && !(S.confetti && S.confetti.length)) return; const c = ctx, dt = Math.min(0.05, (now - (S.partyAt || now)) / 1000); S.partyAt = now;
     if (P) { const age = now - P.t, g = S.g, L = S.cam.x, B = S.cam.y + VH;
@@ -1418,14 +1433,13 @@
       if (p.kind === 2) { p.vy = Math.max(p.vy - 0.6 * dt, -2.8); p.x += (p.vx + Math.sin(p.t * 3 + p.ph) * 0.5) * dt; p.y += p.vy * dt; }
       else { p.vy = Math.min(p.vy + 11 * dt, p.kind === 0 ? 2.6 : 4.5); p.vx *= 1 - 1.2 * dt; p.x += (p.vx + (p.kind === 0 ? Math.sin(p.t * 5 + p.ph) * 0.6 : 0)) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
       if (p.t > 8 || p.y > S.cam.y + VH + 2 || p.y < S.cam.y - 3) continue;
-      keep.push(p); const x = p.x * s, y = p.y * s, z = p.z * s;
-      if (p.kind === 0) { c.save(); c.translate(x, y); c.rotate(p.rot); c.scale(1, Math.cos(p.t * 9 + p.ph)); c.fillStyle = p.col; c.fillRect(-z, -z * 0.45, z * 2, z * 0.9); c.restore(); }
-      else if (p.kind === 1) { const tw = 0.75 + 0.25 * Math.sin(p.t * 14 + p.ph); c.fillStyle = p.col === "#ffffff" ? "#fef08a" : p.col; c.beginPath();
-        for (let i = 0; i < 10; i++) { const a = p.rot + i * Math.PI / 5, r = (i % 2 ? 0.45 : 1.15) * z * tw; if (i) c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); else c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
-      else if (p.kind === 3) { const k = Math.max(0, 1 - p.t / 3); c.save(); c.globalAlpha = Math.min(1, k * 1.6); c.translate(x, y); c.rotate(p.rot); const zz = z * 1.25;   // (0.0.140: a rainbow cloud's gems, cut stones in its colours, a glint on each)
-        c.fillStyle = p.col; c.beginPath(); c.moveTo(0, -zz); c.lineTo(zz * 0.7, -zz * 0.25); c.lineTo(0, zz); c.lineTo(-zz * 0.7, -zz * 0.25); c.closePath(); c.fill();
-        c.fillStyle = "rgba(255,255,255,0.55)"; c.beginPath(); c.moveTo(0, -zz); c.lineTo(zz * 0.7, -zz * 0.25); c.lineTo(0, -zz * 0.05); c.closePath(); c.fill(); c.restore(); }
-      else { c.strokeStyle = "rgba(224,242,254,0.85)"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.arc(x, y, z * 1.6, 0, 7); c.stroke(); } }
+      keep.push(p); }
+    // (2026-12-01: the pieces drawn by Hazel when the bits are, Bits.hz's confetti; the page still moves them)
+    if (BTH.mode !== "js" && BTH.fn && typeof BTH.fn.confetti === "function" && !LINE) {
+      const ps = keep.map(p => ({ kind: p.kind, x: p.x, y: p.y, z: p.z, rot: p.rot || 0, t: p.t, ph: p.ph || 0, col: confettoCol(p.col), white: p.col === "#ffffff" }));
+      for (;;) { BTH.at[0] = 0; try { BTH.fn.confetti(s, Math.PI, ps, BTH.buf, BTH.at); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && BTH.buf.length < 1 << 24) { BTH.buf = new Float32Array(BTH.buf.length * 2); continue; } throw e; } break; }
+      replayCalls(BTH.buf, BTH.at[0]); }
+    else confettiJS(keep, s);
     S.confetti = keep;
   }
   // (0.0.140) the swirling vortex: arms of light winding in to a dark eye, turning, sparks drawn into it
@@ -5936,7 +5950,7 @@
     try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits)" }); }
+    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti)" }); }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
     if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

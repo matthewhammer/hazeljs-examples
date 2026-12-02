@@ -91,4 +91,29 @@ let bits : (Float, [Bit], Floats32, Ints32) -> Act(()) = fun (s, ps, buf, at) ->
           (let _ <- w2(buf, at, 1., p.col) in
             w5(buf, at, 5., (use Float in p.x * s), (use Float in p.y * s), (use Float in s * 0.1), (use Float in s * 0.1)))) in
       bits(s, more, buf, at))
+  end;
+# ---- the party's confetti, drawn (the page's drawParty, its drawing: 2026-12-01, towards 100% of the drawing; the page still moves the pieces): paper squares spinning and flipping, stars twinkling, bubbles rising, a rainbow cloud's gems with a glint, fading #
+let putB : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in putB(bf, at, more))
+  end;
+let star : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x, y, z, rot, tw, pi, i) -> use Float in
+  if i < 10 then (let a = rot + i * pi / 5 in let r = (if i - floor(i / 2) * 2 == 1 then 0.45 else 1.15) * z * tw in let _ <- putB(bf, at, [(if i == 0 then 7 else 8), x + cos(a) * r, y + sin(a) * r]) in star(bf, at, x, y, z, rot, tw, pi, i + 1))
+  else putB(bf, at, [9., 10.]);
+let confetto : (Floats32, Ints32, Float, Float, Confetto) -> Act(()) = fun (bf, at, s, pi, p) -> use Float in
+  let x = p.x * s in let y = p.y * s in let z = p.z * s in
+  if p.kind == 0 then (let _ <- putB(bf, at, [14., 38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, p.rot) in
+    let _ <- putB(bf, at, [43.]) in let _ <- wp(bf, at, 1.) in let _ <- wp(bf, at, cos(p.t * 9 + p.ph)) in putB(bf, at, [1., p.col, 5., 0 - z, (0 - z) * 0.45, z * 2, z * 0.9, 16.]))
+  else if p.kind == 1 then (let tw = 0.75 + 0.25 * sin(p.t * 14 + p.ph) in let _ <- putB(bf, at, [1., (if p.white then 16707722 else p.col), 6.]) in star(bf, at, x, y, z, p.rot, tw, pi, 0))
+  else if p.kind == 3 then (let k = float_max(0, 1 - p.t / 3) in let zz = z * 1.25 in
+    let _ <- putB(bf, at, [14., 51.]) in let _ <- wp(bf, at, float_min(1, k * 1.6)) in let _ <- putB(bf, at, [38.]) in let _ <- wp(bf, at, x) in let _ <- wp(bf, at, y) in let _ <- putB(bf, at, [39.]) in let _ <- wp(bf, at, p.rot) in
+    putB(bf, at, [1., p.col, 6., 7., 0., 0 - zz, 8., zz * 0.7, (0 - zz) * 0.25, 8., 0., zz, 8., (0 - zz) * 0.7, (0 - zz) * 0.25, 9., 10.,
+      2., 255., 255., 255., 550., 6., 7., 0., 0 - zz, 8., zz * 0.7, (0 - zz) * 0.25, 8., 0., (0 - zz) * 0.05, 9., 10., 16.]))
+  else putB(bf, at, [3., 224., 242., 254., 850., 4., float_max(1, s * 0.03), 6., 28., x, y, z * 1.6, 0., 7., 11.]);
+# The confetti: the tile size, pi, the pieces in the order the page keeps them #
+let confetti : (Float, Float, [Confetto], Floats32, Ints32) -> Act(()) = fun (s, pi, ps, bf, at) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let _ <- confetto(bf, at, s, pi, p) in confetti(s, pi, more, bf, at))
   end
