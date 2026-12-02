@@ -1,0 +1,74 @@
+# A fallen tree's limbs, in Hazel (2026-12-02, the world's update; the page's fallenOf): what a tree is, once it falls, for the beavers to cut up: its limbs, the trunk first, each with the limb it grows from, a tile to a unit; and the pieces they are cut in, depth first, each limb after its own limbs, the trunk last, top first. A pine or a willow (kinds 1 and 4): a trunk and its boughs, one side then the other. Another tree: as the page's leafyFrame grows it (as draw/Trees.hz grows its picture), scaled from its picture's 330 to its height #
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+let atan2h : (Float, Float, Float) -> Float = fun (pi, y, x) -> use Float in
+  if x > 0 then atan(y / x) else if x < 0 then (if y >= 0 then atan(y / x) + pi else atan(y / x) - pi) else if y > 0 then pi / 2 else if y < 0 then (0 - pi) / 2 else 0;
+let wrapUp : (Float, Float) -> Float = fun (pi, d) -> use Float in if d > pi then wrapUp(pi, d - 2 * pi) else d;
+let wrapDown : (Float, Float) -> Float = fun (pi, d) -> use Float in if d < 0 - pi then wrapDown(pi, d + 2 * pi) else d;
+let toward : (Float, Float, Float, Float) -> Float = fun (pi, a, b, f) -> use Float in a + wrapDown(pi, wrapUp(pi, b - a)) * f;
+let cubicAt : (FallSeg, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (m * m * m * p.x0 + 3 * m * m * t * p.x1 + 3 * m * t * t * p.x2 + t * t * t * p.x3, m * m * m * p.y0 + 3 * m * m * t * p.y1 + 3 * m * t * t * p.y2 + t * t * t * p.y3);
+let cubicTan : (FallSeg, Float) -> (Float, Float) = fun (p, t) -> use Float in
+  let m = 1 - t in (3 * m * m * (p.x1 - p.x0) + 6 * m * t * (p.x2 - p.x1) + 3 * t * t * (p.x3 - p.x2), 3 * m * m * (p.y1 - p.y0) + 6 * m * t * (p.y2 - p.y1) + 3 * t * t * (p.y3 - p.y2));
+# a limb grown, and what it grows in turn (the page's growLimbs), each limb knowing the one it grows from (its place among those grown; -2 for one that starts the crown); the limbs newest first, and how many #
+let grow : (Float, Float, FallGrowth, FallGrown, Float, Float, Float, Float, Float, Float, Float, Float) -> FallGrown = fun (pi, seed, o, st, x, y, a, len, w, lvl, flare, parent) -> use Float in
+  let me = st.n in let id = st.id + 1 in let k = id * 23 in
+  let aE = toward(pi, a, (0 - pi) / 2, o.up) + (rnd(seed, k) - 0.5) * 0.45 in let am = toward(pi, a, aE, 0.5) in
+  let ex = x + cos(am) * len * 0.96 in let ey = y + sin(am) * len * 0.96 in
+  let px = 0 - sin(am) in let py = cos(am) in let v1 = (rnd(seed, k + 1) - 0.5) * 2 * o.wob * len in let v2 = (rnd(seed, k + 2) - 0.5) * 2 * o.wob * len in
+  let w1 = w * (if lvl == 0 then 0.42 else 0.72) in
+  let sg = (x0 = x, y0 = y, x1 = x + cos(a) * len * 0.36 + px * v1, y1 = y + sin(a) * len * 0.36 + py * v1, x2 = ex - cos(aE) * len * 0.34 + px * v2, y2 = ey - sin(aE) * len * 0.34 + py * v2, x3 = ex, y3 = ey, w0 = w * flare, w1 = w1, lvl = lvl, k = k, parent = parent) in
+  let st1 = (id = id, n = me + 1, segs = sg :: st.segs) in
+  if lvl == 0 then st1
+  else
+    (let bx = ex - cos(aE) * w1 * 0.3 in let by = ey - sin(aE) * w1 * 0.3 in let side = (if rnd(seed, k + 6) < 0.5 then 0 - 1 else 1) in let two = rnd(seed, k + 5) < 0.55 in
+      let st2 = grow(pi, seed, o, st1, bx, by, aE + (rnd(seed, k + 3) - 0.5) * 0.35, len * (0.72 + 0.12 * rnd(seed, k + 4)), w1 * 0.86, lvl - 1, 1.12, me) in
+      let st3 = grow(pi, seed, o, st2, bx, by, aE + side * (o.spread + 0.35 * rnd(seed, k + 7)), len * (o.shrink + 0.1 * rnd(seed, k + 9)), w1 * 0.64, lvl - 1, 1.2, me) in
+      let st4 = (if two then grow(pi, seed, o, st3, bx, by, aE + (0 - side) * (o.spread + 0.35 * rnd(seed, k + 8)), len * (o.shrink + 0.1 * rnd(seed, k + 10)), w1 * 0.64, lvl - 1, 1.2, me) else st3) in
+      if lvl >= 2 && rnd(seed, k + 12) < 0.7 then
+        (let t = 0.4 + 0.25 * rnd(seed, k + 13) in let s = cubicAt(sg, t) in let tg = cubicTan(sg, t) in let sd = (if rnd(seed, k + 14) < 0.5 then 0 - 1 else 1) in let wt = w + (w1 - w) * t in
+          case (s, tg)
+          | ((sx, sy), (tx, ty)) => grow(pi, seed, o, st4, sx, sy, atan2h(pi, ty, tx) + sd * (0.75 + 0.3 * rnd(seed, k + 15)), len * 0.5, wt * 0.46, lvl - 2, 1.3, me)
+          end)
+      else st4);
+# the grown limbs, oldest first, scaled by k, each one's limb counted from one more (the trunk to be first), a crown's start growing from the trunk #
+let scaled : ([FallSeg], Float, [FallSeg]) -> [FallSeg] = fun (xs, k, acc) -> use Float in
+  case xs
+  | [] => acc
+  | s :: more => scaled(more, k, (x0 = s.x0 * k, y0 = s.y0 * k, x1 = s.x1 * k, y1 = s.y1 * k, x2 = s.x2 * k, y2 = s.y2 * k, x3 = s.x3 * k, y3 = s.y3 * k, w0 = s.w0 * k, w1 = s.w1 * k, lvl = s.lvl, k = s.k, parent = (if s.parent == 0 - 2 then 0 else s.parent + 1)) :: acc)
+  end;
+# a broadleaf's limbs (kinds 0, 2, 3, and any other): as leafyFrame, its seed and how wide (wide), scaled to its height (hT) #
+let leafyLimbs : (Float, Float, Float, Float) -> [FallSeg] = fun (pi, seed, wide, hT) -> use Float in
+  let h2 = 320 in let lean = (rnd(seed, 1) - 0.5) * 0.18 in let tx = sin(lean) * h2 * 0.45 in let ty = (0 - h2) * 0.44 in
+  let o = (up = 0.22, spread = 0.55 * wide, shrink = 0.7, wob = 0.15) in
+  let start = fun (st, k) -> grow(pi, seed, o, st, tx + (k - 1) * 3, ty + 10 + 8 * rnd(seed, 25 + k), (0 - pi) / 2 + (k - 1) * 0.7 * wide + (rnd(seed, 10 + k) - 0.5) * 0.3, h2 * (0.21 + 0.05 * rnd(seed, 20 + k)), 15, 1, 1.25, 0 - 2) in
+  let st = start(start(start((id = 0, n = 0, segs = []), 0), 1), 2) in let k = hT / 330 in
+  let trunk = (x0 = 0, y0 = 2 * k, x1 = (tx * 0.15 + 4 * (rnd(seed, 3) - 0.5)) * k, y1 = (0 - h2) * 0.15 * k, x2 = (tx * 0.75 - 4 * (rnd(seed, 4) - 0.5)) * k, y2 = (0 - h2) * 0.3 * k, x3 = tx * k, y3 = ty * k, w0 = 30 * k, w1 = 19 * k, lvl = 3, k = seed, parent = 0 - 1) in
+  trunk :: scaled(st.segs, k, []);
+# a pine's or a willow's boughs, j to n #
+let boughs : (Float, Bool, Float, Float, Float, Float) -> [FallSeg] = fun (seed, pine, h, hT, j, n) -> use Float in
+  if j >= n then [] else
+    (let sd = (if j - floor(j / 2) * 2 == 1 then 1 else 0 - 1) in
+      let y0 = (if pine then (0 - h) * (0.22 + 0.7 * j / n) else (0 - h) * (0.85 + 0.03 * j)) in let len = (if pine then 0.5 + 1.4 * (1 - j / n) else hT * (0.3 + 0.08 * rnd(seed, j))) in
+      let ex = sd * len in let ey = y0 + (if pine then 0.25 * len else (0 - 0.2) * len) in
+      (x0 = 0, y0 = y0, x1 = sd * len * 0.35, y1 = y0 - 0.1 * len, x2 = sd * len * 0.7, y2 = ey - 0.05, x3 = ex, y3 = ey + (if pine then 0 else len * 0.4), w0 = (if pine then 0.12 else 0.24), w1 = 0.05, lvl = 0, k = j + 2, parent = 0)
+        :: boughs(seed, pine, h, hT, j + 1, n));
+# ---- the pieces: each limb after its own limbs, the trunk last in three, top first #
+let kidsOf : ([FallSeg], Float, Float) -> [Float] = fun (ss, i, j) -> use Float in
+  case ss | [] => [] | s :: more => (if s.parent == i then j :: kidsOf(more, i, j + 1) else kidsOf(more, i, j + 1)) end;
+let nth : ([FallSeg], Float) -> FallSeg = fun (ss, i) -> use Float in case ss | s :: more => (if i == 0 then s else nth(more, i - 1)) | [] => nth(ss, 0) end;
+let appendP : ([FallPiece], [FallPiece]) -> [FallPiece] = fun (xs, ys) -> case xs | [] => ys | x :: more => x :: appendP(more, ys) end;
+# the pieces of the limbs is, in turn: each one's own limbs' pieces, then its own #
+let visit : ([FallSeg], [Float]) -> [FallPiece] = fun (ss, is) -> use Float in
+  case is
+  | [] => []
+  | i :: more => appendP(visit(ss, kidsOf(ss, i, 0)), appendP((if i == 0 then [(i = 0, to = 2 / 3), (i = 0, to = 1 / 3), (i = 0, to = 0)] else if nth(ss, i).w0 >= 0.1 then [(i = i, to = 0 - 1)] else []), visit(ss, more)))
+  end;
+# A tree's limbs and pieces as it lies: its kind, height (its own, h) and seed #
+let fallen : (Float, Float, Float, Float) -> Fallen = fun (pi, kind, h, seed) -> use Float in
+  let hT = h * (if kind == 4 then 1.1 else 1) in
+  let segs = (if kind == 1 || kind == 4 then
+      (let pine = kind == 1 in let hh = hT * (if pine then 0.9 else 0.55) in let n = (if pine then 5 + floor(h / 3) else 4) in
+        (x0 = 0, y0 = 0, x1 = 0.05, y1 = (0 - hh) * 0.33, x2 = 0 - 0.05, y2 = (0 - hh) * 0.66, x3 = 0, y3 = 0 - hh, w0 = (if pine then 0.32 else 0.55), w1 = (if pine then 0.08 else 0.35), lvl = 3, k = 1, parent = 0 - 1)
+          :: boughs(seed + 5, pine, hh, hT, 0, n))
+    else leafyLimbs(pi, seed + 1, (if kind == 2 then 0.8 else if kind == 3 then 0.75 else 1.05), hT)) in
+  (segs = segs, pieces = visit(segs, [0]))

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.276 (2026-12-02)
+
+- **Gnome world: a fallen tree's limbs by Hazel** (the update). step/Fall.hz makes what a tree is once it falls, for the beavers to cut up, as fallenOf did: a pine's or a willow's trunk and boughs, or a broadleaf's limbs grown as its picture grows them (each limb knowing the one it grows from), scaled to its height, the trunk first; and the pieces they are cut in, each limb after its own limbs, the trunk last in three. It is a second program in the takes holder, with its own types (step/fall-preamble.hz), so the other step programs' preambles stay as they were. node/fall-check.mjs (CI: fall check) runs the page's own fallenOf beside it for 240 trees of every kind: every limb to the bit and every piece in order the same. In the page, all 84 trees of both levels came out the same either way (11 ms in Hazel for all of them, 5 ms in JavaScript, once a world).
+
 ## 0.0.275 (2026-12-02)
 
 - **Gnome world: the big trees' crowns, as the world knows them, made by Hazel** (the making). A seventh program, make/Crowns.hz, grows each great and tall tree's crown as draw/Trees.hz grows it for its picture, a tile to a unit, and from it makes where the gnome can climb (buildTreeMask: each tile of open air a limb passes through or a leaf pad covers, and a great tree's trunk) and the squirrels' ways along the limbs (treeGraph: points along each limb, widest first, linked one to the next, to the nearest point on a limb before it, and leaps from a limb's end). Both versions now measure those lengths as Hazel does (a square root, not Math.hypot, which can differ in the last bit). node/crowns-check.mjs (CI: crowns check) runs the page's own JavaScript beside it on six made-up worlds: every tile of the mask, every point to the bit, every link in order the same. In the page, both levels and two new worlds came out the same either way (the world's digest, the mask, every tree's ways, the squirrels). The ways cost: about 70 ms in Hazel for a level's eight trees, once when the world is made (the whole making 105-170 ms in Hazel, 50-80 ms in JavaScript).

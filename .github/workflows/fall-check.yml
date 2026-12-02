@@ -1,0 +1,21 @@
+# Gnome world's fallen trees: the page's fallenOf by its JavaScript and by world/step/Fall.hz, every limb to the bit and every piece in order the same, for trees of every kind. Node only.
+name: fall check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Fall.hz", "world/step/fall-preamble.hz", "world/app.js", "node/fall-check.mjs", ".github/workflows/fall-check.yml"]
+jobs:
+  fall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 240 trees, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/fall-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

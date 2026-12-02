@@ -1,0 +1,6 @@
+# The fallen tree's own types (step/Fall.hz; its own preamble, so the other step programs' stay as small as they were): a limb (a cubic curve, its widths, its level, its seed, the limb it grows from, by its place, -1 for none), the crown growing (newest first), how it grows; a piece cut (the limb, and for the trunk how much is left after, -1 for a limb); the tree's limbs and pieces #
+type FallSeg = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Float, x3 = Float, y3 = Float, w0 = Float, w1 = Float, lvl = Float, k = Float, parent = Float) in
+type FallGrown = (id = Float, n = Float, segs = [FallSeg]) in
+type FallGrowth = (up = Float, spread = Float, shrink = Float, wob = Float) in
+type FallPiece = (i = Float, to = Float) in
+type Fallen = (segs = [FallSeg], pieces = [FallPiece]) in
