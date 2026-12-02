@@ -25,4 +25,11 @@ let vortex : (Obj(Vortex), Float, Float, Bool) -> Act(Int) = fun (v, gx, gy, rid
   if !armed then (if (use Float in d > 2.6) then (let _ <- (field(v, "armed") := true) in pure(0)) else pure(0))
   else if (use Float in d > 1.3) then (let _ <- (field(v, "told") := false) in pure(0))
   else if riding then (if told then pure(0) else (let _ <- (field(v, "told") := true) in pure(1)))
-  else pure(2)
+  else pure(2);
+# Each heart taken comes back once its place is out of the camera's view (cx, cy, vw, vh), so that none appears while you look #
+let hearts : ([Obj(HeartAt)], Float, Float, Float, Float) -> Act(()) = fun (hs, cx, cy, vw, vh) ->
+  case hs
+  | [] => pure(())
+  | h :: more => (let taken <- get(field(h, "taken")) in let x <- get(field(h, "x")) in let y <- get(field(h, "y")) in
+      let _ <- (if taken && (use Float in x < cx - 1 || x > cx + vw + 1 || y < cy - 1 || y > cy + vh + 1) then (field(h, "taken") := false) else pure(())) in hearts(more, cx, cy, vw, vh))
+  end

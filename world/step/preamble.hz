@@ -26,3 +26,5 @@ type Vortex = (x = Float, y = Float, armed = Bool, told = Bool) in
 type Cam = (x = Float, y = Float, set = Bool) in
 # a falling leaf: where it is, its fall, its turn, its age #
 type Leaf = (x = Float, y = Float, vy = Float, a = Float, life = Float) in
+# a heart to pick up: where it is, and whether it is taken #
+type HeartAt = (x = Float, y = Float, taken = Bool) in

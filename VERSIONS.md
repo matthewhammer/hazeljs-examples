@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.255 (2026-12-01)
+
+- **Gnome world: a fix: hearts come back again under Hazel's drift.** Since 0.0.250, with the drift in Hazel (🌰 Most Hazel), a heart once taken never came back: the page's loop that brings a taken heart back once its place is out of sight had slipped inside the drift's JavaScript branch. Now it runs either way.
+- **That loop in Hazel too** (the world update): step/Takes.hz hearts brings back each taken heart whose place is out of the camera's view, every half second, as the page did. Checked with the coins, rainbows and vortex: 10,800 steps, every field the same (node/takes-check.mjs, in CI).
+
 ## 0.0.254 (2026-12-01)
 
 - **Gnome world: the falling leaves blown in Hazel** (the world update). step/Drift.hz now also moves each falling leaf as windStep did: blown with the step's wind, swinging as it turns, falling, ageing. The page still drops leaves from the trees in a gale and lets old ones go. Checked with the drift: 2,000 steps, every field the same, to the bit (node/drift-check.mjs, in CI).
