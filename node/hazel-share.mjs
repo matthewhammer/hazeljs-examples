@@ -28,7 +28,7 @@ const C = [
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
   ["drift", "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera", ["step/Drift.hz"], /^(camStepJS|leavesStepJS)$/],
-  ["make", "the ground as the world is made: its layers, stones, water", ["make/Ground.hz"], /^(landJS|stonesJS|wetJS|underJS|blobJS|riversJS|slopeBanks|riverName)$/],
+  ["make", "the ground as the world is made: its layers, stones, water", ["make/Ground.hz"], /^(landJS|stonesJS|wetJS|underJS|blobJS|riversJS|slopeBanks|riverName|gemsJS|bouldersJS|shapeSurfaceJS|diggable)$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes", ["step/Takes.hz"], /^(coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],

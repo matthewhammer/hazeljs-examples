@@ -249,15 +249,11 @@
         blob({ x: side < 0 ? x - sw + 3 : x + w - 3, y: y + h - sh - 1 + Math.floor(q() * 2), w: sw, h: sh }, 0, cut);
         if (C.n >= 24) S.caves.push(C); } }
     // gems in veins, and boulders, each in the ground (never in a room's walls)
-    const diggable = i => mat[i] >= SOIL && mat[i] <= SHALE;
-    for (const q of hand ? [] : byKind(44)) for (let k = 0; k < q.v; k++) { const c = q.x + Math.floor(rand() * (q.w + 2)) - 1, r = q.y + Math.floor(rand() * (q.h + 2)) - 1;
-      if (inside(c, r) && r > surf0[c] + 1 && diggable(at(c, r))) gem[at(c, r)] = 1 + Math.floor(rand() * 5); }
+    if (!hand) { if (makeHz()) makeGems(byKind(44)); else gemsJS(byKind(44)); }   // (2026-12-01: in Hazel, make/Ground.hz gems)
     // stones in the soil, the clay and the sand, below the turf
     // (by a chance of their own, so the rest of the world comes out as it did before them)
     if (makeHz()) MKH.fn.stones(WW, WH, S.seed * 31 + 5, mat, gem, stone, surf0); else stonesJS(S.seed * 31 + 5);   // (2026-12-01: in Hazel, make/Ground.hz stones)
-    S.boulders = [];
-    for (const q of hand ? [] : byKind(45)) { const c = q.x, r = q.y, i = inside(c, r) ? at(c, r) : -1;
-      if (i >= 0 && r > surf0[c] + 1 && diggable(i) && inside(c, r + 1) && diggable(at(c, r + 1))) { mat[i] = AIR; bg[i] = B_DUG; gem[i] = 0; S.boulders.push({ c, r, oy: 0, wob: -1, falling: false }); } }
+    S.boulders = hand ? [] : makeHz() ? makeBoulders(byKind(45)) : bouldersJS(byKind(45));   // (2026-12-01: in Hazel, make/Ground.hz boulders)
     // the water: below the table, the ground full; above it, damp; near a river, the table up to the river; caves under it full
     if (makeHz()) makeWet(p, hand && LV.table ? LV.table : -1); else wetJS(p, hand && LV.table ? LV.table : -1);   // (2026-12-01: in Hazel, make/Ground.hz wet)
     // (0.0.127) the caverns' water: most a pond in their lowest row, the rest dry
@@ -773,6 +769,11 @@
     const busy = new Uint8Array(WW), mark = (x, d = 0) => { for (let c = Math.floor(x) - d; c <= Math.floor(x) + d; c++) if (c >= 0 && c < WW) busy[c] = 1; };
     for (const t of S.trees) if (t.tall) mark(t.x, 2); for (const G of S.greats) mark(G.x, G.half + 3); for (const v of S.villages) mark(v.x0 + 1, 3); for (const L of S.lodges) mark(L.x + L.w / 2, Math.ceil(L.w / 2) + 1);
     for (const it of S.items) mark(it.x); mark(S.start.x / 1000, 1); for (const d of S.dams) mark(d.at, 1);
+    // (2026-12-01: in Hazel, make/Ground.hz shapeSurface, the columns levelled handed back for their tops)
+    if (makeHz()) { const out = new Int32Array(WW + 1); MKH.fn.shapeSurface(WW, WH, busy, mat, fix, bg, gem, stone, root, shape, surf0, out); for (let k = 1; k <= out[0]; k++) top[out[k]] = topOf(out[k]); }
+    else shapeSurfaceJS(busy);
+  }
+  function shapeSurfaceJS(busy) {
     const ok = (c, r) => inside(c, r) && !busy[c] && mat[at(c, r)] >= SOIL && mat[at(c, r)] <= GRANITE && inside(c, r - 1) && mat[at(c, r - 1)] === AIR && !fix[at(c, r - 1)] && bg[at(c, r - 1)] === B_NONE;
     // (a bump one tile wide and one high cannot slope both ways: it is levelled first, its top tile taken away)
     for (let c = 1; c + 1 < WW; c++) if (surf0[c - 1] === surf0[c] + 1 && surf0[c + 1] === surf0[c] + 1 && ok(c, surf0[c]) && !gem[at(c, surf0[c])]) { const i = at(c, surf0[c]); mat[i] = AIR; stone[i] = 0; root[i] = 0; surf0[c]++; top[c] = topOf(c); }
@@ -895,6 +896,26 @@
     let off = 0; return qs.map((q, k) => { const bed = Array.from(beds.subarray(off, off + q.w)); off += q.w;
       return { kind: q.kind, x: q.x, w: q.w, natural: q.y, level: q.y, depth: q.h, bed, bank: banks[k], dam: null, name: riverName(q) }; });
   }
+  const diggable = i => mat[i] >= SOIL && mat[i] <= SHALE;
+  function gemsJS(qs) {
+    for (const q of qs) for (let k = 0; k < q.v; k++) { const c = q.x + Math.floor(rand() * (q.w + 2)) - 1, r = q.y + Math.floor(rand() * (q.h + 2)) - 1;
+      if (inside(c, r) && r > surf0[c] + 1 && diggable(at(c, r))) gem[at(c, r)] = 1 + Math.floor(rand() * 5); }
+  }
+  function makeGems(qs) {
+    const R = new Float32Array(qs.length * 5); qs.forEach((q, k) => R.set([q.x, q.y, q.w, q.h, q.v], k * 5));
+    seedRand = MKH.fn.gems(WW, WH, qs.length, R, seedRand, mat, gem, surf0);
+  }
+  function bouldersJS(qs) {
+    const out = [];
+    for (const q of qs) { const c = q.x, r = q.y, i = inside(c, r) ? at(c, r) : -1;
+      if (i >= 0 && r > surf0[c] + 1 && diggable(i) && inside(c, r + 1) && diggable(at(c, r + 1))) { mat[i] = AIR; bg[i] = B_DUG; gem[i] = 0; out.push({ c, r, oy: 0, wob: -1, falling: false }); } }
+    return out;
+  }
+  function makeBoulders(qs) {
+    const R = new Float32Array(qs.length * 2), out = new Int32Array(qs.length + 1); qs.forEach((q, k) => R.set([q.x, q.y], k * 2));
+    const n = MKH.fn.boulders(WW, WH, qs.length, R, mat, bg, gem, surf0, out);
+    return Array.from(out.subarray(1, n + 1), j => ({ c: qs[j].x, r: qs[j].y, oy: 0, wob: -1, falling: false }));
+  }
   function makeUnder(rows, hand) {
     const R = new Float32Array(rows.length * 6); rows.forEach((q, k) => R.set([q.kind, q.x, q.y, q.w, q.h, q.v], k * 6));
     seedRand = MKH.fn.under({ ww: WW, wh: WH, hand: !!hand, n: rows.length }, R, mat, bg, wat, surf0, seedRand);
@@ -916,9 +937,9 @@
     try { if (!MKH.src) { const [pre, mod] = await Promise.all([text("make/preamble.hz?v=" + Date.now()), text("make/Ground.hz?v=" + Date.now())]); MKH.src = { pre, mod }; } }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" }); }
+    try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers, gems = Ground.gems, boulders = Ground.boulders, shapeSurface = Ground.shapeSurface)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
-    MKH.ms = TNOW() - t0; MKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.land === "function" && typeof J.value.stones === "function" && typeof J.value.wet === "function" && typeof J.value.under === "function" && typeof J.value.rivers === "function" ? J.value : null;
+    MKH.ms = TNOW() - t0; MKH.fn = J && J.ok && J.compiled && J.value && typeof J.value.land === "function" && typeof J.value.stones === "function" && typeof J.value.wet === "function" && typeof J.value.under === "function" && typeof J.value.rivers === "function" && typeof J.value.gems === "function" && typeof J.value.boulders === "function" && typeof J.value.shapeSurface === "function" ? J.value : null;
     if (!MKH.fn) MKH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!MKH.fn, compiled: !!(J && J.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
@@ -8396,7 +8417,7 @@
     getCtx: () => ctx, setCtx: g => { const k = ctx; ctx = g; return k; }, realCtx, canvas: cv, PERF,
     // (what a page carries from its own past that a save does not, set as a fresh page has it, so two pages loaded from one save draw alike)
     settle: () => { sweep = 1; wetFrom = 0; cloverLook = 0; plainOf = null; return true; }, TNOW,
-    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetRipple, jellyLayer, jellyLayerJS, jellyCall, jellyRings, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BVH, beaversStep, beaversStepJS, fellView, treePieces, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, HSH, housesBuild, housePaint, TRH, treesBuild, ITH, thingsBuild, DFH, driftBuild, TKH, takesBuild, MKH, makeBuild, landJS, stonesJS, wetJS, underJS, riversJS, makeLand, makeWet, makeUnder, makeRivers, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
+    GNH, gnomeBuild, gnomeCall, gnomeJS, gnomeLook, gnome, GSH, gnomeSideBuild, gnomeSideCall, gnomeProfileJS, gnomeProfile, RDH, ridesBuild, carpetLayer, carpetLayerJS, carpetCall, carpetRipple, jellyLayer, jellyLayerJS, jellyCall, jellyRings, VLH, villagersBuild, villagersLayer, villagersLayerJS, villagersCall, RBH, rabbitsBuild, rabbitsLayer, rabbitsLayerJS, rabbitsCall, riderLayer, riderLayerJS, CRH, crittersBuild, squirrelsLayer, squirrelsLayerJS, squirrelsCall, squirrelPlaces, beaversLayer, beaversLayerJS, beaversCall, KEYH, keysInstall, keyDownJS, keyUpJS, PBH, pebblesBuild, pebblesStep, pebblesStepJS, BOH, bouldersBuild, bouldersStep, CSH, CDICE, cavesStepBuild, cavesStepJS, BVH, beaversStep, beaversStepJS, fellView, treePieces, BDH, birdsBuild, birdsCallBuild, birdsLayer, birdsLayerJS, birdsCall, skyBirdsLayer, skyBirdsLayerJS, SKYC, WDH, wildBuild, wildLayer, wildLayerJS, wildPaintCall, CVH, cavesBuild, cavesLayer, cavesLayerJS, cavesCall, cavesStep, PRH, propsBuild, shroomsLayer, shroomsLayerJS, shroomsCall, pilesLayer, pilesLayerJS, pilesCall, FLH, flowersBuild, flowersLayer, flowersLayerJS, flowersCall, MGH, magicBuild, coinsLayer, coinsCall, rainbowsLayer, rainbowsCall, drawCoins, drawRainbows, BTH, bitsBuild, bouldersLayer, bouldersLayerJS, bouldersCall, bitsLayer, bitsLayerJS, bitsCall, WTH, weatherBuild, rainLayer, rainLayerJS, rainCall, leavesLayer, leavesLayerJS, leavesCall, DKH, darkBuild, darkLayer, darkLayerJS, darkCall, darkImg, PLH, plantsBuild, plantsLayer, plantsLayerJS, plantsCall, liliesLayer, liliesLayerJS, liliesCall, WKH, worksBuild, worksLayer, worksLayerJS, worksCall, LDH, lodgesBuild, lodgesLayer, lodgesLayerJS, lodgesCall, HSH, housesBuild, housePaint, TRH, treesBuild, ITH, thingsBuild, DFH, driftBuild, TKH, takesBuild, MKH, makeBuild, landJS, stonesJS, wetJS, underJS, riversJS, gemsJS, bouldersJS, shapeSurfaceJS, makeLand, makeWet, makeUnder, makeRivers, FXH, fixturesBuild, fixturesLayer, fixturesLayerJS, fixturesCall, stairTrees, RMH, roomsBuild, roomsLayer, roomsLayerJS, roomsCall, SFH, surfaceBuild, surfaceLayer, surfaceLayerJS, surfaceCall, surfaceView, topsoilCol, TNH, tunnelsBuild, tunnelsLayer, tunnelsLayerJS, tunnelsCall, WLH, wallsBuild, wallsLayer, wallsLayerJS, wallsCall, WAH, wetBuild, waterLayer, waterLayerJS, wetCall, wetView, replayCalls });
   if (Q.has("test")) Object.assign(window.WorldTest, { GRH, groundBuild, groundLayer, groundLayerJS, groundView, groundCall, replayCalls, groundCol });   // (^ticket(908), trial: the ground)
   if (Q.has("test")) Object.assign(window.WorldTest, { snapshot, saveText, readSave, loadText, restartNow: () => restartNow(H()), askRestart, stopBot, digest, bot: on => { if (on !== BOT.on) $("run").click(); return BOT.on; }, carpetToggle, carpetHits, carpetTop, flyJS });
   // ---- (0.0.164) The screen (Matthew, 2026-11-30: "Let's move the long paragraphs of text into other panels, initially hidden.

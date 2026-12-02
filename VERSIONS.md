@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.264 (2026-12-01)
+
+- **Gnome world: the gems, the boulders and the land's slopes made by Hazel** (the making). make/Ground.hz now lays the gems in their veins (the page's die thrown as before, handed back), opens the boulders' tiles in the ground (the page makes their records from the ones taken), and shapes the land's top as shapeSurface did: a one-tile bump levelled, each step of one tile sloped, where nothing stands (the page works out which columns are busy and hands them over, and sets the levelled columns' tops). Checked with the rest of the ground: 12 made-up worlds, 225 boulders, 15 bumps, 1,162 slopes, every tile and the die the same (node/make-check.mjs, in CI).
+
 ## 0.0.263 (2026-12-01)
 
 - **Gnome world: the rivers cut by Hazel** (the making). make/Ground.hz now cuts each river as build did: the banks sloping down to it, its channel (a half circle across, a tile deep at least) with a bed of sand under it, then its banks cut back a tile down for each across. Hazel writes each column's bed and each river's bank into arrays the page hands over, and the page makes the rivers' records from them. Checked with the ground: 22 rivers in 12 made-up worlds, every bed, bank and tile the same (node/make-check.mjs, in CI).
