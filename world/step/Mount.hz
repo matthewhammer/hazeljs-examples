@@ -1,0 +1,75 @@
+# Clover and the wild bunnies each step, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's bunniesStepJS. Clover, not ridden: along her hop out of the water (a tile a hop, seven steps each, round as Math.round), else, in the water, off to the nearest dry land (looking again in a while if there is none); then settled onto what is under her, nibbling, waiting, turning to the gnome, her ears twitching, by the page's own random numbers, in their order. Then the wild bunnies: Hazel's Bunnies (the page's call) or each in view by the page's bunnyStep #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setHop : (Obj(TkOpq), Obj((way = Obj(TkOpq), k = Float, t = Float))) -> Act(()) = fun (o, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, "hop", v)) in pure(());
+let setBanner : (Obj(TkOpq), Obj((text = String, t = Float))) -> Act(()) = fun (o, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, "banner", v)) in pure(());
+let round : Float -> Act(Float) = fun x -> let m <- host("Math") in call(m, "round", x);
+let rand : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "rand", ());
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let at2 : (Obj(TkOpq), Float, Float) -> Act(Float) = fun (a, i, j) -> let p <- call(a, "at", i) in let r <- host("Reflect") in call(r, "get", (p, js_string(j)));
+# along her hop: a tenth-and-a-half of the way further, her place between the hop's ends, facing the way it goes; at its end the next, at the last none #
+let hopOn : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (m, j) ->
+  let way <- objOf(j, "way") in let k <- numOr(j, "k", 0.) in let t0 <- numOr(j, "t", 0.) in
+  let ax <- at2(way, k, 0.) in let ay <- at2(way, k, 1.) in let bx <- at2(way, (use Float in k + 1), 0.) in let by <- at2(way, (use Float in k + 1), 1.) in
+  let t = (use Float in float_min(1, t0 + 1 / 7)) in let _ <- setF(j, "t", t) in
+  let x <- round(use Float in ax + (bx - ax) * t) in let _ <- setF(m, "x", x) in let y <- round(use Float in ay + (by - ay) * t) in let _ <- setF(m, "y", y) in
+  let _ <- (if (use Float in bx == ax) then pure(()) else setF(m, "face", (if (use Float in bx > ax) then 1. else (use Float in 0 - 1)))) in
+  if (use Float in t >= 1) then
+    (let _ <- setF(j, "k", (use Float in k + 1)) in let _ <- setF(j, "t", 0.) in let n <- lenOf(way) in
+      if (use Float in k + 1 >= n - 1) then (let r <- host("JSON") in let nul <- call(r, "parse", "null") in setO(m, "hop", nul)) else pure(()))
+  else pure(());
+# in the water, waiting: off to the nearest dry land if there is a way there (a splash, a word), else look again in sixty steps #
+let wet : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, m) ->
+  let x <- numOr(m, "x", 0.) in let y <- numOr(m, "y", 0.) in let mc = (use Float in floor(x / 1000)) in let mr = (use Float in floor((y - 450) / 1000)) in
+  let ins <- call(d, "inside", (mc, mr)) in let w <- (if ins then call(d, "wetAt", (mc, mr)) else pure(0.)) in
+  if ins && (use Float in w >= 0.5) then
+    (let way <- call(d, "dryLand", (x, y)) in let ok <- truthy(way) in let n <- (if ok then lenOf(way) else pure(0.)) in
+      if ok && (use Float in n >= 2) then
+        (let _ <- setHop(m, obj((way = way, k = 0., t = 0.))) in let _ <- setF(m, "nib", 0.) in let snd <- objOf(d, "snd") in let sn <- truthy(snd) in
+          let _ <- (if sn then (let _ <- call(snd, "splash", ()) in pure(())) else pure(())) in
+          let pf <- host("performance") in let t <- call(pf, "now", ()) in let s <- objOf(d, "world") in setBanner(s, obj((text = "🐇 Clover hops out of the water, to dry land", t = t))))
+      else setF(d, "look", 60.))
+  else pure(());
+# onto what is under her: the first floor at or below her feet (dropping 200 a step at most) #
+let floorFrom : (Obj(TkOpq), Float, Float, Float) -> Act(Float) = fun (d, c, r, wh) ->
+  if (use Float in r >= wh) then pure(r) else (let f <- call(d, "floorAt", (c, r)) in if f then pure(r) else floorFrom(d, c, (use Float in r + 1), wh));
+let idle : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, m, g) ->
+  let nib <- numOr(m, "nib", 0.) in
+  if (use Float in nib > 0) then setF(m, "nib", (use Float in nib - 1))
+  else
+    (let w0 <- numOr(m, "wait", 0.) in let w = (use Float in w0 - 1) in let _ <- setF(m, "wait", w) in
+      if (use Float in w <= 0) then
+        (let a <- rand(d) in let _ <- setF(m, "wait", (use Float in 90 + floor(a * 240))) in let b <- rand(d) in
+          if (use Float in b < 0.55) then (let c <- rand(d) in setF(m, "nib", (use Float in 50 + floor(c * 70))))
+          else (let gx <- numOr(g, "x", 0.) in let mx <- numOr(m, "x", 0.) in setF(m, "face", (if (use Float in gx > mx) then 1. else (use Float in 0 - 1)))))
+      else pure(()));
+let settle : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, m, g) ->
+  let x <- numOr(m, "x", 0.) in let y <- numOr(m, "y", 0.) in let c = (use Float in floor(x / 1000)) in let wh <- numOr(d, "wh", 0.) in
+  let r0 = (use Float in 0 - floor(0 - (y / 1000 - 0.001))) in let r <- floorFrom(d, c, r0, wh) in
+  let _ <- (if (use Float in r * 1000 > y) then setF(m, "y", (use Float in float_min(r * 1000, y + 200))) else pure(())) in
+  let _ <- idle(d, m, g) in
+  let ear <- numOr(m, "ear", 0.) in let _ <- setF(m, "ear", (use Float in float_max(0, ear - 0.03))) in
+  let e <- rand(d) in if (use Float in e < 0.008) then setF(m, "ear", 0.45) else pure(());
+let clover : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Bool) -> Act(()) = fun (d, m, g, riding) ->
+  let hop <- has(m, "hop") in
+  let _ <- (if hop then (let j <- objOf(m, "hop") in hopOn(m, j))
+    else (let l <- numOr(d, "look", 0.) in let _ <- setF(d, "look", (use Float in l - 1)) in if (use Float in l - 1 <= 0) then wet(d, m) else pure(()))) in
+  let hop2 <- has(m, "hop") in if hop2 then pure(()) else settle(d, m, g);
+# each wild bunny in view (within 12 of it), by the page's bunnyStep #
+let wildOne : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Obj(TkOpq) -> Act(()) = fun (d, h, s, gn) -> fun b ->
+  let bx <- numOr(b, "x", 0.) in let near <- call(d, "viewNear", (bx, 12.)) in if near then (let _ <- call(d, "bunnyStep", (h, b, gn)) in pure(())) else pure(());
+let bunnies : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let hg <- truthy(g) in let hb <- has(s, "bunnies") in
+  if !hg || !hb then pure(())
+  else
+    (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let rd <- objOf(s, "ride") in let riding <- has(rd, "on") in let m <- objOf(s, "mount") in let hm <- truthy(m) in
+      let _ <- (if hm && !riding then clover(d, m, g, riding) else pure(())) in
+      let fz <- call(d, "frogsHz", ()) in
+      if fz then (let _ <- call(d, "wildHz", ((use Float in gx / 1000), (use Float in gy / 1000), riding)) in pure(()))
+      else
+        (let gn = obj((x = (use Float in gx / 1000), y = (use Float in gy / 1000), riding = riding)) in let bs <- objOf(s, "bunnies") in let n <- lenOf(bs) in
+          each(0, int_of_float(n), fun i -> let b <- call(bs, "at", i) in wildOne(d, h, s, gn)(b))))

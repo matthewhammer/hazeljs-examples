@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.344 (2026-12-02)
+
+- **Gnome world: Clover and the wild bunnies each step by Hazel** (the update toward 100%). world/step/Mount.hz does what the page's bunniesStep did: Clover, not ridden, along her hop out of the water (seven steps a tile, rounded as Math.round), else looking for dry land from the water (and again in sixty steps if there is no way), settled onto what is under her, nibbling, waiting, turning to the gnome, her ears twitching, by the page's own random numbers in their order; then the wild bunnies, by Hazel's Bunnies or the page's bunnyStep. node/mount-check.mjs runs 900 scripted steps both ways in a small world of floors and water (3,500 calls, 7 hops out of the water, ridden and not, Clover gone and back): all the same.
+
 ## 0.0.343 (2026-12-02)
 
 - **Gnome world: the gnome's step driven by Hazel** (Matthew: "let's do the world update, and world build next, followed by bot"). world/step/Drive.hz does what the page's gnomeStep, jellyStep and carpetStep did: the keys as a pad (digging only on the home level), the cat tail's flight first if it is on, the rules run (Hazel's World.step, Tail.step, Jelly.step, Fly.step, or their JavaScript twins where ?jstail, ?jsjelly or ?jsfly ask), the gnome put back as a plain copy with its climbing pack kept, the rules timed, and what the step tells done (a tile dug, a splash, out of breath, a low note, the jellyfish's pulse, the things picked up). node/drive-check.mjs runs 700 scripted steps both ways with rules that write down every call (1,955 calls, the rides on and off, the twins asked for and not): all the same.
