@@ -9,3 +9,10 @@ type Landing = (land = Float, ux = Float, ufloor = Float, found = Bool) in
 # a cavern's bat (mode "hang", "fly" or "home"; its roost hx, hy) and fish, the page's, written in place #
 type Bat = (x = Float, y = Float, vx = Float, vy = Float, t = Float, mode = String, hx = Float, hy = Float, ph = Float) in
 type Fish = (x = Float, y = Float, vx = Float) in
+# (2026-12-01, the update's drift) a spark or a bit flying (fire, rising; else falling), a puff of smoke, a tree growing, a beaver's drawn place easing toward where it is #
+type Spark = (x = Float, y = Float, vx = Float, vy = Float, life = Float, fire = Bool) in
+type Puff = (x = Float, y = Float, r = Float, life = Float, drift = Float) in
+type Growing = (alive = Bool, grow = Float) in
+type BeaverAt = (x = Float) in
+type BeaverPx = (px = Float, b = Obj(BeaverAt)) in
+

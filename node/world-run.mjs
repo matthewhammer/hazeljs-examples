@@ -24,7 +24,7 @@ const FAIL = (way, what) => { fails.push(`${way}: ${what}`); log(`  FAIL ${way}:
 
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.steps)";
 // the Hazel parts' holders, by their names in WorldTest: each one in act mode must have its function built
-const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH HSH TRH ITH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH".split(" ");
+const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH HSH TRH ITH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH DFH".split(" ");
 const SETUP = `(() => {
   const T = WorldTest, S = T.S; S.asking = true;
   // (the page's own loop stopped: in a Chrome that shows the page it ticks the world between this run's chunks whenever nothing

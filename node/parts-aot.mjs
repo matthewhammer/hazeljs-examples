@@ -14,7 +14,7 @@ import { chrome } from "./cdp.mjs";
 const [BASE, lib, out, libName = lib] = process.argv.slice(2);
 if (!BASE || !lib || !out) { console.error("usage: node node/parts-aot.mjs <base url> <hazel-lib.js> <out.json> [library name]"); process.exit(2); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH HSH TRH ITH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH".split(" ");
+const HOLDERS = "SKYH GRH WLH TNH SFH RMH FXH HSH TRH ITH LDH WKH PLH DKH WTH BTH MGH FLH PRH CVH WDH BDH CRH RBH VLH RDH GNH GSH WAH PBH BOH CSH DFH".split(" ");
 
 // 1. the specs, as the page builds them
 const C = await chrome();

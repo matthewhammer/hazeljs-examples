@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.249",
- "base": 477408,
+ "version": "0.0.250",
+ "base": 479537,
  "baseBy": {
-  "checks": 60189,
-  "page": 106952,
-  "helpers": 53257,
-  "drawing": 81931,
-  "update": 47180,
+  "checks": 60229,
+  "page": 107272,
+  "helpers": 53512,
+  "drawing": 81970,
+  "update": 47364,
   "making": 45439,
-  "glue": 82460
+  "glue": 83751
  },
  "parts": {
   "rules": {
@@ -82,6 +82,12 @@
    "label": "the beavers' step",
    "hazel": 5089,
    "js": 2163,
+   "cat": "update"
+  },
+  "drift": {
+   "label": "the world's drift: trees growing, beavers easing, smoke, sparks",
+   "hazel": 1972,
+   "js": 0,
    "cat": "update"
   },
   "sky": {
@@ -260,7 +266,7 @@
   },
   "step:types": {
    "label": "the update's types (with any part of the update in Hazel)",
-   "hazel": 571,
+   "hazel": 870,
    "js": 0,
    "cat": "update"
   }

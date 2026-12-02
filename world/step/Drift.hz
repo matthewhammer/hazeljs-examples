@@ -1,0 +1,30 @@
+# The world's drift each step, in Hazel (2026-12-01; Matthew: "let's go onto the 'world update' category"): the page's own objects written in place, as its tick did: each tree growing toward full size over a minute; each beaver's drawn place easing toward where it is; each puff of smoke rising, drifting with the wind and spreading; each spark or bit flying, fire rising and the rest falling, its life running out. The page still makes new smoke and sparks and drops the old ones #
+let grow : [Obj(Growing)] -> Act(()) = fun ts ->
+  case ts
+  | [] => pure(())
+  | t :: more => (let alive <- get(field(t, "alive")) in let g <- get(field(t, "grow")) in
+      let _ <- (if alive && (use Float in g < 1) then (field(t, "grow") := (use Float in float_min(1, g + 1 / (60 * 60)))) else pure(())) in grow(more))
+  end;
+let ease : [Obj(BeaverPx)] -> Act(()) = fun bs ->
+  case bs
+  | [] => pure(())
+  | b :: more => (let px <- get(field(b, "px")) in let bb <- get(field(b, "b")) in let x <- get(field(bb, "x")) in
+      let _ <- (field(b, "px") := (use Float in px + (x / 100 - px) * 0.18)) in ease(more))
+  end;
+let rise : ([Obj(Puff)], Float) -> Act(()) = fun (ps, wind) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let y <- get(field(p, "y")) in let x <- get(field(p, "x")) in let r <- get(field(p, "r")) in let life <- get(field(p, "life")) in let d <- get(field(p, "drift")) in
+      let _ <- (field(p, "y") := (use Float in y - 0.012)) in let _ <- (field(p, "x") := (use Float in x + (d + wind * 0.02))) in
+      let _ <- (field(p, "r") := (use Float in r + 0.006)) in let _ <- (field(p, "life") := (use Float in life + 1)) in rise(more, wind))
+  end;
+let fly : [Obj(Spark)] -> Act(()) = fun ps ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let x <- get(field(p, "x")) in let y <- get(field(p, "y")) in let vx <- get(field(p, "vx")) in let vy <- get(field(p, "vy")) in let fire <- get(field(p, "fire")) in let life <- get(field(p, "life")) in
+      let _ <- (field(p, "x") := (use Float in x + vx)) in let _ <- (field(p, "y") := (use Float in y + vy)) in
+      let _ <- (field(p, "vy") := (use Float in vy + (if fire then 0 - 0.002 else 0.01))) in let _ <- (field(p, "life") := (use Float in life - 1)) in fly(more))
+  end;
+# A step's drift, early (the trees, the beavers) and late (the smoke, with the wind as the step left it, and the sparks), where the page's tick did each #
+let early : ([Obj(Growing)], [Obj(BeaverPx)]) -> Act(()) = fun (ts, bs) -> let _ <- grow(ts) in ease(bs);
+let late : ([Obj(Puff)], Float, [Obj(Spark)]) -> Act(()) = fun (ps, wind, ss) -> let _ <- rise(ps, wind) in fly(ss)

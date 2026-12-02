@@ -27,6 +27,7 @@ const C = [
   ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS)$/],
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
+  ["drift", "the world's drift: trees growing, beavers easing, smoke, sparks", ["step/Drift.hz"], null],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
@@ -70,7 +71,7 @@ const BASE_CATS = [
   ["drawing", new RegExp("(?!.*Step$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
 const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
-const CAT_OF = k => ["pebbles", "boulders", "cavelife", "beavers", "step:types"].includes(k) ? "update" : ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk"].includes(k) ? "rules" : "drawing";
+const CAT_OF = k => ["pebbles", "boulders", "cavelife", "beavers", "drift", "step:types"].includes(k) ? "update" : ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
 const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
   version, base, baseBy, parts };

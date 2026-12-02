@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.250 (2026-12-02)
+
+- **Gnome world: the world's drift each step in Hazel, the first of the update after the drawing** (Matthew: "let's go onto the 'world update' category"). step/Drift.hz writes the page's own objects in place, as tick's loops did: each tree growing to full size over a minute, each beaver's drawn place easing toward where it is, each puff of smoke rising and drifting in the wind and spreading, each spark or bit flying, fire rising and the rest falling. The page still makes new smoke and sparks and drops the old. Both versions changed together: every spark is made with a fire field (false unless it is fire), so compiled Hazel reads a field that exists. Checked: 2,000 steps, every field the same after each (node/drift-check.mjs, in CI). On under 🌰 Most Hazel; its box under 🎛️ Mixture.
+
 ## 0.0.249 (2026-12-02)
 
 - **Gnome world: the lightning's flash drawn by Hazel**, the last of the drawing that ports without a new technique. draw/Sky.hz now draws the pale wash over the whole view after a bolt, fading over a third of a second, with a new buffer call (62, setTransform). Checked: 125 moments of the fade (node/clouds-check.mjs). The drawing still in JavaScript is the frame's own order (draw()), the roots' chunks (canvases composed onto each other), the ground's textures and the vortex (a blend mode and text): each needs a new technique.
