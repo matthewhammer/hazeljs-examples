@@ -16,6 +16,7 @@ const lines = app.split("\n"), items = [];
 // (2026-12-02: every top-level const starts its own piece, a table too: before, a table such as ITEM was counted with the function above it, hurt's 3.2k mostly the items' table)
 lines.forEach((l, i) => { const m = l.match(/^  (?:async )?function (\w+)\(|^  const (\w+) = /); if (m) items.push([i, m[1] || m[2]]); });
 const fns = items.map(([i, n], k) => [n, jsCode(lines.slice(i, k + 1 < items.length ? items[k + 1][0] : lines.length).join("\n"))]);
+const fnText = new Map(items.map(([i, n], k) => [n, lines.slice(i, k + 1 < items.length ? items[k + 1][0] : lines.length).join("\n")]));
 // (the JavaScript kept only as the other choice or as a check's reference, with no part of its own below: not counted at all)
 const ALTS = /(JS$|Same$|Ref$|^bouldersStep$|LayerJS$)/;
 // each component: its key (what the page asks to know whether it is Hazel now), its Hazel files, the JavaScript it replaces
@@ -25,25 +26,25 @@ const C = [
   ["water:act", "the water, as one action", ["rules/WaterAct.hz"], null], ["water:hazel", "the water, step by step", ["rules/Water.hz", "rules/water.hz"], null],
   ["water", "the water's JavaScript", [], /^(waterPasses|waterPassesRef|waterSame)$/],
   ["rivers", "the rivers and rain", ["rules/Rivers.hz"], /^riversSame$/], ["plan", "the speed run's plan", ["rules/Plan.hz"], /^(planSame|botItemOrder)$/]   /* (2026-12-02: botItemOrder is plan_order's JavaScript twin, planOrder's fallback) */, ["way", "the speed run's way", ["rules/Path.hz"], /^(wayJS|waySame)$/],
-  ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS)$/],
+  ["folk", "villagers, squirrels, insects, hawks", ["rules/Folk.hz"], /^(folkSame|squirrelsJS|bugsJS|hawkJS|stepFlight|angle)$/],
   ["pebbles", "the pebbles", ["step/Pebbles.hz"], /^pebblesStepJS$/], ["boulders", "the boulders' step", ["step/Boulders.hz"], /^bouldersStep$/],
   ["cavelife", "the caverns' bats and fish", ["step/Caves.hz"], /^cavesStepJS$/], ["beavers", "the beavers' step", ["rules/Beavers.hz"], /^(beaversStepJS|fellView|treePieces)$/],
   ["drift", "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera", ["step/Drift.hz"], /^(camStep|camStepJS|leavesStepJS)$/],
   ["make", "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed", ["make/Ground.hz", "make/Caverns.hz", "make/Village.hz", "make/Finish.hz", "make/Plants.hz", "make/Wild.hz", "make/Crowns.hz"], /^(growLimbs|buildTreeMask|treeGraph|makeSquirrels|vortexOf|makeWild|wildPerches|makeVillagers|plantRiver|makeBunnies|superSpotJS|finderJS|dryJS|gemCountJS|villageCarveJS|greatFixJS|handCarveJS|podJS|handCarve|handAcross|landJS|stonesJS|wetJS|underJS|blobJS|riversJS|slopeBanks|riverName|gemsJS|bouldersJS|shapeSurfaceJS|diggable|cavernsJS|pondsJS|caveBusy)$/],
-  ["frogs", "the frogs', wild bunnies', villagers' and water birds' minds, writing them in place", ["step/Frogs.hz", "step/frog-preamble.hz", "step/Bunnies.hz", "step/bunny-preamble.hz", "step/Villagers.hz", "step/villager-preamble.hz", "step/Birds.hz", "step/bird-preamble.hz"], /^(frogStep|frogsStep|bunnyStep|villagerMoveHazel|swimStep)$/],
+  ["frogs", "the frogs', wild bunnies', villagers' and water birds' minds, writing them in place", ["step/Frogs.hz", "step/frog-preamble.hz", "step/Bunnies.hz", "step/bunny-preamble.hz", "step/Villagers.hz", "step/villager-preamble.hz", "step/Birds.hz", "step/bird-preamble.hz"], /^(frogStep|frogsStep|bunnyStep|villagerMoveHazel|swimStep|FROG_MODE)$/],
   ["effects", "the update's steps with effects, by call: a tile dug, things picked up", ["step/Dig.hz", "step/Pickups.hz", "step/dig-preamble.hz"], /^(digOut|pickupsNow|gemFound|catHeadFound|gemAim)$/],
   ["bot", "the speed run's bot: its headway, its steering, the dig's count and its chunks, its search over the whole world", ["step/Bot.hz", "step/bot-preamble.hz"], /^(botHands|digCount|digChunk|botPlanSearch|botEnter|botStand)$/],
   ["minimap", "the map of the whole world", ["draw/Minimap.hz"], /^(minimap)$/],
   ["talk", "a villager's words", ["draw/Talk.hz"], /^(drawTalk)$/],
-  ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed)$/],
-  ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
-  ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels and the works in them", ["draw/Tunnels.hz"], /^(tunnelsLayerJS|drawWorks)$/],
+  ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz", "step/Party.hz", "step/party-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed|partyMoveJS|spray|PARTY)$/],
+  ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS|drawSkyClouds)$/], ["ground", "the ground", ["draw/Ground.hz"], /^(groundLayerJS|slopeTri)$/],
+  ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels and the works in them", ["draw/Tunnels.hz"], /^(tunnelsLayerJS|drawWorks|backCol)$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],
   ["rooms", "the rooms", ["draw/Rooms.hz"], /^roomsLayerJS$/], ["fixtures", "ladders, platforms, bridges", ["draw/Fixtures.hz"], /^(fixturesLayerJS|drawTreeLadders)$/],
   ["lodges", "lodges and dams", ["draw/Lodges.hz"], /^(lodgesLayerJS|drawLodge)$/], ["works", "the village's works", ["draw/Works.hz"], /^worksLayerJS$/],
   ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
   ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
-  ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS|confettiJS|drawPebblesJS|stoneTile|edges|tex|rootChunk|strokeLines)$/],
+  ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS|confettiJS|drawPebblesJS|stoneTile|edges|tex|rootChunk|strokeLines|drawStone|stonePath|stoneShape|STONE_COLS)$/],
   ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex)$/],
   ["caves", "the caverns, bats, fish", ["draw/Caves.hz"], /^(cavesLayerJS|drawCaves|drawBat|drawCaveFish|caveShrooms|stalactite|stalagmite)$/],
   ["wild", "frogs and bugs", ["draw/Wild.hz"], /^(wildLayerJS|drawWild|drawFrog|drawBug)$/], ["birds", "the birds", ["draw/Birds.hz"], /^(birdsLayerJS|skyBirdsLayerJS|birdBody|drawBird|skyBirds)$/],
@@ -52,8 +53,8 @@ const C = [
   ["villagers", "the villagers", ["draw/Villagers.hz"], /^(villagersLayerJS|drawVillager|drawVillagerProfile|drawBusy)$/],
   ["rides", "the carpet and the jellyfish", ["draw/Rides.hz"], /^(carpetLayerJS|jellyLayerJS|carpetTop|drawCarpet|drawJelly)$/],
   ["gnome", "the gnome", ["draw/Gnome.hz", "draw/GnomeSide.hz"], /^(gnomeJS|gnomeProfileJS|gnome|gnomeProfile|gnomeLook|catTail)$/],
-  ["houses", "the houses' pictures", ["draw/Houses.hz"], /^(paintHouse|paintSmallHouse|roofPath|houseGeom|houseFrontJS)$/],
-  ["trees", "the trees’ and bushes’ pictures, the great trees’ among them", ["draw/Trees.hz", "draw/PinesWillows.hz"], /^(bushSpriteJS|leafyTree|leafyFrame|pineTree|weepingWillow|taper3|tallCrown|paintTall|greatSprite|paintFallen|paintPropRoots)$/],
+  ["houses", "the houses' pictures", ["draw/Houses.hz"], /^(paintHouse|paintSmallHouse|roofPath|houseGeom|houseFrontJS|CURTAIN|SHUTTER|BLOOM|hexOf)$/],
+  ["trees", "the trees’ and bushes’ pictures, the great trees’ among them", ["draw/Trees.hz", "draw/PinesWillows.hz"], /^(bushSpriteJS|leafyTree|leafyFrame|pineTree|weepingWillow|taper3|tallCrown|paintTall|greatSprite|paintFallen|paintPropRoots|drawLimbs|layer|layerCv|subCubic|BUSH_GREENS|mixHex)$/],
   ["things", "the rooms’ and houses’ things", ["draw/Things.hz"], /^(drawThingJS|drawRoomJS)$/],
   ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null], ["make:types", "the making's types (with any of the making in Hazel)", ["make/preamble.hz"], null],
 ];
@@ -79,6 +80,16 @@ const BASE_CATS = [
   ["update", new RegExp("(^tick$|Step$|^hurt|^travel|^dig|^move|^fall|^jump|^climb|^swim|^pickup|^take|^gem|^wind|^water|^wild|^frog|^bird|^bunn|^beaver|^squirrel|^villager|^folk|^boulder|^jelly|^ride$|^land|^camStep|^houseSmoke|^pebbles|^stepFlight|^nextRide|^fallen)")],
   ["drawing", new RegExp("(?!.*Step$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
 const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
+// (2026-12-02: the helpers only the all-JavaScript twins call, checked by hand, put in their rows above: the limbs, the trees' layers
+// and colours, the sky's clouds, the stones, the slopes, the back walls' colour, the houses' details, the hawk's flight, the frogs'
+// modes. Not those a part still running in Hazel's way calls, which this list also shows: rootChunk's reuseCanvas, the map's MC,
+// the villagers' MODE_OF and V_*, the sky's skyHex) SHARE_ORPHANS=1: the pieces left in base that only replaced pieces (or other such) call: twins' helpers, there for
+// the all-JavaScript app alone. Listed to stderr, by size, for a row's pattern to take them
+if (process.env.SHARE_ORPHANS) { const T = new Set(taken), names = rest.map(([n]) => n); let grew = true;
+  const callers = n => { const re = new RegExp("(^|[^A-Za-z0-9_$.])" + n.replace(/\$/g, "\\$") + "\\b"); const out = []; for (const [m, t] of fnText) if (m !== n && re.test(t.replace(/\/\/[^\n]*/g, ""))) out.push(m); return out; };
+  const by = new Map(names.map(n => [n, callers(n)]));
+  while (grew) { grew = false; for (const n of names) { if (T.has(n)) continue; const cs = by.get(n); if (cs.length && cs.every(m => T.has(m))) { T.add(n); grew = true; } } }
+  const L = rest.filter(([n]) => T.has(n) && !taken.has(n)).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n, "<-", by.get(n).slice(0, 4).join(", ")); }
 if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0] === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n); }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
 const CAT_OF = k => ["minimap", "talk"].includes(k) ? "page" : ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "step:types"].includes(k) ? "update" : ["plan", "way", "bot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";

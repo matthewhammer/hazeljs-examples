@@ -1,0 +1,63 @@
+# The party (the page's drawParty's motion, 2026-12-02, the drawing toward 100%): the party's colours; a spray of confetti (n pieces, while they are fewer than 500): each a flake, a star or a bubble by the die, flung from (x, y) at (vx0, vy0) spread so far, turned and spun, its colour, size and phase by the die #
+let partyCol : Int -> String = fun i ->
+  if i == 0 then "#f43f5e" else if i == 1 then "#fb923c" else if i == 2 then "#facc15" else if i == 3 then "#4ade80" else if i == 4 then "#22d3ee" else if i == 5 then "#818cf8" else if i == 6 then "#e879f9" else "#ffffff";
+let sprayOne : (Obj(TakeFx), Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, k, a, b, c, d, e, f, g, x, y, vx0, vy0, spread) ->
+  let cs <- call(fx, "confettiList", ()) in
+  let _ <- call(cs, "push", obj((kind = (if (use Float in k < 0.62) then 0 else if (use Float in k < 0.86) then 1 else 2), x = x, y = y, vx = (use Float in vx0 + (a - 0.5) * spread), vy = (use Float in vy0 - b * spread * 0.6),
+    rot = (use Float in c * 6.3), vr = (use Float in (d - 0.5) * 14), col = partyCol(int_of_float(use Float in floor(e * 8))), z = (use Float in 0.12 + f * 0.12), ph = (use Float in g * 6.3), t = 0, out = false))) in pure(());
+let sprayN : (Obj(TakeFx), Int, Int, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, i, n, x, y, vx0, vy0, spread) ->
+  let len <- call(fx, "confettiN", ()) in
+  if i >= n || len >= 500 then pure(()) else
+    (let k <- call(fx, "random", ()) in let a <- call(fx, "random", ()) in let b <- call(fx, "random", ()) in let c <- call(fx, "random", ()) in
+      let d <- call(fx, "random", ()) in let e <- call(fx, "random", ()) in let f <- call(fx, "random", ()) in let g <- call(fx, "random", ()) in
+      let _ <- sprayOne(fx, k, a, b, c, d, e, f, g, x, y, vx0, vy0, spread) in
+      sprayN(fx, i + 1, n, x, y, vx0, vy0, spread));
+# A bubble rising from the bottom of the view, somewhere across it #
+let bubble : (Obj(TakeFx), Float, Float, Float) -> Act(()) = fun (fx, l, b, vw) ->
+  let rx <- call(fx, "random", ()) in let rv <- call(fx, "random", ()) in let rz <- call(fx, "random", ()) in let rp <- call(fx, "random", ()) in let cs <- call(fx, "confettiList", ()) in
+  let _ <- call(cs, "push", obj((kind = 2, x = (use Float in l + rx * vw), y = b, vx = 0., vy = (use Float in 0 - 1.8 - rv), rot = 0., vr = 0., col = "#e0f2fe", z = (use Float in 0.1 + rz * 0.12), ph = (use Float in rp * 6.3), t = 0, out = false))) in pure(());
+# Half a minute of the party: sprays from the bottom corners and bubbles, fewer after four seconds #
+let partyMore : (Obj(TakeFx), Float, Float, Float, Float) -> Act(()) = fun (fx, age, l, b, vw) ->
+  let rate = (use Float in if age < 4000 then 1 else 0.4) in
+  let r1 <- call(fx, "random", ()) in let _ <- (if (use Float in r1 < 0.7 * rate) then sprayN(fx, 0, 1, (use Float in l + 0.6), (use Float in b - 0.3), 6., (use Float in 0 - 14), 3.) else pure(())) in
+  let r2 <- call(fx, "random", ()) in let _ <- (if (use Float in r2 < 0.7 * rate) then sprayN(fx, 0, 1, (use Float in l + vw - 0.6), (use Float in b - 0.3), (use Float in 0 - 6), (use Float in 0 - 14), 3.) else pure(())) in
+  let r3 <- call(fx, "random", ()) in let n <- call(fx, "confettiN", ()) in
+  if (use Float in r3 < 0.25 * rate) && n < 500 then bubble(fx, l, b, vw) else pure(());
+# The party going on: its first burst over the gnome; for half a minute, sprays from the bottom corners of the view and bubbles rising (fewer after four seconds); then over (fx's partyOver: the party gone, the music back) #
+let partyStep : (Obj(TakeFx), Float, Float, Float, Float) -> Act(()) = fun (fx, now, l, b, vw) ->
+  let s <- call(fx, "world", ()) in let p <- get(field(s, "party")) in let t <- get(field(p, "t")) in let burst <- get(field(p, "burst")) in
+  let age = (use Float in now - t) in
+  let _ <- (if burst then pure(()) else
+    (let _ <- (field(p, "burst") := true) in let g <- get(field(s, "g")) in let gx <- get(field(g, "x")) in let gy <- get(field(g, "y")) in
+      sprayN(fx, 0, 140, (use Float in gx / 1000), (use Float in gy / 1000 - 1), 0., (use Float in 0 - 9), 11.))) in
+  if (use Float in age < 30000) then partyMore(fx, age, l, b, vw)
+  else (let _ <- call(fx, "partyOver", ()) in pure(()));
+# A frame of the party (now, the camera, the view): the time since the last (at most a twentieth of a second, none the first time), the party's step if one is on; the time answered for the pieces' motion #
+let partyGo : (Obj(TakeFx), Float, Float, Float, Float, Float) -> Act(Float) = fun (fx, now, camX, camY, vw, vh) ->
+  let s <- call(fx, "world", ()) in let pa <- get(field(s, "partyAt")) in
+  let dt = (use Float in float_min(0.05, (now - (if pa == 0 then now else pa)) / 1000)) in
+  let _ <- (field(s, "partyAt") := now) in
+  let on <- call(fx, "partyOn", ()) in
+  let _ <- (if on then partyStep(fx, now, camX, (use Float in camY + vh), vw) else pure(())) in pure(dt);
+let rise : (Obj(Confetto), Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (p, dt, t, vx, vy, x, y, ph) ->
+  let nvy = (use Float in float_max(vy - 0.6 * dt, 0 - 2.8)) in let _ <- (field(p, "vy") := nvy) in
+  let _ <- (field(p, "x") := (use Float in x + (vx + sin(t * 3 + ph) * 0.5) * dt)) in field(p, "y") := (use Float in y + nvy * dt);
+let fall : (Obj(Confetto), Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (p, dt, t, kind, vx, vy, x, y, ph) ->
+  let nvy = (use Float in float_min(vy + 11 * dt, (if kind == 0 then 2.6 else 4.5))) in let _ <- (field(p, "vy") := nvy) in
+  let nvx = (use Float in vx * (1 - 1.2 * dt)) in let _ <- (field(p, "vx") := nvx) in
+  let _ <- (field(p, "x") := (use Float in x + (nvx + (if kind == 0 then sin(t * 5 + ph) * 0.6 else 0)) * dt)) in let _ <- (field(p, "y") := (use Float in y + nvy * dt)) in
+  let rot <- get(field(p, "rot")) in let vr <- get(field(p, "vr")) in field(p, "rot") := (use Float in rot + vr * dt);
+# Each piece moved by dt: a bubble rising, wavering, slower than 2.8 a second; a flake or a star falling (a flake slower, fluttering), slowed across, spinning; out once older than eight seconds or out of the view by more than a little (the page drops those) #
+let confettiMove : (Float, Float, Float, [Obj(Confetto)]) -> Act(()) = fun (dt, camY, vh, ps) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let t0 <- get(field(p, "t")) in let kind <- get(field(p, "kind")) in let vx <- get(field(p, "vx")) in let vy <- get(field(p, "vy")) in
+      let x <- get(field(p, "x")) in let y <- get(field(p, "y")) in let ph <- get(field(p, "ph")) in
+      let t = (use Float in t0 + dt) in let _ <- (field(p, "t") := t) in
+      let _ <- (if (use Float in kind == 2) then rise(p, dt, t, vx, vy, x, y, ph) else fall(p, dt, t, kind, vx, vy, x, y, ph)) in
+      let ny <- get(field(p, "y")) in
+      let old = (use Float in t > 8) in let below = (use Float in ny > camY + vh + 2) in let above = (use Float in ny < camY - 3) in
+      let _ <- (field(p, "out") := (old || below || above)) in
+      confettiMove(dt, camY, vh, more))
+  end
+

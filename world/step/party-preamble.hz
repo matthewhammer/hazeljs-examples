@@ -1,0 +1,3 @@
+# The party's own types (step/Party.hz; a preamble of its own, so the takes' stays as it was). The page's effects; a piece of confetti as the party moves it (out: done, for the page to drop) #
+type TakeFx = (fx = Bool) in
+type Confetto = (kind = Float, x = Float, y = Float, vx = Float, vy = Float, rot = Float, vr = Float, t = Float, ph = Float, out = Bool) in

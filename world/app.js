@@ -326,7 +326,7 @@
     S.g = { x: g0.x, y: g0.y, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 };
     // (Matthew: "let's have the upper left HUD show the total gems X / Y") this world's gems: how many there are, and found so far
     S.gemTotal = makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(); S.found = 0;   // (2026-12-01: in Hazel, make/Finish.hz gemCount)
-    S.party = null; S.confetti = [];
+    S.party = null; S.confetti = []; S.partyAt = 0;
     // (0.0.101; Matthew: "let's put hearts in the world that re-generate --- maybe in one room per gnome house"; "each heart
     // re-charges the heart meter by one heart") a heart in each gnomes' home: in the kitchen of the village and of the hamlet, and
     // in each tree house, toward the limb's end (the climbing pack lies toward the trunk); one taken comes back once its place is
@@ -1092,7 +1092,8 @@
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
-      { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
+      { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
+      { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] }]);
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1121,7 +1122,7 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
@@ -1470,12 +1471,19 @@
     BOT.chunks++; return out;
   }
   // (a target it cannot get to: a thing, a tree's part or a gem, reported; a tile to dig, kept for the second time round)
-  function botSkip(t) { if (t.digAt != null) { if (!BOT.skipMap[t.digAt]) { BOT.skipMap[t.digAt] = 1; BOT.skipN++; } } else BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); }
+  function botSkip(t) { if (t.digAt != null) { if (!BOT.skipMap[t.digAt]) { BOT.skipMap[t.digAt] = 1; BOT.skipN++; } } else { BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); (BOT.skipOf || (BOT.skipOf = [])).push(BOT.phase); } }
   function botNext() {
     const g = S.g, gc = Math.floor(g.x / 1000), gr = Math.floor((g.y - 1) / 1000);
     for (;;) {
       if (!BOT.queue.length) {
         if (BOT.phase === "dig") { BOT.queue = digChunk(); if (BOT.queue.length) continue; botFinish(); return false; }
+        // (2026-12-02; Matthew, a run that found 359 of 360 gems and went on to dig: "we missed one, and skipped that step somehow?")
+        // the things or gems it gave up on, looked for once more before going on, the reach it remembered forgotten: the way may be
+        // open now (dug since, or with a digger it has now); those still out of reach then left, and the agenda says so
+        if ((BOT.phase === "items" || BOT.phase === "gems") && BOT.retry !== BOT.phase && (BOT.skipOf || []).includes(BOT.phase)) {
+          BOT.retry = BOT.phase; REACH.ok = false; const keepIx = (BOT.skipOf || []).map((ph, j) => ph !== BOT.phase ? j : -1).filter(j => j >= 0);
+          BOT.skipped = keepIx.map(j => BOT.skipped[j]); BOT.skipOf = keepIx.map(j => BOT.skipOf[j]);
+          BOT.queue = botTargets(BOT.phase); if (BOT.queue.length) continue; }
         const order = ["items", "trees", "gems", "dig"], i = order.indexOf(BOT.phase) + 1;
         if (i >= order.length) { botFinish(); return false; }
         if (order[i] === "dig") botRunDone();
@@ -1738,7 +1746,7 @@
   const PARTY = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#818cf8", "#e879f9", "#ffffff"];
   function spray(n, x, y, vx0, vy0, spread) {
     for (let i = 0; i < n && S.confetti.length < 500; i++) { const k = Math.random();
-      S.confetti.push({ kind: k < 0.62 ? 0 : k < 0.86 ? 1 : 2, x, y, vx: vx0 + (Math.random() - 0.5) * spread, vy: vy0 - Math.random() * spread * 0.6, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 14, col: PARTY[Math.floor(Math.random() * PARTY.length)], z: 0.12 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0 }); }
+      S.confetti.push({ kind: k < 0.62 ? 0 : k < 0.86 ? 1 : 2, x, y, vx: vx0 + (Math.random() - 0.5) * spread, vy: vy0 - Math.random() * spread * 0.6, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 14, col: PARTY[Math.floor(Math.random() * PARTY.length)], z: 0.12 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0, out: false }); }
   }
   // (a colour as one number, for Hazel: #rrggbb or #rgb)
   const confettoCol = c => { if (typeof c !== "string" || c[0] !== "#") return 0; const h = c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1, 7); return parseInt(h, 16) || 0; };
@@ -1755,12 +1763,21 @@
         c.fillStyle = "rgba(255,255,255,0.55)"; c.beginPath(); c.moveTo(0, -zz); c.lineTo(zz * 0.7, -zz * 0.25); c.lineTo(0, -zz * 0.05); c.closePath(); c.fill(); c.restore(); }
       else { c.strokeStyle = "rgba(224,242,254,0.85)"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.arc(x, y, z * 1.6, 0, 7); c.stroke(); } }
   }
+  // (2026-12-02, the drawing toward 100%: the party's motion, which drawParty did before drawing, out on its own: in Hazel,
+  // step/Takes.hz's partyGo and confettiMove, which mark the pieces done (out) for the page to drop; or here, partyMoveJS)
   function drawParty(s, now) {
-    const P = S.party; if (!P && !(S.confetti && S.confetti.length)) return; const c = ctx, dt = Math.min(0.05, (now - (S.partyAt || now)) / 1000); S.partyAt = now;
+    const P = S.party; if (!P && !(S.confetti && S.confetti.length)) return;
+    let keep;
+    if (takesHz()) { const dt = TKH.fn.partyGo(FX, now, S.cam.x, S.cam.y, VW, VH); TKH.fn.confettiMove(dt, S.cam.y, VH, S.confetti); keep = S.confetti.filter(p => !p.out); }
+    else keep = partyMoveJS(now);
+    partyDraw(s, keep);
+  }
+  function partyMoveJS(now) {
+    const P = S.party, dt = Math.min(0.05, (now - (S.partyAt || now)) / 1000); S.partyAt = now;
     if (P) { const age = now - P.t, g = S.g, L = S.cam.x, B = S.cam.y + VH;
       if (!P.burst) { P.burst = true; spray(140, g.x / 1000, g.y / 1000 - 1, 0, -9, 11); }
       if (age < 30000) { const rate = age < 4000 ? 1 : 0.4; if (Math.random() < 0.7 * rate) spray(1, L + 0.6, B - 0.3, 6, -14, 3); if (Math.random() < 0.7 * rate) spray(1, L + VW - 0.6, B - 0.3, -6, -14, 3);
-        if (Math.random() < 0.25 * rate && S.confetti.length < 500) S.confetti.push({ kind: 2, x: L + Math.random() * VW, y: B, vx: 0, vy: -1.8 - Math.random(), rot: 0, vr: 0, col: "#e0f2fe", z: 0.1 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0 }); }
+        if (Math.random() < 0.25 * rate && S.confetti.length < 500) S.confetti.push({ kind: 2, x: L + Math.random() * VW, y: B, vx: 0, vy: -1.8 - Math.random(), rot: 0, vr: 0, col: "#e0f2fe", z: 0.1 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0, out: false }); }
       else { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } } }
     const keep = [];
     for (const p of S.confetti) { p.t += dt;
@@ -1768,6 +1785,9 @@
       else { p.vy = Math.min(p.vy + 11 * dt, p.kind === 0 ? 2.6 : 4.5); p.vx *= 1 - 1.2 * dt; p.x += (p.vx + (p.kind === 0 ? Math.sin(p.t * 5 + p.ph) * 0.6 : 0)) * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
       if (p.t > 8 || p.y > S.cam.y + VH + 2 || p.y < S.cam.y - 3) continue;
       keep.push(p); }
+    return keep;
+  }
+  function partyDraw(s, keep) {
     // (2026-12-01: the pieces drawn by Hazel when the bits are, Bits.hz's confetti; the page still moves them)
     if (BTH.mode !== "js" && BTH.fn && typeof BTH.fn.confetti === "function" && !LINE) {
       // (2026-12-02: the pieces handed as they are, each given its colour as one number once (pc, white); they were copied each frame)
@@ -2111,7 +2131,7 @@
   }
   function rainbowBurst(x, y, w) {
     for (let i = 0; i < 48 && S.confetti.length < 500; i++) { const a = Math.random() * 6.283, v = 3 + Math.random() * 7;
-      S.confetti.push({ kind: 3, x: x + (Math.random() - 0.5) * w * 0.6, y: y + (Math.random() - 0.5), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 10, col: RAINBOW[i % 7], z: 0.17 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0 }); }
+      S.confetti.push({ kind: 3, x: x + (Math.random() - 0.5) * w * 0.6, y: y + (Math.random() - 0.5), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 10, col: RAINBOW[i % 7], z: 0.17 + Math.random() * 0.12, ph: Math.random() * 6.3, t: 0, out: false }); }
     S.beams.push({ x, y, w, at: performance.now(), spin: Math.random() * 6.3 });
   }
   const TP = { on: false, ms: {}, t: 0 };
@@ -7471,13 +7491,13 @@
       const h = H(); if (!h || !S.g) return;
       const got = []; for (const it of S.items) if (!it.taken && (it.kind === "good" || it.kind === "super" || it.kind === "gear" || it.kind === "flippers")) { it.taken = true; got.push(ITEM[it.kind].icon); }
       S.g = { ...S.g, tool: 3, gear: true, kit: (S.g.kit | 0) | KIT.flippers };   // (0.0.138: both diggers, as if found)
-      Object.assign(BOT, { on: true, paused: false, phase: "dig", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
+      Object.assign(BOT, { on: true, paused: false, phase: "dig", queue: [], cur: null, path: [], k: 0, skipped: [], skipOf: [], retry: "", frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
         digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0, rng: 1 + Math.floor(Math.random() * 0x7ffffffe) }); BOT.skipMap.fill(0);
       b.setAttribute("aria-pressed", "true"); $("run").setAttribute("aria-pressed", "false");
       S.banner = { text: `🕳️ Dig everything!${got.length ? ` ${got.join(" ")} yours` : ""}`, t: performance.now() + 1500 }; b.blur(); }); }
   { const b = $("run"); if (b) b.addEventListener("click", () => { if (!BOT.on && S.level !== "1") { S.banner = { text: "🏃 The speed run tours the first world: the 🌀 vortex at the far left goes home", t: performance.now() }; b.blur(); return; }   // (0.0.140)
       BOT.on = !BOT.on; BOT.paused = false; b.setAttribute("aria-pressed", String(BOT.on)); const dg = $("digall"); if (dg) dg.setAttribute("aria-pressed", "false");
-      if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); BOT.skipMap.fill(0); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
+      if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], skipOf: [], retry: "", frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); BOT.skipMap.fill(0); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
       else for (const k in S.keys) S.keys[k] = false; b.blur(); }); }
   // ---- 🎮 a game controller (0.0.112; Matthew, 2026-11-25: "We have a Linux laptop that N often uses. Let's add game controller
   // support ... for the buttons, and a configure controller feature -- see messed up dress up for the game controller configure
@@ -7760,7 +7780,7 @@
     if (HEROES[d.hero]) { S.hero = d.hero; keep("hero", S.hero); heroPicker(); }
     if (S.level === "1") keep("seed", S.seed);   // (0.0.140: the first level's seed, the one the page opens with)
     if (S.vortex) S.vortex.armed = false;
-    rootChunks.clear(); S.minimapAt = -1e9; S.cam.set = false; S.party = null; S.confetti = []; S.talk = null; hushTalk(); S.parts = []; S.smoke = [];
+    rootChunks.clear(); S.minimapAt = -1e9; S.cam.set = false; S.party = null; S.confetti = []; S.partyAt = 0; S.talk = null; hushTalk(); S.parts = []; S.smoke = [];
   }
   // ---- 🧩 Load-merge (0.0.139; Matthew: "N has a save state from 12:40 and we want to load it with the current game world"; "he got
   // 333 / 333 gems, and all power ups, at the time. we want to retain that, but offer the new gems, and the new game world, overlaid
@@ -7814,7 +7834,7 @@
     const newGems = ranked.slice(0, leave).map(([R, i]) => ({ c: i % WW, r: Math.floor(i / WW), far: R }));
     if (HEROES[d.hero]) { S.hero = d.hero; keep("hero", S.hero); heroPicker(); }
     keep("seed", S.seed); wakeAll();
-    rootChunks.clear(); S.minimapAt = -1e9; S.cam.set = false; S.party = null; S.confetti = []; S.talk = null; hushTalk(); S.parts = []; S.smoke = [];
+    rootChunks.clear(); S.minimapAt = -1e9; S.cam.set = false; S.party = null; S.confetti = []; S.partyAt = 0; S.talk = null; hushTalk(); S.parts = []; S.smoke = [];
     return { dug, found, left, newGems, things: S.items.filter(it => it.taken).length, of: S.items.length };
   }
   async function mergeText(text, name) {
@@ -7849,7 +7869,9 @@
     const taken = S.items.filter(it => it.taken).length, pct = (a, b) => b ? Math.round(100 * a / b) : 0, out = BOT.skipped.length;
     const rows = { items: ["🎁 Things to find", `${taken} of ${S.items.length}`], trees: ["🌳 Visits: every part of every big tree", BOT.partsAll ? `${BOT.parts} of ${BOT.partsAll}` : ""],
       gems: ["💎 Every gem", `${S.found || 0} of ${S.gemTotal || 0}`], dig: ["⛏️ Dig up everything", BOT.digAll ? `${pct(BOT.digLeft, BOT.digAll)}% left` : ""] };
-    const html = order.map((k, i) => `<li class="${i < at ? "done" : i === at ? "now" : "next"}">${i < at ? "✓ " : ""}${rows[k][0]}${rows[k][1] ? ` <span class="gw-agenda-n">${rows[k][1]}</span>` : ""}</li>`).join("");
+    // (2026-12-02: a step passed is ticked only when it is whole; one left short (things or gems out of reach) is marked ⚠)
+    const whole = { items: taken >= S.items.length, trees: BOT.parts >= BOT.partsAll, gems: (S.found || 0) >= (S.gemTotal || 0), dig: true };
+    const html = order.map((k, i) => `<li class="${i < at ? "done" : i === at ? "now" : "next"}">${i < at ? (whole[k] ? "✓ " : "⚠ ") : ""}${rows[k][0]}${rows[k][1] ? ` <span class="gw-agenda-n">${rows[k][1]}</span>` : ""}</li>`).join("");
     const now = BOT.paused ? "⏸ paused" : BOT.cur ? `→ ${BOT.cur.what}` : at >= 0 ? "… looking for the next" : "…";
     const key = html + now + out + BOT.skipN + BOT.paused; if (key === AGENDA.last) return; AGENDA.last = key;
     el.querySelector("ol").innerHTML = html;

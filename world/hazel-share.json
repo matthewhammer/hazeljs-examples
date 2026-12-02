@@ -1,16 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.311",
- "base": 423141,
+ "version": "0.0.312",
+ "base": 413602,
  "baseBy": {
-  "helpers": 124949,
-  "checks": 30045,
-  "page": 73835,
-  "drawing": 65241,
-  "update": 27432,
-  "making": 25034,
-  "glue": 61291,
-  "bot": 15314
+  "helpers": 123369,
+  "checks": 30075,
+  "page": 73881,
+  "drawing": 56897,
+  "update": 26986,
+  "making": 25049,
+  "glue": 61488,
+  "bot": 15857
  },
  "parts": {
   "rules": {
@@ -58,7 +58,7 @@
   "folk": {
    "label": "villagers, squirrels, insects, hawks",
    "hazel": 16813,
-   "js": 8224,
+   "js": 8883,
    "cat": "rules"
   },
   "pebbles": {
@@ -100,7 +100,7 @@
   "frogs": {
    "label": "the frogs', wild bunnies', villagers' and water birds' minds, writing them in place",
    "hazel": 25616,
-   "js": 4504,
+   "js": 4665,
    "cat": "update"
   },
   "effects": {
@@ -128,21 +128,21 @@
    "cat": "page"
   },
   "takes": {
-   "label": "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs",
-   "hazel": 11681,
-   "js": 7753,
+   "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
+   "hazel": 15402,
+   "js": 9769,
    "cat": "update"
   },
   "sky": {
    "label": "the sky",
    "hazel": 10202,
-   "js": 6450,
+   "js": 7416,
    "cat": "drawing"
   },
   "ground": {
    "label": "the ground",
    "hazel": 7145,
-   "js": 1785,
+   "js": 2069,
    "cat": "drawing"
   },
   "wet": {
@@ -160,7 +160,7 @@
   "tunnels": {
    "label": "the tunnels and the works in them",
    "hazel": 7327,
-   "js": 2709,
+   "js": 2905,
    "cat": "drawing"
   },
   "surface": {
@@ -226,7 +226,7 @@
   "bits": {
    "label": "boulders, hearts, bits",
    "hazel": 23531,
-   "js": 15370,
+   "js": 16602,
    "cat": "drawing"
   },
   "magic": {
@@ -286,13 +286,13 @@
   "houses": {
    "label": "the houses' pictures",
    "hazel": 54276,
-   "js": 38961,
+   "js": 39295,
    "cat": "drawing"
   },
   "trees": {
    "label": "the trees’ and bushes’ pictures, the great trees’ among them",
    "hazel": 60864,
-   "js": 23972,
+   "js": 29188,
    "cat": "drawing"
   },
   "things": {

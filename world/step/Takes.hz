@@ -17,7 +17,7 @@ let confetti : (Obj(TakeFx), Float, Float, Float, Int) -> Act(()) = fun (fx, x, 
       let a = (use Float in a0 * 6.283) in let v = (use Float in 3 + v0 * 7) in
       let cs <- call(fx, "confettiList", ()) in
       let _ <- call(cs, "push", obj((kind = 3, x = (use Float in x + (rx - 0.5) * w * 0.6), y = (use Float in y + (ry - 0.5)), vx = (use Float in cos(a) * v), vy = (use Float in sin(a) * v - 4),
-        rot = (use Float in rot * 6.3), vr = (use Float in (vr - 0.5) * 10), col = rainbowCol(i), z = (use Float in 0.17 + z * 0.12), ph = (use Float in ph * 6.3), t = 0))) in
+        rot = (use Float in rot * 6.3), vr = (use Float in (vr - 0.5) * 10), col = rainbowCol(i), z = (use Float in 0.17 + z * 0.12), ph = (use Float in ph * 6.3), t = 0, out = false))) in
       confetti(fx, x, y, w, i + 1));
 let burst : (Obj(TakeFx), Float, Float, Float) -> Act(()) = fun (fx, x, y, w) ->
   let _ <- confetti(fx, x, y, w, 0) in

@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.312 (2026-12-02)
+
+- **Gnome world: a speed run looks again for the things and gems it gave up on** (Matthew: "we dug up everything, but the celebration animation never fired?", then "we missed one, and skipped that step somehow?"). The run found 359 of 360 gems, gave up on the last as out of reach, and went on to dig, so the party for every gem never came; and the agenda ticked "Every gem" all the same. Now, before going on from the things or the gems, it looks once more for those it gave up on, the reach it remembered forgotten (the way may be open by then: dug since, or with a digger it has now); those still out of reach are left, and the agenda marks a step left short ⚠ rather than ✓.
+- **Gnome world: the party moves by Hazel** (the drawing toward 100%). What drawParty did before drawing, the party's motion, is out on its own: step/Party.hz (a program of its own, with its own preamble, since the takes' program had grown as far as one can) does the party's first burst over the gnome, half a minute of sprays from the bottom corners and bubbles rising, its end, and each piece's flight (a bubble rising and wavering, a flake fluttering down, a star falling and spinning), marking the pieces done for the page to drop; the JavaScript is partyMoveJS. Every piece of confetti now has a field "out" from the start, wherever it is made: Hazel cannot write a field a page object does not have. node/party-check.mjs (CI: party check): 6,300 frames of three parties both ways on the same die and clock, every piece, the party and its clock the same.
+
 ## 0.0.311 (2026-12-02)
 
 - **Gnome world: the confetti are drawn from where they are** (the drawing-cost hunt, as the pebbles in 0.0.308). The Hazel confetti (world/draw/Bits.hz) were handed a fresh copy of every piece each frame of the party, its colour worked out again each time; now each piece is given its colour as one number once (pc, and whether it is white), and Hazel reads the page's own pieces in place, building nothing for them. The confetti and pebbles check finds every call the same.
