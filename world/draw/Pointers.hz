@@ -45,4 +45,39 @@ let vortexPtr : (ItemCtx, Obj(ItemFx), PtrView) -> Act(()) = fun (c, fx, v) -> i
 let gemPtr : (ItemCtx, Obj(ItemFx), PtrView) -> Act(()) = fun (c, fx, v) -> if v.gem then pointer(c, fx, v, v.gemX, v.gemY, "💎", "#c4b5fd", "rgba(46,16,101,0.78)") else pure(());
 # Each thing still to find, in the page's order; then the vortex; then the gem #
 let pointers : (ItemCtx, Obj(ItemFx), PtrView, [Obj(ItemAt)]) -> Act(()) = fun (c, fx, v, its) ->
-  let _ <- ptrItems(c, fx, v, its) in let _ <- vortexPtr(c, fx, v) in gemPtr(c, fx, v)
+  let _ <- ptrItems(c, fx, v, its) in let _ <- vortexPtr(c, fx, v) in gemPtr(c, fx, v);
+# A word floating up (the page's drawWordsJS): white, rimmed dark, fading as it rises a tile over 1.2 s; once faded, dropped from the page's list (k, its place there) #
+let wordOne : (ItemCtx, Obj(ItemFx), WordView, Float, Obj(Word)) -> Act(()) = fun (c, fx, v, k, w) ->
+  let at <- get(field(w, "at")) in let f = (use Float in (v.now - at) / 1200) in
+  if (use Float in f > 1) then (let ws <- call(fx, "words", ()) in let _ <- call(ws, "splice", (k, 1.)) in pure(()))
+  else (let t <- get(field(w, "t")) in let x <- get(field(w, "x")) in let y <- get(field(w, "y")) in
+    let wx = (use Float in x * v.s) in let wy = (use Float in (y - f) * v.s) in
+    let _ <- (field(c, "globalAlpha") := (use Float in 1 - f)) in let _ <- fs(c, "#fff") in let _ <- ss(c, "rgba(0,0,0,0.6)") in let _ <- lw(c, 3.) in
+    let _ <- call(c, "strokeText", (t, wx, wy)) in let _ <- call(c, "fillText", (t, wx, wy)) in field(c, "globalAlpha") := 1.);
+# The words newest first, as the page's loop runs from the end: the rest first (k counting up), then this one, so a word dropped never moves one still to come #
+let wordsBack : (ItemCtx, Obj(ItemFx), WordView, Float, [Obj(Word)]) -> Act(()) = fun (c, fx, v, k, ws) ->
+  case ws
+  | [] => pure(())
+  | w :: more => (let _ <- wordsBack(c, fx, v, (use Float in k + 1), more) in wordOne(c, fx, v, k, w))
+  end;
+let words : (ItemCtx, Obj(ItemFx), WordView, [Obj(Word)]) -> Act(()) = fun (c, fx, v, ws) ->
+  let _ <- (field(c, "textAlign") := "center") in let _ <- (field(c, "font") := px("bold ", (use Float in 0.55 * v.s))) in
+  wordsBack(c, fx, v, 0., ws);
+# The gnome's air under water (the page's drawSwimMarksJS): a bubble over its head for each 120 of air (rounded up), zigzagging, red every other 150 ms once under 150 #
+let bubbles : (ItemCtx, SwimView, Float, Float) -> Act(()) = fun (c, v, j, n) ->
+  if (use Float in j < n) then
+    (let s = v.s in let flash = (use Float in v.air < 150) && (use Float in float_mod(floor(v.now / 150), 2) != 0) in
+      let _ <- ss(c, (if flash then "#ef4444" else "rgba(220,240,255,0.9)")) in let _ <- lw(c, (use Float in float_max(1, s / 20))) in let _ <- k0(c, "beginPath") in
+      let _ <- call(c, "arc", ((use Float in (v.gx - 0.5 + j * 0.25) * s), (use Float in (v.gy - 1.25 - float_mod(j, 2) * 0.12) * s), (use Float in 0.09 * s), 0., 7.)) in
+      let _ <- k0(c, "stroke") in bubbles(c, v, (use Float in j + 1), n))
+  else pure(());
+# Swimming at the top: a ripple either side, spreading over 0.9 s, on the water's line #
+let ripple : (ItemCtx, SwimView, Float) -> Act(()) = fun (c, v, sd) ->
+  let s = v.s in let wl = (use Float in floor(v.gy - 0.45)) in
+  let _ <- k0(c, "beginPath") in
+  let _ <- call(c, "arc", ((use Float in v.gx * s + sd * (0.45 + float_mod(v.now, 900) / 900 * 0.5) * s), (use Float in wl * s), (use Float in 0.18 * s), (use Float in v.pi * 1.1), (use Float in v.pi * 1.9))) in
+  k0(c, "stroke");
+let air : (ItemCtx, SwimView) -> Act(()) = fun (c, v) -> if v.under && !v.gear then bubbles(c, v, 0., (use Float in 0 - floor((0 - v.air) / 120))) else pure(());
+let ripples : (ItemCtx, SwimView) -> Act(()) = fun (c, v) ->
+  if v.swim && !v.under then (let _ <- ss(c, "rgba(255,255,255,0.8)") in let _ <- lw(c, (use Float in float_max(1, v.s / 16))) in let _ <- ripple(c, v, (use Float in 0 - 1)) in ripple(c, v, 1.)) else pure(());
+let swimMarks : (ItemCtx, SwimView) -> Act(()) = fun (c, v) -> let _ <- air(c, v) in ripples(c, v)

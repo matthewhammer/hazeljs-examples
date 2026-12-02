@@ -166,3 +166,8 @@ type ItemAt = (x = Float, y = Float, kind = String, taken = Bool) in
 type HollowAt = (s = Float, x = Float, y = Float, top0 = Float, iw = Float, alpha = Float) in
 # The pointers at the edge of the view as a frame draws them (2026-12-02): the tile (s), the clock (now), the view's top left and size in tiles (camX, camY, vw, vh), the gnome (gx, gy, in tiles), the vortex if there is one (vortex; vx, vy) and the gem the finder aims at if it does (gem; gemX, gemY) #
 type PtrView = (s = Float, now = Float, camX = Float, camY = Float, vw = Float, vh = Float, gx = Float, gy = Float, vortex = Bool, vx = Float, vy = Float, gem = Bool, gemX = Float, gemY = Float) in
+# A word floating up (2026-12-02): what it says, where it started (in tiles), when (the page's performance.now); and a frame's tile and clock #
+type Word = (t = String, x = Float, y = Float, at = Float) in
+type WordView = (s = Float, now = Float) in
+# The gnome in the water as a frame draws its marks (2026-12-02): the tile and clock, where it is (gx, gy, in tiles), its air left, under or swimming at the top, in diving gear, and the page's pi #
+type SwimView = (s = Float, now = Float, gx = Float, gy = Float, air = Float, under = Bool, swim = Bool, gear = Bool, pi = Float) in

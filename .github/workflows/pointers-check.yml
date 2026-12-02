@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 80 frames of pointers at the edge, both ways, in Node
+      - name: 80 frames of pointers, words and swimming marks, both ways, in Node
         run: |
           set -o pipefail
           curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"

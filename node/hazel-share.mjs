@@ -38,7 +38,7 @@ const C = [
   ["talk", "a villager's words", ["draw/Talk.hz"], /^(drawTalk)$/],
   ["items", "the things to find and the finder's aim", ["draw/Items.hz"], /^(drawItemsJS|drawAimJS)$/],
   ["hollow", "the stair tree's hollow", ["draw/Hollow.hz"], /^drawHollowJS$/],
-  ["pointers", "the pointers at the edge of the view", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS)$/],
+  ["pointers", "the pointers at the edge of the view, the words floating up and the gnome's swimming marks", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS|drawWordsJS|drawSwimMarksJS)$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz", "step/Party.hz", "step/party-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed|partyMoveJS|spray|PARTY)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS|drawSkyClouds)$/], ["ground", "the ground", ["draw/Ground.hz"], /^(groundLayerJS|slopeTri)$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels and the works in them", ["draw/Tunnels.hz"], /^(tunnelsLayerJS|drawWorks|backCol)$/],

@@ -36,7 +36,8 @@ function recorder() {
     drawImage(img, ...args) { log.push({ op: "drawImage", img: img && img.key, args }); }, strokeRect(...args) { log.push({ op: "strokeRect", args }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic",
-    fillText(t, x, y) { log.push({ op: "text", t, x, y, font: this.font, fill: style(this.fillStyle), align: this.textAlign, base: this.textBaseline }); },
+    fillText(t, x, y) { log.push({ op: "text", t, x, y, font: this.font, fill: style(this.fillStyle), align: this.textAlign, base: this.textBaseline, alpha: this.globalAlpha }); },
+    strokeText(t, x, y) { log.push({ op: "strokeText", t, x, y, font: this.font, line: style(this.strokeStyle), width: this.lineWidth, align: this.textAlign, alpha: this.globalAlpha }); },
     measureText(t) { const px = parseFloat(this.font.replace(/^bold /, "")) || 10; return { width: t.length * px * (this.font.startsWith("bold") ? 0.6 : 0.52) }; },
     getTransform() { return { transformPoint: p => ({ x: p.x * 1.5 + 3, y: p.y * 1.5 + 7 }) }; },
   };
@@ -48,30 +49,36 @@ const KINDS = ["climb", "good", "super", "carrot", "shoes", "tail", "cathead", "
 const BODY = `let ctx = REC.g; const S = W0.S; const LINE = false, WW = 896; let VW = W0.VW, VH = W0.VH;
   const ITEM = new Proxy({}, { get: (o, k) => ({ icon: "i" + String(k).length + String(k)[0], label: String(k) }) });
   const pick = () => 0, catTail = () => 0, catHeadGem = () => 0, gemCompass = () => 0, carpetTop = s => ({ cv: {}, W: 50, H: 14 });
-  const GEMAIM = W0.GEMAIM, gem = W0.gem, hasFinder = () => W0.finder;
+  const words = W0.words, GEMAIM = W0.GEMAIM, gem = W0.gem, hasFinder = () => W0.finder;
   const PTR = { fn: PH, mode: PH ? "act" : "js" }; const pointersHz = () => !!PTR.fn;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("edgePointerJS")}${fn("drawPointersJS")}${fn("drawPointers")}
-  return { drawPointers };`;
+  ${fn("edgePointerJS")}${fn("drawPointersJS")}${fn("drawPointers")}${fn("drawWordsJS")}${grab(/  function drawWords\(s, now\) [^\n]*\n/)}${fn("drawSwimMarksJS")}${fn("drawSwimMarks")}
+  return { drawPointers, drawWords, drawSwimMarks, words };`;
 const page = (PH, REC, W0) => new Function("PH", "REC", "W0", BODY)(PH, REC, W0);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Pointers.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Pointers", text: mod }], tail: "(pointers = Pointers.pointers)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Pointers", text: mod }], tail: "(pointers = Pointers.pointers, words = Pointers.words, swimMarks = Pointers.swimMarks)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
-let bad = 0, calls = 0, n = 0, shown = 0;
+let bad = 0, calls = 0, n = 0, shown = 0, wordsN = 0, dropped = 0, swum = 0;
 for (const s of [18, 32, 40, 56, 80]) for (let m = 0; m < 16; m++) {
   const VW = 20 + (m % 5) * 3.7, VH = 11 + (m % 3) * 2.9, camX = 100 + m * 13.3, camY = 40 + m * 3.1;
   const world = () => { const gi = m % 4 === 3 ? -1 : 50 * 896 + 300 + m * 977;
     const gem = new Uint8Array(896 * 220); if (gi >= 0 && m % 4 !== 2) gem[gi] = 1;
-    return { VW, VH, GEMAIM: { i: gi }, gem, finder: m % 5 !== 4,
+    const words = Array.from({ length: (m * 3) % 9 }, (_, i) => ({ t: ["+1 🪙", "ouch", "💎 gem!", "yum"][i % 4], x: camX + 3 + i * 1.7, y: camY + 4 + (i % 3), at: 1000 + m * 437.7 - ((i * 517 + m * 211) % 1900) }));
+    return { words, VW, VH, GEMAIM: { i: gi }, gem, finder: m % 5 !== 4,
       S: { g: { x: (camX + VW / 2 + 0.3) * 1000, y: (camY + VH / 2 - 0.2) * 1000 },
         vortex: m % 3 === 1 ? null : { x: camX + (m % 2 ? -30 : VW + 12) + m, y: camY + VH * 0.5 + (m % 7) * 9 - 20 },
         items: KINDS.map((kind, k) => ({ kind, x: camX + VW / 2 + Math.cos(k * 0.9 + m) * (k % 3 ? 60 : 4) + 0.25, y: camY + VH / 2 + Math.sin(k * 0.9 + m) * (k % 3 ? 45 : 2), taken: (k + m) % 6 === 0 })) } }; };
   const ra = recorder(), rb = recorder(), A = page(null, ra, world()), B = page(J.value, rb, world());
   const now = 1000 + m * 437.7; A.drawPointers(s, now, camX, camY); B.drawPointers(s, now, camX, camY); n++;
-  const la = f32(ra.log), lb = f32(rb.log); calls += ra.log.length; shown += ra.log.filter(e => e.op === "text").length / 2;
+  const w0 = A.words.length; A.drawWords(s, now); B.drawWords(s, now); wordsN += w0; dropped += w0 - A.words.length;
+  if (JSON.stringify(A.words) !== JSON.stringify(B.words)) { bad++; if (bad < 4) console.log("frame", n, "the words left differ:\n JS", JSON.stringify(A.words), "\n HZ", JSON.stringify(B.words)); }
+  // (the gnome in the water: under with its air from plenty to nearly none, with and without the diving gear; swimming at the top; on land)
+  for (let q = 0; q < 4; q++) { const g = { x: (camX + 5 + q * 2.3) * 1000, y: (camY + 6.7 + m * 0.37) * 1000, under: q < 2 || q === 3 && m % 2 === 0, swim: q >= 2 && m % 3 !== 0, gear: q === 1 && m % 2 === 1, air: m % 4 === 0 ? 0 : 40 + m * 61 + q * 97 };
+    for (const W of [A, B]) W.drawSwimMarks(g, g.x / 1000, s, now + q * 77.3); swum += g.under && !g.gear || g.swim && !g.under ? 1 : 0; }
+  const la = f32(ra.log), lb = f32(rb.log); calls += ra.log.length; shown += ra.log.filter(e => e.op === "text" && / m$/.test(e.t)).length;
   if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 4) console.log("frame", n, "s", s, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 300), i + 200) + "\n HZ " + lb.slice(Math.max(0, i - 300), i + 200)); }
 }
-console.log(n, "frames,", shown, "pointers,", calls, "calls:", bad ? bad + " differ" : "all the same");
-process.exit(bad || !shown ? 1 : 0);
+console.log(n, "frames,", shown, "pointers,", wordsN, "words (" + dropped + " faded and dropped),", swum, "gnomes in the water,", calls, "calls:", bad ? bad + " differ" : "all the same");
+process.exit(bad || !shown || !dropped ? 1 : 0);

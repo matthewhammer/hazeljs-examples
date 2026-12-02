@@ -6932,12 +6932,28 @@
     if (GEMAIM.i >= 0 && gem[GEMAIM.i] && hasFinder()) { const gc = GEMAIM.i % WW; edgePointerJS(s, now, camX, camY, gc + 0.5, (GEMAIM.i - gc) / WW + 0.5, "💎", "#c4b5fd", "rgba(46,16,101,0.78)"); }
   }
   const PTR = { mode: modeOf("pointers"), fn: null, ms: 0, err: "", src: null };
-  function pointersBuild() { return partBuild(PTR, "draw/preamble.hz", "draw/Pointers.hz", "Pointers", "(pointers = Pointers.pointers)", true, ["pointers"]); }
+  function pointersBuild() { return partBuild(PTR, "draw/preamble.hz", "draw/Pointers.hz", "Pointers", "(pointers = Pointers.pointers, words = Pointers.words, swimMarks = Pointers.swimMarks)", true, ["pointers", "words", "swimMarks"]); }
   const pointersHz = () => PTR.mode !== "js" && !!PTR.fn;
   function drawPointers(s, now, camX, camY) {
     if (pointersHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0, V = S.vortex;
       PTR.fn.pointers(ctx, FX, { s, now, camX, camY, vw: VW, vh: VH, gx: S.g.x / 1000, gy: S.g.y / 1000, vortex: !!V, vx: V ? V.x : 0, vy: V ? V.y : 0, gem: gemOn, gemX: gc + 0.5, gemY: gemOn ? (gi - gc) / WW + 0.5 : 0 }, S.items); return; }
     drawPointersJS(s, now, camX, camY);
+  }
+  // (the words floating up where something happened, fading as they rise over 1.2 s, newest drawn first; the faded ones dropped)
+  function drawWordsJS(s, now) {
+    ctx.textAlign = "center"; ctx.font = `bold ${Math.round(0.55 * s)}px sans-serif`;
+    for (let k = words.length - 1; k >= 0; k--) { const w = words[k], f = (now - w.at) / 1200; if (f > 1) { words.splice(k, 1); continue; } ctx.globalAlpha = 1 - f; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.strokeText(w.t, w.x * s, (w.y - f) * s); ctx.fillText(w.t, w.x * s, (w.y - f) * s); ctx.globalAlpha = 1; }
+  }
+  function drawWords(s, now) { if (pointersHz() && !LINE) { PTR.fn.words(ctx, FX, { s, now }, words); return; } drawWordsJS(s, now); }
+  // (the gnome's air under water, a bubble for each 120 of it left, flashing red when nearly gone; and, swimming at the top, ripples either side)
+  function drawSwimMarksJS(g, gx, s, now) {
+    if (g.under && !g.gear) { for (let j = 0; j < Math.ceil(g.air / 120); j++) { ctx.strokeStyle = g.air < 150 && Math.floor(now / 150) % 2 ? "#ef4444" : "rgba(220,240,255,0.9)"; ctx.lineWidth = Math.max(1, s / 20); ctx.beginPath(); ctx.arc((gx - 0.5 + j * 0.25) * s, (g.y / 1000 - 1.25 - (j % 2) * 0.12) * s, 0.09 * s, 0, 7); ctx.stroke(); } }
+    if (g.swim && !g.under) { ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = Math.max(1, s / 16); const wl = Math.floor((g.y / 1000 - 0.45)) ; const sx = gx * s, sy = (wl) * s;
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sx + sd * (0.45 + (now % 900) / 900 * 0.5) * s, sy, 0.18 * s, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); } }
+  }
+  function drawSwimMarks(g, gx, s, now) {
+    if (pointersHz() && !LINE) { if ((g.under && !g.gear) || (g.swim && !g.under)) PTR.fn.swimMarks(ctx, { s, now, gx, gy: g.y / 1000, air: g.air, under: !!g.under, swim: !!g.swim, gear: !!g.gear, pi: Math.PI }); return; }
+    drawSwimMarksJS(g, gx, s, now);
   }
   // ---- pointers: end
   function draw() {
@@ -7093,9 +7109,7 @@
         if (fast > 0) ctx.restore();
         if (fast > 0.2 && !LINE && S.frame % 3 === 0) { const dir = Math.sign(g.vx); S.parts.push({ fire: false, x: gx - dir * 0.3, y: g.y / 1000 - 0.05, vx: -dir * (0.01 + 0.025 * Math.random()), vy: -0.015 - 0.025 * Math.random(), life: 14 + Math.random() * 10, col: "#c8b48a" }); } }
       else gnome(ctx, (gx + lp) * s, (g.y / 1000) * s - 0.48 * s, s * 0.98, d, true, moving, now, g.gear, false, true, !!(S.party && now - S.party.t < 6000 && !swimPose), swimPose);
-      if (g.under && !g.gear) { for (let j = 0; j < Math.ceil(g.air / 120); j++) { ctx.strokeStyle = g.air < 150 && Math.floor(now / 150) % 2 ? "#ef4444" : "rgba(220,240,255,0.9)"; ctx.lineWidth = Math.max(1, s / 20); ctx.beginPath(); ctx.arc((gx - 0.5 + j * 0.25) * s, (g.y / 1000 - 1.25 - (j % 2) * 0.12) * s, 0.09 * s, 0, 7); ctx.stroke(); } }
-      if (g.swim && !g.under) { ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = Math.max(1, s / 16); const wl = Math.floor((g.y / 1000 - 0.45)) ; const sx = gx * s, sy = (wl) * s;
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sx + sd * (0.45 + (now % 900) / 900 * 0.5) * s, sy, 0.18 * s, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); } }
+      drawSwimMarks(g, gx, s, now);   // (2026-12-02: the air bubbles and the ripples, out of draw(): in Hazel, world/draw/Pointers.hz swimMarks, or drawSwimMarksJS)
     }
     // (0.0.126) the gem finder, had: over the gnome's head, its needle toward the nearest gem still in the ground; and that gem glowing.
     // (0.0.138; Matthew: "the gem finder obscures our head sometimes", "by default it looks fine (no carpet, no rabbit)") It hangs
@@ -7123,8 +7137,7 @@
     if (!LINE) darkLayer(s, c0, c1, r0, r1, gx, gy);   // (^ticket(908), 0.0.190: the dark under the ground, worked out in JavaScript (darkLayerJS) or in Hazel)
     pmark("hud");
     // words floating up
-    ctx.textAlign = "center"; ctx.font = `bold ${Math.round(0.55 * s)}px sans-serif`;
-    for (let k = words.length - 1; k >= 0; k--) { const w = words[k], f = (now - w.at) / 1200; if (f > 1) { words.splice(k, 1); continue; } ctx.globalAlpha = 1 - f; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3; ctx.strokeText(w.t, w.x * s, (w.y - f) * s); ctx.fillText(w.t, w.x * s, (w.y - f) * s); ctx.globalAlpha = 1; }
+    drawWords(s, now);   // (2026-12-02: the words floating up, out of draw(): in Hazel, world/draw/Pointers.hz words, or drawWordsJS)
     ctx.restore();
     // (each thing to be found that is off the screen: a pointer at the screen's edge, toward it, its sign and how far)
     // (0.0.126: and the gem the finder points to, off the screen: its pointer too, 💎 on violet)
@@ -8597,7 +8610,7 @@
   const hzTalk = hzBox("talk-hazel", TLH.mode !== "js", "💬 a villager’s words by Hazel (draw/Talk.hz): wrapped, in a bubble with its tail, the name in bold, the listen button; every call the same as the JavaScript’s", on => drawMode(TLH, "talk", on));
   const hzItems = hzBox("items-hazel", ITM.mode !== "js", "🎁 the things to find by Hazel (draw/Items.hz): each one's halo, sparkles, picture and label, on the canvas itself; every call the same as the JavaScript's", on => drawMode(ITM, "items", on));
   const hzHollow = hzBox("hollow-hazel", HLW.mode !== "js", "🪜 the stair tree's hollow by Hazel (draw/Hollow.hz): the trunk cut away as the gnome goes in, its post and winding stair, the doors to the limbs; every call the same as the JavaScript's", on => drawMode(HLW, "hollow", on));
-  const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
+  const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view and the words floating up by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; the gnome's air bubbles and swimming ripples; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));

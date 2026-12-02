@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.317 (2026-12-02)
+
+- **Gnome world: the words floating up and the gnome's swimming marks are drawn by Hazel** (the drawing toward 100%: with these, the last of draw()'s own drawing is out of it; what stays in draw() is the order things are drawn in, the camera and the gnome's pose). The words that rise and fade where something happened, and the air bubbles over the gnome under water (red when nearly out) and the ripples either side when it swims, were drawn inside draw(); they are now drawWordsJS and drawSwimMarksJS, and world/draw/Pointers.hz's words and swimMarks draw the same by call. Hazel also drops a faded word from the page's list itself (the list's splice, called newest first as the page's loop runs, so a word dropped never moves one still to come). The pointers check now draws words and gnomes in the water too: 225 words (90 dropped, the words left the same), 235 gnomes in the water, 7,835 calls, all the same.
+
 ## 0.0.316 (2026-12-02)
 
 - **Gnome world: the pointers at the edge of the view are drawn by Hazel** (the drawing toward 100%, draw()'s own drawing moved out). Toward each thing still to find, the vortex and (with the finder) the gem, a pointer at the view's edge, a ring pulsing, an arrow turned the way, its picture and how far in metres, was drawn inside draw() itself; it is now drawPointersJS, and world/draw/Pointers.hz draws the same by call, in a program of its own. The arrow's angle and the distance are the page's (Hazel has no atan2 or hypot); where on the edge, the rounding of the metres and every stroke are Hazel's. A new check, node/pointers-check.mjs (with its workflow), draws 80 frames both ways, things in view and out of it on every side, some taken, with and without the vortex and the gem: 625 pointers, 6,875 calls, all the same. ⚙️ Advanced has a 🧭 switch for it; the 🌰 bar counts it with the drawing.
