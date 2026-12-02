@@ -55,7 +55,7 @@ for (let k = 0; k < 160; k++) smoke.push({ x: rnd() * WW, y: rnd() * 40, r: 0.12
 let LOG = null;
 const S = { villages, rooms, ducts, smoke };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WKH, worksLayerJS, worksLayer, worksCall, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WKH, worksLayerJS, worksLayer, worksCall, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Works.hz", ROOT), "utf8");
 const t0 = performance.now();

@@ -1,0 +1,21 @@
+# Gnome world's villagers' walks: the page's villagersStep with its JavaScript and with world/step/Villagers.hz writing the villagers in place, every field of every villager and the die the same after every step. Node only.
+name: walks check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Villagers.hz", "world/step/villager-preamble.hz", "world/app.js", "node/walks-check.mjs", ".github/workflows/walks-check.yml"]
+jobs:
+  walks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 16,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/walks-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

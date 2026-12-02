@@ -57,7 +57,7 @@ const RIDES = [grab(/const RAINBOW = [^\n]*\n/), grab(/const CARPET_FILL = [^\n]
   "const newCanvas = (w, h) => ({ key: 'carpet', width: w, height: h, getContext: () => new Proxy({}, { get: (o, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true }) }); const dropCanvas = () => {};\n"].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; let LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${RIDES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RDH, carpetLayer, jellyLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; let LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${RIDES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RDH, carpetLayer, jellyLayer, setCtx: g => { ctx = g; } };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Rides.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };

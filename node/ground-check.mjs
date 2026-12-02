@@ -52,7 +52,7 @@ shape[5 * WW + 5] = 3;   // (a shape the page draws as its "else": 2's triangle)
 
 // ---- the page's ground, run here: the region's code with the page's names it reads
 const make = new Function("Q", "text", "TNOW", "WW", "mat", "shape", "surf0", "at",
-  `let ctx = null; const kept = (k, d) => d;   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nreturn { GRH, groundLayerJS, groundLayer, groundCall, groundView, replayCalls, groundCol, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nreturn { GRH, groundLayerJS, groundLayer, groundCall, groundView, replayCalls, groundCol, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, mat, shape, surf0, (c, r) => r * WW + c);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Ground.hz", ROOT), "utf8");
 const t0 = performance.now();

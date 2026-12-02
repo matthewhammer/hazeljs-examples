@@ -53,7 +53,7 @@ const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k 
 const RAB = [grab(/const RABBIT_FUR = [^\n]*\n/), fnOf("drawRabbit")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${RAB}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RBH, rabbitsLayer, riderLayer, RABBIT_FUR, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${RAB}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, RBH, rabbitsLayer, riderLayer, RABBIT_FUR, setCtx: g => { ctx = g; } };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Rabbits.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };

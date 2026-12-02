@@ -55,7 +55,7 @@ const FLOWERS = [grab(/const PETAL = [^\n]*\n/), grab(/const inside = [^\n]*\n/)
 const flowers = []; for (let k = 0; k < 120; k++) flowers.push({ x: Math.floor(rnd() * WW), v: Math.floor(rnd() * 5), n: 1 + Math.floor(rnd() * 4) });
 const S = { flowers, leaves: [], windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S", "top", "surf0", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${FLOWERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, FLH, flowersLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${FLOWERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, FLH, flowersLayer, setCtx: g => { ctx = g; } };`);
 let TILE = 32;
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S, top, surf0, 32);
 let LOG = null;

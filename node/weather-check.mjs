@@ -52,7 +52,7 @@ const COLS = ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32", "#fbfbf7", "#d7261e", 
 for (let k = 0; k < 160; k++) { const petal = rnd() < 0.4; leaves.push({ x: rnd() * WW, y: rnd() * 60, vy: 0.004, a: rnd() * 6, life: 0, col: COLS[petal ? 4 + Math.floor(rnd() * 5) : Math.floor(rnd() * 4)], petal: petal || undefined }); }
 const S = { leaves, frame: 0, windNow: 0, rain: 1 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S", "top",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, WTH, rainLayer, leavesLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, WTH, rainLayer, leavesLayer, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S, top);
 let LOG = null;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Weather.hz", ROOT), "utf8");

@@ -57,7 +57,7 @@ const COLS = ["#c8b48a", "#fde047", "#f59e0b", "#f8fafc", "#e2e8f0", "#cbd5e1", 
 for (let k = 0; k < 300; k++) { const fire = rnd() < 0.4; parts.push(fire ? { x: rnd() * WW, y: rnd() * WH, vx: 0, vy: 0, life: rnd() * 28, life0: 28, fire: true, col: "#fde047" } : { x: rnd() * WW, y: rnd() * WH, vx: 0, vy: 0, life: 20, col: COLS[Math.floor(rnd() * COLS.length)] }); }
 const S = { boulders, heartItems, parts };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BTH, bouldersLayer, bitsLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BTH, bouldersLayer, bitsLayer, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 let LOG = null;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Bits.hz", ROOT), "utf8");

@@ -1078,7 +1078,8 @@
   const FGH = { mode: modeOf("frogs"), fn: null, ms: 0, err: "", src: null };
   function frogsBuild() {
     return partsBuild(FGH, [{ pre: "step/frog-preamble.hz", mod: "step/Frogs.hz", name: "Frogs", tail: "(frogs = Frogs.frogs)", trim: false, needs: ["frogs"] },
-      { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] }]);
+      { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] },
+      { pre: "step/villager-preamble.hz", mod: "step/Villagers.hz", name: "Villagers", tail: "(villagers = Villagers.villagers)", trim: false, needs: ["villagers"] }]);
   }
 
   const frogsHz = () => FGH.mode !== "js" && !!FGH.fn;
@@ -3252,7 +3253,7 @@
     if (makeHz()) { const lk = { wife: V_WIFE.length, caps: V_CAPS.length, beards: V_BEARD.length, hairs: V_HAIR.length, dresses: V_DRESS.length, tunics: V_TUNIC.length, pants: V_PANTS.length };
       const vs = MKH.fn.villagers(S.seed * 17 + 3, lk, S.rooms.map(R => ({ x: R.x, y: R.y, w: R.w })), WW, WH, surf0, shape, S.rivers.map(R => ({ x: R.x, w: R.w })), fix,
         S.houses.map(hs => ({ x: hs.x, row: hs.row, side: hs.side, small: !!hs.small })));
-      for (const v of vs) { const wife = v.kind === 1, o = { id: v.id, kind: v.kind, where: v.where, x: v.x, y: v.y, n: 0, nextAt: 0, face: v.face,
+      for (const v of vs) { const wife = v.kind === 1, o = { id: v.id, kind: v.kind, where: v.where, x: v.x, y: v.y, n: 0, nextAt: 0, face: v.face, mode: "stand",
           look: { cap: wife ? V_WIFE[v.cap] : V_CAPS[v.cap], stripe: v.stripe, patch: v.patch, droop: v.droop, beard: V_BEARD[v.beard], beardLen: v.beardLen, hair: V_HAIR[v.hair],
             coat: wife ? V_DRESS[v.coat] : V_TUNIC[v.coat], pants: V_PANTS[v.pants], item: v.item, size: v.size, nose: v.nose, cheeks: v.cheeks } };
         if (v.room >= 0) o.room = S.rooms[v.room]; S.villagers.push(o); }
@@ -3260,7 +3261,7 @@
       return; }
     const add = (x, y, where, kindBias = 0) => { const k = id++, q = j => r(k * 31 + j), u = q(1);
       const kind = u < 0.5 - kindBias ? 0 : u < 0.82 ? 1 : 2;
-      S.villagers.push({ id: k, kind, where, x, y, n: 0, nextAt: 0, face: q(2) < 0.5 ? -1 : 1,
+      S.villagers.push({ id: k, kind, where, x, y, n: 0, nextAt: 0, face: q(2) < 0.5 ? -1 : 1, mode: "stand",
         look: { cap: kind === 1 ? V_WIFE[Math.floor(q(3) * V_WIFE.length)] : V_CAPS[Math.floor(q(3) * V_CAPS.length)], stripe: q(4) < 0.18, patch: q(5) < 0.15, droop: (q(6) - 0.5) * 0.5,
           beard: V_BEARD[Math.floor(q(7) * V_BEARD.length)], beardLen: 0.22 + 0.3 * q(8), hair: V_HAIR[Math.floor(q(9) * V_HAIR.length)],
           coat: kind === 1 ? V_DRESS[Math.floor(q(10) * V_DRESS.length)] : V_TUNIC[Math.floor(q(10) * V_TUNIC.length)], pants: V_PANTS[Math.floor(q(11) * V_PANTS.length)],
@@ -3277,7 +3278,10 @@
   const villagerAway = v => { const c = Math.floor(v.x), r = Math.floor(v.y - 0.5); return inside(c, r) && wat[at(c, r)] >= 0.5; };
   function villagersStep(h) {
     if (!S.villagers || !S.g) return; const g = S.g, gx = g.x / 1000, gy = g.y / 1000, mid = S.cam.x + VW / 2, fh = folkH();
-    for (const v of S.villagers) { if (Math.abs(v.x - mid) < VW) { if (fh) villagerMoveHazel(fh, v); else villagerMove(v); } if (v.mode !== "walk" && Math.abs(v.x - gx) < 4 && Math.abs(v.y - gy) < 2) v.face = gx > v.x ? 1 : -1; }
+    // (2026-12-02: the walks in Hazel writing the villagers in place, step/Villagers.hz; each set up here the first time it is in view)
+    if (frogsHz()) { for (const v of S.villagers) if (!v.reach && Math.abs(v.x - mid) < VW) { villagerInit(v); v.fresh = true; }
+      seedRand = FGH.fn.villagers({ gx, gy, talking: S.talk && S.talk.v ? S.talk.v.id : -1, mid, vw: VW, ww: WW, wh: WH }, surf0, shape, S.villagers, seedRand); }
+    else for (const v of S.villagers) { if (Math.abs(v.x - mid) < VW) { if (fh) villagerMoveHazel(fh, v); else villagerMove(v); } if (v.mode !== "walk" && Math.abs(v.x - gx) < 4 && Math.abs(v.y - gy) < 2) v.face = gx > v.x ? 1 : -1; }
     if (S.talk && S.frame > S.talk.until && !S.talk.speaking) S.talk = null;
     if (S.frame % 6 || (S.talk && S.talk.speaking)) return;
     let best = null, bd = 1e9; for (const v of S.villagers) { if (villagerAway(v)) continue; const dx = Math.abs(v.x - gx), dy = Math.abs(v.y - gy); if (dx < 1.7 && dy < 1.3 && dx < bd) { bd = dx; best = v; } }
@@ -3363,8 +3367,16 @@
       while (lo > c0 - 3 && ok(lo - 1)) lo--; while (hi < c0 + 3 && ok(hi + 1)) hi++; }
     return [lo + 0.5, hi + 0.5];
   }
+  // (2026-12-02, the villagers' walks in place, step/Villagers.hz) A villager's walk set up the first time it moves, the same in
+  // every version: its span and its job, as before, and as numbers and flags the walk in Hazel writes in place (its span's ends,
+  // busy, on the land, where it goes, its steps, its timer)
+  function villagerInit(v) {
+    v.reach = villagerReach(v); v.act = v.room ? ACT[v.room.kind] || "sweep" : null;
+    v.ra = v.reach[0]; v.rb = v.reach[1]; v.busy = !!v.act; v.onLand = v.where === 1 || v.where === 3; v.fresh = false;
+    if (v.to === undefined) v.to = v.x; if (v.step === undefined) v.step = 0; if (v.timer === undefined) v.timer = 0; if (v.mode === undefined) v.mode = "stand";
+  }
   function villagerMove(v) {
-    if (!v.reach) { v.reach = villagerReach(v); v.mode = "stand"; v.timer = 60 + Math.floor(rand() * 300); v.act = v.room ? ACT[v.room.kind] || "sweep" : null; }
+    if (!v.reach) { villagerInit(v); v.mode = "stand"; v.timer = 60 + Math.floor(rand() * 300); }
     if (S.talk && S.talk.v === v) { v.mode = "stand"; v.timer = Math.max(v.timer, 90); return; }
     if (v.mode === "walk") { const dx = v.to - v.x, sp = 0.022; if (Math.abs(dx) <= sp) { v.x = v.to; v.mode = v.act ? "busy" : "stand"; v.timer = (v.act ? 300 : 120) + Math.floor(rand() * 300); } else { v.x += Math.sign(dx) * sp; v.face = Math.sign(dx); }
       if (v.where === 1 || v.where === 3) v.y = landY(Math.floor(v.x)); v.step = (v.step || 0) + 1; return; }
@@ -3380,7 +3392,7 @@
   const hyp = (dx, dy) => Math.sqrt(dx * dx + dy * dy);   // (as Folk.hz's dist: Math.hypot can differ in the last bit)
   const MODE_OF = { stand: 0, walk: 1, busy: 2 }, MODE_NAME = ["stand", "walk", "busy"];
   function villagerMoveHazel(h, v) {
-    const fresh = !v.reach; if (fresh) { v.reach = villagerReach(v); v.act = v.room ? ACT[v.room.kind] || "sweep" : null; }
+    const fresh = !v.reach; if (fresh) villagerInit(v);
     const [a, b] = v.reach, land = v.where === 1 || v.where === 3, lands = []; let c0 = 0;
     if (land && !fresh && v.mode === "walk") { c0 = Math.floor(Math.min(v.x, v.to)); const c1 = Math.floor(Math.max(v.x, v.to)); for (let c = c0; c <= c1; c++) lands.push(landY(c)); }
     const o = h.folk_walk({ x: v.x, y: v.y, face: v.face | 0, mode: fresh ? 0 : MODE_OF[v.mode] | 0, timer: v.timer | 0, to: v.to ?? v.x, step: v.step | 0, busy: !!v.act, fresh },
@@ -8328,7 +8340,7 @@
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
   const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying, leaves blowing, the camera easing after the gnome; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
   const hzTakes = hzBox("takes-hazel", TKH.mode !== "js", "🪙 the coins and rainbow clouds a step takes, by Hazel (step/Takes.hz): a coin touched taken, a rainbow touched gone, and back once it is due and out of sight, the vortex armed and touched, a heart taken back once out of sight; every field the same as the JavaScript’s", on => drawMode(TKH, "takes", on));
-  const hzFrogs = hzBox("frogs-hazel", FGH.mode !== "js", "🐸 the frogs’ and wild bunnies’ minds by Hazel, writing them in place (step/Frogs.hz, step/Bunnies.hz): a frog sitting, croaking, licking a bug, jumping from pad to pad, away from the gnome into the river, swimming back; a bunny nibbling, wandering, hopping home, fleeing the gnome; every field the same as the JavaScript’s", on => drawMode(FGH, "frogs", on));
+  const hzFrogs = hzBox("frogs-hazel", FGH.mode !== "js", "🐸 the frogs’, wild bunnies’ and villagers’ minds by Hazel, writing them in place (step/Frogs.hz, step/Bunnies.hz, step/Villagers.hz): a frog sitting, croaking, licking a bug, jumping from pad to pad, away from the gnome into the river, swimming back; a bunny nibbling, wandering, hopping home, fleeing the gnome; a villager standing, walking its span, busy at its job, stopping to talk; every field the same as the JavaScript’s", on => drawMode(FGH, "frogs", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));

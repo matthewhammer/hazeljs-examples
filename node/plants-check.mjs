@@ -62,7 +62,7 @@ for (let k = 0, x = 4; k < 14 && x < WW - 30; k++) { const w = 4 + Math.floor(rn
   rivers.push({ x, w, level, bed, kind: k % 3, natural: level }); x += w + 4 + Math.floor(rnd() * 12); }
 const S = { rivers, lodges: [], windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, PLH, plantsLayerJS, plantsLayer, plantsCall, liliesLayer, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${PLANTS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, PLH, plantsLayerJS, plantsLayer, plantsCall, liliesLayer, replayCalls, plantRiver, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 for (const R of rivers) P.plantRiver(R);
 const kinds = {}; for (const R of rivers) for (const p of R.plants) kinds[p.kind] = (kinds[p.kind] || 0) + 1;

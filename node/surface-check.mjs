@@ -57,7 +57,7 @@ let LOG = null;
 const stoneTile = v => ({ key: "stone:" + v }), digSteps = (m, r, tool) => 6 + m;
 const S = { windNow: 0, frame: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg", "root", "gem", "stone", "wat", "PORES", "top", "surf0", "at", "inside", "stoneTile", "digSteps", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { SFH, surfaceLayerJS, surfaceLayer, surfaceCall, topsoilCol, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { SFH, surfaceLayerJS, surfaceLayer, surfaceCall, topsoilCol, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, root, gem, stone, wat, PORES, top, surf0, (c, r) => r * WW + c, (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, stoneTile, digSteps, S);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Surface.hz", ROOT), "utf8");
 const t0 = performance.now();

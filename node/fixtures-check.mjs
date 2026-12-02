@@ -55,7 +55,7 @@ const S = { greats, windNow: 0 };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const TREES = [grab(/const seededR = [^\n]*\n/), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const greatBox = G => [^\n]*\n/), grab(/  function treePush\(G, hy\) [^\n]*\n/), fn("drawTreeLadders")].join("");
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${TREES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { FXH, fixturesLayerJS, fixturesLayer, fixturesCall, treeLaddersLayer, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${TREES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { FXH, fixturesLayerJS, fixturesLayer, fixturesCall, treeLaddersLayer, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Fixtures.hz", ROOT), "utf8");
 const t0 = performance.now();

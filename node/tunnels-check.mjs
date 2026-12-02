@@ -54,7 +54,7 @@ let LOG = null;
 const edges = () => ({ top: { key: "edge:top" }, left: { key: "edge:left" }, right: { key: "edge:right" } });
 const drawRootChunks = (...a) => { LOG.push({ op: "roots", a }); }, drawWorks = (...a) => { LOG.push({ op: "works", a }); }, tex = (k, v) => ({ key: k + ":" + v });
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg", "surf0", "at", "inside", "tex", "edges", "drawRootChunks", "drawWorks",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { TNH, tunnelsLayerJS, tunnelsLayer, tunnelsCall, backCol, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { TNH, tunnelsLayerJS, tunnelsLayer, tunnelsCall, backCol, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, surf0, (c, r) => r * WW + c, (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, tex, edges, drawRootChunks, drawWorks);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Tunnels.hz", ROOT), "utf8");
 const t0 = performance.now();

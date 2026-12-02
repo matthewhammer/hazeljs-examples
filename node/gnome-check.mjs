@@ -55,7 +55,7 @@ const GN = [grab(/const KIT = [^\n]*\n/), grab(/  const HEROES = \{[\s\S]*?\n  \
   grab(/const tailWag = [^\n]*\n[^\n]*\n/), fnOf("catTail"), fnOf("gnomeJS"), fnOf("gnomeProfileJS")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; let LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${GN}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, GNH, gnome, GSH, gnomeProfile, setCtx: g => { ctx = g; }, ctxOf: () => ctx };`);
+  `let ctx = null; let LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${GN}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, GNH, gnome, GSH, gnomeProfile, setCtx: g => { ctx = g; }, ctxOf: () => ctx };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Gnome.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };

@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.284 (2026-12-02)
+
+- **Gnome world: the villagers' walks write the villagers in place** (the update). step/Villagers.hz, a third program in the minds' holder (🐸), does the page's villagerMove on the villagers themselves: each in view stands, walks its span at its pace, gets busy at its job, stops while it talks; then each not walking turns to face the gnome close by; the page's die in and out. A villager's walk is set up the first time it moves the same way in every version (villagerInit: its span and job as before, and as numbers and flags its walk writes in place), and every villager is made standing. Their greetings stay the page's. node/walks-check.mjs (CI: walks check) runs the page's own villagersStep both ways for 16,000 steps: every field of every villager and the die the same after every step (walking, busy and talking all seen).
+- **The drawing checks' page stand-ins given modeOf** (0.0.283 left them without it; their frames jobs, run by hand, would have failed): 24 of them, each now defining it as the page does.
+
 ## 0.0.283 (2026-12-02)
 
 - **Gnome world: one way to read a part's mode** (calling Hazel). 34 parts' holders each spelled out the same choice (the address's ?part=act or js, else as kept, else JavaScript); it is one function, modeOf, now. The birds and the sky, whose modes have more choices, keep theirs. In the page, ?walls=act&frogs=act built those two and left the rest JavaScript, as before.

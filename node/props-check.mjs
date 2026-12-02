@@ -55,7 +55,7 @@ const shrooms = [], piles = []; for (let k = 0; k < 120; k++) shrooms.push({ x: 
 for (let k = 0; k < 40; k++) { const max = 1 + Math.floor(rnd() * 15); piles.push({ x: Math.floor(rnd() * WW), n: Math.floor(rnd() * (max + 1)), max, seed: Math.floor(rnd() * 100000) }); }
 const S = { shrooms, piles };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S", "top", "surf0", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${FLOWERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, PRH, shroomsLayer, pilesLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${FLOWERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, PRH, shroomsLayer, pilesLayer, setCtx: g => { ctx = g; } };`);
 let TILE = 32;
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S, top, surf0, 32);
 let LOG = null;

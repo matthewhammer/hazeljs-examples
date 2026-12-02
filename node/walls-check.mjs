@@ -47,7 +47,7 @@ for (let i = 0; i < NN; i++) { const u = rnd(); mat[i] = u < 0.45 ? 0 : u < 0.55
 // (the pictures the page keeps, as a stand-in that says which: its kind and look)
 const tex = (kind, v) => ({ key: kind + ":" + v });
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg", "surf0", "at", "tex",
-  `let ctx = null; const kept = (k, d) => d; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WLH, wallsLayerJS, wallsLayer, wallsCall, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WLH, wallsLayerJS, wallsLayer, wallsCall, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, surf0, (c, r) => r * WW + c, tex);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Walls.hz", ROOT), "utf8");
 const t0 = performance.now();

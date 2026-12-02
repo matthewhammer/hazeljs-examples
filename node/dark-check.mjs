@@ -37,7 +37,7 @@ const darkImg = (w, h) => { if (!IMG || IMG.width !== w || IMG.height !== h) IMG
 const darkCv = { key: "dark" }, darkCtx = { putImageData(img) { LOG.push({ op: "put", bytes: Array.from(img.data) }); } };
 const g = { set imageSmoothingEnabled(v) { LOG.push({ op: "smooth", v }); }, drawImage(img, ...args) { LOG.push({ op: "drawImage", img: img.key, args }); } };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S", "top", "surf0", "CAVEFX", "darkImg", "darkCv", "darkCtx",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { DKH, darkLayerJS, darkLayer, darkCall, preambleFor, setCtx: c => { ctx = c; } };`);
+  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { DKH, darkLayerJS, darkLayer, darkCall, preambleFor, setCtx: c => { ctx = c; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S, top, surf0, CAVEFX, darkImg, darkCv, darkCtx);
 P.setCtx(g);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Dark.hz", ROOT), "utf8");

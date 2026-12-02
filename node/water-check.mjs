@@ -56,7 +56,7 @@ for (let k = 0; k < 400; k++) { const i = Math.floor(rnd() * NN); if (mat[i] ===
 // ---- the page's water, run here: the regions' code with the page's names they read
 const S = { windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "wat", "surf0", "at", "inside", "S",
-  `let ctx = null; const kept = (k, d) => d; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WAH, waterLayerJS, waterLayer, wetCall, wetView, replayCalls, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { WAH, waterLayerJS, waterLayer, wetCall, wetView, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, wat, surf0, (c, r) => r * WW + c,
   (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, S);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/OpenWater.hz", ROOT), "utf8");
