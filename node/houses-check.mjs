@@ -57,7 +57,7 @@ const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: 
 if (!(J && J.ok && J.compiled)) { console.log("Houses.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Houses.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 16); const at = new Int32Array(1);
-const hazel = (call, r) => { for (;;) { at[0] = 0; call(); if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
+const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
 
 let seed = 2468; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const LATIN = ["Hedera helix", "Muscari armeniacum", "Quercus robur", "Rosa canina", "Filicinae", "Pinea", "Bellis perennis"];

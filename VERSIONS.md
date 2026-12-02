@@ -2,6 +2,13 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.235 (2026-12-01)
+
+- **Gnome world: every tree painted by Hazel** (Matthew: "Yes, keep going"). With the bushes and leafy trees: the pines (the furrowed trunk, four low limbs forking into the needles, tiers of boughs with hanging tufts and lit needles, cones), the weeping willows (curtains of tassels in layers, the gnarled trunk and its sinuous limbs, moss, silvery one in three), and the tall trees by the great ones (their crowns grown as the limbs are, leaf pads at the forks); each front and back. Checked: 2,936 pictures, 1.1 million calls, the same as the JavaScript's (node/trees-check.mjs); in the page every pixel the same, pines, willows and tall trees among them. The great trees are next.
+- Two programs, not one: draw/Trees.hz (bushes, leafy and tall trees, which share the leaf pads and the limbs) and draw/PinesWillows.hz. In one module, 97 top-level lets, building it in the page overflowed the browser's stack; filed as hazelgrove/hazel#2874 (Matthew: "file an issue with this limitation").
+- Compiled Hazel throws IndexOutOfBounds on a write past an array's end, where JavaScript's typed arrays ignore it: a willow's picture (up to 169,000 numbers) is now painted again into a buffer twice as large; the houses too.
+- Both versions together, again: the page's taper and taper3 use hyp, as the limbs do.
+
 ## 0.0.234 (2026-12-01)
 
 - **Gnome world: the leafy trees painted by Hazel.** draw/Trees.hz now grows and paints the broadleaf trees, the birches and the pale trees as the page does: the trunk flaring at its roots, limbs grown as wood grows (each a curve forking at its end, bending to the light), lit as wood is (bark, shade and light along each limb, the joints' glow, furrows, knots, moss, twigs), the leaf pads clustered at the tips, a birch's dark marks; and the bare back seen from under the tree. Checked: 720 tree pictures, front and back, of every kind at three tile sizes, the same calls as the JavaScript's (with the 896 bushes, 400,000 calls; node/trees-check.mjs); in the page, every pixel the same. Pines, willows and the tall trees next.

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/draw/Trees.hz", "world/draw/preamble.hz", "world/app.js", "node/trees-check.mjs", ".github/workflows/trees-check.yml"]
+    paths: ["world/draw/Trees.hz", "world/draw/PinesWillows.hz", "world/draw/preamble.hz", "world/app.js", "node/trees-check.mjs", ".github/workflows/trees-check.yml"]
 jobs:
   trees:
     runs-on: ubuntu-latest

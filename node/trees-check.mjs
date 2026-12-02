@@ -21,10 +21,10 @@ const block = (start, end) => { const a = app.indexOf(start); if (a < 0) throw n
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = [^\n]*\n/), block("  const PADS = [", "\n  });\n"), fn("pad"), grab(/const BUSH_GREENS = [^\n]*\n/),
   block("  const bushSpriteJS = b => sprite(", " } });\n"),
   grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const hyp = [^\n]*\n/), grab(/const atan2h = [^\n]*\n/), grab(/const cubicAt = [^\n]*\n/), grab(/const cubicTan = [^\n]*\n/),
-  fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
+  fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), fn("taper"), fn("pineTree"), fn("taper3"), fn("weepingWillow"), fn("tallCrown"), fn("paintTall"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (sprite: the painter handed back, to be called with a recording canvas)
 const P = new Function(`let ctx = null; const S = {}; const sprite = (key, w, h, ox, oy, paint) => paint; ${HELPERS}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls, leafy: (g, t, u, part) => { const hT = t.h, sc = hT * u / 330; g.scale(sc, sc); leafyTree(g, t.seed + 1, { ...(TREE_LOOK[t.kind] || TREE_LOOK[0]), bare: part === "back", tile: 330 / hT, px: sc }); } };`)();
+  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls, willow: (g, t, u, part) => weepingWillow(g, t, t.h * 1.1, u, part), tall: (g, t, u, part) => paintTall(g, t, t.h * 1.45 * (t.kind === 4 ? 1.1 : 1), u, part), pine: (g, t, u, part) => { const hT = t.h, sc = hT * 1.1 * u / 200; g.scale(sc, sc); if (part === "back") { g.fillStyle = "#5e3d22"; g.beginPath(); g.moveTo(-6, 2); g.lineTo(-2, -190); g.lineTo(2, -190); g.lineTo(6, 2); g.fill(); g.strokeStyle = "#5e3d22"; g.lineWidth = 3; g.beginPath(); for (let j = 0; j < 7; j++) { const y = -30 - j * 22, w = 50 * (1 - j / 8); g.moveTo(0, y); g.lineTo(-w, y + 10); g.moveTo(0, y - 6); g.lineTo(w, y + 4); } g.stroke(); return; } pineTree(g, t.seed + 1, ["#1f5f3a", "#245f34", "#2a6b3c"][t.seed % 3], 6 + Math.floor(t.h / 5)); }, leafy: (g, t, u, part) => { const hT = t.h, sc = hT * u / 330; g.scale(sc, sc); leafyTree(g, t.seed + 1, { ...(TREE_LOOK[t.kind] || TREE_LOOK[0]), bare: part === "back", tile: 330 / hT, px: sc }); } };`)();
 
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
@@ -57,11 +57,15 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Trees.hz", ROOT), "utf8");
 const k = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k, app.indexOf("\n  }\n", k) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy)" });
+// (two programs, as the page builds them: Trees.hz, and PinesWillows.hz)
+const mod2 = fs.readFileSync(new URL("draw/PinesWillows.hz", ROOT), "utf8");
+const J1 = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall)" });
+const J2 = Hazel.jitProgram({ preamble: preambleFor(pre, mod2), modules: [{ name: "PinesWillows", text: mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
+const J = J1.ok && J1.compiled && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : (J1.ok && J1.compiled ? J2 : J1);
 if (!(J && J.ok && J.compiled)) { console.log("Trees.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Trees.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 16); const at = new Int32Array(1);
-const hazel = (call, r) => { for (;;) { at[0] = 0; call(); if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
+const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
 let bad = 0, pics = 0, calls = 0, most = 0;
 const one = (what, js, hz) => { const a = recorder(); js(a.g); const b = recorder(); const n = hazel(hz, b); pics++; calls += a.log.length; most = Math.max(most, n);
   if (f32(a.log) !== f32(b.log)) { bad++;
@@ -73,6 +77,14 @@ for (const u of [25, 56, 17.333333333333332, 40.5]) for (let x = 0; x < 896; x +
 // the leafy trees: every kind but pines and willows, front and back (bare), heights and seeds, at tile sizes
 for (const u of [25, 56, 17.333333333333332]) for (let i = 0; i < 120; i++) { const t = { kind: [0, 2, 3, 5][i % 4], h: 6 + (i * 7) % 9, seed: 1000 + i * 37 };
   for (const part of ["front", "back"]) one({ leafy: t, u, part }, g => P.leafy(g, t, u, part), () => J.value.leafy(u, Math.PI, t.h, t.seed + 1, t.kind, part === "back", buf, at)); }
+// the pines: front and back (its trunk and bare boughs, as the page's treeSprite paints it), heights and seeds, at tile sizes
+for (const u of [25, 56, 17.333333333333332]) for (let i = 0; i < 100; i++) { const t = { kind: 1, h: 8 + (i * 5) % 20, seed: 2000 + i * 41 };
+  for (const part of ["front", "back"]) one({ pine: t, u, part }, g => P.pine(g, t, u, part), () => J.value.pine(u, Math.PI, t.h, t.h, t.seed, part === "back", buf, at)); }
+// the willows (silvery one in three) and the tall trees, front and back, heights and seeds, at tile sizes
+for (const u of [25, 56, 17.333333333333332]) for (let i = 0; i < 60; i++) { const w = { kind: 4, h: 8 + (i * 3) % 12, seed: 3000 + i * 29 }, tt = { kind: [0, 2, 4][i % 3], h: 10 + (i * 7) % 16, seed: 4000 + i * 31, tall: true };
+  for (const part of ["front", "back"]) {
+    one({ willow: w, u, part }, g => P.willow(g, w, u, part), () => J.value.willow(u, Math.PI, w.h * 1.1, w.seed, part === "back", buf, at));
+    one({ tall: tt, u, part }, g => P.tall(g, tt, u, part), () => J.value.tall(u, Math.PI, tt.h * 1.45 * (tt.kind === 4 ? 1.1 : 1), tt.seed, part === "back", buf, at)); } }
 console.log(`${pics} pictures painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}; the most buffer one took, ${most} numbers`);
 console.log(bad ? `TREES-CHECK: ${bad} DIFFER` : "TREES-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

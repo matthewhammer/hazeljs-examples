@@ -2218,7 +2218,7 @@
     const L = [], R = [];
     for (let i = 0; i <= 8; i++) {
       const u = i / 8, x = (1 - u) * (1 - u) * p0[0] + 2 * u * (1 - u) * p1[0] + u * u * p2[0], y = (1 - u) * (1 - u) * p0[1] + 2 * u * (1 - u) * p1[1] + u * u * p2[1];
-      const dx = 2 * (1 - u) * (p1[0] - p0[0]) + 2 * u * (p2[0] - p1[0]), dy = 2 * (1 - u) * (p1[1] - p0[1]) + 2 * u * (p2[1] - p1[1]), d = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * u) / 2;
+      const dx = 2 * (1 - u) * (p1[0] - p0[0]) + 2 * u * (p2[0] - p1[0]), dy = 2 * (1 - u) * (p1[1] - p0[1]) + 2 * u * (p2[1] - p1[1]), d = hyp(dx, dy) || 1, w = (w0 + (w1 - w0) * u) / 2;
       L.push([x - dy / d * w, y + dx / d * w]); R.push([x + dy / d * w, y - dx / d * w]);
     }
     poly(c, [...L, ...R.reverse()], fill);
@@ -2499,7 +2499,7 @@
     for (let i = 0; i <= 14; i++) { const t = i / 14, mt = 1 - t;
       const x = mt * mt * mt * p0[0] + 3 * mt * mt * t * p1[0] + 3 * mt * t * t * p2[0] + t * t * t * p3[0], y = mt * mt * mt * p0[1] + 3 * mt * mt * t * p1[1] + 3 * mt * t * t * p2[1] + t * t * t * p3[1];
       const dx = 3 * mt * mt * (p1[0] - p0[0]) + 6 * mt * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]), dy = 3 * mt * mt * (p1[1] - p0[1]) + 6 * mt * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
-      const d = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2; L.push([x - dy / d * w, y + dx / d * w]); R.push([x + dy / d * w, y - dx / d * w]); }
+      const d = hyp(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2; L.push([x - dy / d * w, y + dx / d * w]); R.push([x + dy / d * w, y - dx / d * w]); }
     poly(g, [...L, ...R.reverse()], fill);
   }
   function weepingWillow(g, t, hT, u, part) {
@@ -2569,11 +2569,14 @@
   }
   function treeSprite(t, part = "front") {
     const hT = t.h * (t.tall ? 1.45 : 1) * (t.kind === 4 ? 1.1 : 1), wT = (t.tall ? 0.75 : t.kind === 1 ? 0.5 : t.kind === 4 ? 1.05 : 0.95 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT + 2;
-    if (t.tall) { const B = tallBox(t); return sprite(`tree:${t.kind}:${t.h}:${t.seed}:1:${part}`, B.w, B.h, B.ox, B.oy, (g, u) => paintTall(g, t, hT, u, part)); }
+    // (2026-12-01: every tree painted by Hazel when the trees are, draw/Trees.hz: the tall ones, the willows, the pines, the leafy ones)
+    const hz = treesHz(), back = part === "back", inHazel = f => (g, u) => treesPaint(g, () => f(u));
+    if (t.tall) { const B = tallBox(t); return sprite(`tree:${t.kind}:${t.h}:${t.seed}:1:${part}${hz ? ":hz" : ""}`, B.w, B.h, B.ox, B.oy,
+      hz ? inHazel(u => TRH.fn.tall(u, Math.PI, hT, t.seed, back, TRH.buf, TRH.at)) : (g, u) => paintTall(g, t, hT, u, part)); }
     const half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT + 1.5, up = (t.kind === 1 ? 1.2 : 1.08) * hT + 1.5;
-    // (2026-12-01: a leafy tree, every kind but the pines and the willows, painted by Hazel when the trees are; draw/Trees.hz's leafy)
-    if (t.kind !== 1 && t.kind !== 4 && treesHz()) return sprite(`tree:${t.kind}:${t.h}:${t.seed}:0:${part}:hz`, half * 2, up + 1, half, up,
-      (g, u) => treesPaint(g, () => TRH.fn.leafy(u, Math.PI, hT, t.seed + 1, t.kind, part === "back", TRH.buf, TRH.at)));
+    if (hz) return sprite(`tree:${t.kind}:${t.h}:${t.seed}:0:${part}:hz`, half * 2, up + 1, half, up, inHazel(u =>
+      t.kind === 4 ? TRH.fn.willow(u, Math.PI, hT, t.seed, back, TRH.buf, TRH.at) : t.kind === 1 ? TRH.fn.pine(u, Math.PI, hT, t.h, t.seed, back, TRH.buf, TRH.at)
+        : TRH.fn.leafy(u, Math.PI, hT, t.seed + 1, t.kind, back, TRH.buf, TRH.at)));
     return sprite(`tree:${t.kind}:${t.h}:${t.seed}:0:${part}`, half * 2, up + 1, half, up, (g, u) => {
       if (t.kind === 4) { weepingWillow(g, t, hT, u, part); return; }
       if (t.kind === 1) { const sc = hT * 1.1 * u / 200; g.scale(sc, sc);
@@ -2627,15 +2630,19 @@
   // houses' are: the picture's calls written into a buffer and replayed into the picture the page keeps, the same calls with the
   // same numbers (node/trees-check.mjs). First the bushes, with the leaf pads the trees share
   const TRH = { mode: ["act", "js"].includes(Q.get("trees")) ? Q.get("trees") : kept("trees", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null,
-    buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0 };
+    buf: new Float32Array(1 << 18), at: new Int32Array(1), calls: 0 };
   async function treesBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!TRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now())]); TRH.src = { pre, mod }; } }
+    // (two programs: Trees.hz, the bushes, the leafy and the tall trees, which share the leaf pads and the limbs; PinesWillows.hz,
+    // the pines and the willows. In one module, 97 top-level lets, building it in the page overflowed the browser's stack)
+    try { if (!TRH.src) { const [pre, mod, mod2] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now()), text("draw/PinesWillows.hz?v=" + Date.now())]); TRH.src = { pre, mod, mod2 }; } }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy)" }); }
+    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall)" });
+      const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
+      J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : { ok: false, compiled: false, errors: [...((J1 && J1.errors) || []), ...((J2 && J2.errors) || [])], reason: (J1 && J1.reason) || (J2 && J2.reason) }; }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.bush === "function" && typeof J.value.leafy === "function" ? J.value : null;
+    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall"].every(k => typeof J.value[k] === "function") ? J.value : null;
     if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
   }
@@ -2643,7 +2650,10 @@
   // (a picture by Hazel: its calls into the buffer, the buffer made larger and the calls written again if they did not fit, then
   // replayed onto the picture's own canvas)
   function treesPaint(g, call) {
-    for (;;) { TRH.at[0] = 0; call(); if (TRH.at[0] <= TRH.buf.length) break; TRH.buf = new Float32Array(TRH.at[0] * 2); }
+    // (compiled Hazel checks its writes' bounds, and throws IndexOutOfBounds past the end, so a picture too big is painted again
+    // into a buffer twice as large)
+    for (;;) { TRH.at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && TRH.buf.length < 1 << 26) { TRH.buf = new Float32Array(TRH.buf.length * 2); continue; } throw e; }
+      if (TRH.at[0] <= TRH.buf.length) break; TRH.buf = new Float32Array(TRH.at[0] * 2); }
     TRH.calls++; const k = ctx; ctx = g; try { replayCalls(TRH.buf, TRH.at[0]); } finally { ctx = k; }
   }
   const bushSprite = b => treesHz() ? sprite(`bush:${b.x}:${b.v}:hz`, 9, 6, 4.5, 5.6, (g, u) => treesPaint(g, () => TRH.fn.bush(u, Math.PI, b.x, b.v, TRH.buf, TRH.at))) : bushSpriteJS(b);
@@ -4538,10 +4548,11 @@
   // (a house's picture by Hazel: its calls into the buffer, the buffer made larger and the calls written again if they did not fit,
   // then replayed onto the picture's own canvas)
   function housePaint(g, u, st, H0, small) {
-    for (;;) { HSH.at[0] = 0;
+    for (;;) { HSH.at[0] = 0; try {
       if (small) HSH.fn.small({ s: u, pi: Math.PI }, { seed: H0.x * 13 + H0.row, style: H0.style }, HSH.buf, HSH.at);
       else HSH.fn.paint({ s: u, pi: Math.PI }, { seed: H0.x * 31 + H0.row * 7 + H0.style * 3, roof: st.roof, more: st.more, clad: st.clad || 0, win: st.win, walls: st.walls, trim: st.trim, roofc: st.roofc,
         ivy: /Heder/.test(st.latin), moss: /Musc|Filic|Querc|Pinea/.test(st.latin) }, HSH.buf, HSH.at);
+      } catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && HSH.buf.length < 1 << 26) { HSH.buf = new Float32Array(HSH.buf.length * 2); continue; } throw e; }   // (as treesPaint)
       if (HSH.at[0] <= HSH.buf.length) break; HSH.buf = new Float32Array(HSH.at[0] * 2); }
     HSH.calls++; const k = ctx; ctx = g; try { replayCalls(HSH.buf, HSH.at[0]); } finally { ctx = k; }
   }
@@ -7981,7 +7992,7 @@
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
-  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the bushes and the leafy trees painted by Hazel (draw/Trees.hz): stems, limbs grown and lit as wood, leaf pads, berries and blossoms, into the pictures the page keeps; pines, willows and tall trees next; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
+  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
   const hzHouses = hzBox("houses-hazel", HSH.mode !== "js", "🏠 the houses painted by Hazel (draw/Houses.hz): walls, roofs, windows, doors and each one’s thing more, into the picture the page keeps; every call the same as the JavaScript’s", on => drawMode(HSH, "houses", on));
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
   const hzBeavers = hzBox("beavers-hazel", BVH.mode !== "js", "🦫 the beavers stepped by Hazel (rules/Beavers.hz, in the rules’ program): felling, cutting each fallen tree onto its pile, carrying logs to the dams, the rivers rising, the trees growing again; the page’s own trees, beavers, dams and rivers written in place; every one the same as the JavaScript’s, to the bit", on => drawMode(BVH, "beavers", on));

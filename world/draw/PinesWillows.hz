@@ -1,0 +1,186 @@
+# The pines' and willows' kept pictures, painted in Hazel (2026-12-01; Matthew: "Yes, keep going"): the page's pineTree and weepingWillow, in a module of their own beside draw/Trees.hz (the two in one overflowed the browser's stack when built in the page); the same calls, in the same order, with the same numbers, as the page's JavaScript #
+# The trees' and bushes' kept pictures, painted in Hazel (2026-12-01; Matthew: "Yes, the trees", after the houses): first the bushes, the page's bushSprite, with the leaf pads the trees share (the page's PADS and pad). Each picture's calls go into the shared buffer, which the page replays into the picture it keeps; the same calls, in the same order, with the same numbers, as the page's JavaScript #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+# a number as two 32-bit floats, its nearest and what is left over (for translate and scale, which the canvas keeps as doubles) #
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, x) -> let n <- at[0] in let _ <- (bf[n] := x) in let h <- bf[n] in let _ <- (bf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+# the page's seededR #
+let rnd : (Float, Float) -> Float = fun (seed, i) -> use Float in let q = sin(seed * 71.3 + i * 13.7) * 43758.5453 in q - floor(q);
+# a packed colour mixed towards another by t, each part rounded (the page's mixHex) #
+let mix : (Float, Float, Float) -> Float = fun (c, d, t) -> use Float in
+  let cr = floor(c / 65536) in let cg = floor(c / 256) - cr * 256 in let cb = c - floor(c / 256) * 256 in
+  let dr = floor(d / 65536) in let dg = floor(d / 256) - dr * 256 in let db = d - floor(d / 256) * 256 in
+  (round(cr + (dr - cr) * t) * 256 + round(cg + (dg - cg) * t)) * 256 + round(cb + (db - cb) * t);
+# a line in a packed colour #
+let sc : Float -> [Float] = fun c -> use Float in [3., floor(c / 65536), floor(c / 256) - floor(c / 65536) * 256, c - floor(c / 256) * 256, 1000.];
+let hyp : (Float, Float) -> Float = fun (x, y) -> use Float in sqrt(x * x + y * y);
+# ---- a pine (the page's pineTree): a trunk tapering all the way up, furrowed, lit on the east; four limbs low on it, curving out and up into the lowest tier's needles, each forking; tiers of boughs, each with a fringe of needle tufts hanging under it, needles catching the light along its top, the back ones darker; the leader at each tier's top; cones under the upper boughs #
+# a tapering curve (the page's taper): a quadratic from p0 by way of p1 to p2, w0 wide to w1, in a fill #
+let taperPts : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> [(Float, Float, Float, Float)] = fun (x0, y0, x1, y1, x2, y2, w0, w1, i, n) -> use Float in
+  if i > n then []
+  else (let u = i / n in let x = (1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * x1 + u * u * x2 in let y = (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * y1 + u * u * y2 in
+    let dx = 2 * (1 - u) * (x1 - x0) + 2 * u * (x2 - x1) in let dy = 2 * (1 - u) * (y1 - y0) + 2 * u * (y2 - y1) in let d0 = hyp(dx, dy) in let d = (if d0 == 0 then 1 else d0) in let w = (w0 + (w1 - w0) * u) / 2 in
+    (x - dy / d * w, y + dx / d * w, x + dy / d * w, y - dx / d * w) :: taperPts(x0, y0, x1, y1, x2, y2, w0, w1, i + 1, n));
+let leftSide : (Floats32, Ints32, [(Float, Float, Float, Float)], Bool) -> Act(()) = fun (bf, at, ps, first) ->
+  case ps
+  | [] => pure(())
+  | (lx, ly, rx, ry) :: more => (let _ <- put(bf, at, [(if first then 7. else 8.), lx, ly]) in leftSide(bf, at, more, false))
+  end;
+let rightSide : (Floats32, Ints32, [(Float, Float, Float, Float)]) -> Act(()) = fun (bf, at, ps) ->
+  case ps
+  | [] => pure(())
+  | (lx, ly, rx, ry) :: more => (let _ <- rightSide(bf, at, more) in put(bf, at, [8., rx, ry]))
+  end;
+let taper : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, [Float]) -> Act(()) = fun (bf, at, x0, y0, x1, y1, x2, y2, w0, w1, st) ->
+  let ps = taperPts(x0, y0, x1, y1, x2, y2, w0, w1, 0., 8.) in seq([put(bf, at, st), put(bf, at, [6.]), leftSide(bf, at, ps, true), rightSide(bf, at, ps), put(bf, at, [9., 10.])]);
+# a limb of the pine: its bark, the light along its top #
+let pineLimb : (Floats32, Ints32, (Float, Float), (Float, Float), (Float, Float), Float, Float) -> Act(()) = fun (bf, at, p0, p1, p2, w0, w1) -> use Float in
+  case (p0, p1, p2)
+  | ((x0, y0), (x1, y1), (x2, y2)) => (let _ <- taper(bf, at, x0, y0, x1, y1, x2, y2, w0, w1, [1., 4861977.]) in
+      put(bf, at, [3., 255., 228., 196., 200., 4., float_max(0.4, w1 * 0.45), 6., 7., x0, y0 - w0 * 0.3, 19., x1, y1 - (w0 + w1) * 0.15, x2, y2 - w1 * 0.3, 11.]))
+  end;
+let qAt : ((Float, Float), (Float, Float), (Float, Float), Float) -> (Float, Float) = fun (p0, p1, p2, u) -> use Float in
+  case (p0, p1, p2)
+  | ((x0, y0), (x1, y1), (x2, y2)) => ((1 - u) ** 2 * x0 + 2 * u * (1 - u) * x1 + u * u * x2, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * y1 + u * u * y2)
+  end;
+# the front bough's middle at x, which each low limb's end goes into (the page's mid) #
+let pineMid : (Float, Float, Float, Float, Float) -> Float = fun (seed, y0f, d0, sd, x) -> use Float in
+  let l = 62 * (0.9 + 0.2 * rnd(seed, 6 + sd)) in let t = float_min(1, x / l) in let s2 = t / (1.1 - 0.1 * t) in
+  let top = (1 - s2) ** 2 * (y0f - 4) + 2 * s2 * (1 - s2) * (y0f - 6 - d0 * 0.15) + s2 * s2 * (y0f + d0 - 1.5) in let under = y0f + d0 * t * t + 3 in (top + under) / 2;
+let pineLimbs : (Floats32, Ints32, Float, Float) -> Act(()) = fun (bf, at, seed, k) -> use Float in
+  if k < 4 then
+    (let th0 = 60 in let tip0 = 0 - 24 - th0 in let y0f = tip0 + th0 * 0.84 * 0.95 in let d0 = th0 * (0.22 + 0.2 * rnd(seed, 11)) in
+      let sd = (if k == 0 || k == 3 then 0 - 1 else 1) in let ys = 0 - 11 - k * 5.5 - 2 * rnd(seed, k + 60) in let low = k < 2 in
+      let bigX = (if low then 32 + 10 * rnd(seed, k + 61) else 22 + 7 * rnd(seed, k + 61)) in let bigY = pineMid(seed, y0f, d0, sd, bigX) in
+      let tw = float_max(1.4, 7 - 0.0305 * (0 - ys)) in
+      let p0 = (sd * tw * 0.5, ys) in let p2 = (sd * bigX, bigY) in let p1 = (sd * bigX * 0.45, ys - (ys - bigY) * 0.25 - 2) in
+      let f0 = qAt(p0, p1, p2, 0.42 + 0.12 * rnd(seed, k + 62)) in let fx = sd * bigX * (0.62 + 0.1 * rnd(seed, k + 63)) in let f2 = (fx, pineMid(seed, y0f, d0, sd, abs_float(fx)) - 7 - 4 * rnd(seed, k + 64)) in
+      let g0 = qAt(p0, p1, p2, 0.72 + 0.08 * rnd(seed, k + 65)) in let gx = sd * float_min(bigX + 6, 44) in let g2 = (gx, pineMid(seed, y0f, d0, sd, abs_float(gx)) - 1.5) in
+      let w0 = (if low then 3.6 else 3) in
+      case (f0, f2, g0, g2)
+      | ((f0x, f0y), (f2x, f2y), (g0x, g0y), (g2x, g2y)) =>
+        seq([pineLimb(bf, at, f0, ((f0x + f2x) / 2 - sd * 2, (f0y + f2y) / 2 + 2), f2, w0 * 0.55, 0.6), pineLimb(bf, at, g0, ((g0x + g2x) / 2, (g0y + g2y) / 2 + 1.5), g2, w0 * 0.4, 0.5),
+          pineLimb(bf, at, p0, p1, p2, w0, 1.1),
+          (if rnd(seed, k + 66) < 0.5 then (case qAt(p0, p1, p2, 0.22 + 0.1 * rnd(seed, k + 67)) | (nx, ny) => pineLimb(bf, at, (nx, ny), (nx + sd * 2.5, ny + 1.5), (nx + sd * 4.5, ny + 3.5), 1.1, 0.5) end) else pure(())),
+          pineLimbs(bf, at, seed, k + 1)])
+      end)
+  else pure(());
+# a bough's outline, dy down: its top a curve out to the tip, its underside uneven tufts of needles hanging #
+let boughEdge : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, sd, tx, y0, droop, dy, j, b, n2, i, px, py) -> use Float in
+  if i > n2 then pure(())
+  else (let t = 1 - i / n2 in let x = tx * t in let yb = y0 + droop * t * t + 3 + dy in let hang = (3.5 + 4 * rnd(seed, j * 97 + b * 13 + i)) * (0.55 + 0.45 * (1 - t)) in
+    let _ <- put(bf, at, [19., (px + x) / 2 + sd * 1.2, float_max(py, yb) + hang, x, yb]) in boughEdge(bf, at, seed, sd, tx, y0, droop, dy, j, b, n2, i + 1, x, yb));
+let boughPath : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, sd, len, y0, droop, dy, j, b) -> use Float in
+  let tx = sd * len in let ty = y0 + droop in let mx = sd * len * 0.55 in let n2 = float_max(5, round(len / 4.5)) in
+  seq([put(bf, at, [6., 7., 0., y0 - 4 + dy, 19., mx, y0 - 6 - droop * 0.15 + dy, tx, ty - 1.5 + dy]), boughEdge(bf, at, seed, sd, tx, y0, droop, dy, j, b, n2, 1, tx, ty + 2 + dy), put(bf, at, [9.])]);
+let needles : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, sd, tx, y0, droop, n2, i, pi) -> use Float in
+  if i < n2 then (let t = i / n2 in let x = tx * t in let y = y0 - 1.5 - droop * 0.12 * sin(pi * t) + droop * t * t * 0.85 in
+    let _ <- put(bf, at, [7., x, y, 8., x + sd * 3, y + 1.6, 7., x + sd * 1.5, y + 0.4, 8., x + sd * 3.6, y - 0.6]) in needles(bf, at, sd, tx, y0, droop, n2, i + 1, pi))
+  else pure(());
+let darks : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, sd, tx, y0, droop, n2, i) -> use Float in
+  if i < n2 then (let t = i / n2 in let x = tx * t in let y = y0 + droop * t * t + 1 in let _ <- put(bf, at, [7., x, y, 8., x + sd * 2.6, y + 2.2]) in darks(bf, at, sd, tx, y0, droop, n2, i + 2))
+  else pure(());
+let bough : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, sd, y0, len, droop, col, j, b, hi, dk, pi) -> use Float in
+  let tx = sd * len in let n2 = float_max(5, round(len / 4.5)) in
+  seq([put(bf, at, [2., 0., 0., 0., 240.]), boughPath(bf, at, seed, sd, len, y0, droop, 3.5, j, b), put(bf, at, [10., 1., col]), boughPath(bf, at, seed, sd, len, y0, droop, 0, j, b),
+    put(bf, at, [10., 4., 0.8, 51.]), wp(bf, at, (if b > 1 then 0.75 else 0.45)), put(bf, at, sc(hi)), put(bf, at, [6.]), needles(bf, at, sd, tx, y0, droop, n2, 1, pi),
+    put(bf, at, [11.]), put(bf, at, sc(dk)), put(bf, at, [51.]), wp(bf, at, 0.5), put(bf, at, [6.]), darks(bf, at, sd, tx, y0, droop, n2, 1), put(bf, at, [11., 51.]), wp(bf, at, 1.)]);
+let tier : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, j, n, col, dk, lt, hi, pi) -> use Float in
+  let u = j / n in let hw = 62 * (1 - u * 0.84) in let th = 60 - 22 * u in let tip = (0 - 24 - u * 156) - th in
+  let one = fun (b, sd) -> (let f = (b + 1) / 3 in let len = hw * (0.55 + 0.45 * f) * (0.9 + 0.2 * rnd(seed, j * 20 + b * 3 + sd)) in let y0 = tip + th * (0.22 + 0.62 * f) * 0.95 in
+    let droop = th * (0.22 + 0.2 * rnd(seed, j * 20 + b + 9)) in bough(bf, at, seed, sd, y0, len, droop, (if b == 0 then dk else if b == 1 then col else lt), j, b * 2 + (if sd > 0 then 1 else 0), hi, dk, pi)) in
+  let cone = fun sd -> (if u > 0.35 && u < 0.9 && rnd(seed, j * 7 + sd + 300) < 0.35 then
+      (let cx = sd * hw * (0.55 + 0.25 * rnd(seed, j + 310)) in let cy = tip + th * 0.8 in
+        put(bf, at, [1., 8014374., 6., 29., cx, cy + 4, 1.8, 3.2, sd * 0.2, 0., 7., 10., 3., 74., 44., 20., 1000., 4., 0.5, 6.,
+          7., cx - 1.6, cy + 2.3 + 0 * 1.7, 8., cx + 1.6, cy + 3 + 0 * 1.7, 7., cx - 1.6, cy + 2.3 + 1 * 1.7, 8., cx + 1.6, cy + 3 + 1 * 1.7, 7., cx - 1.6, cy + 2.3 + 2 * 1.7, 8., cx + 1.6, cy + 3 + 2 * 1.7, 11.]))
+    else pure(())) in
+  seq([one(0, 0 - 1), one(0, 1), one(1, 0 - 1), one(1, 1), one(2, 0 - 1), one(2, 1),
+    put(bf, at, [1., col, 6., 7., 0., tip - 2, 8., hw * 0.12, tip + th * 0.3, 8., (0 - hw) * 0.12, tip + th * 0.3, 9., 10.]), cone(0 - 1), cone(1)]);
+let tiers : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, j, n, col, dk, lt, hi, pi) -> use Float in
+  if j < n then (let _ <- tier(bf, at, seed, j, n, col, dk, lt, hi, pi) in tiers(bf, at, seed, j + 1, n, col, dk, lt, hi, pi)) else pure(());
+let pineFurrow : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, k, x0, y) -> use Float in
+  if y > 0 - 70 then (let _ <- put(bf, at, [8., x0 * (1 + y / 260) + (rnd(seed, k * 30 + y) - 0.5) * 1.2, y - 7]) in pineFurrow(bf, at, seed, k, x0, y - 7)) else pure(());
+let pineFurrows : (Floats32, Ints32, Float, Float) -> Act(()) = fun (bf, at, seed, k) -> use Float in
+  if k < 4 then (let x0 = (0 - 4.5) + k * 3 in let _ <- put(bf, at, [7., x0, 2.]) in let _ <- pineFurrow(bf, at, seed, k, x0, 0) in pineFurrows(bf, at, seed, k + 1)) else pure(());
+let pineColour : Float -> Float = fun i -> use Float in if i == 0 then 2055994. else if i == 1 then 2383668. else 2779964.;
+let pineBack : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, j) -> use Float in
+  if j < 7 then (let y = 0 - 30 - j * 22 in let w = 50 * (1 - j / 8) in let _ <- put(bf, at, [7., 0., y, 8., 0 - w, y + 10, 7., 0., y - 6, 8., w, y + 4]) in pineBack(bf, at, j + 1)) else pure(());
+# A pine's picture (the page's treeSprite for kind 1): u, a tile in pixels; its height in tiles (h, and hT); its seed; bare, for its back: the trunk and the boughs' bare wood #
+let pine : (Float, Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = fun (u, pi, hT, h, tseed, bare, bf, at) -> use Float in
+  let s = hT * 1.1 * u / 200 in
+  if bare then seq([put(bf, at, [43.]), wp(bf, at, s), wp(bf, at, s), put(bf, at, [1., 6176034., 6., 7., 0 - 6, 2., 8., 0 - 2, 0 - 190, 8., 2., 0 - 190, 8., 6., 2., 10.]), put(bf, at, sc(6176034.)), put(bf, at, [4., 3., 6.]), pineBack(bf, at, 0), put(bf, at, [11.])])
+  else (let seed = tseed + 1 in let col = pineColour(tseed - floor(tseed / 3) * 3) in let n = 6 + floor(h / 5) in
+    let dk = mix(col, 0, 0.35) in let lt = mix(col, 9159498., 0.3) in let hi = mix(col, 15136200., 0.4) in
+    seq([put(bf, at, [43.]), wp(bf, at, s), wp(bf, at, s),
+      put(bf, at, [1., 6176034., 6., 7., 0 - 7, 2., 8., 0 - 1.2, 0 - 188, 8., 1.2, 0 - 188, 8., 7., 2., 10., 2., 255., 228., 196., 160., 6., 7., 2., 2., 8., 0.3, 0 - 186, 8., 1.2, 0 - 186, 8., 7., 2., 10.,
+        3., 30., 15., 5., 400., 4., 0.8, 6.]), pineFurrows(bf, at, seed, 0), put(bf, at, [11., 32., 1.]),
+      pineLimbs(bf, at, seed, 0), tiers(bf, at, seed, 0, n, col, dk, lt, hi, pi), put(bf, at, [32., 0.])]));
+# ---- a weeping willow (the page's weepingWillow): a broad dome; a thick gnarled trunk leaning a little, mossy on its lit side, splitting low into sinuous limbs; leaves in tassels hanging in layers, behind and in front; yellow-green, or (one in three) silvery blue-green. Its back (the back curtains, the trunk, the limbs) and its front (the front curtains, the light on them) #
+let willowCol : (Bool, Float, Float) -> Float = fun (blue, which, i) -> use Float in
+  if which == 0 then (if blue then (if i == 0 then 4086357. else if i == 1 then 5074022. else 6126966.) else (if i == 0 then 4875288. else if i == 1 then 5928992. else 7047718.))
+  else if which == 1 then (if blue then (if i == 0 then 7312523. else if i == 1 then 8825248. else 10732217.) else (if i == 0 then 8825134. else if i == 1 then 10666558. else 12375898.))
+  else if which == 2 then (if i == 0 then willowCol(blue, 1, 2) else if i == 1 then (if blue then 13623514. else 14478470.) else willowCol(blue, 1, 1))
+  else (if blue then 13623514. else 14478470.);
+# the dome's top at x (the page's top) #
+let dome : (Float, Float, Float, Float, Float) -> Float = fun (seed, h, bigW, u, x) -> use Float in (0 - h) * (0.98 - 0.55 * (x / bigW) ** 2) + (rnd(seed, x / u * 1.7 + 3) - 0.5) * u * 0.6;
+let tasselPts : (Float, Float, Float, Float, Float, Float, Float, Float) -> [(Float, Float, Float, Float)] = fun (x, y0, y1, wid, sway, u, k, n) -> use Float in
+  if k > n then []
+  else (let q = k / n in let cx = x + sway * q * q in let cy = y0 + (y1 - y0) * q in let w = wid * (1 - 0.75 * q) * (if k - floor(k / 2) * 2 == 1 then 1.25 else 0.8) in
+    (cx - w, cy, cx + w, cy + u * 0.06) :: tasselPts(x, y0, y1, wid, sway, u, k + 1, n));
+let tassel : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, x, y0, y1, col, wid) -> use Float in
+  let n = float_max(4, round((y1 - y0) / (u * 0.22))) in let sway = (rnd(seed, x * 1.3 + y0) - 0.5) * u * 0.5 in let ps = tasselPts(x, y0, y1, wid, sway, u, 0, n) in
+  seq([put(bf, at, [1., col, 6.]), leftSide(bf, at, ps, true), rightSide(bf, at, ps), put(bf, at, [9., 10.])]);
+let layer : (Floats32, Ints32, Float, Float, Float, Float, Bool, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, h, bigW, blue, which, y0off, gap, dw, step, x) -> use Float in
+  if x > bigW then pure(())
+  else (let _ <- (if rnd(seed, x * 2.9 + y0off) < gap then pure(())
+      else (let xx = x + (rnd(seed, x * 5.1) - 0.5) * u * 0.2 in let edge = abs_float(xx) / bigW in let y0 = dome(seed, h, bigW, u, xx) + y0off * h + rnd(seed, x * 3.7) * u * 0.6 in
+        let y1 = (0 - u) * (0.15 + 0.9 * rnd(seed, x * 7.3 + y0off)) - (1 - edge) * h * 0.08 * rnd(seed, x * 1.1) in
+        if y1 - y0 < u then pure(()) else tassel(bf, at, seed, u, xx, y0, y1, willowCol(blue, which, floor(rnd(seed, x * 4.3 + y0off) * 3)), u * dw))) in
+    layer(bf, at, seed, u, h, bigW, blue, which, y0off, gap, dw, step, x + u * step));
+let shine : (Floats32, Ints32, Float, Float, Float, Float, Bool, Float) -> Act(()) = fun (bf, at, seed, u, h, bigW, blue, x) -> use Float in
+  if x > bigW then pure(())
+  else (let _ <- (if rnd(seed, x * 8.1) < 0.4 then pure(()) else (let y0 = dome(seed, h, bigW, u, x) + u * 0.2 in tassel(bf, at, seed, u, x, y0, y0 + h * (0.2 + 0.3 * rnd(seed, x * 6.6)), willowCol(blue, 3, 0), u * 0.1))) in
+    shine(bf, at, seed, u, h, bigW, blue, x + u * 0.4));
+# a tapering cubic (the page's taper3): from p0 by way of p1 and p2 to p3, w0 wide to w1 #
+let taper3Pts : (Limb, Float, Float, Float) -> [(Float, Float, Float, Float)] = fun (p, w0, w1, i) -> use Float in
+  if i > 14 then []
+  else (let t = i / 14 in let mt = 1 - t in
+    let x = mt * mt * mt * p.x0 + 3 * mt * mt * t * p.x1 + 3 * mt * t * t * p.x2 + t * t * t * p.x3 in let y = mt * mt * mt * p.y0 + 3 * mt * mt * t * p.y1 + 3 * mt * t * t * p.y2 + t * t * t * p.y3 in
+    let dx = 3 * mt * mt * (p.x1 - p.x0) + 6 * mt * t * (p.x2 - p.x1) + 3 * t * t * (p.x3 - p.x2) in let dy = 3 * mt * mt * (p.y1 - p.y0) + 6 * mt * t * (p.y2 - p.y1) + 3 * t * t * (p.y3 - p.y2) in
+    let d0 = hyp(dx, dy) in let d = (if d0 == 0 then 1 else d0) in let w = (w0 + (w1 - w0) * t) / 2 in
+    (x - dy / d * w, y + dx / d * w, x + dy / d * w, y - dx / d * w) :: taper3Pts(p, w0, w1, i + 1));
+let taper3 : (Floats32, Ints32, Limb, Float, Float, Float) -> Act(()) = fun (bf, at, p, w0, w1, col) ->
+  let ps = taper3Pts(p, w0, w1, 0.) in seq([put(bf, at, [1., col, 6.]), leftSide(bf, at, ps, true), rightSide(bf, at, ps), put(bf, at, [9., 10.])]);
+let willowLimb : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, h, bigW, fx, fy, k, pi) -> use Float in
+  let side = k - 2 in let a = (0 - pi) / 2 + side * 0.5 + (rnd(seed, k + 20) - 0.5) * 0.25 in let reach = bigW * (0.55 + 0.35 * rnd(seed, k + 30)) in
+  let p3x = fx + cos(a) * reach * 1.25 in let p3y = fy + sin(a) * h * 0.5 + h * 0.12 * abs_float(side) * 0.6 in
+  let hang = fun j -> (let q = 0.45 + j * 0.14 in let x0 = fx + (p3x - fx) * q in let y0 = fy - h * 0.28 + (p3y - fy + h * 0.28) * q in
+    put(bf, at, [7., x0, y0, 19., x0 + (rnd(seed, k * 9 + j) - 0.5) * u * 1.4, y0 - u * 0.6, x0 + (rnd(seed, k * 7 + j) - 0.5) * u * 1.8, y0 + u * 0.9])) in
+  seq([taper3(bf, at, (x0 = fx, y0 = fy, x1 = fx + cos(a) * reach * 0.25, y1 = fy - h * (0.3 + 0.1 * rnd(seed, k + 40)), x2 = p3x * 0.8, y2 = p3y - h * 0.25, x3 = p3x, y3 = p3y, w0 = 0, w1 = 0, k = 0), u * (0.55 - 0.06 * abs_float(side)), u * 0.1, 5127724.),
+    put(bf, at, [2., 120., 140., 60., 450., 6., 29., fx + cos(a) * reach * 0.3 + u * 0.1, fy - h * 0.2, u * 0.12, u * 0.4, a + 1.6, 0., 7., 10.]),
+    put(bf, at, sc(5127724.)), put(bf, at, [4., float_max(1, u / 16), 6.]), hang(0), hang(1), hang(2), hang(3), put(bf, at, [11.])]);
+let willowLimbs : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, h, bigW, fx, fy, k, pi) -> use Float in
+  if k < 5 then (let _ <- willowLimb(bf, at, seed, u, h, bigW, fx, fy, k, pi) in willowLimbs(bf, at, seed, u, h, bigW, fx, fy, k + 1, pi)) else pure(());
+let grain : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, u, h, lean, fx, fy, j) -> use Float in
+  if j < 5 then (let f = (j / 4 - 0.5) * 0.8 in let _ <- put(bf, at, [6., 7., f * u, 0., 33., f * u + u * 0.2, (0 - h) * 0.1, lean * 0.5 + f * u * 0.6, (0 - h) * 0.2, fx + f * u * 0.5, fy, 11.]) in grain(bf, at, u, h, lean, fx, fy, j + 1))
+  else pure(());
+# A willow's picture (the page's treeSprite for kind 4): u, a tile in pixels; its height in tiles (hT); the tree's own seed; its back or its front #
+let willow : (Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = fun (u, pi, hT, tseed, back, bf, at) -> use Float in
+  let seed = tseed + 9 in let h = hT * u in let bigW = h * (0.62 + 0.12 * rnd(seed, 1)) in let lean = (rnd(seed, 2) - 0.5) * u * 1.2 in let blue = tseed - floor(tseed / 3) * 3 == 0 in
+  if back then
+    (let fx = lean in let fy = (0 - h) * 0.3 in let bark = 5127724. in
+      let root = fun e -> put(bf, at, [1., bark, 6., 7., e * u * 0.3, (0 - u) * 0.8, 19., e * u * 0.45, (0 - u) * 0.15, e * u * 1.0, u * 0.05, 8., e * u * 0.1, u * 0.05, 9., 10.]) in
+      seq([layer(bf, at, seed, u, h, bigW, blue, 0, 0, 0.08, 0.2, 0.26, 0 - bigW),
+        taper3(bf, at, (x0 = 0, y0 = u * 0.05, x1 = u * 0.25, y1 = (0 - h) * 0.1, x2 = lean * 0.5 - u * 0.2, y2 = (0 - h) * 0.2, x3 = fx, y3 = fy, w0 = 0, w1 = 0, k = 0), u * 1.05, u * 0.75, bark),
+        root(0 - 1), root(1), put(bf, at, [3., 25., 18., 10., 500., 4., float_max(1, u / 18)]), grain(bf, at, u, h, lean, fx, fy, 0),
+        put(bf, at, [2., 120., 140., 60., 450., 6., 29., u * 0.25, (0 - h) * 0.12, u * 0.18, h * 0.09, 0.1, 0., 7., 10.]), willowLimbs(bf, at, seed, u, h, bigW, fx, fy, 0, pi)]))
+  else seq([layer(bf, at, seed, u, h, bigW, blue, 1, 0.06, 0.3, 0.22, 0.3, 0 - bigW), layer(bf, at, seed, u, h, bigW, blue, 2, 0.1, 0.62, 0.16, 0.34, 0 - bigW),
+    put(bf, at, [51.]), wp(bf, at, 0.55), shine(bf, at, seed, u, h, bigW, blue, bigW * 0.1), put(bf, at, [51.]), wp(bf, at, 1.)])

@@ -289,4 +289,42 @@ let leafy : (Float, Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act((
     (if kind == 2 then (let _ <- put(bf, at, [1., 2696484.]) in birch(bf, at, tx, h2, 0)) else pure(())),
     (if bare then pure(())
       else (let crown = fun i -> (tx + (rnd(seed, 30 + i) - 0.5) * 140 * wide, ty - 60 - 70 * rnd(seed, 34 + i), 0.55 + 0.2 * rnd(seed, 38 + i), 0) in
-        drawPads(bf, at, sortPads(crown(0) :: crown(1) :: crown(2) :: crown(3) :: tipPads(tips, seed, 0), []), seed, wide, kind, pi, 0)))])
+        drawPads(bf, at, sortPads(crown(0) :: crown(1) :: crown(2) :: crown(3) :: tipPads(tips, seed, 0), []), seed, wide, kind, pi, 0)))]);
+# ---- a tall tree (the page's tallCrown and paintTall), by a great tree: its trunk tapering up into three limbs leaving it a little apart, and one lower, each forking again and again; leaf pads of a tree's size at their ends and their inner forks #
+let tallGreen : Float -> Float = fun i -> use Float in
+  if i == 0 then 2051876. else if i == 1 then 2645546. else if i == 2 then 3112242. else if i == 3 then 3836476. else if i == 4 then 4694087. else 5812304.;
+let padAt : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, pi, x, y, s, col, j) -> use Float in
+  let k = u * s / 200 in
+  seq([put(bf, at, [14., 38.]), wp(bf, at, x), wp(bf, at, y), put(bf, at, [43.]), wp(bf, at, k * (if rnd(seed, j) < 0.5 then 0 - 1 else 1)), wp(bf, at, k),
+    pad(bf, at, pi, floor(rnd(seed, j + 1) * 8), 0, 0, 1, 1, [1., col]), put(bf, at, [16.])]);
+let midPads : (Floats32, Ints32, Float, Float, Float, [(Float, Float)], Float, Bool) -> Act(()) = fun (bf, at, seed, u, pi, ms, i, inner) -> use Float in
+  case ms
+  | [] => pure(())
+  | (x, y) :: more => (let _ <- (if inner then (if rnd(seed, i + 1400) < 0.5 then padAt(bf, at, seed, u, pi, x + (rnd(seed, i + 1410) - 0.5) * u * 1.2, y + u * 0.3, 1.9 + 0.6 * rnd(seed, i + 1420), tallGreen(2 + floor(rnd(seed, i + 1430) * 2)), i * 5 + 1500) else pure(()))
+      else padAt(bf, at, seed, u, pi, x + (rnd(seed, i + 260) - 0.5) * u, y + u * 0.2, 2.6 + 0.6 * rnd(seed, i + 270), tallGreen(floor(rnd(seed, i + 280) * 2)), i * 5 + 1300)) in
+    midPads(bf, at, seed, u, pi, more, i + 1, inner))
+  end;
+let tipPadsTall : (Floats32, Ints32, Float, Float, Float, [(Float, Float, Float)], Float, Bool) -> Act(()) = fun (bf, at, seed, u, pi, ts, i, inner) -> use Float in
+  case ts
+  | [] => pure(())
+  | (x, y, a) :: more => (let _ <- (if inner then seq([padAt(bf, at, seed, u, pi, x + (rnd(seed, i + 500) - 0.5) * u, y + u * 0.45, 1.7 + 0.6 * rnd(seed, i + 510), tallGreen(2 + floor(rnd(seed, i + 520) * 3)), i * 5 + 600),
+        (if rnd(seed, i + 530) < 0.45 then padAt(bf, at, seed, u, pi, x + (rnd(seed, i + 540) - 0.5) * u * 1.4, y - u * 0.6, 1.4 + 0.5 * rnd(seed, i + 550), tallGreen(3 + floor(rnd(seed, i + 560) * 3)), i * 5 + 700) else pure(()))])
+      else padAt(bf, at, seed, u, pi, x + (rnd(seed, i + 300) - 0.5) * u * 0.6, y - u * 0.2, 2.1 + 0.7 * rnd(seed, i + 310), tallGreen(floor(rnd(seed, i + 320) * 2)), i * 5 + 400)) in
+    tipPadsTall(bf, at, seed, u, pi, more, i + 1, inner))
+  end;
+let revMids : ([(Float, Float)], [(Float, Float)]) -> [(Float, Float)] = fun (xs, acc) -> case xs | [] => acc | x :: more => revMids(more, x :: acc) end;
+# A tall tree's picture (the page's paintTall): u, a tile in pixels; its height in tiles (hT); the tree's own seed; its back (bare) or its front #
+let tall : (Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = fun (u, pi, hT, tseed, back, bf, at) -> use Float in
+  let seed = tseed + 21 in let h = hT * u in let topY = (0 - h) * 0.55 in let bark = 7031339. in
+  let tw = float_max(0.9 * u, h * 0.026) in let tw1 = tw * 0.62 in let sd = (if rnd(seed, 4) < 0.5 then 0 - 1 else 1) in
+  let o = (up = 0.22, spread = 0.6, shrink = 0.66, wob = 0.15) in let e0 = (id = 0, segs = [], tips = [], mids = [], joints = []) in
+  let st1 = grow(pi, seed, o, e0, 0, topY + 0.3 * u, (0 - pi) / 2 + (rnd(seed, 1) - 0.5) * 0.2, h * 0.085, tw1 * 0.85, 3, 1.2) in
+  let st2 = grow(pi, seed, o, st1, (0 - 0.05) * u, topY + 1.0 * u, (0 - pi) / 2 - 0.7 - 0.2 * rnd(seed, 2), h * 0.08, tw1 * 0.72, 3, 1.3) in
+  let st3 = grow(pi, seed, o, st2, 0.05 * u, topY + 1.8 * u, (0 - pi) / 2 + 0.7 + 0.2 * rnd(seed, 3), h * 0.08, tw1 * 0.72, 3, 1.3) in
+  let st = grow(pi, seed, o, st3, sd * 0.1 * u, topY + 3.6 * u, (0 - pi) / 2 + sd * (1.1 + 0.2 * rnd(seed, 5)), h * 0.06, tw1 * 0.5, 2, 1.4) in
+  let trunk = (x0 = 0, y0 = u * 0.05, x1 = u * 0.2, y1 = topY * 0.33, x2 = (0 - u) * 0.14, y2 = topY * 0.68, x3 = 0, y3 = topY + 0.2 * u, w0 = tw, w1 = tw1, k = tseed + 7) in
+  let segs = revSegs(st.segs, [trunk]) in let tips = revTips(st.tips, []) in let mids = revMids(st.mids, []) in let js = revTips(st.joints, []) in
+  let root = fun e -> put(bf, at, [1., bark, 6., 7., e * tw * 0.35, (0 - u) * 0.9, 19., e * tw * 0.5, (0 - u) * 0.12, e * (tw * 0.6 + u * 0.55), u * 0.05, 8., e * tw * 0.1, u * 0.05, 9., 10.]) in
+  seq([(if back then pure(()) else seq([midPads(bf, at, seed, u, pi, mids, 0, false), tipPadsTall(bf, at, seed, u, pi, tips, 0, false)])),
+    root(0 - 1), root(1), drawLimbs(bf, at, segs, js, tips, bark, u, 1, pi),
+    (if back then pure(()) else seq([midPads(bf, at, seed, u, pi, mids, 0, true), tipPadsTall(bf, at, seed, u, pi, tips, 0, true)]))])
