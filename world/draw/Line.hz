@@ -120,4 +120,19 @@ let setT : (Obj(LnState), Obj(FmOpq)) -> (Obj(FmOpq), String, Obj(FmOpq), Obj(Fm
 let line : (Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (real, lw) ->
   let s = obj((faintFill = false, faintStroke = false, width = 1., darkFill = false, lw = lw)) in
   let h = obj((get = callback(getT(s, real)), set = callback(setT(s, real)))) in
-  let p <- host("Proxy") in construct(p, (real, h))
+  let p <- host("Proxy") in construct(p, (real, h));
+# ---- a scene in line art (the page's lineSceneJS): the view fixed at (x, y), the frame drawn through the line canvas onto the page's own, white first; the page's view, line art and canvas put back whether the frame draws or throws; a copy of it handed back #
+let fixAt : (Obj(LsFns), Float, Float) -> Act(()) = fun (d, x, y) -> let r <- host("Reflect") in let _ <- call(r, "set", (d, "camFix", obj((x = x, y = y)))) in pure(());
+# (in three, so no one chain of actions is too long to build) the white page under the line art #
+let blank : (Obj(LsFns), Obj(FmOpq)) -> Act(()) = fun (d, real) ->
+  let _ <- call(real, "save", ()) in let _ <- call(real, "setTransform", (1., 0., 0., 1., 0., 0.)) in let _ <- setS(real, "fillStyle", "#fff") in
+  let cv <- get(field(d, "cv")) in let w <- numOf(cv, "width") in let h <- numOf(cv, "height") in let _ <- call(real, "fillRect", (0., 0., w, h)) in let _ <- call(real, "restore", ()) in pure(());
+# a copy of the page's canvas #
+let copyOf : Obj(LsFns) -> Act(Obj(FmOpq)) = fun d ->
+  let cv <- get(field(d, "cv")) in let doc <- host("document") in let out <- call(doc, "createElement", "canvas") in let w2 <- numOf(cv, "width") in let _ <- setF(out, "width", w2) in let h2 <- numOf(cv, "height") in let _ <- setF(out, "height", h2) in
+  let g <- call(out, "getContext", "2d") in let _ <- call(g, "drawImage", (cv, 0., 0.)) in pure(out);
+let scene : (Obj(LsFns), Float, Float) -> Act(Obj(FmOpq)) = fun (d, x, y) ->
+  let keep <- get(field(d, "camFix")) in let _ <- fixAt(d, x, y) in let _ <- (field(d, "line") := true) in
+  let real <- get(field(d, "real")) in let lc <- call(d, "lineCtx", real) in let _ <- (field(d, "ctx") := lc) in let _ <- blank(d, real) in
+  let _ <- try_finally((let _ <- call(d, "draw", ()) in pure(())), (let _ <- (field(d, "line") := false) in let _ <- (field(d, "ctx") := real) in field(d, "camFix") := keep)) in
+  copyOf(d)

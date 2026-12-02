@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.342 (2026-12-02)
+
+- **Gnome world: the drawing is all Hazel, 100%** (Matthew: "push draw category to 100%"; "come back to the bunny bug ticket later, after we hit 100% for drawing"). Its last JavaScript, lineScene (a scene in line art, for the booklet and the zine), is draw/Line.hz scene: the view fixed, the frame drawn through the line canvas onto a white page, and the page's view, line art and canvas put back whether the frame draws or throws, by a new builtin, `try_finally(m, f)` (JavaScript's try ... finally; hazeljs, ^report(82)'s set). The page's own variables are handed over by getters and setters, so a view that was missing is put back missing. node/line-check.mjs now also draws 12 scenes both ways (3 of them throwing): all the same; in a browser, scenes drawn by Hazel and by the JavaScript give the same pixels. spriteCache and stoneTiles, declarations of the drawing's caches, now counted with their siblings (strips, colCache, texCache) among the helpers, not the drawing. The 🌰 bar: the drawing 618k Hazel, 0 JavaScript.
+
 ## 0.0.341 (2026-12-02)
 
 - **Gnome world: Clover no longer goes into the gnomes' stone** (Matthew: "the bunny, when dashing, violates collision detection --- I can go through house-stone, which we cannot dig at all, and also get lodged within it"). The rules let a gnome by the high end of a slope walk on into the tile ahead, within 450 of its feet, to be lifted onto it; but the lift (slope_at) is only on the ground, and Clover hops, in the air most steps: dashing (a little over half a tile a step) she came into the tile ahead and stayed there, or fell on down through it. Now the slope lets a gnome on only when it is standing (World.hz step's blocked, and plain.js the same). Found in the browser by dashing Clover at every spot of the world with the gnomes' stone ahead: at 0.0.340 she was in the stone at one, now at none. The rules compiled ahead of time again (rules-aot.json).

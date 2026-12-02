@@ -226,6 +226,8 @@ type CvFns = (state = Obj(CvState), pool = Obj(FmOpq), poolPx = Float, poolMax =
 type LnState = (faintFill = Bool, faintStroke = Bool, width = Float, darkFill = Bool, lw = Float) in
 type LnAll = (all = Bool) in
 type LnGrad = (faint = Bool) in
+# a scene in line art: the page's fixed view (missing or a place), whether it draws in line art, its canvas drawn on, its real canvas and the picture's #
+type LsFns = (camFix = Obj(FmOpq), line = Bool, ctx = Obj(FmOpq), real = Obj(FmOpq), cv = Obj(FmOpq)) in
 # The small drawing helpers (2026-12-02, draw/Small.hz): a stone set in a tile (where across and down in it, its size, its look); a great tree as a ladder's needs it; the ground's colors' table (the page's cache of colors, its soil, the hues by material, the bands by depth); the world as the sway reads it; the carpet as its bob does #
 type SmStone = (dx = Float, dy = Float, rad = Float, v = Float) in
 type SmGreat = (kind = Float, x = Float, foot = Float, limbs = Obj(FmOpq)) in

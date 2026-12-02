@@ -3029,7 +3029,7 @@
   // made by Hazel, its get and set Hazel's, each method it draws differently Hazel's; the colors' tests (faintColJS, darkColJS) too.
   // node/line-check.mjs
   const LNH = { mode: modeOf("line"), fn: null, ms: 0, err: "", src: null };
-  function lineBuild() { return partBuild(LNH, "draw/preamble.hz", "draw/Line.hz", "Line", "(line = Line.line)", true, ["line"]); }
+  function lineBuild() { return partBuild(LNH, "draw/preamble.hz", "draw/Line.hz", "Line", "(line = Line.line, scene = Line.scene)", true, ["line", "scene"]); }
   const lineHz = () => LNH.mode !== "js" && !!LNH.fn;
   function lineCtx(real, lw = 1.3) { return lineHz() ? LNH.fn.line(real, lw) : lineCtxJS(real, lw); }
   const spriteCache = new Map(), SPRITES = { painted: 0, strips: 0 };
@@ -7860,7 +7860,14 @@
       budget: BOT.on ? +(PERF.stepBudget || 0).toFixed(1) : 0, put: PAINT.put, painted: SPRITES.painted }); PERF.raw = null; }
   }
   // (a scene in line art: the frame drawn through the line canvas, onto a canvas of its own)
-  function lineScene(x, y) { const keep = S.camFix; S.camFix = { x, y }; LINE = true; ctx = lineCtx(realCtx); realCtx.save(); realCtx.setTransform(1, 0, 0, 1, 0, 0); realCtx.fillStyle = "#fff"; realCtx.fillRect(0, 0, cv.width, cv.height); realCtx.restore();
+  // (2026-12-02; Matthew: "push draw category to 100%") a scene in line art by Hazel too (draw/Line.hz scene), the page's own
+  // variables handed over as they are (S.camFix, LINE, ctx: a missing camFix put back missing), its drawing restored whether the frame
+  // draws or throws (try_finally). node/line-check.mjs
+  let SCENES = null;
+  const scenesOf = () => SCENES || (SCENES = { get camFix() { return S.camFix; }, set camFix(v) { S.camFix = v; }, get line() { return LINE; }, set line(v) { LINE = v; },
+    get ctx() { return ctx; }, set ctx(v) { ctx = v; }, real: realCtx, cv, lineCtx: c => lineCtx(c), draw: () => draw() });
+  function lineScene(x, y) { return lineHz() ? LNH.fn.scene(scenesOf(), x, y) : lineSceneJS(x, y); }
+  function lineSceneJS(x, y) { const keep = S.camFix; S.camFix = { x, y }; LINE = true; ctx = lineCtx(realCtx); realCtx.save(); realCtx.setTransform(1, 0, 0, 1, 0, 0); realCtx.fillStyle = "#fff"; realCtx.fillRect(0, 0, cv.width, cv.height); realCtx.restore();
     try { draw(); } finally { LINE = false; ctx = realCtx; S.camFix = keep; } const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; out.getContext("2d").drawImage(cv, 0, 0); return out; }
   function timedDraw() { const t0 = performance.now(); PERF.name = null; PAINT.on = !LINE; PAINT.ms = 0; try { draw(); } finally { PAINT.on = false; } pmark(null); const d = performance.now() - t0; PERF.draws.push(d); if (PERF.draws.length > 60) PERF.draws.shift();
     PERF.drawAvg = PERF.drawAvg == null ? d : PERF.drawAvg * 0.8 + Math.min(d, 30) * 0.2; drawPerf(); }

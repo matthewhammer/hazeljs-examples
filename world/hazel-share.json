@@ -1,15 +1,14 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.341",
- "base": 381915,
+ "version": "0.0.342",
+ "base": 381885,
  "baseBy": {
-  "helpers": 130228,
+  "helpers": 130352,
   "checks": 30539,
-  "page": 76248,
-  "glue": 94343,
+  "page": 76278,
+  "glue": 94766,
   "update": 21282,
   "making": 13993,
-  "drawing": 607,
   "bot": 14675
  },
  "parts": {
@@ -189,8 +188,8 @@
   },
   "line": {
    "label": "line art: the booklet's and the zine's line canvas, each shape outlined and the shading left out, and its colors' tests",
-   "hazel": 7807,
-   "js": 3311,
+   "hazel": 7370,
+   "js": 3796,
    "cat": "drawing"
   },
   "small": {
@@ -381,7 +380,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 15310,
+   "hazel": 15416,
    "js": 0,
    "cat": "drawing"
   },

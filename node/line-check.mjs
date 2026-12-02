@@ -36,7 +36,7 @@ const BODY = `${grab(/  const faintColJS = [^\n]*\n/)}${grab(/  const darkColJS 
 const page = LN => new Function("LN", BODY)(LN);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Line.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Line", text: mod }], tail: "(line = Line.line)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Line", text: mod }], tail: "(line = Line.line, scene = Line.scene)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 const COLORS = ["#000000", "#0a0a0a", "#141414", "#1a1a1a", "#fff", "#ffffff", "#F0E0D0", "#202020", "rgba(0,0,0,0.3)", "rgba(10, 10, 10, 0.9)", "rgba(255,255,255,0.49)", "rgba(255,255,255,0.5)", "rgb(5,5,5)", "rgb(30,40,50)", "rgb(20, 20, 20)",
@@ -85,7 +85,25 @@ const run = LN => {
   log.push(["symbol", String(P[Symbol.toStringTag]), typeof P[Symbol.iterator]]);
   return JSON.stringify(log);
 };
+// ---- a scene in line art (lineSceneJS against Line.hz scene): the view fixed and put back (missing, or a place), the frame drawn through the
+// line canvas (its draw recording what it sees: line art on, the line canvas, the fixed view), and put back whether it draws or throws; a
+// copy of the canvas handed back
+const BODY2 = `const log = W0.log; const S = W0.S; let LINE = false; const cv = W0.cv, realCtx = W0.real; let ctx = realCtx; let draws = 0;
+  const draw = () => { draws++; log.push(["draw", LINE, ctx === realCtx, !!(ctx && ctx.real === realCtx), JSON.stringify(S.camFix)]); ctx.fillRect(1, 2, 3, 4); if (draws % 4 === 3) throw new Error("a frame that throws " + draws); };
+  ${grab(/  const faintColJS = [^\n]*\n/)}${grab(/  const darkColJS = [^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("lineCtxJS")}
+  const LNH = { fn: LN, mode: LN ? "act" : "js" }; const lineHz = () => !!LNH.fn;
+  ${grab(/  function lineCtx\(real, lw = 1\.3\) [^\n]*\n/)}${grab(/  let SCENES = null;\n  const scenesOf = [^\n]*\n[^\n]*\n/)}${grab(/  function lineScene\(x, y\) [^\n]*\n/)}${grab(/  function lineSceneJS\(x, y\) [^\n]*\n[^\n]*\n/)}
+  return { lineScene, state: () => JSON.stringify({ LINE, real: ctx === realCtx, camFix: S.camFix, has: "camFix" in S }) };`;
+let made = 0;
+const sceneRun = LN => { made = 0; const log = []; const real = realCanvas(log); const cv = { id: "cv", width: 320, height: 200 };
+  globalThis.document = { createElement: t => { const c = { id: "out" + (made++) }; for (const k of ["width", "height"]) { let v = 0; Object.defineProperty(c, k, { get: () => v, set: x => { log.push(["out." + k, x]); v = x; } }); } c.getContext = () => ({ drawImage: (...a) => log.push(["drawImage", ...a.map(show)]) }); log.push(["create", t]); return c; } };
+  const W = { log, S: { g: 1 }, cv, real }, P = new Function("LN", "W0", BODY2)(LN, W);
+  for (let i = 0; i < 12; i++) { if (i === 5) W.S.camFix = null; if (i === 8) W.S.camFix = { x: 7, y: 8 }; cv.width = 320 + i; let r; try { r = P.lineScene(i * 3.5, 40 - i); } catch (e) { r = { threw: String(e.message) }; } log.push(["scene", i, r.id || JSON.stringify(r), P.state()]); }
+  return JSON.stringify(log); };
+const SA = sceneRun(null), SB = sceneRun(J.value);
 const A = run(null), B = run(J.value); let bad = 0;
+if (SA !== SB) { bad++; let i = 0; while (SA[i] === SB[i]) i++; console.log("the scenes differ at", i, "\n JS " + SA.slice(Math.max(0, i - 400), i + 200) + "\n HZ " + SB.slice(Math.max(0, i - 400), i + 200)); }
+else console.log("12 scenes in line art (3 throwing, the view missing, none, or a place): the same both ways");
 if (A !== B) { bad++; let i = 0; while (A[i] === B[i]) i++; console.log("the real canvas's log differs at", i, "\n JS " + A.slice(Math.max(0, i - 400), i + 200) + "\n HZ " + B.slice(Math.max(0, i - 400), i + 200)); }
 const L = JSON.parse(A), count = k => L.filter(e => e[0] === k).length;
 console.log(steps.length, "steps:", L.length, "calls and fields on the real canvas (", count("stroke"), "strokes,", count("fill"), "fills,", count("strokeRect"), "outlines,", count("setLineDash"), "dashes,", count("grad"), "gradients):", bad ? "differ" : "all the same");
