@@ -1,4 +1,28 @@
 # The coins and rainbow clouds a step takes, in Hazel (2026-12-01; Matthew: "let's go onto the 'world update' category"): the page's own coins and rainbows written in place, as its coinsStep and rainbowsStep did. A coin within 0.8 across and 1 up or down of the gnome's middle is taken, at this moment; a rainbow cloud touched (inside the ellipse as big as it is drawn) is gone until a while from now; one gone and due back returns once it is out of the camera's sight. The page then counts what was taken, plays its sounds and makes the sparks, words and bursts #
+# What Hazel makes now (2026-12-02, Hazel making its own objects; the page hands its lists through fx): a word over the world, at the clock's time now; a spark; a banner, as the world's; a rainbow cloud's burst: 48 bits of confetti in the rainbow's colours flung out (while the confetti are fewer than 500), each with the page's own die, and a beam #
+let word : (Obj(TakeFx), String, Float, Float) -> Act(()) = fun (fx, t, x, y) ->
+  let ws <- call(fx, "words", ()) in let at <- call(fx, "now", ()) in let _ <- call(ws, "push", obj((t = t, x = x, y = y, at = at))) in pure(());
+let spark : (Obj(TakeFx), Float, Float, Float, Float, Float, String) -> Act(()) = fun (fx, x, y, vx, vy, life, col) ->
+  let ps <- call(fx, "partsList", ()) in let _ <- call(ps, "push", obj((fire = false, x = x, y = y, vx = vx, vy = vy, life = life, col = col))) in pure(());
+let banner : (Obj(TakeFx), String) -> Act(()) = fun (fx, t) ->
+  let s <- call(fx, "world", ()) in let at <- call(fx, "now", ()) in let _ <- (field(s, "banner") := obj((text = t, t = at))) in pure(());
+let rainbowCol : Int -> String = fun i ->
+  let k = i - (i / 7) * 7 in
+  if k == 0 then "#ef4444" else if k == 1 then "#f97316" else if k == 2 then "#facc15" else if k == 3 then "#22c55e" else if k == 4 then "#3b82f6" else if k == 5 then "#6366f1" else "#a855f7";
+let confetti : (Obj(TakeFx), Float, Float, Float, Int) -> Act(()) = fun (fx, x, y, w, i) ->
+  let n <- call(fx, "confettiN", ()) in
+  if i >= 48 || n >= 500 then pure(()) else
+    (let a0 <- call(fx, "random", ()) in let v0 <- call(fx, "random", ()) in let rx <- call(fx, "random", ()) in let ry <- call(fx, "random", ()) in
+      let rot <- call(fx, "random", ()) in let vr <- call(fx, "random", ()) in let z <- call(fx, "random", ()) in let ph <- call(fx, "random", ()) in
+      let a = (use Float in a0 * 6.283) in let v = (use Float in 3 + v0 * 7) in
+      let cs <- call(fx, "confettiList", ()) in
+      let _ <- call(cs, "push", obj((kind = 3, x = (use Float in x + (rx - 0.5) * w * 0.6), y = (use Float in y + (ry - 0.5)), vx = (use Float in cos(a) * v), vy = (use Float in sin(a) * v - 4),
+        rot = (use Float in rot * 6.3), vr = (use Float in (vr - 0.5) * 10), col = rainbowCol(i), z = (use Float in 0.17 + z * 0.12), ph = (use Float in ph * 6.3), t = 0))) in
+      confetti(fx, x, y, w, i + 1));
+let burst : (Obj(TakeFx), Float, Float, Float) -> Act(()) = fun (fx, x, y, w) ->
+  let _ <- confetti(fx, x, y, w, 0) in
+  let at <- call(fx, "now", ()) in let spin <- call(fx, "random", ()) in let bs <- call(fx, "beamsList", ()) in
+  let _ <- call(bs, "push", obj((x = x, y = y, w = w, at = at, spin = (use Float in spin * 6.3)))) in pure(());
 let coins : ([Obj(Coin)], Float, Float, Float) -> Act(()) = fun (cs, gx, gy, now) ->
   case cs
   | [] => pure(())
@@ -41,7 +65,7 @@ let glints : (Obj(TakeFx), Float, Float, Int) -> Act(()) = fun (fx, x, y, i) ->
     (let n <- call(fx, "partsN", ()) in
       if n >= 400 then pure(()) else
         (let a <- call(fx, "random", ()) in let b <- call(fx, "random", ()) in let c <- call(fx, "random", ()) in let d <- call(fx, "random", ()) in
-          let _ <- call(fx, "spark", ((use Float in x + (a - 0.5) * 0.3), y, (use Float in (b - 0.5) * 0.06), (use Float in 0 - 0.05 - c * 0.05), (use Float in 14 + d * 10), (if i - (i / 2) * 2 == 1 then "#fde047" else "#f59e0b"))) in
+          let _ <- spark(fx, (use Float in x + (a - 0.5) * 0.3), y, (use Float in (b - 0.5) * 0.06), (use Float in 0 - 0.05 - c * 0.05), (use Float in 14 + d * 10), (if i - (i / 2) * 2 == 1 then "#fde047" else "#f59e0b")) in
           glints(fx, x, y, i + 1)));
 let coinsAfter : (Obj(TakeFx), Obj(TakeWorld), [Obj(Coin)], [Bool]) -> Act(()) = fun (fx, w, cs, was) ->
   case (cs, was)
@@ -61,7 +85,7 @@ let burstsAfter : (Obj(TakeFx), Obj(TakeWorld), [Obj(Rainbow)], [Bool], Int) -> 
       let _ <- (if g && (b == false) then
           (let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + float_of_int(pts))) in
             let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let wd <- get(field(r, "w")) in
-            let _ <- call(fx, "popWord", ("🌈 +" ++ string_of_int(pts), x, (use Float in y - 1.2))) in let _ <- call(fx, "rainbowBurst", (x, y, wd)) in
+            let _ <- word(fx, "🌈 +" ++ string_of_int(pts), x, (use Float in y - 1.2)) in let _ <- burst(fx, x, y, wd) in
             let _ <- call(fx, "sound", "gem") in let _ <- call(fx, "jellyGlow", ()) in pure(()))
         else pure(())) in burstsAfter(fx, w, more, bs, pts))
   | _ => pure(())
@@ -72,12 +96,12 @@ let rainbowsBurst : (Obj(TakeFx), Obj(TakeWorld), SkyView, [Obj(Rainbow)], Int) 
 # The vortex touched (the page's vortexStep): armed, told or through; then the banner (Clover will not go in) or the journey #
 let vortexGo : (Obj(TakeFx), Obj(Vortex), Float, Float, Bool) -> Act(()) = fun (fx, v, gx, gy, riding) ->
   let r <- vortex(v, gx, gy, riding) in
-  if r == 1 then (let _ <- call(fx, "banner", "🐇 Clover will not go into the vortex: hop off (R), then in you go") in pure(())) else if r == 2 then (let _ <- call(fx, "travelVortex", ()) in pure(())) else pure(());
+  if r == 1 then banner(fx, "🐇 Clover will not go into the vortex: hop off (R), then in you go") else if r == 2 then (let _ <- call(fx, "travelVortex", ()) in pure(())) else pure(());
 # A heart lost (the page's hurt), why, the gnome at (gx, gy) in thousandths: none within a second and a half of the last; a sound, its word over the gnome; with none left, it faints. The clock asked each time, as the page reads it #
 let hurtNow : (Obj(TakeFx), Obj(HurtWorld), String, Float, Float) -> Act(()) = fun (fx, w, why, gx, gy) ->
   let now <- call(fx, "now", ()) in let at <- get(field(w, "hurtAt")) in
   if (use Float in now - at < 1500) then pure(()) else
     (let t <- call(fx, "now", ()) in let _ <- (field(w, "hurtAt") := t) in let h <- get(field(w, "hearts")) in let _ <- (field(w, "hearts") := (use Float in h - 1)) in
-      let _ <- call(fx, "sound", "caught") in let _ <- call(fx, "popWord", (why, (use Float in gx / 1000), (use Float in gy / 1000 - 1.6))) in
-      if (use Float in h - 1 <= 0) then (let f <- call(fx, "now", ()) in let _ <- (field(w, "faintAt") := f) in let _ <- call(fx, "banner", "💫 The gnome fainted, and wakes up back home") in pure(())) else pure(()))
+      let _ <- call(fx, "sound", "caught") in let _ <- word(fx, why, (use Float in gx / 1000), (use Float in gy / 1000 - 1.6)) in
+      if (use Float in h - 1 <= 0) then (let f <- call(fx, "now", ()) in let _ <- (field(w, "faintAt") := f) in banner(fx, "💫 The gnome fainted, and wakes up back home")) else pure(()))
 

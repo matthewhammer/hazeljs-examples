@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.300 (2026-12-02)
+
+- **Gnome world: Hazel makes its own objects** (Matthew: "let's introduce a way to make new objects --- we can JIT that code into working JS code"; then "we did some workarounds earlier (yesterday) when we didn't have new --- let's revisit those too"). It could all along: `obj(record)` (from the cells and fields work) makes a new JavaScript object, and `call(list, "push", o)` puts it on one of the page's lists. So the effects that existed only to make an object are Hazel's now: the words over the world (a gem, a heart, a rainbow's points, why a heart was lost), the dig's and the coins' sparks, the banners (Clover at the vortex, the gnome fainting), and a rainbow cloud's burst (its 48 bits of confetti, each with the page's own die, and its beam). The page only hands Hazel its lists (FX: words, partsList, confettiList, beamsList, world). What still waits on Hazel: a field set to empty (null), as Clover's hop ends, so that stays the page's. The dig, pickups, takes and steps checks find all of it the same, the confetti and beams now compared too.
+- **Gnome world: a check can ask which code keeps the pictures** (CANVAS.by), for the drawing-cost hunt (Matthew: "drawing seems especially expensive now", "oh, maybe a memory leak", "restarting the page helped"); node/draw-parts.mjs times each drawing part under each balance on his save and records the pictures kept every 5 s.
+
 ## 0.0.299 (2026-12-02)
 
 - **Gnome world: the birds' step, in Hazel too** (the world's update, toward 100%). step/Birds.hz goes through the birds in the page's order: a duck or a swan near the view swims in place (what rules/Bird.hz's swim decides, written on the bird itself: making for the far end of its river with the gnome near, a new place and wait when its wait runs out, a duck dabbling a while, a call now and then); a hawk's step and a songbird's stay the page's, called through its effects (FX: hawk, song, wildCall), so the die is thrown in the same order. Each bird's river is handed beside it (Hazel cannot name a field R). node/birds-check.mjs (CI: birds check): 16,000 steps both ways, every bird, every call and the die the same.

@@ -26,11 +26,17 @@ let works : (Obj(DigFx), Bytes, DigAt, Int) -> Act(()) = fun (fx, bg, a, i) ->
   else
     (let has <- call(fx, "worksHas", i) in let _ <- (if has then pure(()) else (let _ <- call(fx, "worksSet", (i, "frame")) in pure(()))) in
       if dugHere then (let has2 <- call(fx, "worksHas", here) in if has2 then pure(()) else (let _ <- call(fx, "worksSet", (here, "frame")) in pure(()))) else pure(()));
+# A word over the world (2026-12-02, Hazel making its own objects): a new word, at the clock's time now, on the page's list of words (fx hands the list) #
+let word : (Obj(DigFx), String, Float, Float) -> Act(()) = fun (fx, t, x, y) ->
+  let ws <- call(fx, "words", ()) in let at <- call(fx, "now", ()) in let _ <- call(ws, "push", obj((t = t, x = x, y = y, at = at))) in pure(());
+# A spark (2026-12-02, Hazel making its own objects): a new one on the page's list of sparks and bits (fx hands the list) #
+let spark : (Obj(DigFx), Float, Float, Float, Float, Float, String) -> Act(()) = fun (fx, x, y, vx, vy, life, col) ->
+  let ps <- call(fx, "partsList", ()) in let _ <- call(ps, "push", obj((fire = false, x = x, y = y, vx = vx, vy = vy, life = life, col = col))) in pure(());
 let sparks : (Obj(DigFx), Int, Int, String, Int) -> Act(()) = fun (fx, c, r, col, k) ->
   if k >= 7 then pure(()) else
     (let a <- call(fx, "rand", ()) in let b <- call(fx, "rand", ()) in let l <- call(fx, "rand", ()) in
       let x = (use Float in float_of_int(c) + 0.5) in let y = (use Float in float_of_int(r) + 0.5) in
-      let _ <- call(fx, "spark", (x, y, (use Float in (a - 0.5) * 0.12), (use Float in 0 - b * 0.12), (use Float in 30 + l * 20), col)) in sparks(fx, c, r, col, k + 1));
+      let _ <- spark(fx, x, y, (use Float in (a - 0.5) * 0.12), (use Float in 0 - b * 0.12), (use Float in 30 + l * 20), col) in sparks(fx, c, r, col, k + 1));
 # A tile dug: the effects (fx: the works and the land's top row through it too, a method's answer crossing back only as a plain value), the world (w), the tile and the gnome (a); the world's arrays; the pores of each ground, and its colour #
 let dig : (Obj(DigFx), Obj(DigWorld), DigAt, Bytes, Bytes, Floats32, Bytes, Bytes, Bytes, Ints32, Floats32, [String], Int) -> Act(()) = fun (fx, w, a, mat, bg, wat, shape, stone, gem, wake, pores, colors, wakeFor) ->
   let i = a.r * a.ww + a.c in let m <- mat[i] in
@@ -46,7 +52,7 @@ let dig : (Obj(DigFx), Obj(DigWorld), DigAt, Bytes, Bytes, Floats32, Bytes, Byte
       let _ <- (if g != 0 then
           (let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
             let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
-            let _ <- call(fx, "popWord", ("💎", (use Float in float_of_int(a.c) + 0.5), (use Float in float_of_int(a.r) + 0.3))) in
+            let _ <- word(fx, "💎", (use Float in float_of_int(a.c) + 0.5), (use Float in float_of_int(a.r) + 0.3)) in
             let _ <- call(fx, "sound", "gem") in gem[i] := 0)
         else
           (let snd <- call(fx, "hasSound", ()) in let at <- get(field(w, "digSndAt")) in

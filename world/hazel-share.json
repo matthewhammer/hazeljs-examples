@@ -1,12 +1,12 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.299",
- "base": 424529,
+ "version": "0.0.300",
+ "base": 424497,
  "baseBy": {
-  "helpers": 123969,
+  "helpers": 123597,
   "checks": 29958,
   "page": 73835,
-  "drawing": 66135,
+  "drawing": 66475,
   "update": 29138,
   "making": 25022,
   "glue": 61158,
@@ -105,7 +105,7 @@
   },
   "effects": {
    "label": "the update's steps with effects, by call: a tile dug, things picked up",
-   "hazel": 10346,
+   "hazel": 11027,
    "js": 3404,
    "cat": "update"
   },
@@ -129,8 +129,8 @@
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs",
-   "hazel": 14036,
-   "js": 6039,
+   "hazel": 10200,
+   "js": 6576,
    "cat": "update"
   },
   "sky": {

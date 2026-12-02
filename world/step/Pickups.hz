@@ -1,4 +1,7 @@
 # Picking things up, in Hazel (2026-12-02, the world's update, with call): the page's pickupsNow and the rule it asked (rules/Pickup.hz, the page's pickupJS). A gem lying loose in the open tile the gnome goes through is picked up (counted, kept, a word and a sound). Each thing not taken within 0.8 across and a tile up or down of the gnome's middle is taken: climbing gear, diving gear, a carrot, a kit (shoes, flippers, the climber, each a bit of the kit's number) or a digger (the good one 1, the super one 2, both 3); a carpet, a tail, a jellyfish, the finder or a cat head given by the page. A heart within reach comes back while the gnome has fewer than five. Then, as the page did: the gnome's gear, the carrots, each thing taken (a sound, its own note, its ride), each heart (a word and a sound), the hearts' count #
+# A word over the world (2026-12-02, Hazel making its own objects): a new word, at the clock's time now, on the page's list of words (fx hands the list) #
+let word : (Obj(DigFx), String, Float, Float) -> Act(()) = fun (fx, t, x, y) ->
+  let ws <- call(fx, "words", ()) in let at <- call(fx, "now", ()) in let _ <- call(ws, "push", obj((t = t, x = x, y = y, at = at))) in pure(());
 let ab : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
 let near : (Float, Float, Float, Float) -> Bool = fun (mx, my, tx, ty) -> use Float in ab(tx - mx) < 0.8 && ab(ty - (my - 0.5)) < 1;
 # a bit set in a number made of bits (b a power of two) #
@@ -44,7 +47,7 @@ let takeHearts : (Obj(DigFx), [Obj(PickHeart)], [Int]) -> Act(()) = fun (fx, hs,
   | ([], _) => pure(())
   | (_, []) => pure(())
   | (i :: more, h0 :: _) => (let h = nthH(hs, i, h0) in let _ <- (field(h, "taken") := true) in let x <- get(field(h, "x")) in let y <- get(field(h, "y")) in
-      let _ <- call(fx, "popWord", ("❤️", x, (use Float in y - 0.7))) in let _ <- call(fx, "sound", "gem") in takeHearts(fx, hs, more))
+      let _ <- word(fx, "❤️", x, (use Float in y - 0.7)) in let _ <- call(fx, "sound", "gem") in takeHearts(fx, hs, more))
   end;
 # The pickups: the effects (fx), the world (w), the gnome (g), the things and the hearts lying about, the ground and the gems #
 let pickups : (Obj(DigFx), Obj(PickWorld), Obj(PickGnome), [Obj(PickThing)], [Obj(PickHeart)], Bytes, Bytes, PickSize) -> Act(()) = fun (fx, w, g, ts, hs, mat, gem, sz) ->
@@ -55,7 +58,7 @@ let pickups : (Obj(DigFx), Obj(PickWorld), Obj(PickGnome), [Obj(PickThing)], [Ob
         if gm != 0 && m == 0 then
           (let _ <- (gem[i] := 0) in let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
             let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
-            let _ <- call(fx, "popWord", ("💎", (use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.3))) in let _ <- call(fx, "sound", "gem") in pure(()))
+            let _ <- word(fx, "💎", (use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.3)) in let _ <- call(fx, "sound", "gem") in pure(()))
         else pure(()))
     else pure(())) in
   let mx = (use Float in gx / 1000) in let my = (use Float in gy / 1000) in

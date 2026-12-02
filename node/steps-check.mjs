@@ -15,8 +15,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const BODY = `const VW = 30, VH = 17; const S = { g: null, vortex: null, ride: { on: false }, hearts: 5, hurtAt: -1e9, faintAt: 0, banner: null, cam: { x: 0, y: 0, set: false }, camFix: null, parts: [] };
-  const BOT = { on: false }; const LOG = []; let SND = { caught: () => LOG.push(["snd caught"]), gem: () => LOG.push(["snd gem"]) };
-  const popWord = (t, x, y) => LOG.push(["word", t, x, y]), travel = to => LOG.push(["travel", to]);
+  const BOT = { on: false }; const LOG = []; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) };  let SND = { caught: () => LOG.push(["snd caught"]), gem: () => LOG.push(["snd gem"]) };
+  const popWord = (t, x, y) => words.push({ t, x, y, at: performance.now() }),   /* (as the page's: the clock read) */ travel = to => LOG.push(["travel", to]);
   const TKH = { fn: TK }, DFH = { fn: DF }; const takesHz = () => !!TKH.fn, driftHz = () => !!DFH.fn;
   ${grab(/  const hyp = [^\n]*\n/)}${fn("vortexStepJS")}${fn("camStepJS")}
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
