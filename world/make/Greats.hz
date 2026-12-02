@@ -68,5 +68,18 @@ let villageB : (Obj(PlaceFx), [VInfo], [Float], Ints32, VArgs) -> Act(()) = fun 
   let _ <- (if (use Float in a.which == 0) && !a.bare then (let b = firstKind(rs, 7., first) in item(fx, "gear", (use Float in b.x + b.w - 1.2), (use Float in b.y + 2.2))) else pure(())) in
   let _ <- (if (use Float in a.which == 1) && !a.bare then (let w = firstKind(rs, 4., lastOf(rs, none)) in item(fx, "good", (use Float in w.x + 0.9), (use Float in w.y + 3.2))) else pure(())) in
   let bottom <- out[0] in let s0 <- out[1] in let vl <- arrOf(fx, "villagesList") in
-  let _ <- call(vl, "push", obj((which = a.which, x0 = a.x0, x1 = reach(rs, (use Float in first.x + first.w)), top = float_of_int(s0), bottom = float_of_int(bottom)))) in pure(())
+  let _ <- call(vl, "push", obj((which = a.which, x0 = a.x0, x1 = reach(rs, (use Float in first.x + first.w)), top = float_of_int(s0), bottom = float_of_int(bottom)))) in pure(());
+# ---- the pods (the page's podsJS): each a room three columns in from its column, under the lower of its two columns' land; carved as a village's room is (strict), lit, kept and furnished (the page's rules), a power up near its far wall #
+let pods : (Obj(PlaceFx), [PodAt], Ints32) -> Act(()) = fun (fx, ps, surf0) ->
+  case ps
+  | [] => pure(())
+  | p :: more =>
+    (let x0 = int_of_float(p.x) in let a <- surf0[x0] in let b <- surf0[x0 + 1] in let s0 = float_of_int(if a < b then a else b) in
+      let rx = (use Float in p.x + 3) in let ry = (use Float in s0 + p.deep) in
+      let _ <- call(fx, "carvePod", (rx, ry, p.w, p.kind, p.x)) in
+      let l <- arrOf(fx, "lampsList") in let _ <- call(l, "push", obj((x = (use Float in rx + p.w / 2), y = (use Float in ry + 0.7), r = 5.5))) in
+      let rl <- arrOf(fx, "roomsList") in let _ <- call(rl, "push", obj((kind = p.kind, x = rx, y = ry, w = p.w, h = 4., up = 0.))) in let _ <- call(fx, "furnishLast", ()) in
+      let _ <- (if p.item == "" then pure(()) else item(fx, p.item, (use Float in rx + p.w - 1.4), (use Float in ry + 3.35))) in
+      pods(fx, more, surf0))
+  end
 

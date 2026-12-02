@@ -451,18 +451,27 @@
       ((RB && RB.at) || []).map(P => ({ x: P.x, up: P.up, w: P.w || 6 })));
     S.coinTotal = S.coins.length;
   }
-  function handMade(LV, h) {
-    // (2026-12-01: the caves, shafts and passages carved in Hazel, make/Village.hz hand; the pods as villages of one room, strict)
-    const caves = makeHz() ? makeHand(LV) : handCarveJS(LV);
-    // (0.0.147; Matthew: "gnome house 'pods' underground, accessible by existing ladders") the pods: a gnome house of one room
-    // each, as a village's rooms are made (masonry round it, a timber floor, its furniture, a lamp), its stair two columns of
-    // ladder down from a hatch in the land at x, walled in masonry, a door from the stair's foot into the room; a power up in it
+  // (the pods: a gnome house of one room each, as a village's rooms are made, a power up in it)
+  function podsJS(LV, h) {
     for (const P of (LV.pods && LV.pods.at) || []) {
       const x0 = P.x, s0 = Math.min(surf0[x0], surf0[x0 + 1]), R = { kind: P.kind | 0, x: x0 + 3, y: s0 + P.deep, w: P.w || 8, h: 4, up: 0 };
       if (makeHz()) MKH.fn.village(WW, WH, mat, bg, wat, gem, root, stone, shape, fix, surf0, Float32Array.from([R.x, R.y, R.w, R.kind, 0, -1]), 1, x0, true, new Int32Array(3));
       else podJS(R, x0, s0);
       R.things = h.furnish(R.kind, R.w); S.lamps.push({ x: R.x + R.w / 2, y: R.y + 0.7, r: 5.5 }); S.rooms.push(R);
       if (P.item) S.items.push({ kind: P.item, x: R.x + R.w - 1.4, y: R.y + 3.35, taken: false }); }
+  }
+  let PODH = null;
+  function pods(LV, h) {
+    if (!(makeHz() && MKH.fn.pods)) { podsJS(LV, h); return; }
+    PODH = h; MKH.fn.pods(FX, ((LV.pods && LV.pods.at) || []).map(P => ({ x: P.x, deep: P.deep, kind: P.kind | 0, w: P.w || 8, item: P.item ? String(P.item) : "" })), surf0); PODH = null;
+  }
+  function handMade(LV, h) {
+    // (2026-12-01: the caves, shafts and passages carved in Hazel, make/Village.hz hand; the pods as villages of one room, strict)
+    const caves = makeHz() ? makeHand(LV) : handCarveJS(LV);
+    // (0.0.147; Matthew: "gnome house 'pods' underground, accessible by existing ladders") the pods: a gnome house of one room
+    // each, as a village's rooms are made (masonry round it, a timber floor, its furniture, a lamp), its stair two columns of
+    // ladder down from a hatch in the land at x, walled in masonry, a door from the stair's foot into the room; a power up in it
+    pods(LV, h);   // (2026-12-02: the pods, a gnome house of one room each: in Hazel, make/Greats.hz pods, or podsJS)
     // (0.0.147; Matthew: "put turning coins in the sky, a la Mario bros --- we collect flying/hovering coins in this level, not gems
     // in the ground") the coins: groups of them over the land, each group's shape about its first column, so far over the land
     // there; one that would be in something solid is left out
@@ -1116,7 +1125,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
-      { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB)", trim: true, needs: ["great2", "villageA", "villageB"] },
+      { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)", trim: true, needs: ["great2", "villageA", "villageB", "pods"] },
       { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
@@ -1198,7 +1207,8 @@
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
     pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
-    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, bushesList: () => S.bushes, shroomsList: () => S.shrooms, flowersList: () => S.flowers, rootPlanList: () => S.rootPlan, isTall: t => !!t.tall, riverHas: c => !!riverAt(c), roomList: () => GROOM, lampsList: () => S.lamps, roomsList: () => S.rooms, ductsList: () => S.ducts, villagesList: () => S.villages, villageRoom: k => VROOMS[k], bridgesList: () => S.bridges, treesList: () => S.trees, housesList: () => S.houses,
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, bushesList: () => S.bushes, shroomsList: () => S.shrooms, flowersList: () => S.flowers, rootPlanList: () => S.rootPlan, isTall: t => !!t.tall, riverHas: c => !!riverAt(c), roomList: () => GROOM, lampsList: () => S.lamps, roomsList: () => S.rooms, ductsList: () => S.ducts, villagesList: () => S.villages, villageRoom: k => VROOMS[k], carvePod: (x, y, w, kind, x0) => { MKH.fn.village(WW, WH, mat, bg, wat, gem, root, stone, shape, fix, surf0, Float32Array.from([x, y, w, kind, 0, -1]), 1, x0, true, new Int32Array(3)); },
+    furnishLast: () => { const R = S.rooms[S.rooms.length - 1]; R.things = PODH.furnish(R.kind, R.w); }, bridgesList: () => S.bridges, treesList: () => S.trees, housesList: () => S.houses,
  fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)

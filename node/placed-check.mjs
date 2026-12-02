@@ -65,7 +65,7 @@ for (let w = 0; w < 60; w++) {
 console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,", rootsN, "roots planned;", bad ? bad + " differ so far" : "all the same so far");
 // ---- (2026-12-02) a great tree's houses and bridges: greatTreeJS against greatTree (make/Greats.hz great2), the carving a recorder both ways
 { const modG = fs.readFileSync(new URL("make/Greats.hz", ROOT), "utf8");
-  const JG = Hazel.jitProgram({ preamble: preambleFor(pre, modG), modules: [{ name: "Greats", text: modG }], tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB)" });
+  const JG = Hazel.jitProgram({ preamble: preambleFor(pre, modG), modules: [{ name: "Greats", text: modG }], tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)" });
   if (!JG || !JG.ok || !JG.compiled) { console.log("Greats not compiled:", JSON.stringify(JG, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 2000)); process.exit(1); }
   const BODY3 = `const WW = 200, WH = 80, mat = new Uint8Array(1), fix = new Uint8Array(1); const surf0 = W0.surf0, log = W0.log;
     const S = { houses: W0.houses, bridges: [], trees: [], greats: [], items: [], heartItems: [], rootPlan: [], coins: [], rainbows: [], bushes: [], shrooms: [], flowers: [] };
@@ -112,6 +112,17 @@ console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,",
     const run = (VA, VB) => { const W0 = { log: [] }; const P = page4(VA, VB, W0); P.village(h, q, which, seed, bare); return JSON.stringify([P.S.lamps, P.S.rooms, P.S.ducts, P.S.villages, P.S.items, W0.log]); };
     const a4 = run(null, null), b4 = run(JG.value.villageA, JG.value.villageB); vs++; ducts += JSON.parse(a4)[2].length;
     if (a4 !== b4) { bad++; if (bad < 4) { let i = 0; while (a4[i] === b4[i]) i++; console.log("village", w, "differs at", i, "\n JS " + a4.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + b4.slice(Math.max(0, i - 200), i + 200)); } } }
-  console.log(vs, "villages:", ducts, "ducts;", bad ? "some differ" : "all the same so far"); }
+  console.log(vs, "villages:", ducts, "ducts;", bad ? "some differ" : "all the same so far");
+  // pods: podsJS against pods (Greats.hz pods), the carving a recorder both ways
+  const BODY5 = BODY4.replace("fix = 0, surf0 = 0;", "fix = 0, surf0 = W0.surf0;").replace("let VROOMS = [];", "let VROOMS = [], PODH = null; const podJS = () => { throw new Error('not here'); };").replace(/\$\{fn\("village"\)\}\$\{fn\("villageJS"\)\}/, "").replace("return { village, S };", "return { pods, S };");
+  const page5 = (PO, W0) => new Function("VA", "VB", "W0", "PO", BODY5.replace("villageA: VA, villageB: VB", "villageA: VA, villageB: VB, pods: PO").replace("return { pods, S };", fn("podsJS") + fn("pods") + "return { pods, S };"))(null, null, W0, PO);
+  let pc = 0;
+  for (let w = 0; w < 40; w++) {
+    const LV = { pods: { at: Array.from({ length: w % 5 }, (_, k) => { const P = { x: 10 + k * 30 + w, deep: 3 + (k + w) % 4 }; if ((k + w) % 2) P.kind = (k * 3 + w) % 9; if ((k + w) % 3) P.w = 6 + k; if ((k + w) % 4 === 1) P.item = ["climber", "carpet", "jelly"][k % 3]; return P; }) } };
+    const h = { furnish: (kind, wd) => [{ kind, wd }] };
+    const run = PO => { const W0 = { log: [] }; W0.surf0 = new Int32Array(200).map((_, c) => 30 + (c * 7 + w) % 5); const P = page5(PO, W0); P.pods(LV, h); return JSON.stringify([P.S.lamps, P.S.rooms, P.S.items, W0.log]); };
+    const a5 = run(null), b5 = run(JG.value.pods); pc += LV.pods.at.length;
+    if (a5 !== b5) { bad++; if (bad < 4) { let i = 0; while (a5[i] === b5[i]) i++; console.log("pods", w, "differ at", i, "\n JS " + a5.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + b5.slice(Math.max(0, i - 200), i + 200)); } } }
+  console.log(pc, "pods:", bad ? "some differ" : "all the same so far"); }
 console.log(n, "levels:", coins, "coins,", cats, "cat head gems,", clouds, "rainbow clouds;", bad ? bad + " differ" : "all the same");
 process.exit(bad || !coins || !cats || !clouds || !gearN || !heartN ? 1 : 0);

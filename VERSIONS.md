@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.336 (2026-12-02)
+
+- **Gnome world: a hand-made level's pods placed by Hazel** (the making toward 100%). Each pod, a gnome house of one room under the land: its room three columns in from its column, under the lower of its two columns' land, carved as a village's room is, lit, kept and furnished, and its power up by the far wall. That was in handMade; it is now podsJS, and world/make/Greats.hz pods does the same (the page fills in the plan's defaults, carves through Village.hz and furnishes through the rules); handMade now only calls the caves', the pods' and the placings' parts. The placed check now builds 80 pods both ways: all the same.
+
 ## 0.0.335 (2026-12-02)
 
 - **Gnome world: a village's lamps, ducts and things placed by Hazel** (the making toward 100%). For each village: each room's lamp and the room kept, and where each room's duct rises (over the hearth for a chimney, else the room's middle, an air shaft one to the right); then, round the carving (Village.hz village), the ducts, the sunlight down each light shaft, the diving gear in the gnomes' bath house, the good digger in the hamlet's workshop, and the village's reach. That was village; it is now villageJS, and world/make/Greats.hz villageA and villageB do the same; the rules' rooms, their furnishing and each room's hearth stay the page's. The placed check now builds 60 villages both ways: 180 ducts, every lamp, room and thing and the carving's rows, all the same.
