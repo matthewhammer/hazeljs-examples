@@ -337,7 +337,8 @@ let step : (Gnome, Near, Pad) -> Gnome = fun (g, n, p) ->
   let nx0 = g.x + vx in
   # (on a slope, the ground at its top is no wall: within 450 of the gnome's feet, it walks on up onto it; and on a slope rising the way it goes, the ground beyond its high end is level with that, however fast the gnome comes, 0.0.109, for the dash) #
   let sloping = shape(cx, feet) > 0 || shape(cx, feet + 1) > 0 in
-  let blocked : Int -> Bool = fun c -> solid(c, head) || (solid(c, feet) && !((shape(cx, feet) == 1 && vx > 0) || (shape(cx, feet) == 2 && vx < 0)) && !(sloping && g.y - feet * 1000 <= 450)) in
+  # (2026-12-02; Matthew: "the bunny, when dashing, violates collision detection --- I can go through house-stone ... and also get lodged within it") only standing: slope_at lifts a gnome onto the tile ahead only on the ground, and Clover hopping, in the air, came into the stone at the high end of a slope, and down through it #
+  let blocked : Int -> Bool = fun c -> solid(c, head) || (solid(c, feet) && !(g.ground && ((shape(cx, feet) == 1 && vx > 0) || (shape(cx, feet) == 2 && vx < 0))) && !(g.ground && sloping && g.y - feet * 1000 <= 450)) in
   let hc = (if vx > 0 && blocked((nx0 + hw) / 1000) then (nx0 + hw) / 1000 else if vx < 0 && nx0 - hw >= 0 && blocked((nx0 - hw) / 1000) then (nx0 - hw) / 1000 else none) in
   let nx1 = (if hc < 0 then nx0 else if vx > 0 then hc * 1000 - hw - 1 else (hc + 1) * 1000 + hw) in
   let nx = maxi(hw, mini(nx1, 896 * 1000 - hw)) in

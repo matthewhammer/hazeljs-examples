@@ -18,7 +18,7 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const STONE_COLS = [^\n]*\n/), grab(/const stoneShape = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/), grab(/const confettoCol = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null, T = 25; const S = { pebbles: [] }; ${HELPERS}${fn("confettiJS")}${fn("stonePath")}${fn("drawStone")}${fn("drawPebblesJS")}${grab(/const stonesIn = [^\n]*\n/)}${fn("replayCalls")}
+const P = new Function(`let ctx = null, T = 25; const S = { pebbles: [] }; ${HELPERS}${fn("confettiJS")}${fn("stonePath")}${fn("drawStone")}${fn("drawPebblesJS")}const smallHz = () => false; ${grab(/const stonesIn = [^\n]*\n/)}${grab(/const stonesInJS = [^\n]*\n/)}${fn("replayCalls")}
   return { setCtx: c => { ctx = c; }, setT: t => { T = t; }, setPebbles: p => { S.pebbles = p; }, confettiJS, confettoCol, drawPebblesJS, stonesIn, drawStone, replayCalls };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };

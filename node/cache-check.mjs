@@ -20,7 +20,7 @@ const BODY = `const log = W0.log; const LINE = false, IOS = false; const TREE_LO
   let made = 0; const newCanvas = (w, h) => { const id = "cv" + (made++); log.push({ op: "newCanvas", id, w, h });
     return { id, getContext: () => ({ translate: (x, y) => log.push({ op: "translate", id, x, y }) }) }; };
   const dropCanvas = cv => { if (cv) log.push({ op: "dropCanvas", id: cv.id }); };
-  ${grab(/  const TCAP = [^\n]*\n/)}${grab(/  const PAINT = [^\n]*\n/)}${grab(/  const paintOK = [^\n]*\n/)}${grab(/  const DEFERRED = [^\n]*\n/)}
+  ${grab(/  const TCAP = [^\n]*\n/)}${grab(/  const PAINT = [^\n]*\n/)}const smallHz = () => false; ${grab(/  const paintOK = [^\n]*\n/)}${grab(/  const paintOKJS = [^\n]*\n/)}${grab(/  const DEFERRED = [^\n]*\n/)}
   ${grab(/  const STRIP_T = [^\n]*\n/)}${grab(/  const spriteCache = new Map\(\), SPRITES = [^\n]*\n/)}${grab(/  function forget\(sp\) [^\n]*\n/)}
   ${fn("spriteJS")}
   const CCH = { fn: CH, mode: CH ? "act" : "js" }; const cacheHz = () => !!CCH.fn;

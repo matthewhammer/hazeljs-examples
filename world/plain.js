@@ -107,7 +107,7 @@
     else { const v = g.vy + 11; vy = Math.min(!p.up && v < -70 ? -70 : v, 267); }
     const nx0 = g.x + vx;
     const sloping = shapeOf(n, cx, feet) > 0 || shapeOf(n, cx, feet + 1) > 0;
-    const blocked = c => solid(c, head) || (solid(c, feet) && !((shapeOf(n, cx, feet) === 1 && vx > 0) || (shapeOf(n, cx, feet) === 2 && vx < 0)) && !(sloping && g.y - feet * 1000 <= 450));
+    const blocked = c => solid(c, head) || (solid(c, feet) && !(g.ground && ((shapeOf(n, cx, feet) === 1 && vx > 0) || (shapeOf(n, cx, feet) === 2 && vx < 0))) && !(g.ground && sloping && g.y - feet * 1000 <= 450));   // (2026-12-02: only standing, as World.hz)
     const hc = vx > 0 && blocked(q(nx0 + hw, 1000)) ? q(nx0 + hw, 1000) : vx < 0 && nx0 - hw >= 0 && blocked(q(nx0 - hw, 1000)) ? q(nx0 - hw, 1000) : none;
     const nx1 = hc < 0 ? nx0 : vx > 0 ? hc * 1000 - hw - 1 : (hc + 1) * 1000 + hw;
     const nx = Math.max(hw, Math.min(nx1, 896 * 1000 - hw));

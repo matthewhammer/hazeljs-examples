@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.341 (2026-12-02)
+
+- **Gnome world: Clover no longer goes into the gnomes' stone** (Matthew: "the bunny, when dashing, violates collision detection --- I can go through house-stone, which we cannot dig at all, and also get lodged within it"). The rules let a gnome by the high end of a slope walk on into the tile ahead, within 450 of its feet, to be lifted onto it; but the lift (slope_at) is only on the ground, and Clover hops, in the air most steps: dashing (a little over half a tile a step) she came into the tile ahead and stayed there, or fell on down through it. Now the slope lets a gnome on only when it is standing (World.hz step's blocked, and plain.js the same). Found in the browser by dashing Clover at every spot of the world with the gnomes' stone ahead: at 0.0.340 she was in the stone at one, now at none. The rules compiled ahead of time again (rules-aot.json).
+- The cache and confetti checks give paintOK and stonesIn their JavaScript, as the page does when the small helpers are JavaScript (0.0.340's runs failed on it).
+
 ## 0.0.340 (2026-12-02)
 
 - **Gnome world: the drawing's small helpers by Hazel** (Matthew: "push draw category to 100%"). world/draw/Small.hz: a tile's stones (stonesIn), the ground's colors (groundCol, with hexRGB and the bands by depth, filling the page's cache of colors), the wind's sway, the carpet's bob, the great tree a ladder climbs, and whether the frame may paint another picture. node/small-check.mjs asks each both ways 7,718 times (every tile look's stones, every material at every depth, every wind, every carpet speed, a forest of 40 great trees): all the same. The drawing's JavaScript left: lineScene, and two declarations of its state.
