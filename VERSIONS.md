@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.335 (2026-12-02)
+
+- **Gnome world: a village's lamps, ducts and things placed by Hazel** (the making toward 100%). For each village: each room's lamp and the room kept, and where each room's duct rises (over the hearth for a chimney, else the room's middle, an air shaft one to the right); then, round the carving (Village.hz village), the ducts, the sunlight down each light shaft, the diving gear in the gnomes' bath house, the good digger in the hamlet's workshop, and the village's reach. That was village; it is now villageJS, and world/make/Greats.hz villageA and villageB do the same; the rules' rooms, their furnishing and each room's hearth stay the page's. The placed check now builds 60 villages both ways: 180 ducts, every lamp, room and thing and the carving's rows, all the same.
+
 ## 0.0.334 (2026-12-02)
 
 - **Gnome world: a great tree's houses and bridges placed by Hazel** (the making toward 100%). For each great tree: where each limb with a bridge has room for it (the tall tree across inside the world and off the rivers); then each limb's house (at its end, or a small one nearer), and across a bridge with room the bridge, the tall tree beyond it (its every field as the page's treeFields gives it) and that tree's house. That was greatTree; it is now greatTreeJS, and world/make/Greats.hz great2 does the same; the rules' limbs, the carving (Village.hz great, handed the room Hazel found) and the houses' furnishing stay the page's. A limb with no house reads as -1, as JavaScript's comparisons treat it. The placed check now builds 100 great trees both ways: 306 houses and 81 bridges, the carving's rows, all the same. (Found: a page array handed to Hazel as an argument cannot be pushed onto; Hazel reaches it through a page call, as it does every list.)

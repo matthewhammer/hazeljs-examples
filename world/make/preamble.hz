@@ -59,4 +59,7 @@ type RsOpq = (opq = Bool) in
 type GtView = (x = Float, kind = Float, h = Float, v = Float, foot = Float, half = Float, ww = Float) in
 type GtLimb = (y = Float, side = Float, len = Float, bridge = Bool, house = Float) in
 type GtOpq = (opq = Bool) in
+# A village's room as its lamps, ducts and things are placed (2026-12-02, make/Greats.hz): where, how wide, its kind, its duct (up: 0 none, 1 a light shaft, 2 an air shaft, 3 a chimney), its hearth if any (where in the room, how wide, in tenths); and which village (0 the gnomes', 1 the hamlet), bare (no things) or not, its first column #
+type VInfo = (x = Float, y = Float, w = Float, kind = Float, up = Float, hearth = Bool, hat = Float, hw = Float) in
+type VArgs = (which = Float, bare = Bool, x0 = Float) in
 

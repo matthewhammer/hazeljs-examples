@@ -31,4 +31,42 @@ let limbs : (Obj(PlaceFx), GtView, [GtLimb], [Float]) -> Act(()) = fun (fx, q, l
       let _ <- (if (use Float in room != 0) then across(fx, q, l, row) else pure(())) in limbs(fx, q, more, rest))
   end;
 let great2 : (Obj(PlaceFx), GtView, [GtLimb]) -> Act(()) = fun (fx, q, ls) ->
-  let arr <- arrOf(fx, "roomList") in let rs <- rooms(fx, q, ls, arr) in limbs(fx, q, ls, rs)
+  let arr <- arrOf(fx, "roomList") in let rs <- rooms(fx, q, ls, arr) in limbs(fx, q, ls, rs);
+# ---- a village (the page's villageJS), before its carving: each room's lamp, the room kept; each duct's column, handed back (-1 for none) #
+let roomOf : (Obj(PlaceFx), Float) -> Act(Obj(GtOpq)) = fun (fx, k) -> call(fx, "villageRoom", k);
+let colOf : VInfo -> Float = fun r ->
+  if (use Float in r.up == 0) then (use Float in 0 - 1) else if (use Float in r.up == 3) && r.hearth then (use Float in r.x + floor((r.hat + r.hw / 2) / 10))
+  else (use Float in r.x + floor(r.w / 2) + (if r.up == 2 then 1 else 0));
+let lit : (Obj(PlaceFx), [VInfo], Float) -> Act([Float]) = fun (fx, rs, k) ->
+  case rs
+  | [] => pure([])
+  | r :: more => (let l <- arrOf(fx, "lampsList") in let _ <- call(l, "push", obj((x = (use Float in r.x + r.w / 2), y = (use Float in r.y + 0.7), r = 5.5))) in
+      let o <- roomOf(fx, k) in let rl <- arrOf(fx, "roomsList") in let _ <- call(rl, "push", o) in
+      let rest <- lit(fx, more, (use Float in k + 1)) in pure(colOf(r) :: rest))
+  end;
+let villageA : (Obj(PlaceFx), [VInfo]) -> Act([Float]) = fun (fx, rs) -> lit(fx, rs, 0.);
+# ---- after its carving (out: the lowest floor, the stair's top, each duct's top): the ducts and the light shafts' sunlight; the diving gear in the bath house (the gnomes' village), the good digger in the workshop (the hamlet); the village's reach #
+let ducts : (Obj(PlaceFx), [VInfo], [Float], Ints32, Int) -> Act(()) = fun (fx, rs, cs, out, k) ->
+  case rs
+  | [] => pure(())
+  | r :: more =>
+    (let cx = (case cs | [] => 0. | c :: cc => c end) in let rest = (case cs | [] => [] | c :: cc => cc end) in
+      let _ <- (if (use Float in r.up == 0) then pure(()) else
+        (let top <- out[2 + k] in let o <- roomOf(fx, float_of_int(k)) in let dl <- arrOf(fx, "ductsList") in
+          let _ <- call(dl, "push", obj((kind = r.up, x = cx, y0 = float_of_int(top), y1 = r.y, room = o))) in
+          if (use Float in r.up == 1) then (let l <- arrOf(fx, "lampsList") in let _ <- call(l, "push", obj((x = (use Float in cx + 0.5), y = (use Float in r.y + 1.5), r = 4.5, sun = true))) in pure(())) else pure(()))) in
+      ducts(fx, more, rest, out, k + 1))
+  end;
+let item : (Obj(PlaceFx), String, Float, Float) -> Act(()) = fun (fx, kind, x, y) ->
+  let its <- arrOf(fx, "itemsList") in let _ <- call(its, "push", obj((kind = kind, x = x, y = y, taken = false))) in pure(());
+let firstKind : ([VInfo], Float, VInfo) -> VInfo = fun (rs, kind, d) -> case rs | [] => d | r :: more => if (use Float in r.kind == kind) then r else firstKind(more, kind, d) end;
+let lastOf : ([VInfo], VInfo) -> VInfo = fun (rs, d) -> case rs | [] => d | r :: more => lastOf(more, r) end;
+let reach : ([VInfo], Float) -> Float = fun (rs, m) -> case rs | [] => m | r :: more => reach(more, (use Float in float_max(m, r.x + r.w))) end;
+let villageB : (Obj(PlaceFx), [VInfo], [Float], Ints32, VArgs) -> Act(()) = fun (fx, rs, cs, out, a) ->
+  let _ <- ducts(fx, rs, cs, out, 0) in
+  let none = (x = 0., y = 0., w = 0., kind = 0., up = 0., hearth = false, hat = 0., hw = 0.) in let first = (case rs | [] => none | r :: more => r end) in
+  let _ <- (if (use Float in a.which == 0) && !a.bare then (let b = firstKind(rs, 7., first) in item(fx, "gear", (use Float in b.x + b.w - 1.2), (use Float in b.y + 2.2))) else pure(())) in
+  let _ <- (if (use Float in a.which == 1) && !a.bare then (let w = firstKind(rs, 4., lastOf(rs, none)) in item(fx, "good", (use Float in w.x + 0.9), (use Float in w.y + 3.2))) else pure(())) in
+  let bottom <- out[0] in let s0 <- out[1] in let vl <- arrOf(fx, "villagesList") in
+  let _ <- call(vl, "push", obj((which = a.which, x0 = a.x0, x1 = reach(rs, (use Float in first.x + first.w)), top = float_of_int(s0), bottom = float_of_int(bottom)))) in pure(())
+

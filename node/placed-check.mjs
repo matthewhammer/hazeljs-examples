@@ -65,7 +65,7 @@ for (let w = 0; w < 60; w++) {
 console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,", rootsN, "roots planned;", bad ? bad + " differ so far" : "all the same so far");
 // ---- (2026-12-02) a great tree's houses and bridges: greatTreeJS against greatTree (make/Greats.hz great2), the carving a recorder both ways
 { const modG = fs.readFileSync(new URL("make/Greats.hz", ROOT), "utf8");
-  const JG = Hazel.jitProgram({ preamble: preambleFor(pre, modG), modules: [{ name: "Greats", text: modG }], tail: "(great2 = Greats.great2)" });
+  const JG = Hazel.jitProgram({ preamble: preambleFor(pre, modG), modules: [{ name: "Greats", text: modG }], tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB)" });
   if (!JG || !JG.ok || !JG.compiled) { console.log("Greats not compiled:", JSON.stringify(JG, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 2000)); process.exit(1); }
   const BODY3 = `const WW = 200, WH = 80, mat = new Uint8Array(1), fix = new Uint8Array(1); const surf0 = W0.surf0, log = W0.log;
     const S = { houses: W0.houses, bridges: [], trees: [], greats: [], items: [], heartItems: [], rootPlan: [], coins: [], rainbows: [], bushes: [], shrooms: [], flowers: [] };
@@ -91,6 +91,27 @@ console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,",
     const a2 = run(null), b2 = run(JG.value.great2); gt += qs.length;
     const parsed = JSON.parse(a2); hs += parsed[0].length; brs += parsed[1].length;
     if (a2 !== b2) { bad++; if (bad < 4) { let i = 0; while (a2[i] === b2[i]) i++; console.log("great trees", w, "differ at", i, "\n JS " + a2.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + b2.slice(Math.max(0, i - 200), i + 200)); } } }
-  console.log(gt, "great trees:", hs, "houses,", brs, "bridges;", bad ? "some differ" : "all the same so far"); }
+  console.log(gt, "great trees:", hs, "houses,", brs, "bridges;", bad ? "some differ" : "all the same so far");
+  // villages: villageJS against village (Greats.hz villageA, villageB round the carving, a stand-in filling its floors and ducts' tops both ways)
+  const BODY4 = `const WW = 200, WH = 80; const mat = 0, bg = 0, wat = 0, gem = 0, root = 0, stone = 0, shape = 0, fix = 0, surf0 = 0; const log = W0.log;
+    const S = { lamps: [], rooms: [], ducts: [], villages: [], items: [], houses: [], bridges: [], trees: [], heartItems: [], rootPlan: [], coins: [], rainbows: [], bushes: [], shrooms: [], flowers: [] };
+    const MKH = { fn: { village: (ww, wh, a, b, c, d, e, f, g, h2, i, rows, n, x0, strict, out) => { log.push({ op: "carve", rows: Array.from(rows), n, x0 }); out[0] = 60 + n; out[1] = 30 + x0 % 7; for (let k = 0; k < n; k++) out[2 + k] = 20 + k * 3; },
+      villageA: VA, villageB: VB } }; const makeHz = () => true; const villageCarveJS = () => { throw new Error("not here"); };
+    let GROOM = []; const ITEM = {}, words = [], ctx = null, AIR = 0, riverAt = () => undefined;
+    ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
+    let VROOMS = [];
+    ${fn("village")}${fn("villageJS")}
+    return { village, S };`;
+  const page4 = (VA, VB, W0) => new Function("VA", "VB", "W0", BODY4)(VA, VB, W0);
+  let vs = 0, ducts = 0;
+  for (let w = 0; w < 60; w++) {
+    const h = { village: (x, y, which, seed) => Array.from({ length: 2 + (seed + w) % 6 }, (_, k) => { const R = { kind: (k * 3 + w) % 9, x: x + k * 9, y: y + (k % 3) * 4, w: 6 + (k * 5 + w) % 7, h: 4 };
+        if ((k + w) % 4) R.up = 1 + (k + w) % 3; return R; }),
+      furnish: (kind, wd) => [{ kind: 1, at: 3, w: 9 }, ...(kind % 3 === 0 ? [{ kind: 4 + (kind % 2), at: 10 + kind * 3, w: 14 }] : [])] };
+    const which = w % 2, bare = w % 5 === 4, q = { x: 20 + w * 2, y: 40 }, seed = w * 7;
+    const run = (VA, VB) => { const W0 = { log: [] }; const P = page4(VA, VB, W0); P.village(h, q, which, seed, bare); return JSON.stringify([P.S.lamps, P.S.rooms, P.S.ducts, P.S.villages, P.S.items, W0.log]); };
+    const a4 = run(null, null), b4 = run(JG.value.villageA, JG.value.villageB); vs++; ducts += JSON.parse(a4)[2].length;
+    if (a4 !== b4) { bad++; if (bad < 4) { let i = 0; while (a4[i] === b4[i]) i++; console.log("village", w, "differs at", i, "\n JS " + a4.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + b4.slice(Math.max(0, i - 200), i + 200)); } } }
+  console.log(vs, "villages:", ducts, "ducts;", bad ? "some differ" : "all the same so far"); }
 console.log(n, "levels:", coins, "coins,", cats, "cat head gems,", clouds, "rainbow clouds;", bad ? bad + " differ" : "all the same");
 process.exit(bad || !coins || !cats || !clouds || !gearN || !heartN ? 1 : 0);

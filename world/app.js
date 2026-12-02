@@ -522,7 +522,22 @@
       out[2 + k] = top0; });
     out[0] = bottom; out[1] = s0; return out;
   }
+  // (2026-12-02, the making toward 100%: a village's rooms lit and kept, each duct's column (over the hearth for a chimney, else the room's
+  // middle), its ducts and the light shafts' sunlight, the diving gear and the good digger, and its reach, by Hazel when the making is,
+  // make/Greats.hz villageA and villageB, round the carving (Village.hz village); the rules' rooms, their furnishing and each room's hearth
+  // the page's. Or here, villageJS. node/placed-check.mjs)
+  let VROOMS = [];
   function village(h, q, which, seed, bare = false) {
+    if (!(makeHz() && MKH.fn.villageA)) { villageJS(h, q, which, seed, bare); return; }
+    const rooms = VROOMS = h.village(q.x, q.y, which, seed), x0 = q.x;
+    for (const R of rooms) R.things = h.furnish(R.kind, R.w);
+    const info = rooms.map(R => { const hh = R.things.find(t => t.kind === 4 || t.kind === 5); return { x: R.x, y: R.y, w: R.w, kind: R.kind, up: R.up || 0, hearth: !!hh, hat: hh ? hh.at : 0, hw: hh ? hh.w : 0 }; });
+    const cxs = Array.from(MKH.fn.villageA(FX, info)), rows = new Float32Array(rooms.length * 6);
+    rooms.forEach((R, k) => rows.set([R.x, R.y, R.w, R.kind, R.up || 0, cxs[k]], k * 6));
+    const out = new Int32Array(2 + rooms.length); MKH.fn.village(WW, WH, mat, bg, wat, gem, root, stone, shape, fix, surf0, rows, rooms.length, x0, false, out);
+    MKH.fn.villageB(FX, info, cxs, out, { which, bare: !!bare, x0 });
+  }
+  function villageJS(h, q, which, seed, bare = false) {
     const rooms = h.village(q.x, q.y, which, seed), x0 = q.x;
     for (const R of rooms) { R.things = h.furnish(R.kind, R.w); S.lamps.push({ x: R.x + R.w / 2, y: R.y + 0.7, r: 5.5 }); S.rooms.push(R); }
     // each duct's column: over the hearth or the stove for a chimney, else the room's middle (a light shaft one right of it)
@@ -1101,7 +1116,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
-      { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2)", trim: true, needs: ["great2"] },
+      { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB)", trim: true, needs: ["great2", "villageA", "villageB"] },
       { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
@@ -1183,7 +1198,7 @@
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
     pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
-    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, bushesList: () => S.bushes, shroomsList: () => S.shrooms, flowersList: () => S.flowers, rootPlanList: () => S.rootPlan, isTall: t => !!t.tall, riverHas: c => !!riverAt(c), roomList: () => GROOM, bridgesList: () => S.bridges, treesList: () => S.trees, housesList: () => S.houses,
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, heartsList: () => S.heartItems, bushesList: () => S.bushes, shroomsList: () => S.shrooms, flowersList: () => S.flowers, rootPlanList: () => S.rootPlan, isTall: t => !!t.tall, riverHas: c => !!riverAt(c), roomList: () => GROOM, lampsList: () => S.lamps, roomsList: () => S.rooms, ductsList: () => S.ducts, villagesList: () => S.villages, villageRoom: k => VROOMS[k], bridgesList: () => S.bridges, treesList: () => S.trees, housesList: () => S.houses,
  fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
