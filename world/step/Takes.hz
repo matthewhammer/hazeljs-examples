@@ -1,0 +1,19 @@
+# The coins and rainbow clouds a step takes, in Hazel (2026-12-01; Matthew: "let's go onto the 'world update' category"): the page's own coins and rainbows written in place, as its coinsStep and rainbowsStep did. A coin within 0.8 across and 1 up or down of the gnome's middle is taken, at this moment; a rainbow cloud touched (inside the ellipse as big as it is drawn) is gone until a while from now; one gone and due back returns once it is out of the camera's sight. The page then counts what was taken, plays its sounds and makes the sparks, words and bursts #
+let coins : ([Obj(Coin)], Float, Float, Float) -> Act(()) = fun (cs, gx, gy, now) ->
+  case cs
+  | [] => pure(())
+  | c :: more => (let taken <- get(field(c, "taken")) in let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in
+      let far = (use Float in x - gx > 0.8 || gx - x > 0.8 || y - gy > 1 || gy - y > 1) in
+      let _ <- (if taken || far then pure(()) else (let _ <- (field(c, "taken") := true) in field(c, "at") := now)) in coins(more, gx, gy, now))
+  end;
+let outOfSight : (SkyView, Float, Float, Float) -> Bool = fun (v, x, y, w) ->
+  use Float in x + w < v.cx - 1 || x - w > v.cx + v.vw + 1 || y + 2 < v.cy || y - 2 > v.cy + v.vh;
+let touched : (SkyView, Float, Float, Float) -> Bool = fun (v, x, y, w) ->
+  use Float in (let dx = (v.gx - x) / (w / 2 + 0.4) in let dy = (v.gy - y) / (w * 0.3 + 0.6) in dx * dx + dy * dy <= 1);
+let rainbows : (SkyView, [Obj(Rainbow)]) -> Act(()) = fun (v, rs) ->
+  case rs
+  | [] => pure(())
+  | r :: more => (let gone <- get(field(r, "gone")) in let back <- get(field(r, "back")) in let x <- get(field(r, "x")) in let y <- get(field(r, "y")) in let w <- get(field(r, "w")) in
+      let _ <- (if gone then (if (use Float in v.frame >= back) && v.camSet && outOfSight(v, x, y, w) then (field(r, "gone") := false) else pure(()))
+        else (if v.touching && touched(v, x, y, w) then (let _ <- (field(r, "gone") := true) in field(r, "back") := (use Float in v.frame + v.back)) else pure(()))) in rainbows(v, more))
+  end

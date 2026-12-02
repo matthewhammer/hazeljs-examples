@@ -16,3 +16,7 @@ type Growing = (alive = Bool, grow = Float) in
 type BeaverAt = (x = Float) in
 type BeaverPx = (px = Float, b = Obj(BeaverAt)) in
 
+# (2026-12-01, the update's pickings) a coin, taken once the gnome touches it (at, the moment); a rainbow cloud, gone once touched until the frame it is back, and a step's view for the rainbows: whether the gnome can touch them, its middle, the frame, how long one stays gone, and the camera #
+type Coin = (x = Float, y = Float, taken = Bool, at = Float) in
+type Rainbow = (x = Float, y = Float, w = Float, gone = Bool, back = Float) in
+type SkyView = (touching = Bool, gx = Float, gy = Float, frame = Float, back = Float, camSet = Bool, cx = Float, cy = Float, vw = Float, vh = Float) in

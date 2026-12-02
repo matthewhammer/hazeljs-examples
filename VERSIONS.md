@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.251 (2026-12-02)
+
+- **Gnome world: the coins and rainbow clouds a step takes, in Hazel** (the world update). step/Takes.hz writes the page's own coins and rainbows in place, as coinsStep and rainbowsStep did: a coin within reach of the gnome's middle taken at this moment; a rainbow cloud touched gone for a minute, and back once it is due and out of the camera's sight. The page then counts what was taken and makes the sounds, sparks, words and bursts. Both versions changed together: every coin is made with an `at` field (0 until taken), and a step's coins are taken first and their dings and sparks follow, in the same order. Checked: 10,800 steps, every field the same after each (node/takes-check.mjs, in CI). On under 🌰 Most Hazel; its box under 🎛️ Mixture.
+
 ## 0.0.250 (2026-12-02)
 
 - **Gnome world: the world's drift each step in Hazel, the first of the update after the drawing** (Matthew: "let's go onto the 'world update' category"). step/Drift.hz writes the page's own objects in place, as tick's loops did: each tree growing to full size over a minute, each beaver's drawn place easing toward where it is, each puff of smoke rising and drifting in the wind and spreading, each spark or bit flying, fire rising and the rest falling. The page still makes new smoke and sparks and drops the old. Both versions changed together: every spark is made with a fire field (false unless it is fire), so compiled Hazel reads a field that exists. Checked: 2,000 steps, every field the same after each (node/drift-check.mjs, in CI). On under 🌰 Most Hazel; its box under 🎛️ Mixture.
