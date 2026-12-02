@@ -1383,12 +1383,12 @@
   // that has, at random among them. A tile it cannot get to, after four tries, waits for a second time round; the run ends when
   // none is left, or only tiles it could not get to twice. What no digger digs stays: the houses' masonry and timber, and the
   // bedrock's last row. The walk's chances are the world's own (from its seed): a world is dug the same way each time
-  const DIG_CH = 8, DIG_CW = Math.ceil(WW / DIG_CH), DIG_CR = Math.ceil(WH / DIG_CH), DIG_LEFT = new Int32Array(DIG_CW * DIG_CR);
+  const DIG_CH = 8, DIG_CW = Math.ceil(WW / DIG_CH), DIG_CR = Math.ceil(WH / DIG_CH), DIG_LEFT = new Int32Array(DIG_CW * DIG_CR + 2);   // (two cells more: the Hazel count's running totals)
   const digCan = i => { const m = mat[i]; return m !== AIR && digSteps(m, (i / WW) | 0, S.g.tool) > 0; };
   const digRand = () => { BOT.rng = (BOT.rng * 1103515245 + 12345) & 0x7fffffff; return BOT.rng / 0x80000000; };
   // (every tile still to dig, by chunk; those waiting for the second time round not counted in the chunks)
   function digCount() { tmark("the speed run's way"); const left = new Int32Array(DIG_CW * DIG_CR); let all = 0, open = 0;
-    if (botHz()) { open = RNH.fn.digCount(BOT, mat, DIGT, BOT.skipMap, left, S.g.tool | 0, { ww: WW, wh: WH }); tmark("the dig's count"); return { left, open }; }   // (2026-12-02: in Hazel, step/Bot.hz)
+    if (botHz()) { open = RNH.fn.digCount(BOT, mat, DIGT, BOT.skipMap, DIG_LEFT, S.g.tool | 0, { ww: WW, wh: WH }); tmark("the dig's count"); return { left: DIG_LEFT.slice(0, DIG_CW * DIG_CR), open }; }   // (2026-12-02: in Hazel, step/Bot.hz)
     for (let i = 0; i < NN; i++) if (digCan(i)) { all++; if (BOT.skipMap[i]) continue; const c = i % WW, r = (i - c) / WW; left[((r / DIG_CH) | 0) * DIG_CW + ((c / DIG_CH) | 0)]++; open++; }
     BOT.digLeft = all; if (!BOT.digAll) BOT.digAll = all; tmark("the dig's count"); return { left, open }; }
   function digChunk() {

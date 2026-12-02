@@ -74,6 +74,11 @@ for (let w = 0; w < 4 && !bad; w++) {
   }
 }
 console.log(chunks, "chunks picked,", tilesOut, "tiles given to dig");
+// and once at the size of Gnome world itself (896 by 64 tiles), within a browser's stack: the count is a loop, not a recursion
+{ const BW = 896, BH = 64, n = BW * BH, m = new Uint8Array(n).fill(2), dt = new Uint8Array(120).fill(3), sk = new Uint8Array(n), lf = new Int32Array(Math.ceil(BW / 8) * Math.ceil(BH / 8) + 2);
+  const bt = { digAll: 0, digLeft: 0, digPass: 1, skipN: 0, rng: 5, chunks: 0 }; let ok = false;
+  try { const open = J.value.digCount(bt, m, dt, sk, lf, 1, { ww: BW, wh: BH }); const t = J.value.digChunk(bt, { gx: 400000, gy: 30000, tool: 1 }, m, dt, sk, lf, { ww: BW, wh: BH }); ok = open === n && t.length === 64; } catch (e) { console.log("full size threw:", String(e.message || e).slice(0, 120)); }
+  console.log("the whole world's count and a chunk, at its full size:", ok ? "ok" : "NOT OK"); if (!ok) bad++; }
 console.log(steps, "steps;", stuck, "times stuck and a way looked for,", dash, "dashes,", jumps, "jumps,", digs, "digs on slopes :", bad ? bad + " worlds differ" : "all the same");
 process.exit(bad ? 1 : 0);
 

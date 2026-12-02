@@ -66,24 +66,19 @@ let digSteps : (Bytes, Int, Int, Int, Int) -> Act(Int) = fun (digt, wh, m, r, to
   if m > 9 then pure(0) else (let t = (if tool < 0 then 0 else if tool > 3 then 3 else tool) in digt[(t * 10 + m) * 3 + (if r >= wh - 1 then 2 else if r >= wh - 4 then 1 else 0)]);
 let digCan : (Bytes, Bytes, Int, Int, Int, Int) -> Act(Bool) = fun (mat, digt, ww, wh, tool, i) ->
   let m <- mat[i] in if m == 0 then pure(false) else (let s <- digSteps(digt, wh, m, i / ww, tool) in pure(s > 0));
-# The count: each chunk's tiles left to dig (not set aside) into left, every one into the bot's digLeft (and digAll, once); answers how many are left to dig #
-let countFrom : (Bytes, Bytes, Bytes, Ints32, Int, BotSize, Int, Int, Int, Int, Int) -> Act((Int, Int)) = fun (mat, digt, skip, left, tool, sz, cw, i, n, all, open) ->
-  if i >= n then pure((all, open)) else
-    (let can <- digCan(mat, digt, sz.ww, sz.wh, tool, i) in
-      if can == false then countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all, open) else
-        (let sk <- skip[i] in
-          if sk != 0 then countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all + 1, open) else
-            (let c = i - (i / sz.ww) * sz.ww in let r = i / sz.ww in let k = (r / 8) * cw + c / 8 in let v <- left[k] in let _ <- (left[k] := v + 1) in
-              countFrom(mat, digt, skip, left, tool, sz, cw, i + 1, n, all + 1, open + 1))));
-# the bot's die (the page's digRand: its own, apart from the world's) #
+# The count: each chunk's tiles left to dig (not set aside) into left, every one into the bot's digLeft (and digAll, once); answers how many are left to dig. A loop (each), not a recursion: the world has 57,344 tiles. left has two cells more than the chunks, for the two counts as they go #
 let digCount : (Obj(BotDig), Bytes, Bytes, Bytes, Ints32, Int, BotSize) -> Act(Int) = fun (bot, mat, digt, skip, left, tool, sz) ->
-  let cw = (sz.ww + 7) / 8 in let cr = (sz.wh + 7) / 8 in
-  let _ <- each(0, cw * cr, fun k -> left[k] := 0) in
-  let n = sz.ww * sz.wh in
-  let counts <- countFrom(mat, digt, skip, left, tool, sz, cw, 0, n, 0, 0) in
-  case counts
-  | (all, open) => (let _ <- (field(bot, "digLeft") := all) in let da <- get(field(bot, "digAll")) in let _ <- (if da == 0 then (field(bot, "digAll") := all) else pure(())) in pure(open))
-  end;
+  let cw = (sz.ww + 7) / 8 in let cr = (sz.wh + 7) / 8 in let nc = cw * cr in
+  let _ <- each(0, nc + 2, fun k -> left[k] := 0) in
+  let _ <- each(0, sz.ww * sz.wh, fun i ->
+    let can <- digCan(mat, digt, sz.ww, sz.wh, tool, i) in
+    if can == false then pure(()) else
+      (let a <- left[nc] in let _ <- (left[nc] := a + 1) in let sk <- skip[i] in
+        if sk != 0 then pure(()) else
+          (let c = i - (i / sz.ww) * sz.ww in let r = i / sz.ww in let k = (r / 8) * cw + c / 8 in let v <- left[k] in let _ <- (left[k] := v + 1) in
+            let o <- left[nc + 1] in left[nc + 1] := o + 1))) in
+  let all <- left[nc] in let open <- left[nc + 1] in
+  let _ <- (field(bot, "digLeft") := all) in let da <- get(field(bot, "digAll")) in let _ <- (if da == 0 then (field(bot, "digAll") := all) else pure(())) in pure(open);
 let digRand : Obj(BotDig) -> Act(Float) = fun bot ->
   let s <- get(field(bot, "rng")) in let s2 = (use Float in (let p = s * 1103515245 + 12345 in p - floor(p / 2147483648) * 2147483648)) in
   let _ <- (field(bot, "rng") := s2) in pure(use Float in s2 / 2147483648);

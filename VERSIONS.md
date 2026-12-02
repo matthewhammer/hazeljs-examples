@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.289 (2026-12-02)
+
+- **Fix: the speed run's dig on Hazel's bot overflowed the browser's stack** (0.0.288). Its count walked the world's 57,344 tiles by recursion, a call deeper for each tile; checked on a small world, it overflowed at Gnome world's own size, so the dig phase of a speed run with the bot on Hazel (?bot=act; JavaScript is the default) would have stopped. The count is a loop now (each), its two running totals in two cells more of the page's array. node/bot-check.mjs also counts and picks a chunk once at the world's full size, within a browser's stack.
+
 ## 0.0.288 (2026-12-02)
 
 - **Gnome world: the speed run's dig by Hazel** (the bot's row). step/Bot.hz now also counts what is left to dig (digCount: every tile a digger can dig, each chunk's tiles left, the ones set aside left out) and picks the next chunk (digChunk: the gnome's own, else one next to it, else the nearest, by the bot's own die among those as near; once, with none left, the tiles set aside tried again), handing back its tiles to dig. Both versions keep the tiles the bot sets aside as a byte a tile with a count (skipMap, skipN), not a Set. botItemOrder is counted as the plan's JavaScript twin (planOrder's fallback for Hazel's plan_order), not as the bot's own. node/bot-check.mjs adds the dig: 1,600 chunks picked both ways, tiles dug and set aside between, every tile given, every count and the bot's die the same. In the page, the speed run on Hazel's hands found its first two things and went 116 tiles in 1,500 steps.
