@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.301 (2026-12-02)
+
+- **Gnome world: the wind's leaves are made by Hazel too** (the world's update, toward 100%, now that Hazel makes objects). step/Drift.hz's leafGo does the page's windStep's leaves: in a strong wind (past 0.75 either way), one step in four, a tree picked by the page's die; alive and within 30 tiles of the gnome, a leaf off its crown (where across and up, its turn and one of four colours by the die), pushed onto the page's list of leaves. node/drift-check.mjs now makes leaves both ways on the same die and compares them after every step.
+
 ## 0.0.300 (2026-12-02)
 
 - **Gnome world: Hazel makes its own objects** (Matthew: "let's introduce a way to make new objects --- we can JIT that code into working JS code"; then "we did some workarounds earlier (yesterday) when we didn't have new --- let's revisit those too"). It could all along: `obj(record)` (from the cells and fields work) makes a new JavaScript object, and `call(list, "push", o)` puts it on one of the page's lists. So the effects that existed only to make an object are Hazel's now: the words over the world (a gem, a heart, a rainbow's points, why a heart was lost), the dig's and the coins' sparks, the banners (Clover at the vortex, the gnome fainting), and a rainbow cloud's burst (its 48 bits of confetti, each with the page's own die, and its beam). The page only hands Hazel its lists (FX: words, partsList, confettiList, beamsList, world). What still waits on Hazel: a field set to empty (null), as Clover's hop ends, so that stays the page's. The dig, pickups, takes and steps checks find all of it the same, the confetti and beams now compared too.

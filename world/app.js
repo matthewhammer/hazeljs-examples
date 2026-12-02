@@ -1067,7 +1067,7 @@
     if (!H.fn) H.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!H.fn, compiled: !!(J && J.compiled), ms: Math.round(H.ms), err: H.err };
   }
-  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo)", false, ["early", "late", "cam", "blow", "camGo"]); }
+  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo, leafGo = Drift.leafGo)", false, ["early", "late", "cam", "blow", "camGo", "leafGo"]); }
 
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
@@ -1104,7 +1104,7 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, world: () => S,
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S,
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
     song: b => { if (!viewNear(b.mode === "fly" ? b.fly.x1 : b.x, 14) && !viewNear(b.x, 14)) return; const g = S.g; songStep(H(), b, g.x / 1000, g.y / 1000 - 0.5); },
@@ -1949,7 +1949,8 @@
     const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand() }, byHazel = !!(h && h.wind) && !Q.has("jswind");
     const a = byHazel ? h.wind({ v: W0.v, aim: W0.aim, next: W0.next | 0, gust: W0.gust }, S.frame, r) : windJS(W0, S.frame, r);
     W0.v = a.wind.v; W0.aim = a.wind.aim; W0.next = a.wind.next; W0.gust = a.wind.gust; S.windNow = a.now;
-    if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
+    if (driftHz()) DFH.fn.leafGo(FX, S.windNow, !!S.g, S.g ? S.g.x / 1000 : 0, S.trees, S.trees.length, surf0);   // (2026-12-02: in Hazel, step/Drift.hz leafGo)
+    else if (Math.abs(S.windNow) > 0.75 && rand() < 0.25 && S.g) { const t = S.trees[Math.floor(rand() * S.trees.length)];
       if (t && t.alive && Math.abs(t.x - S.g.x / 1000) < 30) S.leaves.push({ x: t.x + (rand() - 0.5) * t.h * 0.6, y: surf0[t.x] - t.h * (0.6 + 0.3 * rand()), vy: 0.004, a: rand() * 6, life: 0, col: ["#5a8f2a", "#86a92e", "#c2a83a", "#2f7d32"][Math.floor(rand() * 4)] }); }
     if (driftHz()) DFH.fn.blow(S.leaves, S.windNow); else leavesStepJS(S.leaves, S.windNow);   // (2026-12-01: in Hazel, step/Drift.hz blow)
     S.leaves = S.leaves.filter(l => l.life < 400 && l.y < WH);

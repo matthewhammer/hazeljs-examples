@@ -45,5 +45,27 @@ let blow : ([Obj(Leaf)], Float) -> Act(()) = fun (ls, wind) ->
 # The camera's step (the page's camStep): it aims a little ahead of the gnome's way, centred on it, and eases there (cam); it stepped #
 let camGo : (Obj(Cam), Obj(CamWorld), Float, Float, Float, Float, Float) -> Act(()) = fun (c, w, gx, gy, face, vw, vh) ->
   let tx = (use Float in gx / 1000 + face * 1.2 - vw / 2) in let ty = (use Float in gy / 1000 - 0.45 - vh / 2) in
-  let _ <- cam(c, tx, ty) in field(w, "camStepped") := true
-
+  let _ <- cam(c, tx, ty) in field(w, "camStepped") := true;
+# A leaf blown off a tree (the page's windStep, 2026-12-02, Hazel making its own objects): in a strong wind (past 0.75 either way), one step in four (the page's die), a tree picked by the die; alive and within 30 tiles of the gnome, a leaf off its crown, somewhere across its middle and up its height, turned by the die, one of four greens and golds, put on the page's list of leaves (fx hands it) #
+let nthTree : ([Obj(LeafTree)], Int, Obj(LeafTree)) -> Obj(LeafTree) = fun (ts, i, d) ->
+  case ts
+  | [] => d
+  | t :: more => if i <= 0 then t else nthTree(more, i - 1, d)
+  end;
+let leafCol : Int -> String = fun k -> if k == 0 then "#5a8f2a" else if k == 1 then "#86a92e" else if k == 2 then "#c2a83a" else "#2f7d32";
+let leafGo : (Obj(DriftFx), Float, Bool, Float, [Obj(LeafTree)], Int, Ints32) -> Act(()) = fun (fx, wind, hasG, gx, ts, n, surf0) ->
+  if (use Float in wind >= 0 - 0.75 && wind <= 0.75) then pure(()) else
+    (let r0 <- call(fx, "rand", ()) in
+      if (use Float in r0 >= 0.25) || (hasG == false) then pure(()) else
+        (let r1 <- call(fx, "rand", ()) in
+          case ts
+          | [] => pure(())
+          | t0 :: _ => (let t = nthTree(ts, int_of_float(use Float in floor(r1 * float_of_int(n))), t0) in
+          let alive <- get(field(t, "alive")) in let tx <- get(field(t, "x")) in
+          if alive && (use Float in (if tx - gx < 0 then gx - tx else tx - gx) < 30) then
+            (let h <- get(field(t, "h")) in let rx <- call(fx, "rand", ()) in let ry <- call(fx, "rand", ()) in let ra <- call(fx, "rand", ()) in let rc <- call(fx, "rand", ()) in
+              let sy <- surf0[int_of_float(tx)] in
+              let ls <- call(fx, "leavesList", ()) in
+              let _ <- call(ls, "push", obj((x = (use Float in tx + (rx - 0.5) * h * 0.6), y = (use Float in float_of_int(sy) - h * (0.6 + 0.3 * ry)), vy = 0.004, a = (use Float in ra * 6), life = 0., col = leafCol(int_of_float(use Float in floor(rc * 4)))))) in pure(()))
+          else pure(()))
+          end))
