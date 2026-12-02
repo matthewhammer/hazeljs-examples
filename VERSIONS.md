@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.331 (2026-12-02)
+
+- **Gnome world: the 🌰 bar's update and making, each where it belongs.** The villagers' own step (villagersStep, villagerMove, villagerReach, villagerInit) counted as making (its names begin as the village's do); it is the update's, and now counts there. The dispatchers added today for the making's placements (placeHand, placeGear, placeHearts, placeGood, planSmall, rootPlan) and for Clover's way (dryLand), each only choosing Hazel's part or its twin, count as glue, as the drawing's do; and the finder's compass's dispatcher (gemCompass) and a few dispatchers' tests (takesHz, frogsHz, driftHz, makeHz) too. The making's hand-overs (makeRivers, makeCaverns and the rest, which pack the page's arrays for Hazel and unpack its answers) stay counted as the making's: Hazel can build those objects itself now. The bar: the drawing 98%, the update 80%, the making 83%.
+
 ## 0.0.330 (2026-12-02)
 
 - **Gnome world: the 🌰 bar's update, counted more truly.** Two pieces already in Hazel (step/Drift.hz) still had their JavaScript inline in the page's dispatcher: a house's chimney smoke (houseSmoke) and a leaf blown off a tree in a strong wind (in windStep). They are now houseSmokeJS and leafGoJS, twins counted with the drift, and houseSmoke is only the choice between them (glue). The rivers' JavaScript (waterTail: holding the rivers, the pumps, the rain, the drying) counts as rules/Rivers.hz's twin, which the world save check has held the same since ^ticket(907); the older water's hand-over to Hazel, block by block (waterPassesHazel), counts as glue. The jellyfish's toggle and its hit test, and the next ride's choice, answer a key: page, as the other rides' toggles. The drift check now runs the chimney's twin.
