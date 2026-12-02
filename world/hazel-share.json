@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.278",
- "base": 457945,
+ "version": "0.0.279",
+ "base": 457720,
  "baseBy": {
   "checks": 60688,
-  "page": 109079,
-  "helpers": 55018,
+  "page": 109193,
+  "helpers": 55106,
   "drawing": 70829,
-  "update": 44056,
+  "update": 43255,
   "making": 26184,
-  "glue": 92091
+  "glue": 92465
  },
  "parts": {
   "rules": {
@@ -93,13 +93,13 @@
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed",
    "hazel": 76643,
-   "js": 36576,
+   "js": 36612,
    "cat": "making"
   },
   "frogs": {
-   "label": "the frogs' minds, writing the page's frogs in place",
-   "hazel": 12437,
-   "js": 2100,
+   "label": "the frogs' and wild bunnies' minds, writing them in place",
+   "hazel": 18192,
+   "js": 3084,
    "cat": "update"
   },
   "takes": {
@@ -237,7 +237,7 @@
   "rabbits": {
    "label": "the rabbits, Clover",
    "hazel": 16450,
-   "js": 11459,
+   "js": 11477,
    "cat": "drawing"
   },
   "villagers": {
