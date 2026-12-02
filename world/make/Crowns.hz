@@ -176,4 +176,18 @@ let greatGraph : (Float, GreatTree, Ints32) -> Act(Graph) = fun (pi, g, deg) -> 
 # A tall tree's: its crown, and its foot across the ground #
 let tallGraph : (Float, TallTree, Ints32) -> Act(Graph) = fun (pi, t, deg) -> use Float in
   let foot = (x0 = 0 - 3, y0 = 0, x1 = 0 - 1, y1 = 0, x2 = 1, y2 = 0, x3 = 3, y3 = 0, w0 = 0.5, w1 = 0.5, k = 0, base = 0 - 1) in
-  graphOf(appendSegs(tallCrown(pi, t.h * 1.45, t.seed).segs, [foot]), t.x + 0.5, t.base, deg)
+  graphOf(appendSegs(tallCrown(pi, t.h * 1.45, t.seed).segs, [foot]), t.x + 0.5, t.base, deg);
+# A crown's box (the page's crownBox, 2026-12-02): the farthest any limb's points reach left, right and up from the foot, as wide either side as the farther side, with a margin (m) round it; and the boxes a great tree's and a tall tree's pictures take (the page's greatBox and tallBox, kept on the tree) #
+let reachOf : ([Limb], Float, Float, Float) -> (Float, Float, Float) = fun (ls, x0, x1, y0) ->
+  case ls
+  | [] => (x0, x1, y0)
+  | l :: more =>
+    (let ext = fun (p : (Float, Float, Float, Float, Float)) -> (let (a, b, c, px, py) = p in ((if (use Float in px < a) then px else a), (if (use Float in px > b) then px else b), (if (use Float in py < c) then py else c))) in
+     let (a1, b1, c1) = ext((x0, x1, y0, l.x0, l.y0)) in let (a2, b2, c2) = ext((a1, b1, c1, l.x1, l.y1)) in let (a3, b3, c3) = ext((a2, b2, c2, l.x2, l.y2)) in let (a4, b4, c4) = ext((a3, b3, c3, l.x3, l.y3)) in
+     reachOf(more, a4, b4, c4))
+  end;
+let boxOf : (Crown, Float) -> (w = Float, h = Float, ox = Float, oy = Float) = fun (cr, m) ->
+  let (x0, x1, y0) = reachOf(cr.segs, 0., 0., 0.) in let half = (use Float in float_max(0 - x0, x1) + m) in
+  (w = (use Float in half * 2), h = (use Float in 0 - y0 + m + 1.2), ox = half, oy = (use Float in 0 - y0 + m));
+let greatBox : (Float, Float, Float, Float, [GreatLimb]) -> (w = Float, h = Float, ox = Float, oy = Float) = fun (pi, gh, half, v, ls) -> boxOf(greatCrown(pi, gh, half, v, ls, []), 3.5);
+let tallBox : (Float, Float, Float) -> (w = Float, h = Float, ox = Float, oy = Float) = fun (pi, hT, seed) -> boxOf(tallCrown(pi, hT, seed), 3.)

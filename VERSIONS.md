@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.328 (2026-12-02)
+
+- **Gnome world: the great trees' and tall trees' picture boxes by Hazel** (the drawing toward 100%). How far a tree's picture reaches round its foot (its crown's limbs' farthest points, with a margin), which says whether the tree is in view and how big its picture is, was the page's crownBox over its greatCrown and tallCrown; make/Crowns.hz now works it out (greatBox, tallBox) from the crowns it already grows for the trees' climbable tiles, and the page keeps the answer on the tree as before. The page's crownBox, greatCrown and tallCrown are left for the all-JavaScript way alone. The crowns check now also compares 240 boxes: all the same.
+
 ## 0.0.327 (2026-12-02)
 
 - **Gnome world: placing the pictures is Hazel's** (the drawing toward 100%). Where and how each kept picture is blitted: a tree standing, swaying in bands (a willow's tassels by a curve of their own), its front fading while the gnome is under it, or fallen, its stump and the tree turning down about it; a house, its front fading while the gnome is inside and its room shown; the roots' chunks in view; a picture blitted in swaying bands, only those in view, or still at the whole pixel. These were drawTree, drawHouse, drawRootChunks, drawSwaying and drawSprite; they are now those names' twins (…JS), and world/draw/Sprites.hz does the same by call. The pictures themselves stay in the page's cache (treeSprite, sprite, rootChunk): making a missing picture calls the painter the page hands it, which waits on Hazel's callbacks. A new check, node/sprites-check.mjs (with its workflow): 48 scenes, trees of every kind and state, houses big and small, pictures whole and in strips, at their own scale or not: 1,966 calls (463 band blits) and the trees' and houses' opening, all the same. ⚙️ Advanced has a 🌳 switch for it.

@@ -1090,7 +1090,7 @@
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
-      { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)", trim: true, needs: ["mask", "greatGraph", "tallGraph"] }]);
+      { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
   }
 
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
@@ -3363,8 +3363,11 @@
   // is as big as its grown crown needs, its limbs' reach and a margin for the pads at their ends: not a guess, which clipped it
   function crownBox(L, m) { let x0 = 0, x1 = 0, y0 = 0; for (const sg of L.segs) for (const p of sg.P) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; }
     const half = Math.max(-x0, x1) + m; return { w: half * 2, h: -y0 + m + 1.2, ox: half, oy: -y0 + m }; }
-  const tallBox = t => t.box || (t.box = crownBox(tallCrown(t, t.h * 1.45, 1), 3));
-  const greatBox = G => G.box || (G.box = crownBox(greatCrown(G, 1), 3.5));
+  // (2026-12-02: a tall tree's and a great tree's picture's box worked out by Hazel when the making is, make/Crowns.hz tallBox and greatBox;
+  // or here, the twins: crownBox over the page's tallCrown and greatCrown. node/crowns-check.mjs)
+  const tallBoxJS = t => crownBox(tallCrown(t, t.h * 1.45, 1), 3), greatBoxJS = G => crownBox(greatCrown(G, 1), 3.5);
+  const tallBox = t => t.box || (t.box = makeHz() && MKH.fn.tallBox ? MKH.fn.tallBox(Math.PI, t.h * 1.45, t.seed) : tallBoxJS(t));
+  const greatBox = G => G.box || (G.box = makeHz() && MKH.fn.greatBox ? MKH.fn.greatBox(Math.PI, G.h, G.half, G.v, G.limbs) : greatBoxJS(G));
   // a great tree: a wide leafy crown at the top of it, pads over each house, the trunk wide and buttressed, furrowed, a curved
   // limb out under each platform
   function greatSprite(G) {

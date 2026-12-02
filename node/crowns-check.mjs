@@ -18,12 +18,12 @@ const WW = 160, WH = 90, NN = WW * WH;
 const PAGE = new Function("WW", "WH", "NN", `const AIR = 0; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const mat = new Uint8Array(NN), treeMask = new Uint8Array(NN), surf0 = new Int32Array(WW); const S = { greats: [], trees: [] }; const makeHz = () => false, MKH = {};
   ${grab(/  const seededR = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}${grab(/  const atan2h = [^\n]*\n/)}${grab(/  const cubicAt = [^\n]*\n/)}${grab(/  const cubicTan = [^\n]*\n/)}
-  ${fn("growLimbs")}${fn("tallCrown")}${fn("greatCrown")}${fn("buildTreeMask")}${fn("treeGraph")}
-  return { mat, treeMask, surf0, S, buildTreeMask, treeGraph, tallCrown, greatCrown };`)(WW, WH, NN);
+  ${fn("growLimbs")}${fn("tallCrown")}${fn("greatCrown")}${fn("buildTreeMask")}${fn("treeGraph")}${grab(/  function crownBox\(L, m\) [^\n]*\n[^\n]*\n/)}${grab(/  const tallBoxJS = [^\n]*\n/)}
+  return { mat, treeMask, surf0, S, buildTreeMask, treeGraph, tallCrown, greatCrown, tallBoxJS, greatBoxJS };`)(WW, WH, NN);
 const pre = fs.readFileSync(new URL("make/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("make/Crowns.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Crowns", text: mod }], tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Crowns", text: mod }], tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 const H = J.value, DEG = new Int32Array(8192);
@@ -57,5 +57,11 @@ for (let w = 0; w < 6; w++) {
     np += same(P.treeGraph(C.segs, t.x + 0.5, P.surf0[t.x]), H.tallGraph(Math.PI, { x: t.x, base: P.surf0[t.x], h: t.h, seed: t.seed }, DEG), "tall " + t.x); }
   console.log("world", w, ":", on, "climbable tiles,", np, "points on the ways");
 }
+// (2026-12-02: the pictures' boxes, greatBox and tallBox, against the page's crownBox over its crowns)
+{ let boxes = 0; for (let k = 0; k < 120; k++) { const G = { h: 18 + (k % 9) * 3, half: 1 + (k % 2), v: k * 37, kind: 30 + (k % 2), limbs: Array.from({ length: 1 + k % 4 }, (_, j) => ({ y: 5 + j * 4 + (k % 3), side: (j + k) % 2 ? 1 : -1, len: 3 + (j * 7 + k) % 6, house: -1 })) };
+    const t = { h: 6 + (k % 11), seed: k * 13, tall: true };
+    for (const [a, b] of [[PAGE.greatBoxJS(G), H.greatBox(Math.PI, G.h, G.half, G.v, G.limbs)], [PAGE.tallBoxJS(t), H.tallBox(Math.PI, t.h * 1.45, t.seed)]]) {
+      checks++; boxes++; if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; if (bad < 4) console.log("box differs:", JSON.stringify(a), JSON.stringify(b)); } } }
+  console.log(boxes, "pictures' boxes, great trees' and tall trees'"); }
 console.log(bad ? bad + " of " + checks + " differ" : "all " + checks + " the same");
 process.exit(bad ? 1 : 0);
