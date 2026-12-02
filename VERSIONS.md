@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.294 (2026-12-02)
+
+- **Gnome world: the map of the whole world by Hazel** (the page's row; Matthew: "keep going with our campaign --- 100% Hazel, component by component"). draw/Minimap.hz does the page's minimap: each tile a pixel of its colour, written in place into the map's own pixels (a ladder or the stair, a plank, water, the sky over the land, a room, the stair's shaft, dug; a gem, the ground wet or dry), then, at two pixels a tile, the trees as arrays of triangles (a pine's tiers, a willow's tassels, a leafy tree's pads), the great trees (pads in rows, trunk, limbs, ladders) and the tree houses, into the command buffer the page replays on the map. A holder, 🗺️ (?minimap=act), counted in the page's row. node/minimap-check.mjs (CI: minimap check) draws six made-up worlds both ways: every pixel and every call on the map the same. In the page, level 1's map the same to the byte either way (2,981,888 bytes).
+
 ## 0.0.293 (2026-12-02)
 
 - **Gnome world: the speed run's agenda just above the frame-rate box, as wide** (Matthew: "position the speedrun relative to the top of the FPS HUD element, not relative to the bottom of the stuff that keeps changing height. Put it just above the FPS HUD bubble"; "and equally wide"). Its bottom, left edge and width are the frame-rate box's own (its top, its left, its width, set as the box is drawn), so it stays put while the lines at the top come and go; with the box off, it sits at the bottom.

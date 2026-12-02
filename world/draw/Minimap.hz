@@ -1,0 +1,100 @@
+# The map of the whole world, in Hazel (2026-12-02; Matthew: "keep going with our campaign --- 100% Hazel, component by component"): the page's minimap. Each tile a pixel of its colour (pal, the page's palette: water, sky, a room, the stair, dug, a ladder, a plank, the gems, each ground wet and dry): a ladder or the stair, a plank, water, the sky over the land, a room, the stair's shaft, dug; in the ground a gem, the ground wet, or dry. Then, over it at two pixels a tile, the trees as arrays of triangles (a pine's tiers, a willow's tassels, a leafy tree's pads three, two and one), the great trees (pads in rows, the trunk, the limbs and their pads, the ladders), the tree houses #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (buf, at, x) ->
+  let n <- at[0] in let _ <- (buf[n] := x) in let h <- buf[n] in let _ <- (buf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+# ---- the tiles: each a pixel of its colour (pal: 0 water, 1 sky, 2 room, 3 stair, 4 dug, 5 ladder, 6 plank, 7 to 12 the gems, 13 to 22 each ground dry, 23 to 32 wet) #
+let tiles : (Int, Int, Bytes, Bytes, Floats32, Bytes, Bytes, Ints32, Floats32, Ints32, Ints32) -> Act(()) = fun (ww, wh, mat, fixes, wat, bg, gem, surf0, pores, pal, px) ->
+  each(0, ww * wh, fun i ->
+    let r = i / ww in let c = i - r * ww in let m <- mat[i] in
+    let k <- (if m == 0 then
+        (let f <- fixes[i] in
+          if f != 0 && f != 6 then pure(if f == 1 || f == 3 then 5 else 6) else
+            (let w <- wat[i] in
+              if (use Float in w > 0.5) then pure(0) else
+                (let s <- surf0[c] in if r < s then pure(1) else (let b <- bg[i] in pure(if b == 2 || b == 3 then 2 else if b == 4 then 3 else 4)))))
+      else
+        (let g <- gem[i] in
+          if g != 0 then pure(7 + g) else
+            (let p <- pores[m] in let w <- wat[i] in pure(if (use Float in p > 0 && w > 0.6) then 23 + m else 13 + m)))) in
+    let v <- pal[k] in px[i] := v);
+# ---- the trees, great trees and houses over the tiles, into the buffer (the page's calls, as numbers) #
+let rect : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, col, x, y, w, h) -> put(bf, at, [1., col, 5., x, y, w, h]);
+let tri : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x0, y0, x1, y1, x2, y2, col) ->
+  put(bf, at, [1., col, 6., 7., x0, y0, 8., x1, y1, 8., x2, y2, 9., 10.]);
+# a pad: a low, wide triangle, its base at y #
+let pad : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, x, y, w, h, col) -> use Float in tri(bf, at, x - w / 2, y, x + w / 2, y, x, y - h, col);
+let leaf : (Float, Float) -> Float = fun (kind, k) -> use Float in
+  if kind == 2 then (if k == 0 then 5934890. else if k == 1 then 6989874. else 9687114.)
+  else if kind == 3 then (if k == 0 then 7311912. else if k == 1 then 8824890. else 12769386.)
+  else if kind == 4 then (if k == 0 then 5928992. else if k == 1 then 8825134. else 12375898.)
+  else (if k == 0 then 2645546. else if k == 1 then 3112242. else 4694087.);
+let pineTier : Float -> Float = fun k -> use Float in if k == 0 then 2055994. else if k == 1 then 2383668. else if k == 2 then 2779964. else 3504710.;
+let tiers : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, foot, h, k) -> use Float in
+  if k >= 4 then pure(()) else (let _ <- pad(bf, at, cx, foot - h * (0.18 + 0.2 * k), h * (0.62 - 0.12 * k), h * 0.32, pineTier(k)) in tiers(bf, at, cx, foot, h, k + 1));
+let tassels : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, cy, foot, h, hw, kind, j) -> use Float in
+  if j >= 7 then pure(()) else
+    (let x = cx - hw + (j + 0.5) * hw * 2 / 7 in let y0 = cy - h * 0.05 * cos((j - 3) / 3.5 * 1.4) in let odd = j - floor(j / 2) * 2 in
+      let _ <- tri(bf, at, x - hw / 7, y0, x + hw / 7, y0, x + 0.1, foot - h * (0.06 + 0.08 * odd), leaf(kind, odd)) in tassels(bf, at, cx, cy, foot, h, hw, kind, j + 1));
+let rowPadsK : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, hw, y, w, th, k, n, j, col) -> use Float in
+  if j >= n then pure(()) else
+    (let x = (if n == 1 then cx else cx - hw * (1 - 0.33 * k) + w / 2 + j * (hw * 2 * (1 - 0.33 * k) - w) / (n - 1)) in
+      let _ <- pad(bf, at, x, y, w, th, col) in rowPadsK(bf, at, cx, hw, y, w, th, k, n, j + 1, col));
+let crownRows : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, hw, cy, th, kind, k) -> use Float in
+  if k >= 3 then pure(()) else
+    (let n = 3 - k in let w = hw * 2 / 3 * (1.15 - 0.08 * k) in let y = cy - k * th * 0.85 in
+      let _ <- rowPadsK(bf, at, cx, hw, y, w, th, k, n, 0, leaf(kind, k)) in crownRows(bf, at, cx, hw, cy, th, kind, k + 1));
+let tree : (Floats32, Ints32, Ints32, MapTree) -> Act(()) = fun (bf, at, surf0, t) ->
+  let si <- surf0[int_of_float(t.x)] in let foot = float_of_int(si) in let cx = (use Float in t.x + 0.5) in
+  if t.alive == false then rect(bf, at, 7031339., (use Float in t.x + 0.25), (use Float in foot - 0.5), 0.5, 0.5) else
+    (let h = (use Float in t.h * (if t.tall then 1.45 else 1) * t.grow) in
+      let _ <- rect(bf, at, (use Float in if t.kind == 2 then 15328476. else if t.kind == 3 then 13223859. else 7031339.), (use Float in cx - 0.25), (use Float in foot - h * 0.5), 0.5, (use Float in h * 0.5)) in
+      if (use Float in t.kind == 1) then tiers(bf, at, cx, foot, h, 0.) else
+        (let hw = (use Float in h * (if t.kind == 4 then 0.62 else if t.kind == 0 then 0.52 else 0.42)) in let cy = (use Float in foot - h * 0.58) in let th = (use Float in h * 0.2) in
+          let _ <- (if (use Float in t.kind == 4) then tassels(bf, at, cx, cy, foot, h, hw, t.kind, 0.) else pure(())) in
+          crownRows(bf, at, cx, hw, cy, th, t.kind, 0.)));
+let trees : (Floats32, Ints32, Ints32, [MapTree]) -> Act(()) = fun (bf, at, surf0, ts) -> case ts | [] => pure(()) | t :: more => (let _ <- tree(bf, at, surf0, t) in trees(bf, at, surf0, more)) end;
+let greatRows : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, cx, foot, h, k, j) -> use Float in
+  if k >= 4 then pure(()) else
+    (let n = 6 - k in
+      if j >= n then greatRows(bf, at, cx, foot, h, k + 1, 0) else
+        (let w = h * 0.28 in let y = foot - h * (0.72 + 0.11 * k) in let half = h * (0.5 - 0.08 * k) in let m3 = (j + k) - floor((j + k) / 3) * 3 in
+          let _ <- pad(bf, at, cx - half + w / 2 + j * (half * 2 - w) / (n - 1), y, w, h * 0.12, leaf(0, m3)) in greatRows(bf, at, cx, foot, h, k, j + 1)));
+let limbs : (Floats32, Ints32, MapGreat, Float, [MapLimb]) -> Act(()) = fun (bf, at, g, cx, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let ex = (use Float in cx + l.side * (g.half + l.len)) in let y = (use Float in g.foot - l.y) in
+      let _ <- put(bf, at, [6., 7., cx, (use Float in y + 1.5), 8., ex, (use Float in y + 0.4), 11.]) in
+      let _ <- pad(bf, at, (use Float in cx + l.side * (g.half + l.len * 0.55)), (use Float in y - 4.2), 2.6, 1.1, leaf(0, 1)) in
+      let _ <- pad(bf, at, (use Float in cx + l.side * (g.half + l.len * 0.85)), (use Float in y - 4.6), 2.2, 1., leaf(0, 2)) in limbs(bf, at, g, cx, more))
+  end;
+let ladders : (Floats32, Ints32, Bytes, Int, Int, Int, Int, Int, Int) -> Act(()) = fun (bf, at, fixes, ww, wh, c0, c1, r, r1) ->
+  if r >= r1 then pure(()) else
+    (let _ <- each(c0, c1 + 1, fun c -> if c < 0 || c >= ww || r < 0 || r >= wh then pure(()) else (let f <- fixes[r * ww + c] in if f == 1 || f == 3 then put(bf, at, [5., float_of_int(c), float_of_int(r), 1., 1.]) else pure(()))) in
+      ladders(bf, at, fixes, ww, wh, c0, c1, r + 1, r1));
+let great : (Floats32, Ints32, Bytes, Int, Int, MapGreat) -> Act(()) = fun (bf, at, fixes, ww, wh, g) ->
+  let cx = (use Float in g.x + 0.5) in
+  let _ <- greatRows(bf, at, cx, g.foot, g.h, 0., 0.) in
+  let _ <- rect(bf, at, 7031339., (use Float in g.x - g.half), (use Float in g.foot - g.h * 0.78), (use Float in g.half * 2 + 1), (use Float in g.h * 0.78)) in
+  let _ <- put(bf, at, [3., 107., 74., 43., 1000., 4., 0.6]) in
+  let _ <- limbs(bf, at, g, cx, g.limbs) in
+  let _ <- put(bf, at, [1., 14200954.]) in
+  ladders(bf, at, fixes, ww, wh, int_of_float(use Float in g.x - g.half), int_of_float(use Float in g.x + g.half), int_of_float(use Float in g.foot - g.h), int_of_float(g.foot));
+let greats : (Floats32, Ints32, Bytes, Int, Int, [MapGreat]) -> Act(()) = fun (bf, at, fixes, ww, wh, gs) -> case gs | [] => pure(()) | g :: more => (let _ <- great(bf, at, fixes, ww, wh, g) in greats(bf, at, fixes, ww, wh, more)) end;
+let house : (Floats32, Ints32, MapHouse) -> Act(()) = fun (bf, at, hs) ->
+  if hs.small then rect(bf, at, 12611642., hs.x, (use Float in hs.row - 1), 0.8, 0.8) else
+    (let x0 = (use Float in hs.x + 0.5 - 1.9) in
+      seq([rect(bf, at, hs.walls, x0, (use Float in hs.row - 2.5), 3.8, 2.5), tri(bf, at, (use Float in x0 - 0.4), (use Float in hs.row - 2.5), (use Float in x0 + 4.2), (use Float in hs.row - 2.5), (use Float in x0 + 1.9), (use Float in hs.row - 3.8), hs.roofc),
+        rect(bf, at, 3810324., (use Float in x0 + 1.6), (use Float in hs.row - 1.2), 0.6, 1.2)]));
+let houses : (Floats32, Ints32, [MapHouse]) -> Act(()) = fun (bf, at, hs) -> case hs | [] => pure(()) | h :: more => (let _ <- house(bf, at, h) in houses(bf, at, more)) end;
+# The map's overlay: its trees, great trees and tree houses, at two pixels a tile #
+let overlay : (Floats32, Ints32, Ints32, Bytes, Int, Int, [MapTree], [MapGreat], [MapHouse]) -> Act(()) = fun (bf, at, surf0, fixes, ww, wh, ts, gs, hs) ->
+  seq([put(bf, at, [14., 43.]), wp(bf, at, 2.), wp(bf, at, 2.), trees(bf, at, surf0, ts), greats(bf, at, fixes, ww, wh, gs), houses(bf, at, hs), put(bf, at, [16.])])

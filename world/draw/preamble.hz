@@ -147,3 +147,9 @@ type Growth = (up = Float, spread = Float, shrink = Float, wob = Float) in
 type RootView = (x0 = Int, y0 = Int, rch = Int, res = Float, w = Float, ww = Int, wh = Int, ns = Int, nt = Int) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in
+# the map of the whole world (draw/Minimap.hz): a tree as the map shows it (where, alive, its height, tall, how grown, its kind); a great tree's limb under a platform, and the great tree (where, its foot, height, half its trunk's width, its limbs); a tree house (small, where, its row, its walls' and roof's colours) #
+type MapTree = (x = Float, alive = Bool, h = Float, tall = Bool, grow = Float, kind = Float) in
+type MapLimb = (side = Float, y = Float, len = Float) in
+type MapGreat = (x = Float, foot = Float, h = Float, half = Float, limbs = [MapLimb]) in
+type MapHouse = (small = Bool, x = Float, row = Float, walls = Float, roofc = Float) in
+

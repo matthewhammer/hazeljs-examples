@@ -32,6 +32,7 @@ const C = [
   ["frogs", "the frogs', wild bunnies' and villagers' minds, writing them in place", ["step/Frogs.hz", "step/frog-preamble.hz", "step/Bunnies.hz", "step/bunny-preamble.hz", "step/Villagers.hz", "step/villager-preamble.hz"], /^(frogStep|frogsStep|bunnyStep|villagerMoveHazel)$/],
   ["effects", "the update's steps with effects, by call: a tile dug, things picked up", ["step/Dig.hz", "step/Pickups.hz", "step/dig-preamble.hz"], /^(digOut|pickupsNow)$/],
   ["bot", "the speed run's bot: its headway, its steering, the dig's count and its chunks, its search over the whole world", ["step/Bot.hz", "step/bot-preamble.hz"], /^(botHands|digCount|digChunk|botPlanSearch|botEnter|botStand)$/],
+  ["minimap", "the map of the whole world", ["draw/Minimap.hz"], /^(minimap)$/],
   ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz"], /^(fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
@@ -77,7 +78,7 @@ const BASE_CATS = [
   ["drawing", new RegExp("(?!.*Step$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
 const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
-const CAT_OF = k => ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "step:types"].includes(k) ? "update" : ["plan", "way", "bot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
+const CAT_OF = k => k === "minimap" ? "page" : ["make", "make:types"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "step:types"].includes(k) ? "update" : ["plan", "way", "bot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
 const doc = { about: "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
   version, base, baseBy, parts };

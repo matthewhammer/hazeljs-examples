@@ -1,16 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.293",
- "base": 422253,
+ "version": "0.0.294",
+ "base": 418952,
  "baseBy": {
   "checks": 36437,
-  "page": 110068,
-  "helpers": 58919,
+  "page": 106522,
+  "helpers": 59106,
   "drawing": 70834,
   "update": 37579,
   "making": 25814,
-  "glue": 61376,
-  "bot": 21226
+  "glue": 61420,
+  "bot": 21240
  },
  "parts": {
   "rules": {
@@ -114,6 +114,12 @@
    "hazel": 18489,
    "js": 8595,
    "cat": "bot"
+  },
+  "minimap": {
+   "label": "the map of the whole world",
+   "hazel": 9021,
+   "js": 5238,
+   "cat": "page"
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs",
@@ -291,7 +297,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 9107,
+   "hazel": 9439,
    "js": 0,
    "cat": "drawing"
   },
