@@ -49,6 +49,7 @@
   // or whatever else", and "just add another line, below everything else, with a timer for how that's been happening") the work
   // going on behind the game, each with when it began (the real clock: a test ties performance.now to the steps); the HUD's last line
   const BG = new Map();
+  const HUDB = { y: 0 };   // (2026-12-02: where the HUD's lines end on the canvas, so the speed run's agenda goes under them)
   const bgStart = (k, what) => { const b = BG.get(k); if (b) b.what = what; else BG.set(k, { what, t0: Date.now() }); };
   const bgEnd = k => BG.delete(k);
   // (2026-12-01; Matthew, his fps 9 with three Gnome world tabs open, 54 with one: "Is there a way for Gnome World to warn about
@@ -7136,6 +7137,7 @@
       const w3 = ctx.measureText(line).width; pill(10 * k, below, w3 + 20 * k, 24 * k); ctx.fillStyle = "#fde68a"; ctx.fillText(line, 20 * k, below + 4 * k); below += 30 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
     if (TABS.n > 1) { ctx.font = `bold ${Math.round(15 * k)}px sans-serif`; const line = `⚠️ more than one tab: ${TABS.n} tabs open now`, w4 = ctx.measureText(line).width;
       ctx.fillStyle = "#ff4fb4"; ctx.beginPath(); ctx.roundRect(10 * k, below, w4 + 20 * k, 26 * k, 10 * k); ctx.fill(); ctx.fillStyle = "#000"; ctx.fillText(line, 20 * k, below + 5 * k); below += 32 * k; ctx.font = `${Math.round(18 * k)}px sans-serif`; }
+    HUDB.y = below;
     if (S.banner && now - S.banner.t < 3500) { const f = Math.min(1, (3500 - (now - S.banner.t)) / 500); ctx.globalAlpha = f; ctx.font = `bold ${Math.round(24 * k)}px sans-serif`; ctx.textAlign = "center";
       // (0.0.166; Matthew: "Those big-text pop ups should line-wrap": a banner wider than the view, as beside the code, in lines that fit)
       const room = W - 56 * k, lines = [];
@@ -7756,6 +7758,9 @@
     (document.querySelector(".gw-wrap") || document.body).append(el); return { el, last: "" }; })();
   function agendaDraw() {
     const el = AGENDA.el, on = BOT.on; if (!on) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
+    { const cv = $("world"), k = cv && cv.clientHeight ? cv.height / cv.clientHeight : 1, fs = (cv ? Math.max(11, cv.height / 60) : 12) / k;   // (Matthew: "use a font size like the FPS HUD please": its size and its face, in the page's pixels)
+      const f = `${fs.toFixed(1)}px ui-monospace, monospace`; if (el.style.font !== f) el.style.font = f;
+      const top = Math.round(HUDB.y / k + 10) + "px"; if (el.style.top !== top) el.style.top = top; }   // (under the HUD's last line, whatever lines it shows)
     const digOnly = BOT.phase === "dig" && BOT.partsAll === 0 && BOT.items === 0 && !BOT.report, order = digOnly ? ["dig"] : ["items", "trees", "gems", "dig"], at = order.indexOf(BOT.phase);
     const taken = S.items.filter(it => it.taken).length, pct = (a, b) => b ? Math.round(100 * a / b) : 0, out = BOT.skipped.length;
     const rows = { items: ["🎁 Things to find", `${taken} of ${S.items.length}`], trees: ["🌳 Visits: every part of every big tree", BOT.partsAll ? `${BOT.parts} of ${BOT.partsAll}` : ""],

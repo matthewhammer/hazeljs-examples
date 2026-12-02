@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.292 (2026-12-02)
+
+- **Gnome world: the speed run's agenda in the frame rate's type, under the HUD's lines** (Matthew: "use a font size like the FPS HUD please"). The agenda's letters are the frame-rate box's own, its size and its face (monospace, a sixtieth of the canvas's height at least 11 of its pixels, in the page's pixels), and it sits just under the HUD's last line on the left, wherever that ends (the lines' count changes: the ground underfoot, the air, the work going on behind, a second tab), not at a fixed height that could cover them.
+
 ## 0.0.291 (2026-12-02)
 
 - **Gnome world: the speed run's agenda, pause and cancel** (Matthew: "we should have some visual indication of what it's doing on the screen ... The bot shows the agenda as a list, in the HUD ... an outline: Visits, Items, Dig up everything (with % of what's left to dig). The bot skips things that are done already"; "should also offer a way to cancel it, and/or pause/resume it"; "on the LHS, between existing HUD elements (FPS below, and in-game status stuff above)"; "more narrow when the vertical space provides enough space"). While a speed run goes, a panel on the left lists its parts in its order: 🎁 things to find (taken of all), 🌳 visits to every part of every big tree, 💎 every gem (found of all), ⛏️ dig up everything (the share left); each ticked when done, the one under way in bold, the target it is making for under them, with how many it found out of reach. ⏸ Pause stops the bot (the keys are yours) and ▶ Resume goes on; ✕ Cancel ends the run. With height to spare it is narrow, each count under its part's name. Things already taken are skipped, as before (a run with every thing taken goes straight to the trees), and so are tiles already dug.
