@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.343 (2026-12-02)
+
+- **Gnome world: the gnome's step driven by Hazel** (Matthew: "let's do the world update, and world build next, followed by bot"). world/step/Drive.hz does what the page's gnomeStep, jellyStep and carpetStep did: the keys as a pad (digging only on the home level), the cat tail's flight first if it is on, the rules run (Hazel's World.step, Tail.step, Jelly.step, Fly.step, or their JavaScript twins where ?jstail, ?jsjelly or ?jsfly ask), the gnome put back as a plain copy with its climbing pack kept, the rules timed, and what the step tells done (a tile dug, a splash, out of breath, a low note, the jellyfish's pulse, the things picked up). node/drive-check.mjs runs 700 scripted steps both ways with rules that write down every call (1,955 calls, the rides on and off, the twins asked for and not): all the same.
+
 ## 0.0.342 (2026-12-02)
 
 - **Gnome world: the drawing is all Hazel, 100%** (Matthew: "push draw category to 100%"; "come back to the bunny bug ticket later, after we hit 100% for drawing"). Its last JavaScript, lineScene (a scene in line art, for the booklet and the zine), is draw/Line.hz scene: the view fixed, the frame drawn through the line canvas onto a white page, and the page's view, line art and canvas put back whether the frame draws or throws, by a new builtin, `try_finally(m, f)` (JavaScript's try ... finally; hazeljs, ^report(82)'s set). The page's own variables are handed over by getters and setters, so a view that was missing is put back missing. node/line-check.mjs now also draws 12 scenes both ways (3 of them throwing): all the same; in a browser, scenes drawn by Hazel and by the JavaScript give the same pixels. spriteCache and stoneTiles, declarations of the drawing's caches, now counted with their siblings (strips, colCache, texCache) among the helpers, not the drawing. The 🌰 bar: the drawing 618k Hazel, 0 JavaScript.

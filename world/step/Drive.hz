@@ -1,0 +1,90 @@
+# The gnome's step, and its rides', driven by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's gnomeStepJS, jellyStepJS and carpetStepJS. Each takes the keys as a pad, runs the rules (Hazel's World.step, Tail.step, Jelly.step, Fly.step, or their JavaScript twins where the page asks for them, ?jstail, ?jsjelly, ?jsfly), puts the answer back into the page's world (the gnome a plain copy of it, the climbing pack kept), times the rules, and does what the step tells it: a tile dug, a splash, out of breath, a low note, a pulse, the things picked up. The page's own objects, read as they are (a field that may be missing by field_or, a host's undefined coming back as ()), written by Reflect; its functions called by name (d) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let onOf : (Obj(TkOpq), String) -> Act(Bool) = fun (s, k) -> let v <- field_or(s, k, false) in has(v, "on");
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setS : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+# a field copied from one object to another, as it is #
+let put : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (to, from, k) -> let v <- objOf(from, k) in setO(to, k, v);
+let now : () -> Act(Float) = fun () -> let pf <- host("performance") in call(pf, "now", ());
+# a plain copy of an object (its fields, {...o}) #
+let copy : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun o -> let ob <- host("Object") in let e <- construct(ob, ()) in call(ob, "assign", (e, o));
+# the time a rule took, kept (the last 120) in the world's list k, made if missing #
+let timed : (Obj(TkOpq), String, Float) -> Act(()) = fun (s, k, ms) ->
+  let had <- has(s, k) in let ar <- host("Array") in let fresh <- construct(ar, ()) in
+  let _ <- (if had then pure(()) else setO(s, k, fresh)) in let l <- objOf(s, k) in let _ <- call(l, "push", ms) in
+  let n <- numOr(l, "length", 0.) in if (use Float in n > 120) then (let _ <- call(l, "shift", ()) in pure(())) else pure(());
+# the keys as a pad: across (right less left), up, down, jump (the one queued), dig (where digging is: the home level), dash #
+let padOf : (Obj(TkOpq), Bool, Bool, Bool) -> Act(Obj(TkOpq)) = fun (s, jumps, digs, dashes) ->
+  let k <- objOf(s, "keys") in let r <- has(k, "right") in let l <- has(k, "left") in let up <- has(k, "up") in let dn <- has(k, "down") in
+  let jq <- has(s, "jumpQueued") in let dg <- has(k, "dig") in let lv <- field_or(s, "level", "") in let ds <- has(k, "dash") in
+  pure(obj((dx = (use Float in (if r then 1 else 0) - (if l then 1 else 0)), up = up, down = dn, jump = jumps && jq, dig = digs && dg && (lv == "1"), dash = dashes && ds)));
+# what the step tells: a tile dug, a splash, out of breath, a low note; then the things picked up #
+let after : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, g) ->
+  let ev <- numOr(g, "ev", 0.) in let dc <- numOr(g, "dc", 0.) in let snd <- objOf(d, "snd") in let sn <- truthy(snd) in
+  let _ <- (if (use Float in ev == 1) && (use Float in dc >= 0) then (let dr <- numOr(g, "dr", 0.) in let _ <- call(d, "digOut", (dc, dr)) in pure(()))
+    else if (use Float in ev == 3) && sn then (let _ <- call(snd, "splash", ()) in pure(()))
+    else if (use Float in ev == 4) then (let _ <- call(d, "hurt", "😵 out of breath") in pure(()))
+    else if (use Float in ev == 5) && sn then (let _ <- call(snd, "low", ()) in pure(()))
+    else pure(())) in
+  let _ <- call(d, "pickups", ()) in pure(());
+# the cat tail's state, each count as it is (or 0) #
+let tailState : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun t ->
+  let me <- numOr(t, "meter", 0.) in let fl <- numOr(t, "fly", 0.) in let li <- numOr(t, "lift", 0.) in let fu <- numOr(t, "flut", 0.) in let re <- numOr(t, "rep", 0.) in
+  pure(obj((meter = me, fly = fl, lift = li, flut = fu, rep = re)));
+# a gnome from the rules: a plain copy, the climbing pack kept if the world's gnome had it #
+let gnomeFrom : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (r, g) ->
+  let rg <- objOf(r, "gnome") in let g0 <- copy(rg) in let pk <- has(g, "climbPack") in let _ <- (if pk then setB(g0, "climbPack", true) else pure(())) in pure(g0);
+# the cat tail's flight before the gnome's own step: Hazel's Tail.step or tailJS; the gnome it gives and the pad #
+let tailed : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, h, s, pad) ->
+  let t <- objOf(s, "tail") in let tt <- tailState(t) in
+  let ht <- has(h, "tail") in let no <- has(d, "noTail") in let by = ht && !no in let g <- objOf(s, "g") in
+  let r <- (if by then call(h, "tail", (g, pad, tt)) else call(d, "tailJS", (g, pad, tt))) in
+  let g0 <- gnomeFrom(r, g) in let rp <- objOf(r, "pad") in let p2 <- copy(rp) in let ob <- host("Object") in let rt <- objOf(r, "tail") in let _ <- call(ob, "assign", (t, rt)) in
+  let _ <- setS(s, "tailBy", (if by then "Hazel" else "JS")) in let lf <- numOr(rt, "lift", 0.) in
+  let _ <- (if (use Float in lf == 17) then (let w <- now(()) in setF(t, "wagAt", w)) else pure(())) in
+  pure(obj((g = g0, pad = p2)));
+let stepTimed : (Obj(TkOpq), Float) -> Act(()) = fun (s, t0) ->
+  let t1 <- now(()) in let ms <- objOf(s, "stepMs") in let _ <- call(ms, "push", (use Float in t1 - t0)) in let ln <- numOr(ms, "length", 0.) in
+  if (use Float in ln > 120) then (let _ <- call(ms, "shift", ()) in pure(())) else pure(());
+let walk : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h, s) ->
+  let pad <- padOf(s, true, true, true) in let _ <- setB(s, "jumpQueued", false) in let t0 <- now(()) in
+  let tl <- onOf(s, "tail") in let g <- objOf(s, "g") in
+  let gp <- (if tl then tailed(d, h, s, pad) else pure(obj((g = g, pad = pad)))) in
+  let g0 <- objOf(gp, "g") in let p <- objOf(gp, "pad") in let n <- call(d, "near", g0) in let g1 <- call(h, "step", (g0, n, p)) in
+  let gs <- objOf(s, "g") in let pk <- has(gs, "climbPack") in let _ <- (if pk then setB(g1, "climbPack", true) else pure(())) in
+  let _ <- stepTimed(s, t0) in let _ <- setO(s, "g", g1) in after(d, g1);
+# ---- the jellyfish: its state, Hazel's Jelly.step or jellyJS, the gnome a copy, its state back, a pulse at its beat #
+let jellyState : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun j ->
+  let vx <- numOr(j, "vx", 0.) in let vy <- numOr(j, "vy", 0.) in let bt <- numOr(j, "beat", 0.) in let le <- numOr(j, "lean", 0.) in let fc <- numOr(j, "face", 0.) in
+  pure(obj((vx = vx, vy = vy, beat = bt, lean = le, face = (if (use Float in fc < 0) then (use Float in 0 - 1) else 1.))));
+let jellyRun : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, h, s, pad, jr) ->
+  let hj <- has(h, "jelly") in let no <- has(d, "noJelly") in let by = hj && !no in let t0 <- now(()) in
+  let g0 <- objOf(s, "g") in let n <- call(d, "near", g0) in let f <- (if by then call(h, "jelly", (g0, n, pad, jr)) else call(d, "jellyJS", (g0, n, pad, jr))) in
+  let t1 <- now(()) in let _ <- timed(s, "jellyMs", (use Float in t1 - t0)) in let _ <- setS(s, "jellyBy", (if by then "Hazel" else "JS")) in pure(f);
+let jelly : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let j <- objOf(s, "jelly") in let pad <- padOf(s, true, false, false) in let _ <- setB(s, "jumpQueued", false) in
+  let jr <- jellyState(j) in let f <- jellyRun(d, h, s, pad, jr) in let g0 <- objOf(s, "g") in let g <- gnomeFrom(f, g0) in
+  let fj <- objOf(f, "jelly") in let _ <- put(j, fj, "vx") in let _ <- put(j, fj, "vy") in let _ <- put(j, fj, "beat") in let _ <- put(j, fj, "lean") in let _ <- put(j, fj, "face") in
+  let _ <- setO(s, "g", g) in let b <- numOr(j, "beat", 0.) in
+  let _ <- (if (use Float in b == 1) then (let _ <- call(d, "jellyPulsed", g) in pure(())) else pure(())) in let _ <- call(d, "pickups", ()) in pure(());
+# ---- the magic carpet: its state, Hazel's Fly.step or flyJS (the wider window), the gnome a copy, its state back #
+let carpetRun : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, h, s, pad, cr) ->
+  let hf <- has(h, "fly") in let no <- has(d, "noFly") in let by = hf && !no in let t0 <- now(()) in
+  let g0 <- objOf(s, "g") in let nw <- call(d, "nearWide", g0) in let f <- (if by then call(h, "fly", (g0, nw, pad, cr)) else call(d, "flyJS", (g0, nw, pad, cr))) in
+  let t1 <- now(()) in let _ <- timed(s, "flyMs", (use Float in t1 - t0)) in let _ <- setS(s, "flyBy", (if by then "Hazel" else "JS")) in pure(f);
+let carpet : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let c <- objOf(s, "carpet") in let pad <- padOf(s, false, false, true) in let _ <- setB(s, "jumpQueued", false) in
+  let vx <- numOr(c, "vx", 0.) in let vy <- numOr(c, "vy", 0.) in let fc <- numOr(c, "face", 0.) in
+  let cr = obj((vx = vx, vy = vy, face = (if (use Float in fc < 0) then (use Float in 0 - 1) else 1.))) in
+  let f <- carpetRun(d, h, s, pad, cr) in let g0 <- objOf(s, "g") in let g <- gnomeFrom(f, g0) in
+  let fc2 <- objOf(f, "carpet") in let _ <- put(c, fc2, "vx") in let _ <- put(c, fc2, "vy") in let _ <- put(c, fc2, "face") in
+  let _ <- setO(s, "g", g) in let _ <- call(d, "pickups", ()) in pure(());
+# ---- the gnome's step: on the jellyfish, the carpet or Clover their own; else on foot (the cat tail first, if it is on) #
+let gnome : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let jo <- onOf(s, "jelly") in let co <- onOf(s, "carpet") in let ro <- onOf(s, "ride") in
+  if jo then jelly(d, h) else if co then carpet(d, h) else if ro then (let _ <- call(d, "rideStep", h) in pure(())) else walk(d, h, s)
