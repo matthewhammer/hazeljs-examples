@@ -55,4 +55,8 @@ type RsLine = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, w = Float) in
 type RsView = (tx = Float, x = Float, shroom = Bool, grow = Bool, ww = Int, wh = Int) in
 type RsFns = (fns = Bool) in
 type RsOpq = (opq = Bool) in
+# A great tree as its houses and bridges are placed (2026-12-02, make/Greats.hz): where it stands, its kind, height and seed, its foot's row, half its trunk's width, the world's width; a limb (its row up the trunk, its side, its length, a bridge from it or not, its house's style: -1 none, 100 and up a small one) #
+type GtView = (x = Float, kind = Float, h = Float, v = Float, foot = Float, half = Float, ww = Float) in
+type GtLimb = (y = Float, side = Float, len = Float, bridge = Bool, house = Float) in
+type GtOpq = (opq = Bool) in
 

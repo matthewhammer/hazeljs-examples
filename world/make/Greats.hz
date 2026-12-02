@@ -1,0 +1,34 @@
+# A great tree's houses and bridges placed, in Hazel (2026-12-02, the making toward 100%): the page's greatTreeJS. Where each limb with a bridge has room for it (the tall tree across it inside the world and off the rivers); each written into the page's array (its roomList; a page array handed in as an argument cannot be pushed onto), which the page then hands its carving (Village.hz great: the trunk's ladder or stair, platforms and bridges); then for each limb its house (at its end; a small one nearer), and across a bridge with room the bridge, the tall tree beyond it and that tree's house #
+let arrOf : (Obj(PlaceFx), String) -> Act(Obj(GtOpq)) = fun (fx, m) -> call(fx, m, ());
+let pushTo : (Obj(PlaceFx), String, Obj(GtOpq)) -> Act(()) = fun (fx, m, o) -> let l <- arrOf(fx, m) in let _ <- call(l, "push", o) in pure(());
+let roomFor : (Obj(PlaceFx), GtView, GtLimb) -> Act(Float) = fun (fx, q, l) ->
+  if !l.bridge then pure(0.) else
+    (let cx = (use Float in q.x + l.side * (q.half + l.len + 8)) in
+      if (use Float in cx > 3) && (use Float in cx < q.ww - 4) then
+        (let a <- call(fx, "riverHas", cx) in let b <- call(fx, "riverHas", (use Float in cx - 2)) in let c <- call(fx, "riverHas", (use Float in cx + 2)) in pure(if !a && !b && !c then 1. else 0.))
+      else pure(0.));
+let rooms : (Obj(PlaceFx), GtView, [GtLimb], Obj(GtOpq)) -> Act([Float]) = fun (fx, q, ls, arr) ->
+  case ls
+  | [] => pure([])
+  | l :: more => (let r <- roomFor(fx, q, l) in let _ <- call(arr, "push", r) in let rest <- rooms(fx, q, more, arr) in pure(r :: rest))
+  end;
+let house : (Obj(PlaceFx), Float, Float, Float, Float, Bool) -> Act(()) = fun (fx, style, x, row, side, small) ->
+  let h <- arrOf(fx, "housesList") in let _ <- call(h, "push", obj((style = style, x = x, row = row, side = side, small = small))) in pure(());
+let across : (Obj(PlaceFx), GtView, GtLimb, Float) -> Act(()) = fun (fx, q, l, row) ->
+  let cx = (use Float in q.x + l.side * (q.half + l.len + 8)) in let a = (use Float in q.x + l.side * (q.half + l.len)) in let b = (use Float in q.x + l.side * (q.half + l.len + 6)) in
+  let o = (if (use Float in l.side > 0) then 1. else 0.) in
+  let br <- arrOf(fx, "bridgesList") in let _ <- call(br, "push", obj((x0 = (use Float in float_min(a, b) + o), x1 = (use Float in float_max(a, b) + o), row = row))) in
+  let ts <- arrOf(fx, "treesList") in
+  let _ <- call(ts, "push", obj((x = cx, kind = 0., h = (use Float in l.y + 6), alive = true, grow = 1., fallAt = 0., regrow = 0., seed = (use Float in cx * 7), tall = true, keep = true, fallDir = 0., logs = 0., logsMax = 0., pileSeed = 0., cut = 0., pieces = 0.))) in
+  house(fx, (use Float in float_mod(q.v + l.y, 16)), cx, row, l.side, false);
+let limbs : (Obj(PlaceFx), GtView, [GtLimb], [Float]) -> Act(()) = fun (fx, q, ls, rs) ->
+  case ls
+  | [] => pure(())
+  | l :: more =>
+    (let row = (use Float in q.foot - l.y) in let room = (case rs | [] => 0. | r :: rr => r end) in let rest = (case rs | [] => [] | r :: rr => rr end) in
+      let _ <- (if (use Float in l.house >= 0) && (use Float in l.house < 100) then house(fx, l.house, (use Float in q.x + l.side * (q.half + l.len - 1.6)), row, l.side, false)
+                else if (use Float in l.house >= 100) then house(fx, l.house, (use Float in q.x + l.side * (q.half + l.len - 0.6)), row, l.side, true) else pure(())) in
+      let _ <- (if (use Float in room != 0) then across(fx, q, l, row) else pure(())) in limbs(fx, q, more, rest))
+  end;
+let great2 : (Obj(PlaceFx), GtView, [GtLimb]) -> Act(()) = fun (fx, q, ls) ->
+  let arr <- arrOf(fx, "roomList") in let rs <- rooms(fx, q, ls, arr) in limbs(fx, q, ls, rs)

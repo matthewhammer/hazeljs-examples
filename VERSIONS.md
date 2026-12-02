@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.334 (2026-12-02)
+
+- **Gnome world: a great tree's houses and bridges placed by Hazel** (the making toward 100%). For each great tree: where each limb with a bridge has room for it (the tall tree across inside the world and off the rivers); then each limb's house (at its end, or a small one nearer), and across a bridge with room the bridge, the tall tree beyond it (its every field as the page's treeFields gives it) and that tree's house. That was greatTree; it is now greatTreeJS, and world/make/Greats.hz great2 does the same; the rules' limbs, the carving (Village.hz great, handed the room Hazel found) and the houses' furnishing stay the page's. A limb with no house reads as -1, as JavaScript's comparisons treat it. The placed check now builds 100 great trees both ways: 306 houses and 81 bridges, the carving's rows, all the same. (Found: a page array handed to Hazel as an argument cannot be pushed onto; Hazel reaches it through a page call, as it does every list.)
+
 ## 0.0.333 (2026-12-02)
 
 - **Gnome world: roots set in the ground by Hazel** (the making toward 100%). As the gnome nears a tree or a mushroom, its roots or threads are set: the rules' lines sorted thinnest first (a stable sort, as JavaScript's), packed five numbers a line, the ground each line crosses (its ends and middle) marked as rooted where the ground holds water and a tree's roots grow now, and the set's reach in columns noted, its patches to be painted again. That was rootSet; it is now rootSetJS, and world/make/Roots.hz rootSet does the same (the page asks the rules for the lines and makes the new array). A new check, node/rootset-check.mjs (with its workflow): 360 sets, 3,780 lines, widths tied on purpose, near the world's edges: the sets, every rooted tile and every patch marked, all the same. (The water's way in the settings, waterNow, is the page's menu and counts as glue.)

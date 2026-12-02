@@ -63,5 +63,34 @@ for (let w = 0; w < 60; w++) {
   if (JSON.stringify([a.items, a.heartItems, a.bushes, a.shrooms, a.flowers, a.rootPlan]) !== JSON.stringify([b.items, b.heartItems, b.bushes, b.shrooms, b.flowers, b.rootPlan])) { bad++; if (bad < 4) console.log("towns", w, "\n JS", JSON.stringify([a.items.slice(items.length), a.heartItems]), "\n HZ", JSON.stringify([b.items.slice(items.length), b.heartItems])); }
 }
 console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,", rootsN, "roots planned;", bad ? bad + " differ so far" : "all the same so far");
+// ---- (2026-12-02) a great tree's houses and bridges: greatTreeJS against greatTree (make/Greats.hz great2), the carving a recorder both ways
+{ const modG = fs.readFileSync(new URL("make/Greats.hz", ROOT), "utf8");
+  const JG = Hazel.jitProgram({ preamble: preambleFor(pre, modG), modules: [{ name: "Greats", text: modG }], tail: "(great2 = Greats.great2)" });
+  if (!JG || !JG.ok || !JG.compiled) { console.log("Greats not compiled:", JSON.stringify(JG, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 2000)); process.exit(1); }
+  const BODY3 = `const WW = 200, WH = 80, mat = new Uint8Array(1), fix = new Uint8Array(1); const surf0 = W0.surf0, log = W0.log;
+    const S = { houses: W0.houses, bridges: [], trees: [], greats: [], items: [], heartItems: [], rootPlan: [], coins: [], rainbows: [], bushes: [], shrooms: [], flowers: [] };
+    const riverAt = c => W0.rivers.some(([a, b]) => c >= a && c < b) ? { level: 1 } : undefined;
+    const HOUSE_ROOM = Array.from({ length: 16 }, (_, i) => i % 5);
+    ${grab(/  const treeFields = [^\n]*\n/)}
+    const MKH = { fn: { great: (...a) => log.push({ op: "great", a: a.slice(4).map(x => ArrayBuffer.isView(x) ? Array.from(x) : x) }), great2: G2 } }; const makeHz = () => true;
+    const greatFixJS = (...a) => log.push({ op: "greatFixJS" }); const ITEM = {}, words = [], ctx = null, AIR = 0;
+    ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
+    let GROOM = [];
+    ${fn("greatTree")}${fn("greatTreeJS")}
+    return { greatTree, S };`;
+  const page3 = (G2, W0) => new Function("G2", "W0", BODY3)(G2, W0);
+  let gt = 0, hs = 0, brs = 0;
+  for (let w = 0; w < 50; w++) {
+    const surf0 = new Int32Array(200).map((_, c) => 40 + (c * 3 + w) % 5);
+    const h = { limbs: (kind, hh, v) => Array.from({ length: 2 + (v % 4) }, (_, j) => { const L = { y: 5 + j * 4 + (v % 3), side: (j + v) % 2 ? 1 : -1, len: 3 + (j * 5 + v) % 6 };
+        if ((j + v) % 3 === 0) L.bridge = true; if ((j + w) % 4 === 1) L.house = (j * 7 + v) % 16; else if ((j + w) % 4 === 2) L.house = 100 + j; return L; }), furnish: (kind, n) => [{ kind, n }] };
+    const rivers = w % 3 ? [[(w * 17) % 200, (w * 17) % 200 + 6]] : [];
+    const qs = [{ kind: 30 + (w % 2), x: 20 + (w * 37) % 160, h: 30, v: w }, { kind: 30, x: w % 2 ? 2 : 196, h: 28, v: w + 5 }];
+    const run = G2 => { const W0 = { surf0, log: [], houses: [{ style: 3, x: 5, row: 30, side: 1, small: false }], rivers }; const P = page3(G2, W0); for (const q of qs) P.greatTree(h, q);
+      return JSON.stringify([P.S.houses, P.S.bridges, P.S.trees, P.S.greats, W0.log]); };
+    const a2 = run(null), b2 = run(JG.value.great2); gt += qs.length;
+    const parsed = JSON.parse(a2); hs += parsed[0].length; brs += parsed[1].length;
+    if (a2 !== b2) { bad++; if (bad < 4) { let i = 0; while (a2[i] === b2[i]) i++; console.log("great trees", w, "differ at", i, "\n JS " + a2.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + b2.slice(Math.max(0, i - 200), i + 200)); } } }
+  console.log(gt, "great trees:", hs, "houses,", brs, "bridges;", bad ? "some differ" : "all the same so far"); }
 console.log(n, "levels:", coins, "coins,", cats, "cat head gems,", clouds, "rainbow clouds;", bad ? bad + " differ" : "all the same");
 process.exit(bad || !coins || !cats || !clouds || !gearN || !heartN ? 1 : 0);
