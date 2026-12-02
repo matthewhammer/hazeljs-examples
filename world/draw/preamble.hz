@@ -205,5 +205,10 @@ type FmRows = (y0 = Float, y1 = Float) in
 type FmSky = (drift = Float, at = Float) in
 type FmHead = (x = Float, y = Float) in
 type FmBox = (c0 = Float, c1 = Float, r0 = Float, r1 = Float, camX = Float, camY = Float) in
+# Placing the pictures (2026-12-02, draw/Sprites.hz): the tile, the step, the gnome (if any), the rows in view and the page's pi; what Hazel reads of a picture (the page's, its missing fields given defaults); a tree and a house as placing them needs #
+type SpView = (t = Float, frame = Float, gx = Float, gy = Float, hasG = Bool, y0 = Float, y1 = Float, pi = Float) in
+type SpInfo = (deferred = Bool, res = Float, w = Float, h = Float, ox = Float, oy = Float, strips = Bool, sh = Float) in
+type SpTree = (x = Float, h = Float, kind = Float, seed = Float, grow = Float, alive = Bool, fallAt = Float) in
+type SpHouse = (small = Bool) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

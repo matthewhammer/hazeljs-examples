@@ -1,0 +1,84 @@
+# Placing the pictures, in Hazel (2026-12-02; Matthew: "let's push draw category to 100%"): the page's drawTreeJS, drawHouseJS, drawRootChunksJS, drawSwayingJS and drawSpriteJS. Where and how each kept picture is blitted: a tree standing and swaying in bands, its front fading as the gnome walks under it, or falling and its stump; a house, its front fading as the gnome goes in and its room shown; the roots' chunks in view. The pictures themselves are the page's (its cache), reached by name (d) #
+let neg : Float -> Float = fun x -> use Float in 0 - x;
+let rnd : Float -> Float = fun x -> use Float in floor(x + 0.5);
+let ceilF : Float -> Float = fun x -> use Float in 0 - floor(0 - x);
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let infoOf : (Obj(FmDraws), Obj(FmOpq)) -> Act(SpInfo) = fun (d, sp) -> call(d, "spriteInfo", sp);
+let cvOf : (Obj(FmDraws), Obj(FmOpq)) -> Act(Obj(FmOpq)) = fun (d, sp) -> call(d, "spriteCv", sp);
+let spriteOf : (Obj(FmDraws), Obj(SpTree), String) -> Act(Obj(FmOpq)) = fun (d, t, part) -> call(d, "treeSprite", (t, part));
+let chunkOf : (Obj(FmDraws), Float, Float) -> Act(Obj(FmOpq)) = fun (d, cx, cy) -> call(d, "rootChunk", (cx, cy));
+let imgOf : (Obj(FmDraws), Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (d, ch, which) -> call(d, "chunkImg", (ch, which));
+let blit : (Obj(FmDraws), Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (d, sp, sy, sh, x, y, f) -> let _ <- call(d, "blitRows", (sp, sy, sh, x, y, f)) in pure(());
+# ---- a picture still (drawSpriteJS): all its rows, at its scale #
+let still : (Obj(FmDraws), SpView, Obj(FmOpq), Float, Float, Float) -> Act(()) = fun (d, v, sp, x, y, k) ->
+  let i <- infoOf(d, sp) in let t = v.t in let f = (use Float in t / i.res * k) in blit(d, sp, 0., i.h, (use Float in x - i.ox * t * k), (use Float in y - i.oy * t * k), f);
+# ---- a picture swaying (drawSwayingJS): cut in bands across, each pushed sideways by the sway (a willow's tassels by a curve of their own), only those in view; still, it is one blit at the whole pixel #
+let push : (Bool, Float, Float, Float, Float) -> Float = fun (tassels, lean, hT, t, x) ->
+  use Float in (if tassels then float_max(0, (x - 0.12) / 0.88) ** 1.3 * 1.6 + (1 - x) * 0.3 else (1 - x) * (1 - x)) * lean * hT * t;
+let bands : (Obj(FmDraws), SpView, Obj(FmOpq), SpInfo, Float, Float, Float, Float, Bool, Float, Bool, Float, Float, Float, Float) -> Act(()) = fun (d, v, sp, i, xx, yy, rx, ry, one, f, tassels, lean, hT, m, j) ->
+  if (use Float in j < m) then
+    (let h = i.h in let sy = (use Float in floor(j * h / m)) in let sh = (use Float in floor((j + 1) * h / m) - sy) in
+      let seen = (use Float in yy + (sy + sh) * f >= v.y0 - v.t) && (use Float in yy + sy * f <= v.y1 + v.t) in
+      let _ <- (if (use Float in sh <= 0) || !seen then pure(()) else
+        (let dx = rnd(push(tassels, lean, hT, v.t, (use Float in (sy + sh / 2) / h))) in
+          if one then blit(d, sp, sy, sh, (use Float in rx + dx), (use Float in ry + sy), 1.)
+          else blit(d, sp, sy, (use Float in float_min(h - sy, sh + 1)), (use Float in xx + dx), (use Float in yy + sy * f), f))) in
+      bands(d, v, sp, i, xx, yy, rx, ry, one, f, tassels, lean, hT, m, (use Float in j + 1)))
+  else pure(());
+let swaying : (ItemCtx, Obj(FmDraws), SpView, Obj(FmOpq), Float, Float, Float, Float, Bool, Float) -> Act(()) = fun (c, d, v, sp, x, y, k, lean, tassels, n) ->
+  let i <- infoOf(d, sp) in
+  if i.deferred then pure(()) else
+    (let t = v.t in let f = (use Float in t / i.res * k) in let w = i.w in let h = i.h in let hT = (use Float in h / i.res * k) in let one = (use Float in abs_float(f - 1) < 0.001) in
+      let xx = (use Float in x - i.ox * t * k) in let yy = (use Float in y - i.oy * t * k) in let rx = rnd(xx) in let ry = rnd(yy) in
+      if (use Float in abs_float(lean) < 0.0005) && !i.strips then
+        (let cv <- cvOf(d, sp) in if one then (let _ <- call(c, "drawImage", (cv, rx, ry)) in pure(())) else (let _ <- call(c, "drawImage", (cv, xx, yy, (use Float in w * f), (use Float in h * f))) in pure(())))
+      else
+        (let p1 = push(tassels, lean, hT, t, 1.) in let p0 = push(tassels, lean, hT, t, 0.) in let ph = push(tassels, lean, hT, t, 0.5) in
+          let span = (use Float in abs_float(p1 - p0) + abs_float(ph - p0)) in
+          let m = (use Float in float_max(float_max(n, float_min(80, ceilF(span / 2.5))), (if i.strips then ceilF(h / i.sh) else 0))) in
+          bands(d, v, sp, i, xx, yy, rx, ry, one, f, tassels, lean, hT, m, 0.)));
+# ---- a tree (drawTreeJS): fallen, its stump and, as it goes down, the tree turning about it; standing, swaying, its front fading while the gnome is under it (a willow's back always drawn) #
+let under : (Obj(FmDraws), SpView, Obj(SpTree)) -> Act(Bool) = fun (d, v, t) ->
+  if !v.hasG then pure(false) else
+    (let h <- get(field(t, "h")) in let kind <- get(field(t, "kind")) in let x <- get(field(t, "x")) in let foot <- call(d, "surf", x) in
+      let hT = (use Float in h * (if kind == 4 then 1.1 else 1)) in let half = (use Float in (if kind == 1 then 0.35 else if kind == 4 then 0.75 else 0.55) * hT) in
+      pure((use Float in abs_float(v.gx - (x + 0.5)) < half) && (use Float in v.gy <= foot + 2.5) && (use Float in v.gy >= foot - hT * 0.8)));
+let stump : (ItemCtx, Obj(FmDraws), SpView, Obj(SpTree), Float, Float) -> Act(()) = fun (c, d, v, t, x, y) ->
+  let tt = v.t in let at <- get(field(t, "fallAt")) in let f = (use Float in float_min(1, (v.frame - at) / 50)) in
+  let _ <- (field(c, "fillStyle") := "#5e4630") in let _ <- call(c, "fillRect", ((use Float in x - 0.2 * tt), (use Float in y - 0.35 * tt), (use Float in 0.4 * tt), (use Float in 0.35 * tt))) in
+  let _ <- (field(c, "fillStyle") := "#d9b98a") in let _ <- k0(c, "beginPath") in let _ <- call(c, "ellipse", (x, (use Float in y - 0.35 * tt), (use Float in 0.2 * tt), (use Float in 0.08 * tt), 0., 0., 7.)) in let _ <- k0(c, "fill") in
+  let _ <- (field(c, "strokeStyle") := "#a8875e") in let _ <- (field(c, "lineWidth") := 1.) in let _ <- k0(c, "beginPath") in let _ <- call(c, "ellipse", (x, (use Float in y - 0.35 * tt), (use Float in 0.1 * tt), (use Float in 0.04 * tt), 0., 0., 7.)) in let _ <- k0(c, "stroke") in
+  if (use Float in f < 1) then
+    (let fd <- call(d, "fallDir", t) in let _ <- k0(c, "save") in let _ <- call(c, "translate", (x, (use Float in y - 0.35 * tt))) in let _ <- call(c, "rotate", (use Float in fd * f * v.pi / 2)) in
+      let _ <- (field(c, "globalAlpha") := (use Float in 1 - f * 0.6)) in let sp <- call(d, "treeSprite", t) in let _ <- still(d, v, sp, 0., (use Float in 0.35 * tt), 1.) in k0(c, "restore"))
+  else pure(());
+let standing : (ItemCtx, Obj(FmDraws), SpView, Obj(SpTree), Float, Float) -> Act(()) = fun (c, d, v, t, x, y) ->
+  let tall <- call(d, "tallOf", t) in let grow <- get(field(t, "grow")) in let kind <- get(field(t, "kind")) in let seed <- get(field(t, "seed")) in
+  let k = (if tall then 1. else grow) in
+  let ut <- under(d, v, t) in let o <- call(d, "openOf", t) in let op = (use Float in o + ((if ut then 1 else 0) - o) * 0.12) in let _ <- call(d, "open", (t, op)) in
+  let lean <- call(d, "sway", (seed, (if (use Float in kind == 1) then 0.6 else if (use Float in kind == 4) then 0.8 else 1.))) in
+  let willow = (use Float in kind == 4) in
+  let _ <- (if (use Float in op > 0.02) || willow then (let b <- spriteOf(d, t, "back") in let _ <- swaying(c, d, v, b, x, y, k, lean, false, 4.) in field(c, "globalAlpha") := (use Float in 1 - 0.85 * op)) else pure(())) in
+  let fr <- spriteOf(d, t, "front") in let _ <- swaying(c, d, v, fr, x, y, k, (if willow then (use Float in lean * 1.8) else lean), willow, (if willow then 7. else 6.)) in field(c, "globalAlpha") := 1.;
+let tree : (ItemCtx, Obj(FmDraws), SpView, Obj(SpTree), Float, Float) -> Act(()) = fun (c, d, v, t, x, y) ->
+  let alive <- get(field(t, "alive")) in if alive then standing(c, d, v, t, x, y) else stump(c, d, v, t, x, y);
+# ---- a house (drawHouseJS): its front fading while the gnome is inside, the room shown behind it #
+let house : (ItemCtx, Obj(FmDraws), Obj(SpHouse), Float, Float) -> Act(()) = fun (c, d, h, x, y) ->
+  let small <- get(field(h, "small")) in
+  let _ <- (if small then pure(()) else
+    (let ins <- call(d, "insideHouse", h) in let o <- call(d, "openOf", h) in let op = (use Float in o + ((if ins then 1 else 0) - o) * 0.15) in let _ <- call(d, "open", (h, op)) in
+      if (use Float in op > 0.02) then (let _ <- call(d, "drawRoom", (h, x, y)) in pure(())) else pure(()))) in
+  let o2 <- call(d, "openOf", h) in
+  let _ <- (if (use Float in o2 > 0.02) then (field(c, "globalAlpha") := (use Float in 1 - 0.9 * o2)) else pure(())) in
+  let _ <- call(d, "drawHouseFront", (h, x, y)) in field(c, "globalAlpha") := 1.;
+# ---- the roots' chunks in view (drawRootChunksJS): each chunk's picture for this side (behind, or in front of the gnome), where it has one #
+let chunk : (ItemCtx, Obj(FmDraws), Float, Float, Float, String, Float) -> Act(()) = fun (c, d, cx, cy, s, which, rch) ->
+  let ch <- chunkOf(d, cx, cy) in let has <- call(d, "chunkHas", (ch, which)) in
+  if has then (let img <- imgOf(d, ch, which) in let _ <- call(c, "drawImage", (img, (use Float in cx * rch * s), (use Float in cy * rch * s), (use Float in rch * s), (use Float in rch * s))) in pure(()))
+  else pure(());
+let across : (ItemCtx, Obj(FmDraws), Float, Float, Float, Float, String, Float) -> Act(()) = fun (c, d, cx, cx1, cy, s, which, rch) ->
+  if (use Float in cx <= cx1) then (let _ <- chunk(c, d, cx, cy, s, which, rch) in across(c, d, (use Float in cx + 1), cx1, cy, s, which, rch)) else pure(());
+let down : (ItemCtx, Obj(FmDraws), Float, Float, Float, Float, Float, String, Float) -> Act(()) = fun (c, d, cx0, cx1, cy, cy1, s, which, rch) ->
+  if (use Float in cy <= cy1) then (let _ <- across(c, d, cx0, cx1, cy, s, which, rch) in down(c, d, cx0, cx1, (use Float in cy + 1), cy1, s, which, rch)) else pure(());
+let roots : (ItemCtx, Obj(FmDraws), Float, Float, Float, Float, Float, String, Float) -> Act(()) = fun (c, d, c0, c1, r0, r1, s, which, rch) ->
+  down(c, d, (use Float in floor(c0 / rch)), (use Float in floor(c1 / rch)), (use Float in floor(r0 / rch)), (use Float in floor(r1 / rch)), s, which, rch)
