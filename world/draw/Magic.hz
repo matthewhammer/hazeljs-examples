@@ -169,4 +169,40 @@ let beams : (MagicView, [Beam], Floats32, Ints32) -> Act(()) = fun (v, bs, buf, 
 # A frame's rainbow clouds (those not yet taken), then the beams #
 let rainbows : (MagicView, [Rainbow], [Beam], Floats32, Ints32) -> Act(()) = fun (v, rs, bs, buf, at) ->
   let _ <- rainbowsIn(v, rs, buf, at) in
-  beams(v, bs, buf, at)
+  beams(v, bs, buf, at);
+# ---- the gem finder's compass and the cat head gem (the page's gemCompass and catHeadGem, drawn where the page has moved the canvas: 2026-12-01, towards 100% of the drawing): the compass's glow, its gold rim and its blue face of twinkling stars, its four ticks, its needle (red to the gem, white behind) and a light at its point; the cat head gem cut in facets, yellow to red, its green eyes blinking now and then, its nose, whiskers and a glint #
+let putM : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in putM(bf, at, more))
+  end;
+let wpM : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, x) -> let n <- at[0] in let _ <- (bf[n] := x) in let h <- bf[n] in let _ <- (bf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+let twinkles : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (bf, at, u, now, k) -> use Float in
+  if k < 6 then (let a = k * 1.047 + 0.4 in let rr = u * (0.12 + 0.05 * (k - floor(k / 3) * 3)) in let tw = 0.5 + 0.5 * sin(now / 240 + k * 1.7) in
+    let _ <- putM(bf, at, [2., 255., 255., 255., round((0.35 + 0.55 * tw) * 100) * 10, 6., 28., cos(a) * rr, sin(a) * rr, u * 0.018 * (1 + tw), 0., 7., 10.]) in twinkles(bf, at, u, now, k + 1))
+  else pure(());
+let ticks : (Floats32, Ints32, Float, Float, Float) -> Act(()) = fun (bf, at, u, pi, k) -> use Float in
+  if k < 4 then (let a = k * pi / 2 in let _ <- putM(bf, at, [7., cos(a) * u * 0.25, sin(a) * u * 0.25, 8., cos(a) * u * 0.31, sin(a) * u * 0.31]) in ticks(bf, at, u, pi, k + 1)) else pure(());
+# The gem finder's compass: its size (u), the needle's angle, the page's clock, pi #
+let compass : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (u, ang, now, pi, bf, at) -> use Float in
+  let _ <- putM(bf, at, [61., 1., 0., 0., u * 0.2, 0., 0., u * 0.75, 2., 0., 167., 139., 250., 550., 1000., 167., 139., 250., 0., 6., 28., 0., 0., u * 0.75, 0., 7., 10.,
+    1., 12024095., 6., 28., 0., 0., u * 0.42, 0., 7., 10., 1., 16175973., 6., 28., 0., 0., u * 0.37, 0., 7., 10.,
+    61., 1., (0 - u) * 0.08, (0 - u) * 0.08, u * 0.02, 0., 0., u * 0.32, 2., 0., 59., 76., 202., 1000., 1000., 30., 27., 75., 1000., 6., 28., 0., 0., u * 0.31, 0., 7., 10.]) in
+  let _ <- twinkles(bf, at, u, now, 0) in
+  let _ <- putM(bf, at, [3., 246., 211., 101., 1000., 4., float_max(1, u * 0.025), 6.]) in let _ <- ticks(bf, at, u, pi, 0) in
+  let _ <- putM(bf, at, [11., 14., 39.]) in let _ <- wpM(bf, at, ang) in
+  putM(bf, at, [1., 15680580., 6., 7., u * 0.3, 0., 8., 0., (0 - u) * 0.06, 8., 0., u * 0.06, 9., 10., 1., 15857145., 6., 7., (0 - u) * 0.24, 0., 8., 0., (0 - u) * 0.06, 8., 0., u * 0.06, 9., 10.,
+    1., 16639626., 6., 28., u * 0.3, 0., u * 0.03 * (1.2 + sin(now / 120)), 0., 7., 10., 16., 1., 16175973., 6., 28., 0., 0., u * 0.045, 0., 7., 10.]);
+let outline : (Float) -> [Float] = fun z -> use Float in
+  [6., 7., 0 - z, (0 - 0.15) * z, 8., (0 - 0.95) * z, (0 - 1.05) * z, 8., (0 - 0.42) * z, (0 - 0.62) * z, 8., 0.42 * z, (0 - 0.62) * z, 8., 0.95 * z, (0 - 1.05) * z, 8., z, (0 - 0.15) * z, 8., 0.62 * z, 0.72 * z, 8., 0., 0.95 * z, 8., (0 - 0.62) * z, 0.72 * z, 9.];
+# The cat head gem: the tile size, the page's clock #
+let cathead : (Float, Float, Floats32, Ints32) -> Act(()) = fun (s, now, bf, at) -> use Float in
+  let z = s * 0.32 in let blink = (if sin(now / 1700) > 0.97 then 0.15 else 1) in
+  let _ <- putM(bf, at, outline(z)) in
+  putM(bf, at, [61., 0., 0 - z, 0 - z, z, z, 3., 0., 253., 224., 71., 1000., 500., 249., 115., 22., 1000., 1000., 220., 38., 38., 1000., 10., 4., float_max(1, s / 26), 3., 90., 30., 10., 900., 11.,
+    3., 255., 255., 255., 450., 4., float_max(1, s / 40), 6., 7., (0 - 0.42) * z, (0 - 0.62) * z, 8., 0., 0.95 * z, 8., 0.42 * z, (0 - 0.62) * z, 7., 0 - z, (0 - 0.15) * z, 8., z, (0 - 0.15) * z, 11.,
+    1., 1409085., 6., 29., (0 - 1) * 0.38 * z, 0.05 * z, 0.13 * z, 0.2 * z * blink, 0., 0., 7., 10., 6., 29., 1 * 0.38 * z, 0.05 * z, 0.13 * z, 0.2 * z * blink, 0., 0., 7., 10.,
+    1., 12458077., 6., 7., (0 - 0.1) * z, 0.33 * z, 8., 0.1 * z, 0.33 * z, 8., 0., 0.47 * z, 9., 10.,
+    3., 255., 255., 255., 800., 6., 7., (0 - 1) * 0.22 * z, 0.43 * z, 8., (0 - 1) * 0.92 * z, (0.38 + (0 - 0.07)) * z, 7., (0 - 1) * 0.22 * z, 0.43 * z, 8., (0 - 1) * 0.92 * z, (0.38 + 0.08) * z,
+    7., 1 * 0.22 * z, 0.43 * z, 8., 1 * 0.92 * z, (0.38 + (0 - 0.07)) * z, 7., 1 * 0.22 * z, 0.43 * z, 8., 1 * 0.92 * z, (0.38 + 0.08) * z, 11.,
+    2., 255., 255., 255., 850., 6., 29., (0 - 0.52) * z, (0 - 0.33) * z, 0.12 * z, 0.07 * z, 0 - 0.6, 0., 7., 10.])

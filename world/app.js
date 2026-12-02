@@ -1326,7 +1326,17 @@
   }
   // (the gem finder drawn, u a tile: a brass compass, its face deep blue with stars twinkling in it, a soft violet glow round it,
   // and a needle red at its tip, a spark on it; ang, where the tip points)
+  // (2026-12-01: drawn by Hazel when the magic is, Magic.hz's compass and cathead, each into a buffer of its own)
+  const magicPic = () => MGH.pic || (MGH.pic = { buf: new Float32Array(1 << 11), at: new Int32Array(1), calls: 0 });
   function gemCompass(c, u, ang, now) {
+    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.compass === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.compass(u, ang, now, Math.PI, P.buf, P.at)); return; }
+    gemCompassJS(c, u, ang, now);
+  }
+  function catHeadGem(c, s, now) {
+    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.cathead === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.cathead(s, now, P.buf, P.at)); return; }
+    catHeadGemJS(c, s, now);
+  }
+  function gemCompassJS(c, u, ang, now) {
     const glow = c.createRadialGradient(0, 0, u * 0.2, 0, 0, u * 0.75); glow.addColorStop(0, "rgba(167,139,250,0.55)"); glow.addColorStop(1, "rgba(167,139,250,0)");
     c.fillStyle = glow; c.beginPath(); c.arc(0, 0, u * 0.75, 0, 7); c.fill();
     c.fillStyle = "#b7791f"; c.beginPath(); c.arc(0, 0, u * 0.42, 0, 7); c.fill(); c.fillStyle = "#f6d365"; c.beginPath(); c.arc(0, 0, u * 0.37, 0, 7); c.fill();
@@ -1499,7 +1509,7 @@
     S.beams = keepB;
   }
   // (0.0.140) a cat head gem: a stone cut as a cat's head, ears and all, in the cat tail's orange, red and yellow; green eyes that blink
-  function catHeadGem(c, s, now) {
+  function catHeadGemJS(c, s, now) {
     const z = s * 0.32, blink = Math.sin(now / 1700) > 0.97 ? 0.15 : 1;
     c.beginPath(); c.moveTo(-z, -0.15 * z); c.lineTo(-0.95 * z, -1.05 * z); c.lineTo(-0.42 * z, -0.62 * z); c.lineTo(0.42 * z, -0.62 * z); c.lineTo(0.95 * z, -1.05 * z); c.lineTo(z, -0.15 * z); c.lineTo(0.62 * z, 0.72 * z); c.lineTo(0, 0.95 * z); c.lineTo(-0.62 * z, 0.72 * z); c.closePath();
     const gr = c.createLinearGradient(-z, -z, z, z); gr.addColorStop(0, "#fde047"); gr.addColorStop(0.5, "#f97316"); gr.addColorStop(1, "#dc2626");
@@ -5893,7 +5903,7 @@
     try { if (!MGH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Magic.hz?v=" + Date.now())]); MGH.src = { pre, mod }; } }
     catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(MGH.src.pre, MGH.src.mod), modules: [{ name: "Magic", text: MGH.src.mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows)" }); }
+    try { J = jitPart({ preamble: preambleFor(MGH.src.pre, MGH.src.mod), modules: [{ name: "Magic", text: MGH.src.mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead)" }); }
     catch (e) { MGH.err = String(e && e.message || e); return { ok: false, err: MGH.err }; }
     MGH.ms = TNOW() - t0; MGH.fn = J && J.ok && J.compiled && J.value && typeof J.value.coins === "function" && typeof J.value.rainbows === "function" ? J.value : null;
     if (!MGH.fn) MGH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

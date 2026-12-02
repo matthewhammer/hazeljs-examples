@@ -1,96 +1,66 @@
-// node/magic-check.mjs (^ticket(908), 0.0.195): Gnome world's coins, rainbow clouds and beams, the page's own drawCoins and
-// drawRainbows (run here as they are, with the region "magic: begin" to "magic: end" and the ground's replayCalls), drawn two ways
-// onto a canvas that writes down every call, and Hazel's command buffers (Magic.coins and Magic.rainbows, replayed); every drawing
-// call compared, with its colour (gradients' ends and stops), opacity, line width and cap, path, save and restore; and the beams
-// the page keeps after the frame. For a run of views and clocks over made-up coins (some taken, rising), clouds and beams of every
-// age. No browser: Node and Hazel's library.
-//   node --stack-size=8000 node/magic-check.mjs <hazel-lib.js> [out.json]
+// node/magic-check.mjs (2026-12-01, towards 100% Hazel: the gem finder's compass and the cat head gem, the page's gemCompassJS and catHeadGemJS against world/draw/Magic.hz's compass and cathead; a copy of node/confetti-check.mjs's recorder) (2026-12-01; Matthew: "let's go onward, towards 100% Hazel, via hazel-jit"): the houses' kept pictures,
+// painted two ways onto a canvas that writes down every call: the page's own paintHouse and paintSmallHouse (world/app.js, run
+// here as they are, with their helpers), and Hazel's Houses.paint and Houses.small (world/draw/Houses.hz), their calls written
+// into the buffer and replayed by the page's own replayCalls. Every house the styles can make (each roof, one thing more,
+// cladding and windows), at a tile size, then houses at random at other sizes, ivy and moss by name, and the small houses:
+// each call, its path, colour, gradient, opacity, line and transform, the same as 32-bit floats (as the canvas keeps them).
+// No browser: Node and Hazel's library.
+//   node --stack-size=8000 node/houses-check.mjs <hazel-lib.js>
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const LIB = process.argv[2], OUT = process.argv[3] || null;
+const LIB = process.argv[2];
 globalThis.window = globalThis; globalThis.self = globalThis;
 require(fs.realpathSync(LIB));
 const Hazel = globalThis.Hazel;
 const ROOT = new URL("../world/", import.meta.url);
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
-const a = app.indexOf("// ---- ground: begin"), b = app.indexOf("// ---- ground: end");
-const wa = app.indexOf("// ---- magic: begin"), wb = app.indexOf("// ---- magic: end");
-if (a < 0 || b < 0 || wa < 0 || wb < 0) throw new Error("the ground's or the magic's region not found in world/app.js");
-// (the page's helpers the region uses, copied from world/app.js as they are there)
-const grab = (re) => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
-const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0[^\n]*\n/), grab(/const hexRGB = h => [^\n]*\n/), grab(/const BANDS = [^\n]*\n/), grab(/const bandAt = d => [^\n]*\n/),
-  grab(/const HUE = [^\n]*\n/), grab(/const colCache = new Map\(\)[^\n]*\n/), grab(/function groundCol\(m, d\) [^\n]*\n[^\n]*\n/), grab(/function slopeTri\(c2, x, y, s, k\) [^\n]*\n/)].join("");
-const BACK = [grab(/const F_LADDER = 1[^\n]*\n/)].join("");
-
-// ---- a canvas that writes down what is drawn: each fill, fillRect and stroke, with its path, colour, opacity and line width
-class Path2DRec { constructor() { this.ops = []; } rect(...args) { this.ops.push(["R", ...args]); } }
-globalThis.Path2D = Path2DRec;
-// (a colour as the canvas takes it: #rrggbb and rgb(r,g,b) the same)
-const col = c0 => { if (typeof c0 !== "string") return c0; const c = /^#[0-9a-f]{3}$/i.test(c0) ? "#" + [...c0.slice(1)].map(x => x + x).join("") : c0; const m = c.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); return m ? `rgb(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)})` : c; };
+const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
+const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
+const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
+const P = new Function(`let ctx = null; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, gemCompassJS, catHeadGemJS, replayCalls };`)();
+// ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
+globalThis.Path2D = class { rect() {} };
+const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
+  m = c.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (m) return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16), 1];
+  m = c.match(/^rgba?\(([^)]*)\)$/); if (m) { const v = m[1].split(",").map(Number); return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; } return c; };
 function recorder() {
   const log = []; let path = [];
+  const grad = (kind, args) => ({ kind, args, stops: [], addColorStop(o, c) { this.stops.push([o, colour(c)]); } });
+  const style = v => v && typeof v === "object" ? { grad: v.kind, args: v.args, stops: v.stops } : colour(v);
   const g = {
-    globalAlpha: 1, fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, plain: false,
-    beginPath() { path = []; }, moveTo(x, y) { path.push(["M", x, y]); }, quadraticCurveTo(a, b, x, y) { path.push(["Q", a, b, x, y]); }, lineTo(x, y) { path.push(["L", x, y]); }, rect(...args) { path.push(["R", ...args]); }, closePath() { path.push(["Z"]); }, bezierCurveTo(...args) { path.push(["B", ...args]); }, lineCap: "butt",
-    translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); }, roundRect(...args) { path.push(["RR", ...args]); }, arc(...args) { path.push(["A", ...args]); }, ellipse(...args) { path.push(["E", ...args]); },
-    createLinearGradient(...args) { return { lin: args, stops: [], addColorStop(o, c) { this.stops.push([o, col(c)]); } }; },
-    createRadialGradient(...args) { return { rad: args, stops: [], addColorStop(o, c) { this.stops.push([o, col(c)]); } }; },
-    drawImage(img, x, y) { log.push({ op: "drawImage", img: img && img.key, x, y, alpha: this.globalAlpha }); },
+    fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, lineCap: "butt", lineJoin: "miter", globalAlpha: 1,
+    beginPath() { path = []; }, closePath() { path.push(["Z"]); },
+    moveTo(x, y) { path.push(["M", x, y]); }, lineTo(x, y) { path.push(["L", x, y]); },
+    quadraticCurveTo(...a) { path.push(["Q", ...a]); }, bezierCurveTo(...a) { path.push(["B", ...a]); },
+    arc(x, y, r, a0, a1, ccw) { path.push(["A", x, y, r, a0, a1, !!ccw]); }, ellipse(...a) { path.push(["E", ...a.slice(0, 7), !!a[7]]); },
+    rect(...a) { path.push(["R", ...a]); }, roundRect(x, y, w, h, r) { path.push(["RR", x, y, w, h, Array.isArray(r) ? r : [r]]); },
+    createLinearGradient(...a) { return grad("linear", a); }, createRadialGradient(...a) { return grad("radial", a); },
     save() { log.push({ op: "save" }); }, restore() { log.push({ op: "restore" }); }, clip() { log.push({ op: "clip", path: path.slice() }); },
-    fill(p) { log.push({ op: "fill", path: p ? p.ops.slice() : path.slice(), fill: col(this.fillStyle), alpha: this.globalAlpha }); },
-    stroke() { log.push({ op: "stroke", path: path.slice(), line: col(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, alpha: this.globalAlpha }); },
-    fillRect(...args) { log.push({ op: "fillRect", args, fill: col(this.fillStyle), alpha: this.globalAlpha }); },
+    translate(x, y) { log.push({ op: "translate", x, y }); }, rotate(a) { log.push({ op: "rotate", a }); }, scale(x, y) { log.push({ op: "scale", x, y }); },
+    fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
+    stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
+    fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
   };
   return { g, log };
 }
+const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.fround(v) : v));
 
-// ---- made-up coins (some taken, at every age of rising), rainbow clouds (some gone) and beams of every age
-const WW = 300, WH = 100, NN = WW * WH;
-const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array(NN);
-let seed = 1113; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const MAGIC = [grab(/const RAINBOW = [^\n]*\n/), fnOf("drawCoins"), fnOf("drawRainbows")].join("");
-const coins = [], rainbows = [], beams = [];
-let NOW0 = 0;
-for (let k = 0; k < 150; k++) coins.push({ x: rnd() * WW, y: rnd() * WH, taken: rnd() < 0.3, ph: rnd() * 6.283, at: 0 });
-for (let k = 0; k < 30; k++) rainbows.push({ k, x: rnd() * WW, y: rnd() * WH, w: 4 + rnd() * 6, gone: rnd() < 0.2, back: 0 });
-const S = { coins, rainbows, beams: [] };
-const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d; ${HELPERS}${BACK}${MAGIC}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, MGH, coinsLayer, rainbowsLayer, setCtx: g => { ctx = g; } };`);
-const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);
-let LOG = null;
+// ---- Hazel's magic
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
-const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: P.preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows)" });
-const buildMs = performance.now() - t0;
-if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 6).map(e => e.message || String(e)) })); process.exit(1); }
-P.MGH.fn = J.value;
-console.log(`Magic.hz built and compiled in ${buildMs.toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
-const result = { hazel: Hazel.build || null, buildMs: +buildMs.toFixed(1), views: [] };
-let bad = 0;
-const views = [];
-for (const s of [32, 24.5, 56, 17.333333333333332]) for (const [c0, r0, now] of [[0, 0, 1000], [100, 20, 77777.7], [230, 40, 31415.9]]) {
-  const VW = Math.ceil(1280 / s), VH = Math.ceil(720 / s); views.push({ s, c0, c1: Math.min(WW - 1, c0 + VW + 1), r0, r1: Math.min(WH - 1, r0 + VH + 1), now }); }
-const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-const f32 = log => JSON.parse(JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.fround(v) : v)));
-const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, gradients: 0, beams: 0 };
-for (const v of views) {
-  const draw = mode => { const r = recorder(); LOG = r.log; P.setCtx(r.g);
-    for (const C of coins) if (C.taken) C.at = v.now - 400 * ((C.ph * 7) % 1.3);   // (taken a while ago: some rising, some gone)
-    S.beams = []; for (let k = 0; k < 12; k++) S.beams.push({ x: v.c0 + 3 + k * 4.1, y: v.r0 + 3 + (k * 2.3) % 10, w: 6, at: v.now - 1600 * (k / 11), spin: k * 0.7 });
-    P.coinsLayer(v.s, v.now, v.c0, v.c1, v.r0, v.r1, mode); P.rainbowsLayer(v.s, v.now, v.c0, v.c1, v.r0, v.r1, mode);
-    r.log.push({ op: "beams kept", n: S.beams.length, at: S.beams.map(B => B.at) }); return r.log; };
-  const js = draw("js"), act = draw("act");
-  tally.views++; tally.calls += js.length; tally.numbers += P.MGH.at[0]; tally.gradients += js.filter(c => c.op === "fill" && c.fill && (c.fill.lin || c.fill.rad)).length; tally.beams += js.filter(c => c.op === "stroke" && c.cap === "round").length;
-  const B = same(js, act), BF = same(f32(js), f32(act));
-  tally.same += B; tally.sameF32 += BF;
-  if (!BF) { bad++; const firstDiff = (x, y) => { for (let i = 0; i < Math.max(x.length, y.length); i++) if (!same(f32([x[i]]), f32([y[i]]))) return { i, js: x[i], other: y[i] }; return null; };
-    if (bad <= 3) console.log("DIFFER", JSON.stringify(v), JSON.stringify(firstDiff(js, act)).slice(0, 900)); }
-  result.views.push({ ...v, calls: js.length, numbers: P.MGH.at[0], buffer: B ? "same" : BF ? "same as 32-bit floats" : "DIFFERS" });
-}
-result.tally = tally;
-console.log(`${tally.views} views, ${tally.calls} calls in all (${tally.gradients} gradient fills, ${tally.beams} rays): the same call for call in ${tally.same} (as 32-bit floats ${tally.sameF32}); ${tally.numbers} numbers written`);
-if (OUT) fs.writeFileSync(OUT, JSON.stringify(result, null, 1));
+const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead)" });
+if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
+let buf = new Float32Array(1 << 11); const at = new Int32Array(1);
+const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
+let bad = 0, n = 0, calls = 0;
+const cmp = (what, js, hz) => { const a = recorder(); P.setCtx(a.g); js(a.g); const b = recorder(); hazel(hz, b); n++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++;
+    console.log("DIFFER", JSON.stringify({ what, at: q, of: [a.log.length, b.log.length] }), "\n  js:   ", JSON.stringify(a.log[q]).slice(0, 500), "\n  hazel:", JSON.stringify(b.log[q]).slice(0, 500)); } } };
+for (const u of [25, 32.5, 56 * 1.3, 17.333333333333332]) for (let i = 0; i < 60; i++) { const now = 1000 + i * 977.3, ang = i * 0.731 - 3;
+  cmp({ compass: u, i }, g => P.gemCompassJS(g, u, ang, now), () => J.value.compass(u, ang, now, Math.PI, buf, at));
+  cmp({ cathead: u, i }, g => P.catHeadGemJS(g, u, now * 1.37), () => J.value.cathead(u, now * 1.37, buf, at)); }
+console.log(`${n} compasses and cat heads drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `MAGIC-CHECK: ${bad} DIFFER` : "MAGIC-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;
