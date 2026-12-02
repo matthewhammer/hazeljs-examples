@@ -1,0 +1,21 @@
+# Gnome world's speed run bot's hands: the page's botStep and botHands with their JavaScript and with world/step/Bot.hz, the keys, the queued jump and every field of the bot the same after every step. Node only.
+name: bot check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Bot.hz", "world/step/bot-preamble.hz", "world/app.js", "node/bot-check.mjs", ".github/workflows/bot-check.yml"]
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 30,000 steps, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/bot-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

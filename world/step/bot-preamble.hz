@@ -1,0 +1,6 @@
+# The speed run's bot's own types (step/Bot.hz; a preamble of its own). The bot as it steers (its step along its way, how long it has made no headway, its tries, and where it last made some: whether it has, where, at which step); the gnome as the bot sees it; the keys it presses; the world's queued jump; the world's size #
+type BotState = (k = Int, still = Int, tries = Int, hasAnchor = Bool, ax = Float, ay = Float, ak = Int) in
+type BotGnome = (x = Float, y = Float, vx = Float, dt = Float, ground = Bool, climb = Bool, swim = Bool, under = Bool, pack = Bool, kit = Int) in
+type BotKeys = (left = Bool, right = Bool, up = Bool, down = Bool, dig = Bool, dash = Bool) in
+type BotWorld = (jumpQueued = Bool) in
+type BotSize = (ww = Int, wh = Int) in

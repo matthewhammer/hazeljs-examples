@@ -1,0 +1,63 @@
+# The speed run's bot's hands, in Hazel (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"; "The speedrun bot is the complement to the rules --- having both in Hazel is very satisfying"): the page's botStep from its headway on. Headway: a step further along its way, a tile dug, or a tile and a half gone; none for 240 steps, it is stuck (a try more; the page then looks for another way, or leaves the target). Steering, only through the keys, as a player would: along its way, the next tiles it reaches counted; up (a jump from the ground, or out of the water, onto a bank a tile higher), down (and the digger on a slope), across, letting go in time to stop over a tile, the dash held along four open tiles or more of its way the same way across #
+let ab : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
+let sign : Float -> Float = fun v -> use Float in if v > 0 then 1 else if v < 0 then 0 - 1 else 0;
+let hyp : (Float, Float) -> Float = fun (x, y) -> use Float in sqrt(x * x + y * y);
+let nthI : ([Int], Int) -> Int = fun (xs, k) -> case xs | [] => 0 - 1 | x :: more => (if k <= 0 then x else nthI(more, k - 1)) end;
+let len : [Int] -> Int = fun xs -> case xs | [] => 0 | _ :: more => 1 + len(more) end;
+let imin : (Int, Int) -> Int = fun (a, b) -> if a < b then a else b;
+# Headway, or none: answers whether the bot is stuck #
+let headway : (Obj(BotState), BotGnome) -> Act(Bool) = fun (bot, g) ->
+  let k <- get(field(bot, "k")) in let has <- get(field(bot, "hasAnchor")) in let ax <- get(field(bot, "ax")) in let ay <- get(field(bot, "ay")) in let ak <- get(field(bot, "ak")) in
+  let px = (use Float in g.x / 1000) in let py = (use Float in g.y / 1000) in
+  let _ <- (if (has == false) || k > ak || (use Float in hyp(px - ax, py - ay) > 1.5 || g.dt > 0)
+      then (let _ <- (field(bot, "hasAnchor") := true) in let _ <- (field(bot, "ax") := px) in let _ <- (field(bot, "ay") := py) in let _ <- (field(bot, "ak") := k) in field(bot, "still") := 0)
+      else (let s <- get(field(bot, "still")) in field(bot, "still") := s + 1)) in
+  let s <- get(field(bot, "still")) in
+  if s > 240 then (let t <- get(field(bot, "tries")) in let _ <- (field(bot, "still") := 0) in let _ <- (field(bot, "tries") := t + 1) in pure(true)) else pure(false);
+# whether the gnome can climb at (c, r): a ladder, a stair, a hatch, a dug tile, water, or a tree with the climbing pack or the climber (the page's botClimb) #
+let climbs : (BotGnome, BotSize, Bytes, Bytes, Floats32, Bytes, Int, Int) -> Act(Bool) = fun (g, sz, fixes, bg, wat, tree, c, r) ->
+  if c < 0 || c >= sz.ww || r < 0 || r >= sz.wh then pure(false) else
+    (let i = r * sz.ww + c in let f <- fixes[i] in let b <- bg[i] in let w <- wat[i] in let t <- tree[i] in
+      pure(f == 1 || f == 3 || f == 5 || b == 1 || (use Float in w >= 0.5) || ((g.pack || (g.kit / 4) - (g.kit / 8) * 2 == 1) && t == 1)));
+let slopeAt : (BotSize, Bytes, Int, Int) -> Act(Bool) = fun (sz, shape, c, r) ->
+  if c < 0 || c >= sz.ww || r < 0 || r >= sz.wh then pure(false) else (let s <- shape[r * sz.ww + c] in pure(s != 0));
+let openAt : (BotSize, Bytes, Int) -> Act(Bool) = fun (sz, mat, i) ->
+  if i < 0 || i >= sz.ww * sz.wh then pure(false) else (let m <- mat[i] in pure(m == 0));
+# the steps the gnome has reached, among the next four (counted on as it finds them) #
+let reached : ([Int], Int, Int, Int, Int) -> Int = fun (path, n, here, j, k) ->
+  if j < imin(n, k + 4) then (if nthI(path, j) == here then reached(path, n, here, j + 1, j + 1) else reached(path, n, here, j + 1, k)) else k;
+# open tiles of its way ahead, the same way across (a step up or down allowed between them, not two), from step j #
+let runAhead : (Bytes, BotSize, [Int], Int, Int, Int, Int, Int, Int, Int) -> Act(Int) = fun (mat, sz, path, j, stop, dir, gr, pc0, run, ups) ->
+  if j >= stop then pure(run) else
+    (let p = nthI(path, j) in let m <- mat[p] in
+      if m != 0 then pure(run) else
+        (let pc = p - (p / sz.ww) * sz.ww in let pr = p / sz.ww in
+          if pc == pc0 + dir then runAhead(mat, sz, path, j + 1, stop, dir, gr, pc, run + 1, 0)
+          else if pc == pc0 && (if pr - gr < 0 then gr - pr else pr - gr) <= 2 && ups + 1 <= 1 then runAhead(mat, sz, path, j + 1, stop, dir, gr, pc0, run, ups + 1)
+          else pure(run)));
+let across : (Obj(BotKeys), Float) -> Act(()) = fun (keys, ex) -> if (use Float in ex > 0) then (field(keys, "right") := true) else (field(keys, "left") := true);
+# Steering: the bot (bot), the gnome (g, at column gc, row gr, its feet's row gr0, its tile here), the keys and the world's queued jump, the way (path), the world's arrays and size. Answers false when the way is empty (the page drops the target) #
+let steer : (Obj(BotState), BotGnome, Obj(BotKeys), Obj(BotWorld), [Int], Int, Int, Int, Int, Bytes, Bytes, Bytes, Bytes, Floats32, Bytes, BotSize) -> Act(Bool) = fun (bot, g, keys, w, path, gc, gr, gr0, here, mat, shape, fixes, bg, wat, tree, sz) ->
+  let n = len(path) in let k0 <- get(field(bot, "k")) in
+  let k = reached(path, n, here, k0, k0) in let _ <- (field(bot, "k") := k) in
+  let has <- get(field(bot, "hasAnchor")) in let ak <- get(field(bot, "ak")) in
+  let _ <- (if has && k < ak then (field(bot, "ak") := k) else pure(())) in
+  if n == 0 then pure(false) else
+    (let wp = nthI(path, imin(k, n - 1)) in let wc = wp - (wp / sz.ww) * sz.ww in let wr = wp / sz.ww in
+      let _ <- (if wr < gr then
+          (let _ <- (field(keys, "up") := true) in let cl <- climbs(g, sz, fixes, bg, wat, tree, gc, gr) in let op <- openAt(sz, mat, (gr - 1) * sz.ww + gc) in
+            if ((g.ground && (cl == false)) || (g.swim && (g.under == false))) && op then (field(w, "jumpQueued") := true) else pure(()))
+        else if wr > gr && (wc == gc || (g.ground == false)) then
+          (let _ <- (if (g.ground == false) || (use Float in ab(g.vx) < 40) then (field(keys, "down") := true) else pure(())) in
+            let s0 <- slopeAt(sz, shape, gc, gr0) in let s1 <- slopeAt(sz, shape, gc, gr0 + 1) in
+            if g.ground && wc == gc && (use Float in ab(g.vx) < 40) && (s0 || s1) then (field(keys, "dig") := true) else pure(()))
+        else pure(())) in
+      let ex = (use Float in float_of_int(wc) + 0.5 - g.x / 1000) in
+      let stopping = wr != gr && g.ground && (g.climb == false) && (use Float in ab(ex) < 2.5) in
+      let _ <- (if !stopping then (if wc > gc then (field(keys, "right") := true) else if wc < gc then (field(keys, "left") := true) else pure(())) else pure(())) in
+      let _ <- (if !stopping && g.ground && (g.climb == false) && (g.swim == false) && (g.under == false) && wc != gc then
+          (let run <- runAhead(mat, sz, path, k, imin(n, k + 14), (if wc > gc then 1 else 0 - 1), gr, gc, 0, 0) in if run >= 4 then (field(keys, "dash") := true) else pure(()))
+        else if (use Float in ab(ex) > ab(g.vx) * 3 / 1000 + 0.12 && sign(ex) != 0 - sign(if g.vx != 0 then g.vx else ex)) then across(keys, ex)
+        else if wc != gc && (use Float in ab(g.vx) < 15) then across(keys, ex)
+        else pure(())) in
+      pure(true))

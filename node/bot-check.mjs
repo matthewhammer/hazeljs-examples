@@ -1,0 +1,66 @@
+// node/bot-check.mjs (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"): the
+// speed run's bot's hands. The page's own botStep and botHands (world/app.js, run here as they are) with their JavaScript, against
+// the same with world/step/Bot.hz steering, on made-up ground with slopes, ladders, water and trees, along made-up ways, the gnome
+// in every state (on the ground, climbing, swimming, under, falling, standing still till the bot is stuck and looks for another
+// way): after every step the keys, the queued jump, every field of the bot, its way, the tiles it avoids and what it left the same.
+//   node --stack-size=984 node/bot-check.mjs <hazel-lib.js>
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis; globalThis.self = globalThis;
+require(fs.realpathSync(process.argv[2]));
+const Hazel = globalThis.Hazel;
+const ROOT = new URL("../world/", import.meta.url);
+const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
+const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
+const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
+const WW = 48, WH = 32;
+const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1, F_LADDER = 1, F_STAIR = 3, F_HATCH = 5; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
+  const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array(NN), bg = new Uint8Array(NN), wat = new Float32Array(NN), treeMask = new Uint8Array(NN), gem = new Uint8Array(NN);
+  const S = { g: null, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, banner: null }; const LOG = []; let NEXT = null, REPLAN = null;
+  const RNH = FGH; const botHz = () => !!RNH;
+  const tmark = () => {}, digCount = () => {}, digCan = () => true, botSkip = t => LOG.push(["skip", t.c, t.r]);
+  const botNext = () => { if (!NEXT) return false; const n = NEXT(); BOT.cur = n.t; BOT.path = n.path; BOT.k = 0; BOT.still = 0; BOT.tries = 0; BOT.avoid = new Set(); return true; };
+  const botPlan = (c, r, avoid) => { LOG.push(["replan", c, r, [...(avoid || [])]]); return REPLAN(c, r); };
+  ${grab(/  const treeAt = [^\n]*\n/)}${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
+  ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}
+  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}
+  return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
+const page = FGH => new Function("WW", "WH", "FGH", BODY)(WW, WH, FGH);
+const pre = fs.readFileSync(new URL("step/bot-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Bot.hz", ROOT), "utf8");
+const t0 = Date.now();
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Bot", text: mod }], tail: "(headway = Bot.headway, steer = Bot.steer)" });
+if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
+console.log("compiled in", Date.now() - t0, "ms");
+let rs = 1; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+let bad = 0, steps = 0, stuck = 0, dash = 0, jumps = 0, digs = 0;
+const walk = (c, r, n) => { const p = []; for (let k = 0; k < n; k++) { const d = rr(); c = Math.max(0, Math.min(WW - 1, c + (d < 0.45 ? 1 : d < 0.6 ? -1 : 0))); r = Math.max(0, Math.min(WH - 1, r + (d >= 0.6 && d < 0.8 ? 1 : d >= 0.8 ? -1 : 0))); p.push(r * WW + c); } return p; };
+const state = W => JSON.stringify([W.S.keys, W.S.jumpQueued, W.BOT.k, W.BOT.still, W.BOT.tries, W.BOT.hasAnchor, W.BOT.ax, W.BOT.ay, W.BOT.ak, !!W.BOT.cur, W.BOT.path, [...(W.BOT.avoid || [])], W.LOG]);
+for (let w = 0; w < 5; w++) {
+  const A = makeWorld(w, false), B = makeWorld(w, true);
+  let gx = 10.5, gy = 12, still = 0;
+  for (let k = 0; k < 6000; k++) {
+    rs = w * 31337 + k + 1;
+    if (still > 0) still--; else if (rr() < 0.004) still = 260 + Math.floor(rr() * 40); else { gx = Math.max(0.2, Math.min(WW - 0.2, gx + (rr() - 0.5) * 0.6)); gy = Math.max(1.2, Math.min(WH - 0.2, gy + (rr() - 0.5) * 0.4)); }
+    if (rr() < 0.3) gy = Math.min(gy, 8.5); const g = { x: Math.round(gx * 1000), y: Math.round(gy * 1000), vx: Math.round((rr() - 0.5) * 300), dt: still > 0 ? 0 : rr() < 0.02 ? 1 : 0, ground: rr() < 0.6, climb: rr() < 0.15, swim: rr() < 0.15, under: rr() < 0.1, climbPack: rr() < 0.3, kit: Math.floor(rr() * 8) };
+    const seed = w * 999 + k;
+    for (const W of [A, B]) { W.S.g = { ...g }; W.S.jumpQueued = false;
+      W.set(() => { rs = seed; const c = Math.floor(gx), r = Math.floor(gy); const straight = rr() < 0.4, sr = Math.min(7, Math.max(1, r)); return { t: { c: Math.floor(rr() * WW), r: Math.floor(rr() * WH), what: "x" }, path: straight ? Array.from({ length: 12 }, (_, j) => sr * WW + Math.max(0, Math.min(WW - 1, c + j))) : walk(c, r, 5 + Math.floor(rr() * 30)) }; },
+        (c, r) => { rs = seed + 7; return rr() < 0.15 ? [] : walk(Math.floor(gx), Math.floor(gy), 4 + Math.floor(rr() * 25)); }); }
+    rs = seed + 3; const drop = rr() < 0.01;
+    for (const W of [A, B]) { if (drop) W.BOT.cur = null; W.botStep(); }
+    steps++;
+    const a = state(A), b = state(B);
+    if (a !== b) { bad++; let i = 0; while (a[i] === b[i]) i++; console.log("world", w, "step", k, "differs at", i, "\n JS " + a.slice(Math.max(0, i - 250), i + 150) + "\n HZ " + b.slice(Math.max(0, i - 250), i + 150)); break; }
+    if (A.S.keys.dash) dash++; if (A.S.jumpQueued) jumps++; if (A.S.keys.dig) digs++;
+  }
+  stuck += A.LOG.filter(e => e[0] === "replan").length;
+}
+console.log(steps, "steps;", stuck, "times stuck and a way looked for,", dash, "dashes,", jumps, "jumps,", digs, "digs on slopes :", bad ? bad + " worlds differ" : "all the same");
+process.exit(bad ? 1 : 0);
+
+function makeWorld(w, hz) {
+  const W = page(hz ? { fn: J.value } : null); rs = 17 + w;
+  for (let i = 0; i < WW * WH; i++) { W.mat[i] = i < 9 * WW || rr() < 0.6 ? 0 : 1 + Math.floor(rr() * 6); if (rr() < 0.1) W.shape[i] = 1 + Math.floor(rr() * 2); if (rr() < 0.05) W.fix[i] = [1, 3, 5][Math.floor(rr() * 3)]; if (rr() < 0.1) W.bg[i] = 1; W.wat[i] = rr() < 0.1 ? rr() : 0; if (rr() < 0.1) W.treeMask[i] = 1; }
+  return W;
+}

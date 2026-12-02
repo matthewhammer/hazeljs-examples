@@ -1,15 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.286",
- "base": 424731,
+ "version": "0.0.287",
+ "base": 423157,
  "baseBy": {
-  "checks": 60702,
-  "page": 109687,
-  "helpers": 56736,
+  "checks": 36389,
+  "page": 109991,
+  "helpers": 55514,
   "drawing": 70742,
-  "update": 39787,
-  "making": 25753,
-  "glue": 61324
+  "update": 37564,
+  "making": 25795,
+  "glue": 61376,
+  "bot": 25786
  },
  "parts": {
   "rules": {
@@ -46,13 +47,13 @@
    "label": "the speed run's plan",
    "hazel": 12137,
    "js": 2491,
-   "cat": "rules"
+   "cat": "bot"
   },
   "way": {
    "label": "the speed run's way",
    "hazel": 5336,
    "js": 3888,
-   "cat": "rules"
+   "cat": "bot"
   },
   "folk": {
    "label": "villagers, squirrels, insects, hawks",
@@ -107,6 +108,12 @@
    "hazel": 10346,
    "js": 3594,
    "cat": "update"
+  },
+  "bot": {
+   "label": "the speed run's bot: its headway and its steering",
+   "hazel": 6074,
+   "js": 2879,
+   "cat": "bot"
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs",
