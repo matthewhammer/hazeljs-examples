@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chrome } from "./cdp.mjs";
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "draw-parts";
-const RUN_MS = +(process.env.RUN_MS || 25000), SAMPLE_US = 500;
+const RUN_MS = +(process.env.RUN_MS || 90000), SAMPLE_US = 500;
 const SETUPS = [{ name: "all-js", q: "&all=js" }, { name: "mix", q: "&all=mix" }, { name: "most-hazel", q: "&all=hazel" }];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
@@ -32,12 +32,16 @@ for (const U of SETUPS) {
     await sleep(8000);
     await p.eval(`WorldTest.loadText(${JSON.stringify(SAVE)}, "dig-54195.json").then(() => true)`);
     await sleep(3000);
-    const info = await p.eval(`(() => { const T = WorldTest, S = T.S; S.asking = false; S.menu = false; T.PERF.on = true; T.PERF.flush = true; const cv = document.getElementById("world");
+    const info = await p.eval(`(() => { const T = WorldTest, S = T.S; S.asking = false; S.menu = false; T.PERF.on = true; T.PERF.flush = false; T.CANVAS.by = {}; const cv = document.getElementById("world");
       return { canvas: cv.width + "×" + cv.height, tile: T.tile ? T.tile() : 0, found: S.found, level: S.level, share: (document.querySelector("#balance-only") || {}).textContent || "" }; })()`);
     log(`== ${U.name}: canvas ${info.canvas}, a tile ${info.tile} px, gems found ${info.found}`);
     await p.send("Profiler.enable"); await p.send("Profiler.setSamplingInterval", { interval: SAMPLE_US }); await p.send("Profiler.start");
     await p.eval(`(() => { const T = WorldTest; T.PERF.rec = []; T.bot(true); return T.BOT.on; })()`);
-    await sleep(RUN_MS);
+    // (Matthew: "oh, maybe a memory leak"; "restarting the page helped") the pictures kept, every 5 s of the run: how many pixels, made, let go
+    const mem = []; for (let t = 0; t < RUN_MS; t += 5000) { await sleep(5000); mem.push(await p.eval(`(() => { const C = WorldTest.CANVAS; return { s: ${t / 1000 + 5}, mpx: +(C.px / 1e6).toFixed(2), made: C.made, freed: C.freed }; })()`)); }
+    log(`  pictures kept (Mpx) every 5 s: ` + mem.map(m => m.mpx).join(" ") + `; made ${mem[mem.length - 1].made}, let go ${mem[mem.length - 1].freed}`);
+    const by = await p.eval(`JSON.stringify(Object.entries(WorldTest.CANVAS.by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => [k.replace(/^at /, "").replace(/ \\(.*\\/world\\//, " ("), +(v / 1e6).toFixed(2)]))`);
+    log(`  who keeps them (Mpx): ` + JSON.parse(by).map(([k, v]) => `${k} ${v}`).join(" · "));
     const R = await p.eval(`(() => { const T = WorldTest; const rec = T.PERF.rec; T.PERF.rec = null; T.bot(false); return { rec, phase: T.BOT.phase, dug: T.S.g ? T.S.g.x : 0 }; })()`);
     const P = (await p.send("Profiler.stop")).profile; p.ws.close();
     const rec = R.rec.filter(r => r.draw > 0), draws = rec.map(r => r.draw), gaps = rec.map(r => r.gap).filter(x => x > 0);
@@ -49,7 +53,7 @@ for (const U of SETUPS) {
     for (let i = 0; i < P.samples.length; i++) { const n = byId.get(P.samples[i]), dt = (P.timeDeltas[i + 1] || SAMPLE_US) / 1000; if (n.callFrame.functionName === "(idle)") continue; const k = nameOf(n); self.set(k, (self.get(k) || 0) + dt); total += dt; }
     const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 25);
     log(`  the page's thread (${f1(total / 1000)} s busy), top functions by self time: ` + top.map(([k, v]) => `${k} ${f1(100 * v / total)}%`).join(" · "));
-    result[U.name] = { info, frames: rec.length, gapMedian: q(gaps, 0.5), drawMedian: q(draws, 0.5), drawP90: q(draws, 0.9), parts: med, top };
+    result[U.name] = { mem, by: JSON.parse(by), info, frames: rec.length, gapMedian: q(gaps, 0.5), drawMedian: q(draws, 0.5), drawP90: q(draws, 0.9), parts: med, top };
   } catch (e) { log(`${U.name}: FAILED: ` + (e && e.stack || e)); code = 1; }
 }
 // the parts side by side

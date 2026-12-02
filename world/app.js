@@ -107,7 +107,8 @@
     for (let k = 0; k < 2; k++) {
       let cv = null, g = null;
       if (CANVAS.px + px <= CANVAS.cap) { cv = document.createElement("canvas"); cv.width = w; cv.height = h; try { g = cv.getContext("2d"); } catch (e) { g = null; } }
-      if (g && cv.width === w && cv.height === h) { cv._px = px; CANVAS.px += px; CANVAS.made++; if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px; return cv; }
+      if (g && cv.width === w && cv.height === h) { cv._px = px; CANVAS.px += px; CANVAS.made++;
+        if (CANVAS.by) { const k = ((new Error().stack || "").split("\n").find((l, i) => i > 1 && !/newCanvas/.test(l)) || "?").trim().replace(/\?[^:]*/, ""); cv._by = k; CANVAS.by[k] = (CANVAS.by[k] || 0) + px; }   /* (2026-12-02: who keeps what, when a check asks: CANVAS.by = {}) */ if (CANVAS.px > CANVAS.peak) CANVAS.peak = CANVAS.px; return cv; }
       if (cv) cv.width = cv.height = 0;
       CANVAS.fails++; CANVAS.failPx = px; CANVAS.lastFail = new Date().toISOString(); if (!CANVAS.firstFail) CANVAS.firstFail = CANVAS.lastFail;
       keep("canvasTrouble", { at: CANVAS.lastFail, first: CANVAS.firstFail, fails: CANVAS.fails, keptMpx: +(CANVAS.px / 1e6).toFixed(1), peakMpx: +(CANVAS.peak / 1e6).toFixed(1), wantPx: px, purges: CANVAS.purges });
@@ -115,7 +116,7 @@
     }
     const b = document.createElement("canvas"); b.width = b.height = 1; b._blank = true; return b;   // (drawn as next to nothing; let go of with the caches)
   }
-  function dropCanvas(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; cv._px = 0; cv.width = cv.height = 0; CANVAS.freed++; }
+  function dropCanvas(cv) { if (!cv || !cv._px) return; CANVAS.px -= cv._px; if (CANVAS.by && cv._by) CANVAS.by[cv._by] -= cv._px; cv._px = 0; cv.width = cv.height = 0; CANVAS.freed++; }
   const SND = window.DigSound || null;
   // (^ticket(902)) numbers with their thousands marked, by one formatter made as the page loads: the first toLocaleString sets up
   // the browser's number formats (12 ms in Node on the laptop), and the HUD's first line of the speed run's dig took a 70 ms frame
@@ -1102,6 +1103,8 @@
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
+    // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, world: () => S,
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
     song: b => { if (!viewNear(b.mode === "fly" ? b.fly.x1 : b.x, 14) && !viewNear(b.x, 14)) return; const g = S.g; songStep(H(), b, g.x / 1000, g.y / 1000 - 0.5); },
