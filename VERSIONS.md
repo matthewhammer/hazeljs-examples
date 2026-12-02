@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.318 (2026-12-02)
+
+- **Gnome world: the HUD's overview map marks and its banner are drawn by Hazel** (the drawing toward 100%: hud()'s drawing, moved out piece by piece). On the overview map, the view's box, each thing still to find on a dark spot, the gem the finder points to (pulsing), the gnome's red dot and the map's rim; and the banner, big words a moment over the game, fading, wrapped in as many lines as fit across: they were drawn inside hud(), and are now hudMapMarksJS and hudBannerJS, with world/draw/Hud.hz drawing the same by call (a new program). Hazel wraps the banner itself, measuring each line on the canvas; the page splits its words at the spaces. A new check, node/hud-check.mjs (with its workflow): 60 frames, 751 marks, 60 banners (long, short, empty, double-spaced), 2,335 calls, all the same. ⚙️ Advanced has a 🗺️ switch for it.
+
 ## 0.0.317 (2026-12-02)
 
 - **Gnome world: the words floating up and the gnome's swimming marks are drawn by Hazel** (the drawing toward 100%: with these, the last of draw()'s own drawing is out of it; what stays in draw() is the order things are drawn in, the camera and the gnome's pose). The words that rise and fade where something happened, and the air bubbles over the gnome under water (red when nearly out) and the ripples either side when it swims, were drawn inside draw(); they are now drawWordsJS and drawSwimMarksJS, and world/draw/Pointers.hz's words and swimMarks draw the same by call. Hazel also drops a faded word from the page's list itself (the list's splice, called newest first as the page's loop runs, so a word dropped never moves one still to come). The pointers check now draws words and gnomes in the water too: 225 words (90 dropped, the words left the same), 235 gnomes in the water, 7,835 calls, all the same.

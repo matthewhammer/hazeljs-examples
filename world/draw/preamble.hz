@@ -171,3 +171,7 @@ type Word = (t = String, x = Float, y = Float, at = Float) in
 type WordView = (s = Float, now = Float) in
 # The gnome in the water as a frame draws its marks (2026-12-02): the tile and clock, where it is (gx, gy, in tiles), its air left, under or swimming at the top, in diving gear, and the page's pi #
 type SwimView = (s = Float, now = Float, gx = Float, gy = Float, air = Float, under = Bool, swim = Bool, gear = Bool, pi = Float) in
+# The HUD as a frame draws it (2026-12-02): its scale (k), the clock; the overview map's box on the canvas (mx, my, mw, mh); the view's top left and size and the world's size, in tiles; the gnome (gx, gy); the gem the finder aims at if it does (gem; gemX, gemY, in tiles) #
+type HudView = (k = Float, now = Float, mx = Float, my = Float, mw = Float, mh = Float, camX = Float, camY = Float, vw = Float, vh = Float, ww = Float, wh = Float, gx = Float, gy = Float, gem = Bool, gemX = Float, gemY = Float) in
+# The banner as a frame draws it: the canvas's size, the HUD's scale, the clock and when the banner went up #
+type BannerView = (cw = Float, ch = Float, k = Float, now = Float, t = Float) in

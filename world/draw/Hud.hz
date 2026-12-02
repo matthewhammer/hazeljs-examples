@@ -1,0 +1,68 @@
+# The HUD, in Hazel (2026-12-02, the drawing toward 100%: hud()'s drawing moved out, piece by piece): drawn on the canvas by call, as the page's hudMapMarksJS #
+let k0 : (ItemCtx, String) -> Act(()) = fun (c, m) -> let _ <- call(c, m, ()) in pure(());
+let fs : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "fillStyle") := col;
+let ss : (ItemCtx, String) -> Act(()) = fun (c, col) -> field(c, "strokeStyle") := col;
+let lw : (ItemCtx, Float) -> Act(()) = fun (c, w) -> field(c, "lineWidth") := w;
+let px : (String, Float) -> String = fun (bold, v) -> bold ++ string_of_int(int_of_float(use Float in floor(v + 0.5))) ++ "px sans-serif";
+let dot : (ItemCtx, Float, Float, Float) -> Act(()) = fun (c, x, y, r) -> let _ <- k0(c, "beginPath") in let _ <- call(c, "arc", (x, y, r, 0., 7.)) in k0(c, "fill");
+# A thing still to find, on the map: its picture on a dark spot rimmed gold #
+let mapItem : (ItemCtx, Obj(ItemFx), HudView, Obj(ItemAt)) -> Act(()) = fun (c, fx, v, it) ->
+  let taken <- get(field(it, "taken")) in
+  if taken then pure(()) else
+    (let x <- get(field(it, "x")) in let y <- get(field(it, "y")) in let kind <- get(field(it, "kind")) in
+      let ix = (use Float in v.mx + x / v.ww * v.mw) in let iy = (use Float in v.my + y / v.wh * v.mh) in
+      let _ <- fs(c, "rgba(0,0,0,0.55)") in let _ <- dot(c, ix, iy, (use Float in 8 * v.k)) in let _ <- ss(c, "#fde68a") in let _ <- lw(c, 1.5) in let _ <- k0(c, "stroke") in
+      let icon <- call(fx, "itemIcon", kind) in let _ <- call(c, "fillText", (icon, ix, (use Float in iy + 0.5 * v.k))) in pure(()));
+let mapItems : (ItemCtx, Obj(ItemFx), HudView, [Obj(ItemAt)]) -> Act(()) = fun (c, fx, v, its) ->
+  case its
+  | [] => pure(())
+  | it :: more => (let _ <- mapItem(c, fx, v, it) in mapItems(c, fx, v, more))
+  end;
+# The gem the finder points to, big on the map, pulsing #
+let mapGem : (ItemCtx, HudView) -> Act(()) = fun (c, v) ->
+  if v.gem then
+    (let ix = (use Float in v.mx + v.gemX / v.ww * v.mw) in let iy = (use Float in v.my + v.gemY / v.wh * v.mh) in let pz = (use Float in 1 + 0.15 * sin(v.now / 220)) in
+      let _ <- fs(c, "rgba(46,16,101,0.75)") in let _ <- dot(c, ix, iy, (use Float in 12 * v.k * pz)) in let _ <- ss(c, "#c4b5fd") in let _ <- lw(c, 2.) in let _ <- k0(c, "stroke") in
+      let _ <- (field(c, "font") := px("", (use Float in 19 * v.k))) in let _ <- call(c, "fillText", ("💎", ix, (use Float in iy + 0.5 * v.k))) in
+      field(c, "font") := px("", (use Float in 13 * v.k)))
+  else pure(());
+# The overview map's marks (the page's hudMapMarksJS): the view's box, the things to find, the gem, the gnome's red dot, the rim #
+let mapMarks : (ItemCtx, Obj(ItemFx), HudView, [Obj(ItemAt)]) -> Act(()) = fun (c, fx, v, its) ->
+  let _ <- ss(c, "#fff") in let _ <- lw(c, 1.5) in
+  let _ <- call(c, "strokeRect", ((use Float in v.mx + v.camX / v.ww * v.mw), (use Float in v.my + v.camY / v.wh * v.mh), (use Float in v.vw / v.ww * v.mw), (use Float in v.vh / v.wh * v.mh))) in
+  let _ <- (field(c, "textAlign") := "center") in let _ <- (field(c, "textBaseline") := "middle") in let _ <- (field(c, "font") := px("", (use Float in 13 * v.k))) in
+  let _ <- mapItems(c, fx, v, its) in let _ <- mapGem(c, v) in
+  let _ <- (field(c, "textAlign") := "left") in let _ <- (field(c, "textBaseline") := "top") in
+  let _ <- fs(c, "#ef4444") in let _ <- dot(c, (use Float in v.mx + v.gx / v.ww * v.mw), (use Float in v.my + v.gy / v.wh * v.mh), (use Float in 3 * v.k)) in
+  let _ <- ss(c, "rgba(255,255,255,0.6)") in let _ <- lw(c, 1.) in let _ <- call(c, "strokeRect", (v.mx, v.my, v.mw, v.mh)) in pure(());
+# The banner (the page's hudBannerJS): its words (the page's, split at spaces) in lines as wide as fit, each word onto the line before it if the two still fit; the lines in order, the widest's width #
+let wrapOne : (Obj(ItemFx), Float, [String], String) -> Act([String]) = fun (fx, room, acc, w) ->
+  case acc
+  | [] => pure([w])
+  | last :: rest => (let t = last ++ " " ++ w in let tw <- call(fx, "textWidth", t) in pure(if (use Float in tw <= room) then t :: rest else w :: acc))
+  end;
+let wrap : (Obj(ItemFx), Float, [String], [String]) -> Act([String]) = fun (fx, room, acc, ws) ->
+  case ws
+  | [] => pure(acc)
+  | w :: more => (let acc2 <- wrapOne(fx, room, acc, w) in wrap(fx, room, acc2, more))
+  end;
+let rev : ([String], [String]) -> [String] = fun (acc, ls) -> case ls | [] => acc | l :: more => rev(l :: acc, more) end;
+let widest : (Obj(ItemFx), Float, [String]) -> Act(Float) = fun (fx, m, ls) ->
+  case ls
+  | [] => pure(m)
+  | l :: more => (let w <- call(fx, "textWidth", l) in widest(fx, (use Float in float_max(m, w)), more))
+  end;
+let lines : (ItemCtx, BannerView, Float, Float, [String]) -> Act(()) = fun (c, v, y0, j, ls) ->
+  case ls
+  | [] => pure(())
+  | l :: more => (let _ <- call(c, "fillText", (l, (use Float in v.cw / 2), (use Float in y0 + (8 + 30 * j) * v.k))) in lines(c, v, y0, (use Float in j + 1), more))
+  end;
+let count : (Float, [String]) -> Float = fun (n, ls) -> case ls | [] => n | l :: more => count((use Float in n + 1), more) end;
+let banner : (ItemCtx, Obj(ItemFx), BannerView, [String]) -> Act(()) = fun (c, fx, v, ws) ->
+  let k = v.k in let f = (use Float in float_min(1, (3500 - (v.now - v.t)) / 500)) in
+  let _ <- (field(c, "globalAlpha") := f) in let _ <- (field(c, "font") := px("bold ", (use Float in 24 * k))) in let _ <- (field(c, "textAlign") := "center") in
+  let back <- wrap(fx, (use Float in v.cw - 56 * k), [], ws) in let ls = rev([], back) in
+  let wmax <- widest(fx, 0., ls) in let bw = (use Float in float_min(v.cw - 24 * k, wmax)) in let y0 = (use Float in v.ch * 0.18) in
+  let _ <- fs(c, "rgba(0,0,0,0.35)") in let _ <- k0(c, "beginPath") in
+  let _ <- call(c, "roundRect", ((use Float in v.cw / 2 - bw / 2 - 16 * k), y0, (use Float in bw + 32 * k), (use Float in (10 + 30 * count(0., ls)) * k), (use Float in 10 * k))) in let _ <- k0(c, "fill") in
+  let _ <- fs(c, "#fff") in let _ <- lines(c, v, y0, 0., ls) in field(c, "globalAlpha") := 1.
