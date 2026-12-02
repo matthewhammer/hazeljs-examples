@@ -210,5 +210,14 @@ type SpView = (t = Float, frame = Float, gx = Float, gy = Float, hasG = Bool, y0
 type SpInfo = (deferred = Bool, res = Float, w = Float, h = Float, ox = Float, oy = Float, strips = Bool, sh = Float) in
 type SpTree = (x = Float, h = Float, kind = Float, seed = Float, grow = Float, alive = Bool, fallAt = Float) in
 type SpHouse = (small = Bool) in
+# The picture cache (2026-12-02, draw/Cache.hz): the tile and the cache's limits (the page's TCAP, BIG_PX, SPRITES_KEPT, WHOLE_BUDGET); the page's map of pictures (its size), its frame's painting budget (on, its time so far, the budget, the pictures put off), its count of pictures painted #
+type CaView = (t = Float, tcap = Float, bigPx = Float, kept = Float, budget = Float) in
+type CaMap = (map = Bool) in
+type CaPaint = (on = Bool, ms = Float, budget = Float, put = Float) in
+type CaCount = (painted = Float) in
+type CaFns = (map = Obj(CaMap), paint = Obj(CaPaint), sprites = Obj(CaCount)) in
+# a tree as its picture's key needs it, and what Hazel works out for the picture: its key, its size and anchor in tiles, the tree's drawn height, tall or not, painted by Hazel's Trees or not #
+type CaTree = (h = Float, kind = Float, seed = Float) in
+type CaBox = (key = String, w = Float, h = Float, ox = Float, oy = Float, hT = Float, tall = Bool, hz = Bool) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in

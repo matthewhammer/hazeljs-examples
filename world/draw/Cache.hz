@@ -1,0 +1,52 @@
+# The picture cache, in Hazel (2026-12-02; Matthew: "Picture cache"): the page's spriteJS, out of the booklet's line pictures. A picture kept and made at this tile size is moved to the newest and handed back; past the frame's painting budget, the old picture or none is (one more put off); else it is painted afresh into a new canvas at its scale (or, too big for one canvas, kept to be painted in strips as it is drawn), kept, and the oldest pictures let go while too many are kept or they hold too many pixels. The map, the counts, the canvases and the painters are the page's (d) #
+let ceilF : Float -> Float = fun x -> use Float in 0 - floor(0 - x);
+let mapOf : Obj(CaFns) -> Act(Obj(CaMap)) = fun d -> get(field(d, "map"));
+let picOf : (Obj(CaMap), String) -> Act(Obj(FmOpq)) = fun (m, k) -> call(m, "get", k);
+let deferred : Obj(CaFns) -> Act(Obj(FmOpq)) = fun d -> call(d, "deferred", ());
+let canvasOf : (Obj(CaFns), Float, Float) -> Act(Obj(FmOpq)) = fun (d, w, h) -> call(d, "newCanvas", (w, h));
+let ctxOf : Obj(FmOpq) -> Act(ItemCtx) = fun c -> call(c, "getContext", "2d");
+let keptOf : (Obj(CaFns), Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(Obj(FmOpq)) = fun (d, c, ox, oy, res, w, h) -> call(d, "kept", (c, ox, oy, res, w, h));
+let keep : (Obj(CaMap), String, Obj(FmOpq)) -> Act(()) = fun (m, k, sp) -> let _ <- call(m, "set", (k, sp)) in pure(());
+let drop : (Obj(CaMap), String) -> Act(()) = fun (m, k) -> let _ <- call(m, "delete", k) in pure(());
+# let go of the oldest while too many pictures are kept, or too many pixels, keeping one at least #
+let evict : (Obj(CaFns), CaView, Obj(CaMap), Float) -> Act(()) = fun (d, v, m, guard) ->
+  let n <- call(d, "count", ()) in let px <- call(d, "whole", ()) in
+  if (use Float in guard > 0) && ((use Float in n > v.kept) || (use Float in px > v.budget)) && (use Float in n > 1) then
+    (let k0 <- call(d, "oldest", ()) in let old <- picOf(m, k0) in let _ <- call(d, "forget", old) in let _ <- drop(m, k0) in evict(d, v, m, (use Float in guard - 1)))
+  else pure(());
+# painted afresh: into a canvas of its own, at its scale, its origin moved to its anchor #
+let paintNew : (Obj(CaFns), Float, Float, Float, Float, Float) -> Act(Obj(FmOpq)) = fun (d, w, h, ox, oy, res) ->
+  let ct <- get(field(d, "sprites")) in let p0 <- get(field(ct, "painted")) in let _ <- (field(ct, "painted") := (use Float in p0 + 1)) in
+  let c <- canvasOf(d, w, h) in let g <- ctxOf(c) in
+  let _ <- call(g, "translate", ((use Float in ox * res), (use Float in oy * res))) in let _ <- call(d, "run", (g, res)) in
+  let sp <- keptOf(d, c, ox, oy, res, w, h) in let _ <- call(d, "addWhole", (use Float in w * h)) in pure(sp);
+let fresh : (Obj(CaFns), CaView, Obj(CaMap), String, Float, Float, Float, Float, Bool) -> Act(()) = fun (d, v, m, key, wT, hT, ox, oy, has) ->
+  let pa <- get(field(d, "paint")) in let t0 <- call(d, "perfNow", ()) in
+  let _ <- (if has then (let old <- picOf(m, key) in let _ <- call(d, "forget", old) in pure(())) else pure(())) in
+  let res = (use Float in float_min(v.t, v.tcap)) in let w = ceilF(use Float in wT * res) in let h = ceilF(use Float in hT * res) in
+  let sp <- (if (use Float in w * h > v.bigPx) then call(d, "big", (w, h, ox, oy, res, key)) else paintNew(d, w, h, ox, oy, res)) in
+  let _ <- keep(m, key, sp) in let _ <- evict(d, v, m, 100000.) in
+  let t1 <- call(d, "perfNow", ()) in let ms <- get(field(pa, "ms")) in field(pa, "ms") := (use Float in ms + (t1 - t0));
+# the picture for key (the page's sprite: its size in tiles, its anchor; its painter the page keeps for the call, a function handed through Hazel not coming back whole), left in the page's map; the page hands back what the map then holds for it, or none (2026-12-02: a picture handed back from Hazel holding its canvas came back as a Hazel term) #
+let sprite : (Obj(CaFns), CaView, String, Float, Float, Float, Float) -> Act(()) = fun (d, v, key, wT, hT, ox, oy) ->
+  let m <- mapOf(d) in let has <- call(m, "has", key) in
+  let good <- (if has then (let sp <- picOf(m, key) in let st <- call(d, "tOf", sp) in pure(use Float in st == v.t)) else pure(false)) in
+  if good then (let sp <- picOf(m, key) in let _ <- drop(m, key) in keep(m, key, sp))
+  else
+    (let pa <- get(field(d, "paint")) in let on <- get(field(pa, "on")) in let ms <- get(field(pa, "ms")) in let bu <- get(field(pa, "budget")) in
+      if on && !(use Float in ms < bu) then
+        (let pu <- get(field(pa, "put")) in field(pa, "put") := (use Float in pu + 1))
+      else fresh(d, v, m, key, wT, hT, ox, oy, has));
+# ---- a tree's picture (the page's treeSpriteJS, its painter the page's choice): its key (kind, height, seed, tall or not, front or back, and Hazel's Trees or not), its size and anchor: a tall tree's its box, another's its crown's half width and height #
+let boxOf : (Obj(CaFns), Obj(CaTree)) -> Act((w = Float, h = Float, ox = Float, oy = Float)) = fun (d, t) -> call(d, "tallBox", t);
+let str : (Obj(CaFns), Float) -> Act(String) = fun (d, x) -> call(d, "str", x);
+let treeBox : (Obj(CaFns), Obj(CaTree), String, Bool) -> Act(CaBox) = fun (d, t, part, hz) ->
+  let tall <- call(d, "isTall", t) in let h <- get(field(t, "h")) in let kind <- get(field(t, "kind")) in let seed <- get(field(t, "seed")) in
+  let hT = (use Float in h * (if tall then 1.45 else 1) * (if kind == 4 then 1.1 else 1)) in
+  let sk <- str(d, kind) in let sh <- str(d, h) in let ss <- str(d, seed) in let stem = "tree:" ++ sk ++ ":" ++ sh ++ ":" ++ ss in
+  if tall then
+    (let b <- boxOf(d, t) in pure((key = stem ++ ":1:" ++ part ++ (if hz then ":hz" else ""), w = b.w, h = b.h, ox = b.ox, oy = b.oy, hT = hT, tall = true, hz = hz)))
+  else
+    (let wide <- call(d, "wide", kind) in
+      let half = (use Float in (if kind == 1 then 0.36 else if kind == 4 then 0.68 else 0.58 * wide) * hT + 1.5) in let up = (use Float in (if kind == 1 then 1.2 else 1.08) * hT + 1.5) in
+      pure((key = stem ++ ":0:" ++ part ++ (if hz then ":hz" else ""), w = (use Float in half * 2), h = (use Float in up + 1), ox = half, oy = up, hT = hT, tall = false, hz = hz)))
