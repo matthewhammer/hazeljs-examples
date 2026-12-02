@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.347 (2026-12-02)
+
+- **Gnome world: the water's hand-over to the rivers' rules by Hazel** (the update toward 100%). world/step/WaterTail.hz does what the page's waterTailHazel did each step: each river's open cells handed to Rivers.hold and those it holds set full or empty; the drying tiles to Rivers.pump; the rain begun and timed (Rivers.starts, Rivers.next) and its 24 drops a step, each where the page's random numbers put it, to Rivers.rain; every thirtieth step the land's top tiles to Rivers.dry; the water woken round each tile changed. The lists are real arrays of records in the page's order, each handed as one argument (Reflect.apply: call would hand an array's items as the arguments). node/watertail-check.mjs runs 400 steps both ways (22,761 calls): every list, every tile of water (to the bit), every tile woken, the rain and the random numbers the same.
+
 ## 0.0.346 (2026-12-02)
 
 - **Gnome world: through the vortex by Hazel** (the update toward 100%). world/step/Travel.hz does what the page's travel did: what the gnome carries kept (hearts, rides had and on, points, hero); the level left kept as it is; the level gone to made again as it was left, or fresh if it is new or was left in an earlier shape; if that throws (try_catch), the level left back as it was and the vortex's refusal in the banner; then the gnome at the way out (or the start) with its own kit, its rides, the hero it was, the camera, a banner, a sound, the world kept and the level's welcome. node/travel-check.mjs makes 60 trips both ways (332 calls; levels known and not, made fresh and again, left in an earlier shape, throwing; a vortex or none; the bot on and off): all the same.

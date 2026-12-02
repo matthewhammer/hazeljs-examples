@@ -1,0 +1,82 @@
+# The water's hand-over to the rivers' rules each step, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's waterTailHazelJS. Each river's open cells, from four over its level (or its natural level, the lower) down to its bed, handed to Rivers.hold, and each it holds set full or empty, waking the water round it; the drying tiles to Rivers.pump; the rain begun and timed by Rivers.starts and Rivers.next, its drops (24 a step, where each falls by the page's random numbers) to Rivers.rain; and every thirtieth step the land's top tiles to Rivers.dry. The lists real arrays of records, made in the page's order; the water written by Reflect; the page's wakeNear for each tile changed #
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let setAt : (Obj(TkOpq), Float, Float) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let trunc : Float -> Float = fun x -> use Float in if x < 0 then 0 - floor(0 - x) else floor(x);
+# o.m(x), x its one argument even when it is an array (call would hand an array's items as the arguments) #
+let call1 : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (o, m, x) ->
+  let a <- host("Array") in let box <- construct(a, (x, 0.)) in let _ <- call(box, "pop", ()) in
+  let f <- objOf(o, m) in let r <- host("Reflect") in call(r, "apply", (f, o, box));
+let counted : Obj(TkOpq) -> Act(()) = fun d -> let rv <- objOf(d, "rivers") in let n <- numOr(rv, "calls", 0.) in setF(rv, "calls", (use Float in n + 1));
+let wake : (Obj(TkOpq), Float, Float) -> Act(()) = fun (d, c, r) -> let _ <- call(d, "wakeNear", (c, r)) in pure(());
+# ---- a river's open cells: each column of it, from four over the lower of its level and its natural level, down to its bed #
+let cellsOf : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Obj(TkOpq)) -> Act(()) = fun (d, t, rv, ww, cells) ->
+  let x <- numOr(rv, "x", 0.) in let w <- numOr(rv, "w", 0.) in let lv <- numOr(rv, "level", 0.) in let nat <- numOr(rv, "natural", 0.) in let bed <- objOf(rv, "bed") in
+  let mat <- objOf(t, "mat") in let bg <- objOf(t, "bg") in
+  each(0, int_of_float(w), fun k -> let kf = float_of_int(k) in let c = (use Float in x + kf) in let b <- numAt(bed, kf) in let r0 = (use Float in float_min(lv, nat) - 4) in
+    each(int_of_float(r0), int_of_float(b), fun r -> let rf = float_of_int(r) in
+      if (use Float in rf < 0) then pure(())
+      else (let i = (use Float in rf * ww + c) in let m <- numAt(mat, i) in let g <- numAt(bg, i) in
+        if (use Float in m == 0) && (use Float in g == 0) then (let _ <- call(cells, "push", obj((c = c, r = rf, i = i))) in pure(())) else pure(()))));
+let held : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (d, t, h, cells, lv) ->
+  let wat <- objOf(t, "wat") in let n <- lenOf(cells) in let rw <- list(()) in
+  let _ <- each(0, int_of_float(n), fun k -> let x <- call(cells, "at", float_of_int(k)) in let r <- numOr(x, "r", 0.) in let i <- numOr(x, "i", 0.) in let w <- numAt(wat, i) in let _ <- call(rw, "push", obj((r = r, w = w))) in pure(())) in
+  let set <- call(h, "rivers_hold", (rw, lv)) in let _ <- counted(d) in
+  each(0, int_of_float(n), fun k -> let s <- call(set, "at", float_of_int(k)) in let on <- truthy(s) in
+    if on then (let x <- call(cells, "at", float_of_int(k)) in let r <- numOr(x, "r", 0.) in let i <- numOr(x, "i", 0.) in let c <- numOr(x, "c", 0.) in
+      let _ <- setAt(wat, i, (if (use Float in r >= lv) then 1. else 0.)) in wake(d, c, r))
+    else pure(()));
+let rivers : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t, h, s) ->
+  let rvs <- objOf(s, "rivers") in let n <- lenOf(rvs) in let ww <- numOr(t, "ww", 0.) in
+  each(0, int_of_float(n), fun k -> let rv <- call(rvs, "at", float_of_int(k)) in let cells <- list(()) in let _ <- cellsOf(d, t, rv, ww, cells) in let m <- lenOf(cells) in
+    if (use Float in m == 0) then pure(()) else (let lv <- numOr(rv, "level", 0.) in held(d, t, h, cells, lv)));
+# ---- the drying tiles pumped #
+let pumped : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t, h, s) ->
+  let dry <- objOf(s, "dry") in let n <- lenOf(dry) in
+  if (use Float in n == 0) then pure(())
+  else (let wat <- objOf(t, "wat") in let ww <- numOr(t, "ww", 0.) in let l <- list(()) in
+    let _ <- each(0, int_of_float(n), fun k -> let i <- call(dry, "at", float_of_int(k)) in let w <- numAt(wat, i) in let _ <- call(l, "push", w) in pure(())) in
+    let ws <- call1(h, "rivers_pump", l) in let _ <- counted(d) in
+    each(0, int_of_float(n), fun k -> let i <- call(dry, "at", float_of_int(k)) in let w <- numAt(wat, i) in
+      if (use Float in w > 0) then (let v <- numAt(ws, float_of_int(k)) in let _ <- setAt(wat, i, v) in wake(d, float_mod(i, ww), trunc(use Float in i / ww))) else pure(())));
+# ---- the rain: begun and timed by the rules; its drops this step, each where the page's random numbers put it #
+let drop : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t, drops) ->
+  let u <- call(d, "rand", ()) in let ww <- numOr(t, "ww", 0.) in let wh <- numOr(t, "wh", 0.) in let c = (use Float in floor(u * ww)) in
+  let top <- objOf(t, "top") in let r <- numAt(top, c) in let mat <- objOf(t, "mat") in let wat <- objOf(t, "wat") in let pores <- objOf(t, "pores") in let surf0 <- objOf(t, "surf0") in
+  let i = (use Float in if r < wh then r * ww + c else 0 - 1) in let j = (use Float in if r > 0 && r < wh then (r - 1) * ww + c else 0 - 1) in
+  let mi <- (if (use Float in i >= 0) then numAt(mat, i) else pure(0.)) in let po <- (if (use Float in i >= 0) then numAt(pores, mi) else pure(0.)) in let w <- (if (use Float in i >= 0) then numAt(wat, i) else pure(0.)) in
+  let s0 <- numAt(surf0, c) in let mj <- (if (use Float in j >= 0) then numAt(mat, j) else pure(1.)) in let wj <- (if (use Float in j >= 0) then numAt(wat, j) else pure(0.)) in
+  let _ <- call(drops, "push", obj((i = (use Float in float_max(i, 0)), pores = po, w = w, land = !((use Float in r >= wh) || (use Float in r > s0 + 2)), j = (use Float in float_max(j, 0)), open = (use Float in j >= 0) && (use Float in mj == 0), wj = wj))) in pure(());
+let rained : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (d, t, h, s, now) ->
+  let rn <- numOr(s, "rain", 0.) in let ra <- numOr(s, "rainAt", 0.) in let st <- call(h, "rivers_starts", (trunc(rn), trunc(ra), now)) in
+  let _ <- (if st then (let u <- call(d, "rand", ()) in let n <- call(h, "rivers_next", (now, u)) in let a <- objOf(n, "rain") in let b <- objOf(n, "at") in
+      let rf <- host("Reflect") in let _ <- call(rf, "set", (s, "rain", a)) in let _ <- call(rf, "set", (s, "rainAt", b)) in pure(())) else pure(())) in
+  let rn2 <- numOr(s, "rain", 0.) in let rr <- (let g <- host("globalThis") in call(g, "Boolean", (rn2, 0.))) in
+  if !rr then pure(())
+  else (let _ <- setF(s, "rain", (use Float in rn2 - 1)) in let drops <- list(()) in let _ <- each(0, 24, fun k -> drop(d, t, drops)) in
+    let ups <- call1(h, "rivers_rain", drops) in let _ <- counted(d) in let n <- lenOf(ups) in let wat <- objOf(t, "wat") in let ww <- numOr(t, "ww", 0.) in
+    each(0, int_of_float(n), fun k -> let up <- call(ups, "at", float_of_int(k)) in let i <- numOr(up, "i", 0.) in let w <- numOr(up, "w", 0.) in let _ <- setAt(wat, i, w) in
+      let c = float_mod(i, ww) in wake(d, c, (use Float in (i - c) / ww))));
+# ---- every thirtieth step, the land's top tiles dried #
+let col : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (d, t, cols, c) ->
+  let ww <- numOr(t, "ww", 0.) in let wh <- numOr(t, "wh", 0.) in let top <- objOf(t, "top") in let r <- numAt(top, c) in let mat <- objOf(t, "mat") in let wat <- objOf(t, "wat") in let pores <- objOf(t, "pores") in
+  let hs = (use Float in r < wh) in let up = hs && (use Float in r > 0) in let i = (use Float in if hs then r * ww + c else 0) in let j = (use Float in if up then (r - 1) * ww + c else 0) in
+  let po <- (if hs then (let m <- numAt(mat, i) in numAt(pores, m)) else pure(0.)) in let w <- (if hs then numAt(wat, i) else pure(0.)) in let wj <- (if up then numAt(wat, j) else pure(0.)) in
+  let rv <- (if up then (let x <- call(d, "riverAt", c) in truthy(x)) else pure(false)) in
+  let _ <- call(cols, "push", obj((has = hs, pores = po, w = w, up = up, wj = wj, river = rv))) in pure(());
+let dried : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t, h) ->
+  let ww <- numOr(t, "ww", 0.) in let wh <- numOr(t, "wh", 0.) in let cols <- list(()) in let _ <- each(0, int_of_float(ww), fun c -> col(d, t, cols, float_of_int(c))) in
+  let out <- call1(h, "rivers_dry", cols) in let _ <- counted(d) in let top <- objOf(t, "top") in let wat <- objOf(t, "wat") in
+  each(0, int_of_float(ww), fun ci -> let c = float_of_int(ci) in let r <- numAt(top, c) in
+    if (use Float in r >= wh) then pure(())
+    else (let o <- call(out, "at", c) in let w <- numOr(o, "w", 0.) in let _ <- setAt(wat, (use Float in r * ww + c), w) in
+      if (use Float in r > 0) then (let wj <- numOr(o, "wj", 0.) in setAt(wat, (use Float in (r - 1) * ww + c), wj)) else pure(())));
+let tail : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let t <- objOf(d, "tiles") in
+  let _ <- rivers(d, t, h, s) in let _ <- pumped(d, t, h, s) in let now <- numOr(s, "frame", 0.) in let _ <- rained(d, t, h, s, now) in
+  if (use Float in float_mod(now, 30) == 0) then dried(d, t, h) else pure(())

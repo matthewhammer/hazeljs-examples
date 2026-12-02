@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.346",
- "base": 376983,
+ "version": "0.0.347",
+ "base": 376008,
  "baseBy": {
-  "helpers": 132048,
+  "helpers": 132523,
   "checks": 30539,
   "page": 76278,
-  "glue": 98720,
-  "update": 10724,
+  "glue": 99315,
+  "update": 8679,
   "making": 13999,
   "bot": 14675
  },
@@ -39,7 +39,7 @@
   "rivers": {
    "label": "the rivers and rain",
    "hazel": 2227,
-   "js": 2144,
+   "js": 2153,
    "cat": "rules"
   },
   "plan": {
@@ -196,6 +196,12 @@
    "label": "through the vortex: what the gnome carries, the level left kept, the level gone to made again or fresh, the gnome at the way out",
    "hazel": 8465,
    "js": 2336,
+   "cat": "update"
+  },
+  "watertail": {
+   "label": "the water's hand-over to the rivers' rules: the rivers' cells, the drying tiles, the rain's drops, the land's top tiles",
+   "hazel": 9016,
+   "js": 2047,
    "cat": "update"
   },
   "cache": {
