@@ -8044,10 +8044,27 @@
     PAOT.ready = fetch("parts-aot.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(A => {
       if (A && A.parts && A.runtime) { PAOT.parts = A.parts; PAOT.runtime = A.runtime; PAOT.lib = A.lib || ""; PAOT.at = A.at || ""; if (S.built && S.built.ok) drawPortsBuild(); } }).catch(() => {});
   function jitReady() { return !!(window.Hazel && window.Hazel.jitProgram) || !!PAOT.parts; }
+  // (2026-12-02, hazelgrove/hazel#2874: a program past about 100 top-level lets overflows a browser's stack, each let a level
+  // deeper in the statics, the elaboration and the compiler) A module's top-level lets regrouped into blocks, each block one
+  // top-level let of a tuple, (a, b, c) = (let a = ... in let b = ... in let c = ... in (a, b, c)): every name in scope where
+  // it was, in the same order, and the nesting about the blocks' count plus a block's size, not the lets' count (1000 lets
+  // build at Chrome's stack in blocks of 32; 160 overflow plainly). Only a module past 80 lets, so the others build as they
+  // were (and keep their ahead-of-time keys); a module whose lets are not all `let name` is left as it is
+  function inBlocks(text, k) {
+    const parts = text.split(/\n(?=let )/), head = /^let /.test(parts[0]) ? "" : parts.shift() + "\n", lets = [];
+    for (const p of parts) { const m = p.match(/^let ([a-z_][A-Za-z0-9_']*)\s*[:=]/); if (!m) return text;
+      lets.push({ name: m[1], body: p.replace(/(\n\s*#[^\n]*#\s*)+$/, "").replace(/\s+$/, "").replace(/;$/, "") }); }
+    const n = lets.length, size = k || Math.max(8, Math.ceil(Math.sqrt(n))), blocks = [];
+    for (let i = 0; i < n; i += size) { const b = lets.slice(i, i + size), names = b.map(l => l.name).join(", ");
+      blocks.push("let (" + names + ") = (" + b.map(l => l.body).join(" in\n") + " in (" + names + "))"); }
+    return head + blocks.join(";\n");
+  }
+  const letsIn = text => (text.match(/\nlet |^let /g) || []).length;
+  const blockedSpec = spec => spec.modules.some(m => letsIn(m.text) > 80) ? { ...spec, modules: spec.modules.map(m => letsIn(m.text) > 80 ? { ...m, text: inBlocks(m.text) } : m) } : spec;
   function jitPart(spec0) {
     // (a part whose program is one function, Wild.paint, made a record of one field, it: a saved program wraps a record's
     // functions for the page's values, but not a lone function; the part is handed back its function either way)
-    const lone = !/^\s*\(/.test(spec0.tail), spec = lone ? { ...spec0, tail: "(it = " + spec0.tail + ")" } : spec0;
+    const lone = !/^\s*\(/.test(spec0.tail), spec1 = blockedSpec(spec0), spec = lone ? { ...spec1, tail: "(it = " + spec1.tail + ")" } : spec1;
     const one = r => lone && r && r.value && typeof r.value === "object" ? { ...r, value: r.value.it } : r;
     return one(jitRecord(spec));
   }

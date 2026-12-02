@@ -1,0 +1,21 @@
+# Gnome world's modules regrouped into blocks (the page's inBlocks, for hazelgrove/hazel#2874): every module builds in blocks as it builds plainly, two answer the same both ways, and the trees' two modules build as one. Node only.
+name: blocks check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/draw/**", "world/make/**", "world/step/**", "world/app.js", "node/blocks-check.mjs", ".github/workflows/blocks-check.yml"]
+jobs:
+  blocks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every module, plainly and in blocks, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/blocks-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

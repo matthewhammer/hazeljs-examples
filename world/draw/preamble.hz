@@ -138,7 +138,7 @@ type Limbs = (id = Float, segs = [Limb], tips = [(Float, Float, Float)], mids = 
 type GreatLimb = (y = Float, side = Float, len = Float) in
 # A fallen tree's limb (the page's fallenOf): its curve, its widths, its level (0 the smallest) and number, the limb it grows from (parent, -1 the trunk's), and whether the beavers have taken it (gone) #
 type FallLimb = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Float, x3 = Float, y3 = Float, w0 = Float, w1 = Float, lvl = Float, k = Float, parent = Float, gone = Bool) in
-# A piece of the party's confetti, as the page moves it: its kind (0 a paper square, 1 a star, 2 a bubble, 3 a rainbow cloud's gem), where it is in tiles, its size (z), its turn, its age (t) and phase, its colour (packed), and whether that colour is written #ffffff (a star of it is drawn pale yellow) #
+# A piece of the party's confetti, as the page moves it: its kind (0 a paper square, 1 a star, 2 a bubble, 3 a rainbow cloud's gem), where it is in tiles, its size (z), its turn, its age (t) and phase, its colour (packed), and whether that colour is written as white, ffffff (a star of it is drawn pale yellow) #
 type Confetto = (kind = Float, x = Float, y = Float, z = Float, rot = Float, t = Float, ph = Float, col = Float, white = Bool) in
 # A pebble as the page draws it: where it is in tiles, its radius, its kind (v, its shape and colour), and in front of the walls or behind #
 type PebbleAt = (x = Float, y = Float, rad = Float, v = Float, front = Bool) in
