@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.328",
- "base": 389975,
+ "version": "0.0.329",
+ "base": 389916,
  "baseBy": {
-  "helpers": 128480,
-  "checks": 30321,
+  "helpers": 128856,
+  "checks": 30327,
   "page": 74059,
   "drawing": 11707,
-  "update": 27430,
+  "update": 24879,
   "making": 24894,
-  "glue": 78409,
+  "glue": 80519,
   "bot": 14675
  },
  "parts": {
@@ -168,6 +168,12 @@
    "hazel": 6414,
    "js": 3624,
    "cat": "drawing"
+  },
+  "tick": {
+   "label": "the step: what happens each step and in what order, a faint and its waking, a chimney's smoke",
+   "hazel": 4850,
+   "js": 2979,
+   "cat": "update"
   },
   "frame": {
    "label": "the frame: the camera, the sky's drift, what is in view, the stair tree's opening, the gnome's pose and its sparks, the order of every layer",
@@ -357,7 +363,7 @@
   },
   "step:types": {
    "label": "the update's types (with any part of the update in Hazel)",
-   "hazel": 1864,
+   "hazel": 2463,
    "js": 0,
    "cat": "update"
   },

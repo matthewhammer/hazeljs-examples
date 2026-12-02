@@ -1,0 +1,59 @@
+# The step, in Hazel (2026-12-02; Matthew: "then work update"): the page's tickJS. Each step: the tour's watch; the roots near the gnome grown; the step counted; a fainted gnome off its ride, its carpet, its jellyfish and its tail, and after a while back at the start with its hearts; else the speed run's way, the gnome, the rainbows, the coins and the vortex; then the boulders, the water, the beavers (each sixth step), the trees growing, the hearts drifting back (each thirtieth), a chimney's smoke (each ninth), the wind, the houses' smoke, the squirrels, the pebbles, the villagers, the wild things, the bunnies, the music (each fifteenth), the smoke and sparks moving, and the spent ones dropped. Every part is the page's own function, called by name (d) #
+let call0 : (Obj(TkFns), String) -> Act(()) = fun (d, m) -> let _ <- call(d, m, ()) in pure(());
+let withH : (Obj(TkFns), String, Obj(TkOpq)) -> Act(()) = fun (d, m, h) -> let _ <- call(d, m, h) in pure(());
+let mark : (Obj(TkFns), String) -> Act(()) = fun (d, k) -> let _ <- call(d, "tmark", k) in pure(());
+let stateOf : Obj(TkFns) -> Act(Obj(TkS)) = fun d -> call(d, "state", ());
+let onOf : (Obj(TkFns), String) -> Act(Obj(TkOn)) = fun (d, m) -> call(d, m, ());
+let mountOf : Obj(TkFns) -> Act(Obj(TkMount)) = fun d -> call(d, "mount", ());
+let tailOf : Obj(TkFns) -> Act(Obj(TkTail)) = fun d -> call(d, "tail", ());
+let camOf : Obj(TkFns) -> Act(Obj(TkCam)) = fun d -> call(d, "cam", ());
+let smokeOf : Obj(TkFns) -> Act(Obj(TkOpq)) = fun d -> call(d, "smoke", ());
+let modIs : (Float, Float) -> Bool = fun (n, k) -> use Float in float_mod(n, k) == 0;
+# ---- a fainted gnome: off its ride (Clover left where it fell), its carpet, its jellyfish; its tail stilled; after 1.8 s, back at the start, hearts full #
+let faint : (Obj(TkFns), TkState, Obj(TkS)) -> Act(()) = fun (d, v, st) ->
+  let _ <- (if v.rideOn then (let r <- onOf(d, "ride") in let m <- mountOf(d) in let _ <- (field(r, "on") := false) in let _ <- (field(m, "x") := v.gX) in let _ <- (field(m, "y") := v.gY) in field(m, "face") := v.gFace) else pure(())) in
+  let _ <- (if v.carpetOn then (let c <- onOf(d, "carpet") in field(c, "on") := false) else pure(())) in
+  let _ <- (if v.jellyOn then (let j <- onOf(d, "jelly") in field(j, "on") := false) else pure(())) in
+  let _ <- (if v.tailOn then (let t <- tailOf(d) in let _ <- (field(t, "fly") := 0.) in let _ <- (field(t, "lift") := 0.) in let _ <- (field(t, "flut") := 0.) in let _ <- (field(t, "meter") := 0.) in field(t, "rep") := 0.) else pure(())) in
+  let pn <- call(d, "perfNow", ()) in
+  if (use Float in pn - v.faintAt > 1800) then
+    (let _ <- (field(st, "faintAt") := 0.) in let _ <- (field(st, "hearts") := 5.) in let _ <- call0(d, "respawn") in let c <- camOf(d) in field(c, "set") := false)
+  else pure(());
+# ---- on its feet: the speed run's way (if it runs), the gnome, the rainbows, the coins, the vortex #
+let awake : (Obj(TkFns), TkState, Obj(TkOpq)) -> Act(()) = fun (d, v, h) ->
+  let _ <- (if v.botOn && !v.botPaused then (let _ <- call0(d, "bot") in mark(d, "the speed run's way")) else pure(())) in
+  let _ <- withH(d, "gnomeStep", h) in let _ <- mark(d, "the gnome") in
+  let _ <- call0(d, "rainbowsStep") in let _ <- call0(d, "coinsStep") in let _ <- call0(d, "vortexStep") in mark(d, "rainbows, the vortex");
+# ---- a chimney's smoke, from each stove's duct (kind 3) #
+let puff : (Obj(TkFns), Obj(TkOpq), [Obj(TkDuct)]) -> Act(()) = fun (d, sm, ds) ->
+  case ds
+  | [] => pure(())
+  | u :: more => (let k <- get(field(u, "kind")) in
+      let _ <- (if (use Float in k == 3) then
+        (let x <- get(field(u, "x")) in let y0 <- get(field(u, "y0")) in let a <- call(d, "rand", ()) in let b <- call(d, "rand", ()) in
+          let _ <- call(sm, "push", obj((x = (use Float in x + 0.5 + (a - 0.5) * 0.2), y = (use Float in y0 - 2.2), r = 0.18, life = 0., drift = (use Float in 0.004 + b * 0.006)))) in pure(()))
+        else pure(())) in puff(d, sm, more))
+  end;
+let middle : (Obj(TkFns), Obj(TkOpq), Float, [Obj(TkDuct)]) -> Act(()) = fun (d, h, fr, ds) ->
+  let _ <- withH(d, "bouldersStep", h) in let _ <- mark(d, "boulders") in let _ <- call0(d, "waterStep") in let _ <- mark(d, "water") in
+  let _ <- (if modIs(fr, 6.) then withH(d, "beaversStep", h) else pure(())) in let _ <- mark(d, "beavers") in
+  let _ <- call0(d, "driftEarly") in
+  let c <- camOf(d) in let set <- get(field(c, "set")) in
+  let _ <- (if modIs(fr, 30.) && set then call0(d, "heartsBack") else pure(())) in
+  let _ <- (if modIs(fr, 9.) then (let sm <- smokeOf(d) in puff(d, sm, ds)) else pure(())) in
+  mark(d, "trees, hearts, smoke");
+let late : (Obj(TkFns), Obj(TkOpq), Float) -> Act(()) = fun (d, h, fr) ->
+  let _ <- withH(d, "windStep", h) in let _ <- call0(d, "houseSmoke") in let _ <- mark(d, "wind and smoke") in
+  let _ <- call0(d, "squirrelsStep") in let _ <- mark(d, "squirrels") in let _ <- call0(d, "pebblesStep") in let _ <- mark(d, "pebbles") in
+  let _ <- withH(d, "villagersStep", h) in let _ <- mark(d, "villagers") in let _ <- withH(d, "wildStep", h) in let _ <- mark(d, "birds, frogs, bugs") in
+  let _ <- withH(d, "bunniesStep", h) in let _ <- mark(d, "rabbits") in
+  let _ <- (if modIs(fr, 15.) then call0(d, "musicStep") else pure(())) in
+  let _ <- call0(d, "driftLate") in let _ <- call0(d, "trim") in mark(d, "music, sparks");
+# The step (the page's tickJS) #
+let tick : (Obj(TkFns), Obj(TkOpq), TkState, [Obj(TkDuct)]) -> Act(()) = fun (d, h, v, ds) ->
+  let _ <- call0(d, "tour") in
+  let _ <- (if v.hasG then (let gc = (use Float in floor(v.gx)) in let _ <- call(d, "ensureRoots", ((use Float in gc - 60), (use Float in gc + 60))) in pure(())) else pure(())) in
+  let _ <- call0(d, "tp") in
+  let st <- stateOf(d) in let f0 <- get(field(st, "frame")) in let fr = (use Float in f0 + 1) in let _ <- (field(st, "frame") := fr) in
+  let _ <- (if v.faint then faint(d, v, st) else awake(d, v, h)) in
+  let _ <- middle(d, h, fr, ds) in late(d, h, fr)

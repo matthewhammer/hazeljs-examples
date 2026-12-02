@@ -39,3 +39,13 @@ type HurtWorld = (hurtAt = Float, hearts = Float, faintAt = Float) in
 type CamWorld = (camStepped = Bool) in
 # Where Clover looks for dry land from, in the water (2026-12-02): her tile (c0, r0), the world's size, and the page's codes for a platform, a bridge and a hatch (the floors that are not ground) #
 type DryFrom = (c0 = Int, r0 = Int, ww = Int, wh = Int, plat = Int, bridge = Int, hatch = Int) in
+# The step as Hazel runs it (2026-12-02, step/Tick.hz): what the page hands over each step (the gnome there or not, where, which way; fainted, since when; what is ridden or flown; the speed run on or paused), any value it may lack given a default; the page's step functions, called by name; the rules' handle, only handed back; and the few fields written of the page's state, a ride, Clover, the carpet, the jellyfish, the cat tail, the camera, and read of a duct #
+type TkState = (hasG = Bool, gx = Float, gX = Float, gY = Float, gFace = Float, faint = Bool, faintAt = Float, rideOn = Bool, carpetOn = Bool, jellyOn = Bool, tailOn = Bool, botOn = Bool, botPaused = Bool, camSet = Bool) in
+type TkFns = (fns = Bool) in
+type TkOpq = (opq = Bool) in
+type TkS = (frame = Float, faintAt = Float, hearts = Float) in
+type TkOn = (on = Bool) in
+type TkMount = (x = Float, y = Float, face = Float) in
+type TkTail = (fly = Float, lift = Float, flut = Float, meter = Float, rep = Float) in
+type TkCam = (set = Bool) in
+type TkDuct = (kind = Float, x = Float, y0 = Float) in

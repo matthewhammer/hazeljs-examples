@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.329 (2026-12-02)
+
+- **Gnome world: the step is run by Hazel** (Matthew: "then work update"). world/step/Tick.hz tick does what the page's tick did each step, in its order: the tour's watch; the roots near the gnome grown; the step counted; a fainted gnome off its ride (Clover left where it fell), its carpet, its jellyfish and its tail, and after 1.8 s back at the start with its hearts full; else the speed run's way, the gnome, the rainbows, the coins and the vortex; then the boulders, the water, the beavers (each sixth step), the trees growing and the beavers easing, the hearts drifting back (each thirtieth, when the camera is set), a stove's chimney smoke (each ninth), the wind, the houses' smoke, the squirrels, the pebbles, the villagers, the wild things, the bunnies, the music (each fifteenth), the smoke and sparks moving. Each part is the page's own function, called by name from one table (TICKS); the page still copies the gnome back to the start (a copy of its record), runs the speed run's bookkeeping, and drops the spent smoke and sparks (a new list each). The JavaScript tick is now tickJS. A new check, node/tick-check.mjs (with its workflow): every step function a recorder, 120 steps fainted and not, waking and not, the speed run on, paused or off, at counts on and off the sixth, ninth, fifteenth and thirtieth: 3,236 calls and the state written all the same. ⚙️ Advanced has a ⏱️ switch for it.
+- CI: the trees check gives its page a makeHz (off), since 0.0.328's greatBox asks for it; it failed on 0.0.328 for that alone.
+
 ## 0.0.328 (2026-12-02)
 
 - **Gnome world: the great trees' and tall trees' picture boxes by Hazel** (the drawing toward 100%). How far a tree's picture reaches round its foot (its crown's limbs' farthest points, with a margin), which says whether the tree is in view and how big its picture is, was the page's crownBox over its greatCrown and tallCrown; make/Crowns.hz now works it out (greatBox, tallBox) from the crowns it already grows for the trees' climbable tiles, and the page keeps the answer on the tree as before. The page's crownBox, greatCrown and tallCrown are left for the all-JavaScript way alone. The crowns check now also compares 240 boxes: all the same.
