@@ -19,11 +19,11 @@ const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1; let seedRand = 7; const at
   const mat = new Uint8Array(NN), bg = new Uint8Array(NN), wat = new Float32Array(NN), shape = new Uint8Array(NN), stone = new Uint8Array(NN), gem = new Uint8Array(NN), top = new Int16Array(WW);
   const PORES = new Float32Array([0, 0.45, 0.3, 0.42, 0.25, 0.18, 0.12, 0.05, 0, 0]), COLOR = ["#000", "#8a5a2b", "#b0663a", "#d8c07a", "#c49a5a", "#6a6a72", "#cfcabb", "#8d8d8d", "#777", "#7a4a20"];
   const S = { frame: 0, g: { x: 0, y: 0 }, works: new Map(), parts: [], gems: 0 }; const LOG = []; let SND = null;
-  const dirtyRootsAt = (c, r) => LOG.push(["roots", c, r]), dropStones = (c, r, v) => LOG.push(["stones", c, r, v]), gemFound = () => LOG.push(["found"]),
+  const catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, dirtyRootsAt = (c, r) => LOG.push(["roots", c, r]), dropStones = (c, r, v) => LOG.push(["stones", c, r, v]), gemFound = () => LOG.push(["found"]),
     popWord = (t, x, y) => LOG.push(["word", t, x, y]), keep = (k, v) => LOG.push(["keep", k, v]);
   const EFH = FGH; const effectsHz = () => !!EFH;
   ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const WAKE_FOR = [^\n]*\n/)}${grab(/  const wakeNear = [^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const topOf = [^\n]*\n/)}
-  ${grab(/  const FX = \{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}
+  ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
   ${fn("digOut")}
   const snd = on => { SND = on ? { gem: () => LOG.push(["snd gem"]), dig: () => LOG.push(["snd dig"]), digFill: () => { LOG.push(["snd fill"]); return { fill: S.frame }; } } : null; };
   return { S, LOG, mat, bg, wat, shape, stone, gem, top, wakeTill, digOut, topOf, snd, die: v => { if (v !== undefined) seedRand = v; return seedRand; } };`;

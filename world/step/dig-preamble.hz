@@ -2,3 +2,10 @@
 type DigFx = (fx = Bool) in
 type DigWorld = (frame = Float, gems = Float, digSndAt = Float, minimapDirty = Bool) in
 type DigAt = (c = Int, r = Int, gx = Float, gy = Float, ww = Int, wh = Int) in
+# picking things up (step/Pickups.hz): the world's counts; the gnome as the pickups see it (where, in thousandths of a tile); a thing lying about (where, its kind, whether taken), a heart lying about; the gnome's gear as it stands (asked of the page, whose gnome may not have the fields yet) #
+type PickWorld = (gems = Float, hearts = Float, carrots = Float) in
+type PickGnome = (x = Float, y = Float) in
+type PickThing = (x = Float, y = Float, kind = String, taken = Bool) in
+type PickHeart = (x = Float, y = Float, taken = Bool) in
+type PickGear = (gear = Bool, tool = Int, kit = Int, pack = Bool) in
+type PickSize = (ww = Int, wh = Int) in

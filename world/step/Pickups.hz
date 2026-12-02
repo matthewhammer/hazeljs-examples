@@ -1,0 +1,72 @@
+# Picking things up, in Hazel (2026-12-02, the world's update, with call): the page's pickupsNow and the rule it asked (rules/Pickup.hz, the page's pickupJS). A gem lying loose in the open tile the gnome goes through is picked up (counted, kept, a word and a sound). Each thing not taken within 0.8 across and a tile up or down of the gnome's middle is taken: climbing gear, diving gear, a carrot, a kit (shoes, flippers, the climber, each a bit of the kit's number) or a digger (the good one 1, the super one 2, both 3); a carpet, a tail, a jellyfish, the finder or a cat head given by the page. A heart within reach comes back while the gnome has fewer than five. Then, as the page did: the gnome's gear, the carrots, each thing taken (a sound, its own note, its ride), each heart (a word and a sound), the hearts' count #
+let ab : Float -> Float = fun v -> use Float in if v < 0 then 0 - v else v;
+let near : (Float, Float, Float, Float) -> Bool = fun (mx, my, tx, ty) -> use Float in ab(tx - mx) < 0.8 && ab(ty - (my - 0.5)) < 1;
+# a bit set in a number made of bits (b a power of two) #
+let withBit : (Int, Int) -> Int = fun (n, b) -> if (n / b) - ((n / b) / 2) * 2 == 1 then n else n + b;
+let kitBit : String -> Int = fun k -> if k == "shoes" then 1 else if k == "flippers" then 2 else if k == "climber" then 4 else 0;
+let pages : String -> Bool = fun k -> k == "carpet" || k == "tail" || k == "finder" || k == "cathead" || k == "jelly";
+# the things taken, by number, and what they give: (gear, tool, kit, pack, carrots) #
+let things : ([Obj(PickThing)], Float, Float, Int, (Bool, Int, Int, Bool, Float)) -> Act(([Int], (Bool, Int, Int, Bool, Float))) = fun (ts, mx, my, i, m) ->
+  case ts
+  | [] => pure(([], m))
+  | t :: more => (let taken <- get(field(t, "taken")) in let x <- get(field(t, "x")) in let y <- get(field(t, "y")) in
+      if taken || !near(mx, my, x, y) then things(more, mx, my, i + 1, m) else
+        (let k <- get(field(t, "kind")) in
+          let m2 = (case m | (gear, tool, kit, pack, carrots) =>
+            (if k == "climb" then (gear, tool, kit, true, carrots) else if k == "gear" then (true, tool, kit, pack, carrots)
+             else if k == "carrot" then (gear, tool, kit, pack, (use Float in carrots + 1)) else if pages(k) then m
+             else if kitBit(k) > 0 then (gear, tool, withBit(kit, kitBit(k)), pack, carrots) else (gear, withBit(tool, (if k == "super" then 2 else 1)), kit, pack, carrots)) end) in
+          let r <- things(more, mx, my, i + 1, m2) in (case r | (is, m3) => pure((i :: is, m3)) end)))
+  end;
+let heartsNear : ([Obj(PickHeart)], Float, Float, Int, Float) -> Act(([Int], Float)) = fun (hs, mx, my, i, n) ->
+  case hs
+  | [] => pure(([], n))
+  | h :: more => (if (use Float in n >= 5) then pure(([], n)) else
+      (let taken <- get(field(h, "taken")) in let x <- get(field(h, "x")) in let y <- get(field(h, "y")) in
+        if !taken && near(mx, my, x, y) then (let r <- heartsNear(more, mx, my, i + 1, (use Float in n + 1)) in (case r | (is, n2) => pure((i :: is, n2)) end))
+        else heartsNear(more, mx, my, i + 1, n)))
+  end;
+let nthT : ([Obj(PickThing)], Int, Obj(PickThing)) -> Obj(PickThing) = fun (ts, k, d) -> case ts | [] => d | t :: more => (if k <= 0 then t else nthT(more, k - 1, d)) end;
+let nthH : ([Obj(PickHeart)], Int, Obj(PickHeart)) -> Obj(PickHeart) = fun (hs, k, d) -> case hs | [] => d | h :: more => (if k <= 0 then h else nthH(more, k - 1, d)) end;
+# each thing taken: taken, a sound, then the page's part of it: a cat head, a ride, the finder looking at once, its note (both diggers' with both) #
+let takeThings : (Obj(DigFx), [Obj(PickThing)], [Int], Int) -> Act(()) = fun (fx, ts, is, tool) ->
+  case (is, ts)
+  | ([], _) => pure(())
+  | (_, []) => pure(())
+  | (i :: more, t0 :: _) => (let t = nthT(ts, i, t0) in let _ <- (field(t, "taken") := true) in let _ <- call(fx, "sound", "gem") in let k <- get(field(t, "kind")) in
+      let _ <- (if k == "cathead" then (let _ <- call(fx, "catHead", i) in pure(()))
+        else (let _ <- (if k == "carpet" || k == "tail" || k == "jelly" then call(fx, "ride", k) else if k == "finder" then call(fx, "finder", ()) else pure(())) in
+          let _ <- call(fx, "powerNote", (k, (k == "good" || k == "super") && tool == 3)) in pure(()))) in
+      takeThings(fx, ts, more, tool))
+  end;
+let takeHearts : (Obj(DigFx), [Obj(PickHeart)], [Int]) -> Act(()) = fun (fx, hs, is) ->
+  case (is, hs)
+  | ([], _) => pure(())
+  | (_, []) => pure(())
+  | (i :: more, h0 :: _) => (let h = nthH(hs, i, h0) in let _ <- (field(h, "taken") := true) in let x <- get(field(h, "x")) in let y <- get(field(h, "y")) in
+      let _ <- call(fx, "popWord", ("❤️", x, (use Float in y - 0.7))) in let _ <- call(fx, "sound", "gem") in takeHearts(fx, hs, more))
+  end;
+# The pickups: the effects (fx), the world (w), the gnome (g), the things and the hearts lying about, the ground and the gems #
+let pickups : (Obj(DigFx), Obj(PickWorld), Obj(PickGnome), [Obj(PickThing)], [Obj(PickHeart)], Bytes, Bytes, PickSize) -> Act(()) = fun (fx, w, g, ts, hs, mat, gem, sz) ->
+  let gx <- get(field(g, "x")) in let gy <- get(field(g, "y")) in
+  let c = int_of_float(floor(use Float in gx / 1000)) in let r = int_of_float(floor(use Float in (gy - 500) / 1000)) in
+  let _ <- (if c >= 0 && c < sz.ww && r >= 0 && r < sz.wh then
+      (let i = r * sz.ww + c in let gm <- gem[i] in let m <- mat[i] in
+        if gm != 0 && m == 0 then
+          (let _ <- (gem[i] := 0) in let n <- get(field(w, "gems")) in let _ <- (field(w, "gems") := (use Float in n + 1)) in
+            let _ <- call(fx, "keep", ("gems", (use Float in n + 1))) in let _ <- call(fx, "gemFound", ()) in
+            let _ <- call(fx, "popWord", ("💎", (use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.3))) in let _ <- call(fx, "sound", "gem") in pure(()))
+        else pure(()))
+    else pure(())) in
+  let mx = (use Float in gx / 1000) in let my = (use Float in gy / 1000) in
+  let me <- call(fx, "gnomeGear", ()) in let hearts <- get(field(w, "hearts")) in let carrots <- get(field(w, "carrots")) in
+  let gear0 = (me.gear, me.tool, me.kit, me.pack, carrots) in
+  let tr <- things(ts, mx, my, 0, gear0) in let hr <- heartsNear(hs, mx, my, 0, hearts) in
+  case (tr, hr)
+  | ((is, (gear, tool, kit, pack, carrots2)), (js, hearts2)) =>
+      (if is == [] && js == [] then pure(()) else
+        (let _ <- call(fx, "gnomeChange", (gear, tool, kit, pack)) in
+          let _ <- (if (use Float in carrots2 != carrots) then (field(w, "carrots") := carrots2) else pure(())) in
+          let _ <- takeThings(fx, ts, is, tool) in let _ <- takeHearts(fx, hs, js) in
+          field(w, "hearts") := hearts2))
+  end
