@@ -27,4 +27,10 @@ let fly : [Obj(Spark)] -> Act(()) = fun ps ->
   end;
 # A step's drift, early (the trees, the beavers) and late (the smoke, with the wind as the step left it, and the sparks), where the page's tick did each #
 let early : ([Obj(Growing)], [Obj(BeaverPx)]) -> Act(()) = fun (ts, bs) -> let _ <- grow(ts) in ease(bs);
-let late : ([Obj(Puff)], Float, [Obj(Spark)]) -> Act(()) = fun (ps, wind, ss) -> let _ <- rise(ps, wind) in fly(ss)
+let late : ([Obj(Puff)], Float, [Obj(Spark)]) -> Act(()) = fun (ps, wind, ss) -> let _ <- rise(ps, wind) in fly(ss);
+# The camera easing an eighth of the way toward where it would be (tx, ty: the gnome's middle, a little ahead of its face), placed there at once the first time #
+let cam : (Obj(Cam), Float, Float) -> Act(()) = fun (c, tx, ty) ->
+  let set <- get(field(c, "set")) in
+  let _ <- (if set then pure(()) else (let _ <- (field(c, "x") := tx) in let _ <- (field(c, "y") := ty) in field(c, "set") := true)) in
+  let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in
+  let _ <- (field(c, "x") := (use Float in x + (tx - x) * 0.12)) in field(c, "y") := (use Float in y + (ty - y) * 0.12)

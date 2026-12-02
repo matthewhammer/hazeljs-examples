@@ -871,9 +871,9 @@
     try { if (!DFH.src) { const [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Drift.hz?v=" + Date.now())]); DFH.src = { pre, mod }; } }
     catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: DFH.src.pre, modules: [{ name: "Drift", text: DFH.src.mod }], tail: "(early = Drift.early, late = Drift.late)" }); }
+    try { J = jitPart({ preamble: DFH.src.pre, modules: [{ name: "Drift", text: DFH.src.mod }], tail: "(early = Drift.early, late = Drift.late, cam = Drift.cam)" }); }
     catch (e) { DFH.err = String(e && e.message || e); return { ok: false, err: DFH.err }; }
-    DFH.ms = TNOW() - t0; DFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.early === "function" && typeof J.value.late === "function" ? J.value : null;
+    DFH.ms = TNOW() - t0; DFH.fn = J && J.ok && J.compiled && J.value && typeof J.value.early === "function" && typeof J.value.late === "function" && typeof J.value.cam === "function" ? J.value : null;
     if (!DFH.fn) DFH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!DFH.fn, compiled: !!(J && J.compiled), ms: Math.round(DFH.ms), err: DFH.err };
   }
@@ -7098,8 +7098,12 @@
   function camStep() {
     const g = S.g; if (!g || S.camFix) return;
     const tx = g.x / 1000 + g.face * 1.2 - VW / 2, ty = g.y / 1000 - 0.45 - VH / 2;
-    if (!S.cam.set) { S.cam.x = tx; S.cam.y = ty; S.cam.set = true; }
-    S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12; S.camStepped = true;
+    if (driftHz()) DFH.fn.cam(S.cam, tx, ty); else camStepJS(S.cam, tx, ty);   // (2026-12-01: in Hazel, step/Drift.hz cam)
+    S.camStepped = true;
+  }
+  function camStepJS(cam, tx, ty) {
+    if (!cam.set) { cam.x = tx; cam.y = ty; cam.set = true; }
+    cam.x += (tx - cam.x) * 0.12; cam.y += (ty - cam.y) * 0.12;
   }
   // (0.0.174; Matthew, of the carpet three times as fast: "still very jerky", after 0.0.172) The picture between steps. The game
   // steps sixty times a second and a frame draws whatever steps have run: on a screen of 120 frames a second, a step every other
@@ -8195,7 +8199,7 @@
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
-  const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
+  const hzDrift = hzBox("drift-hazel", DFH.mode !== "js", "🌬️ the world’s drift each step by Hazel (step/Drift.hz): trees growing, beavers easing to where they are, smoke rising in the wind, sparks flying, the camera easing after the gnome; every field the same as the JavaScript’s", on => drawMode(DFH, "drift", on));
   const hzTakes = hzBox("takes-hazel", TKH.mode !== "js", "🪙 the coins and rainbow clouds a step takes, by Hazel (step/Takes.hz): a coin touched taken, a rainbow touched gone, and back once it is due and out of sight, the vortex armed and touched; every field the same as the JavaScript’s", on => drawMode(TKH, "takes", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));

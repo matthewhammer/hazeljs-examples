@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.253 (2026-12-01)
+
+- **Gnome world: the camera's easing in Hazel** (the world update). step/Drift.hz now also eases the camera an eighth of the way toward the gnome each frame (placed at once the first time), as camStep did. Checked with the drift: 2,000 steps, every field the same (node/drift-check.mjs, in CI).
+
 ## 0.0.252 (2026-12-01)
 
 - **Gnome world: the vortex's step in Hazel** (the world update). step/Takes.hz now also steps the vortex, as vortexStep did: armed once the gnome has stepped 2.6 away, touched within 1.3 of the gnome's middle; it answers the page whether to tell a rider on Clover to hop off (once, until the gnome steps away) or to go through, and the page shows the banner or makes the journey. Both versions changed together: the distance is the square root of the sum of squares in both (Math.hypot can differ in the last bit), and every vortex is made with `told: false`. Checked: 10,800 steps with the coins and rainbows, every field and every answer the same (node/takes-check.mjs, in CI).
