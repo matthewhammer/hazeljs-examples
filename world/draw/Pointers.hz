@@ -80,4 +80,26 @@ let ripple : (ItemCtx, SwimView, Float) -> Act(()) = fun (c, v, sd) ->
 let air : (ItemCtx, SwimView) -> Act(()) = fun (c, v) -> if v.under && !v.gear then bubbles(c, v, 0., (use Float in 0 - floor((0 - v.air) / 120))) else pure(());
 let ripples : (ItemCtx, SwimView) -> Act(()) = fun (c, v) ->
   if v.swim && !v.under then (let _ <- ss(c, "rgba(255,255,255,0.8)") in let _ <- lw(c, (use Float in float_max(1, v.s / 16))) in let _ <- ripple(c, v, (use Float in 0 - 1)) in ripple(c, v, 1.)) else pure(());
-let swimMarks : (ItemCtx, SwimView) -> Act(()) = fun (c, v) -> let _ <- air(c, v) in ripples(c, v)
+let swimMarks : (ItemCtx, SwimView) -> Act(()) = fun (c, v) -> let _ <- air(c, v) in ripples(c, v);
+# The beavers asleep in their lodge (the page's lodgeBeaversJS): each resting one whose lodge this is, curled up in the chamber (the first two side by side, the rest behind), tail, body and head, an eye shut, and now and then a z #
+let ell : (ItemCtx, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (c, x, y, rx, ry, a, pi) -> let _ <- call(c, "ellipse", (x, y, rx, ry, a, 0., 7.)) in pure(());
+let curled : (ItemCtx, SleepView, Float, Float, Float) -> Act(()) = fun (c, v, x, y, n) ->
+  let s = v.s in
+  let _ <- fs(c, "#3b2a1e") in let _ <- k0(c, "beginPath") in let _ <- ell(c, (use Float in x - s * 0.2), (use Float in y - s * 0.05), (use Float in s * 0.2), (use Float in s * 0.07), neg(0.4), v.pi) in let _ <- k0(c, "fill") in
+  let _ <- fs(c, "#7a4a28") in let _ <- k0(c, "beginPath") in let _ <- ell(c, x, (use Float in y - s * 0.17), (use Float in s * 0.3), (use Float in s * 0.18), 0., v.pi) in let _ <- k0(c, "fill") in
+  let _ <- k0(c, "beginPath") in let _ <- ell(c, (use Float in x + s * 0.24), (use Float in y - s * 0.12), (use Float in s * 0.13), (use Float in s * 0.1), 0., v.pi) in let _ <- k0(c, "fill") in
+  let _ <- ss(c, "#1a1008") in let _ <- lw(c, (use Float in float_max(1, s / 30))) in let _ <- k0(c, "beginPath") in
+  let _ <- call(c, "arc", ((use Float in x + s * 0.27), (use Float in y - s * 0.15), (use Float in s * 0.03), 0.2, (use Float in v.pi - 0.2))) in let _ <- k0(c, "stroke") in
+  if (use Float in float_mod(floor(v.now / 900 + n), 3) == 0) then
+    (let _ <- fs(c, "rgba(255,255,255,0.7)") in let _ <- (field(c, "font") := px("", (use Float in 0.28 * s))) in
+      let _ <- call(c, "fillText", ("z", (use Float in x + s * 0.3), (use Float in y - s * 0.45))) in pure(()))
+  else pure(());
+let sleepersFrom : (ItemCtx, SleepView, Float, [Obj(LodgeBeaver)]) -> Act(()) = fun (c, v, n, bs) ->
+  case bs
+  | [] => pure(())
+  | b :: more => (let m <- get(field(b, "b")) in let job <- get(field(m, "job")) in let lodge <- get(field(m, "lodge")) in
+      if (use Float in job != 0) || (use Float in abs_float(lodge - v.mid) > 4) then sleepersFrom(c, v, n, more) else
+        (let s = v.s in let x = (use Float in v.cx + v.chW * (0.45 + 0.22 * n) - (if n > 1 then v.chW * 0.9 else 0)) in let y = (use Float in v.fy - s * (if n > 1 then 0.12 else 0.36)) in
+          let _ <- curled(c, v, x, y, (use Float in n + 1)) in sleepersFrom(c, v, (use Float in n + 1), more)))
+  end;
+let sleepers : (ItemCtx, SleepView, [Obj(LodgeBeaver)]) -> Act(()) = fun (c, v, bs) -> sleepersFrom(c, v, 0., bs)

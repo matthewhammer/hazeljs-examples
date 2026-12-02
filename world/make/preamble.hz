@@ -30,3 +30,10 @@ type TallTree = (x = Float, base = Float, h = Float, seed = Float) in
 type TreePt = (i = Int, x = Float, y = Float) in
 type Link = (a = Int, b = Int) in
 type Graph = (pts = [TreePt], links = [Link]) in
+# What a level places by hand (2026-12-02, make/Placed.hz): the world's size and the page's pi; a group of coins (its first column, how far over the land, how many, its shape: arc, ring, column, wave, or a row); a cat head gem (its cave's number, or -1 in the sky at x, so far up); a cave as the gems need it (where, how wide, its floor's row); a rainbow cloud (where, how far up, how wide); the page's lists, reached through its effects #
+type PlaceWorld = (ww = Int, wh = Int, pi = Float) in
+type CoinGroup = (x = Float, up = Float, n = Float, shape = String) in
+type CatAt = (cave = Float, x = Float, up = Float) in
+type CaveAt = (x = Float, w = Float, low = Float) in
+type RainbowAt = (x = Float, up = Float, w = Float) in
+type PlaceFx = (fx = Bool) in

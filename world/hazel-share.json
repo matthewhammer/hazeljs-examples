@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.321",
- "base": 401488,
+ "version": "0.0.322",
+ "base": 400420,
  "baseBy": {
-  "helpers": 126682,
+  "helpers": 126802,
   "checks": 30321,
   "page": 71001,
   "drawing": 44103,
   "update": 26986,
-  "making": 25096,
-  "glue": 62624,
+  "making": 23727,
+  "glue": 62805,
   "bot": 14675
  },
  "parts": {
@@ -92,9 +92,9 @@
    "cat": "update"
   },
   "make": {
-   "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed",
-   "hazel": 76643,
-   "js": 36542,
+   "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places",
+   "hazel": 80628,
+   "js": 37990,
    "cat": "making"
   },
   "frogs": {
@@ -140,9 +140,9 @@
    "cat": "drawing"
   },
   "pointers": {
-   "label": "the pointers at the edge of the view, the words floating up and the gnome's swimming marks",
-   "hazel": 5837,
-   "js": 2989,
+   "label": "the pointers at the edge of the view, the words floating up, the gnome's swimming marks and the beavers asleep in their lodges",
+   "hazel": 6736,
+   "js": 3952,
    "cat": "drawing"
   },
   "hud": {
@@ -339,7 +339,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 11746,
+   "hazel": 11948,
    "js": 0,
    "cat": "drawing"
   },
@@ -351,7 +351,7 @@
   },
   "make:types": {
    "label": "the making's types (with any of the making in Hazel)",
-   "hazel": 2481,
+   "hazel": 2799,
    "js": 0,
    "cat": "making"
   }

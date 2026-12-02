@@ -1,0 +1,51 @@
+# What a level places by hand, in Hazel (2026-12-02, making toward 100%): the page's placeHandJS. Each a new object pushed onto the page's own list: the coins over the land, in groups of a shape (one in something solid, or under the land, left out); the cat head gems, on a cave's floor in its middle or in the sky; the rainbow clouds over the land #
+let neg : Float -> Float = fun v -> use Float in 0 - v;
+let rnd : Float -> Float = fun v -> use Float in floor(v + 0.5);
+let surfAt : (Ints32, Float) -> Act(Float) = fun (surf0, c) -> let v <- surf0[int_of_float(c)] in pure(float_of_int(v));
+# Where the i-th coin of n sits from the group's first: its shape's offsets (f, how far along; a, the angle round a ring) #
+let offs : (String, Float, Float, Float, Float) -> (Float, Float) = fun (shape, i, f, a, pi) ->
+  if shape == "arc" then (i, neg(rnd(use Float in sin(pi * f) * 2.4)))
+  else if shape == "ring" then ((use Float in 2.2 + 2.2 * cos(a)), (use Float in 2.2 * sin(a)))
+  else if shape == "column" then (0., neg(i))
+  else if shape == "wave" then (i, (use Float in neg(1.4) * sin(i * 0.9)))
+  else (i, 0.);
+let coin : (Obj(PlaceFx), PlaceWorld, Bytes, Ints32, CoinGroup, Float, Float) -> Act(()) = fun (fx, w, mat, surf0, g, base, i) ->
+  let n = g.n in let f = (if (use Float in n > 1) then (use Float in i / (n - 1)) else 0.5) in let a = (use Float in 2 * w.pi * i / n) in
+  let (dx, dy) = offs(g.shape, i, f, a, w.pi) in
+  let x = (use Float in g.x + 0.5 + dx) in let y = (use Float in base + 0.5 + dy) in
+  let c = int_of_float(use Float in floor(x)) in let r = int_of_float(use Float in floor(y)) in
+  if c < 0 || c >= w.ww || r < 0 || r >= w.wh then pure(()) else
+    (let m <- mat[r * w.ww + c] in let top <- surf0[c] in
+      if m != 0 || r >= top then pure(()) else
+        (let cs <- call(fx, "coinsList", ()) in let _ <- call(cs, "push", obj((x = x, y = y, taken = false, at = 0., ph = (use Float in float_mod(i * 0.55 + g.x * 0.13, 6.283))))) in pure(())));
+let coinsOf : (Obj(PlaceFx), PlaceWorld, Bytes, Ints32, CoinGroup, Float, Float) -> Act(()) = fun (fx, w, mat, surf0, g, base, i) ->
+  if (use Float in i < g.n) then (let _ <- coin(fx, w, mat, surf0, g, base, i) in coinsOf(fx, w, mat, surf0, g, base, (use Float in i + 1))) else pure(());
+let groups : (Obj(PlaceFx), PlaceWorld, Bytes, Ints32, [CoinGroup]) -> Act(()) = fun (fx, w, mat, surf0, gs) ->
+  case gs
+  | [] => pure(())
+  | g :: more => (let s <- surfAt(surf0, (use Float in float_min(float_of_int(w.ww) - 1, g.x))) in let _ <- coinsOf(fx, w, mat, surf0, g, (use Float in s - g.up), 0.) in groups(fx, w, mat, surf0, more))
+  end;
+let nthCave : ([CaveAt], Float) -> (found = Bool, x = Float, w = Float, low = Float) = fun (cs, i) ->
+  case cs
+  | [] => (found = false, x = 0., w = 0., low = 0.)
+  | c :: more => if (use Float in i <= 0) then (found = true, x = c.x, w = c.w, low = c.low) else nthCave(more, (use Float in i - 1))
+  end;
+let cat : (Obj(PlaceFx), Ints32, [CaveAt], CatAt) -> Act(()) = fun (fx, surf0, caves, p) ->
+  if (use Float in p.cave >= 0) then
+    (let c = nthCave(caves, p.cave) in
+      if c.found then (let its <- call(fx, "itemsList", ()) in let _ <- call(its, "push", obj((kind = "cathead", x = (use Float in c.x + floor(c.w / 2) + 0.5), y = (use Float in c.low + 0.35), taken = false))) in pure(()))
+      else pure(()))
+  else (let s <- surfAt(surf0, p.x) in let its <- call(fx, "itemsList", ()) in let _ <- call(its, "push", obj((kind = "cathead", x = (use Float in p.x + 0.5), y = (use Float in s - p.up), taken = false))) in pure(()));
+let cats : (Obj(PlaceFx), Ints32, [CaveAt], [CatAt]) -> Act(()) = fun (fx, surf0, caves, ps) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let _ <- cat(fx, surf0, caves, p) in cats(fx, surf0, caves, more))
+  end;
+let rainbows : (Obj(PlaceFx), Ints32, Float, [RainbowAt]) -> Act(()) = fun (fx, surf0, k, ps) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let s <- surfAt(surf0, p.x) in let rs <- call(fx, "rainbowsList", ()) in
+      let _ <- call(rs, "push", obj((k = k, x = (use Float in p.x + 0.5), y = (use Float in s - p.up), w = p.w, gone = false, back = 0.))) in rainbows(fx, surf0, (use Float in k + 1), more))
+  end;
+let placed : (Obj(PlaceFx), PlaceWorld, Bytes, Ints32, [CoinGroup], [CatAt], [CaveAt], [RainbowAt]) -> Act(()) = fun (fx, w, mat, surf0, gs, ps, caves, rs) ->
+  let _ <- groups(fx, w, mat, surf0, gs) in let _ <- cats(fx, surf0, caves, ps) in rainbows(fx, surf0, 0., rs)

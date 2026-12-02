@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.322 (2026-12-02)
+
+- **Gnome world: what a level places by hand is placed by Hazel** (making the world toward 100%, with Hazel's new objects). A level's coins, in groups over the land, each group a shape about its first column (an arc, a ring, a column, a wave, a row; one inside rock or under the land left out); its cat head gems, on a cave's floor in its middle or in the sky; and its rainbow clouds: handMade placed them; that is now placeHandJS, and world/make/Placed.hz works each place out and pushes a new object onto the page's own list (obj, and the list's push). The page fills in a plan's defaults (a group's count, a cloud's width, the counts and the points). A new check, node/placed-check.mjs (with its workflow): 40 made-up levels, 381 coins, 36 cat head gems, 41 rainbow clouds, every field the same.
+- **Gnome world: the beavers asleep in their lodges are drawn by Hazel**: in each lodge's chamber, every resting beaver whose lodge it is, curled up (tail, body, head, an eye shut) with now and then a z, was drawn each frame by lodgeBeavers; that is now lodgeBeaversJS, and world/draw/Pointers.hz sleepers draws the same by call, reading each beaver's mind on the page's own objects (its b, then its job and its lodge). The clock is read once a call, where the page read it per beaver. The pointers check now draws 240 lodges both ways: all the same.
+
 ## 0.0.321 (2026-12-02)
 
 - **Gnome world: the rest of the HUD's drawing is Hazel's** (the drawing toward 100%: with these, hud() draws nothing itself; it writes the status line, keeps the layout for the save check, and fills the page's own words under the game). The overview map, placed in the top right corner (under the buttons where they are over it, else under the full screen's bar), drawn a little see-through, then its marks; and the notes under the lines, the work going on in the background (the page's line: its clock and its seconds) and, in pink, more than one tab open: they are now hudMapJS and hudNotesJS, and world/draw/Hud.hz's map and notes draw the same by call. The HUD check now draws the map in and out of full screen and every kind of note: 240 notes, 6,478 calls, and the map's box (for the save check), all the same.

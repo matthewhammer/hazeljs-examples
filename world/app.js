@@ -395,6 +395,33 @@
     for (const c of [x0 - 1, x0, x0 + 1, x0 + 2]) set(c, bottom, MASON);
     for (let c = x0 - 1; c <= x0 + 2; c++) surf0[c] = Math.max(surf0[c], s0);
   }
+  // (the coins, the cat head gems and the rainbow clouds a level places by hand, from its plan (LV): the coins in groups over the land,
+  // each group a shape about its first column (an arc, a ring, a column, a wave, a row), one in something solid left out; the cat head
+  // gems on a cave's floor in its middle, or in the sky; the rainbow clouds over the land. In Hazel, make/Placed.hz, or here)
+  function placeHandJS(LV, caves) {
+    for (const G of (LV.coins && LV.coins.groups) || []) { const base = surf0[Math.min(WW - 1, G.x)] - G.up, n = G.n | 0;
+      for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0.5, a = 2 * Math.PI * i / n;
+        const [dx, dy] = G.shape === "arc" ? [i, -Math.round(Math.sin(Math.PI * f) * 2.4)] : G.shape === "ring" ? [2.2 + 2.2 * Math.cos(a), 2.2 * Math.sin(a)] : G.shape === "column" ? [0, -i] : G.shape === "wave" ? [i, -1.4 * Math.sin(i * 0.9)] : [i, 0];
+        const x = G.x + 0.5 + dx, y = base + 0.5 + dy, c = Math.floor(x), r = Math.floor(y);
+        if (!inside(c, r) || mat[at(c, r)] !== AIR || r >= surf0[c]) continue;
+        S.coins.push({ x, y, taken: false, at: 0, ph: (i * 0.55 + G.x * 0.13) % 6.283 }); } }
+    S.coinTotal = S.coins.length;
+    // the cat head gems: on a cave's floor, in its middle; or in the sky, so far over the land
+    const CH = LV.catHeads; S.catNeed = CH ? CH.need || 10 : 0;
+    for (const P of (CH && CH.at) || []) { const C = P.cave != null ? caves[P.cave] : null; if (P.cave != null && !C) continue;
+      S.items.push(C ? { kind: "cathead", x: C.x + (C.w >> 1) + 0.5, y: C.low + 0.35, taken: false } : { kind: "cathead", x: P.x + 0.5, y: surf0[P.x] - P.up, taken: false }); }
+    // the rainbow clouds
+    const RB = LV.rainbows; S.rainbowPts = RB ? RB.points || 100 : 0; S.rainbowBack = RB ? RB.back || 3600 : 0;
+    S.rainbows = ((RB && RB.at) || []).map((P, k) => ({ k, x: P.x + 0.5, y: surf0[P.x] - P.up, w: P.w || 6, gone: false, back: 0 }));
+  }
+  function placeHand(LV, caves) {
+    if (!makeHz()) { placeHandJS(LV, caves); return; }
+    const CH = LV.catHeads, RB = LV.rainbows; S.catNeed = CH ? CH.need || 10 : 0; S.rainbowPts = RB ? RB.points || 100 : 0; S.rainbowBack = RB ? RB.back || 3600 : 0; S.rainbows = [];
+    MKH.fn.placed(FX, { ww: WW, wh: WH, pi: Math.PI }, mat, surf0, ((LV.coins && LV.coins.groups) || []).map(G => ({ x: G.x, up: G.up, n: G.n | 0, shape: String(G.shape || "") })),
+      ((CH && CH.at) || []).map(P => ({ cave: P.cave != null ? P.cave : -1, x: P.x || 0, up: P.up || 0 })), caves.map(C => ({ x: C.x, w: C.w, low: C.low })),
+      ((RB && RB.at) || []).map(P => ({ x: P.x, up: P.up, w: P.w || 6 })));
+    S.coinTotal = S.coins.length;
+  }
   function handMade(LV, h) {
     // (2026-12-01: the caves, shafts and passages carved in Hazel, make/Village.hz hand; the pods as villages of one room, strict)
     const caves = makeHz() ? makeHand(LV) : handCarveJS(LV);
@@ -410,20 +437,7 @@
     // (0.0.147; Matthew: "put turning coins in the sky, a la Mario bros --- we collect flying/hovering coins in this level, not gems
     // in the ground") the coins: groups of them over the land, each group's shape about its first column, so far over the land
     // there; one that would be in something solid is left out
-    for (const G of (LV.coins && LV.coins.groups) || []) { const base = surf0[Math.min(WW - 1, G.x)] - G.up, n = G.n | 0;
-      for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0.5, a = 2 * Math.PI * i / n;
-        const [dx, dy] = G.shape === "arc" ? [i, -Math.round(Math.sin(Math.PI * f) * 2.4)] : G.shape === "ring" ? [2.2 + 2.2 * Math.cos(a), 2.2 * Math.sin(a)] : G.shape === "column" ? [0, -i] : G.shape === "wave" ? [i, -1.4 * Math.sin(i * 0.9)] : [i, 0];
-        const x = G.x + 0.5 + dx, y = base + 0.5 + dy, c = Math.floor(x), r = Math.floor(y);
-        if (!inside(c, r) || mat[at(c, r)] !== AIR || r >= surf0[c]) continue;
-        S.coins.push({ x, y, taken: false, at: 0, ph: (i * 0.55 + G.x * 0.13) % 6.283 }); } }
-    S.coinTotal = S.coins.length;
-    // the cat head gems: on a cave's floor, in its middle; or in the sky, so far over the land
-    const CH = LV.catHeads; S.catNeed = CH ? CH.need || 10 : 0;
-    for (const P of (CH && CH.at) || []) { const C = P.cave != null ? caves[P.cave] : null; if (P.cave != null && !C) continue;
-      S.items.push(C ? { kind: "cathead", x: C.x + (C.w >> 1) + 0.5, y: C.low + 0.35, taken: false } : { kind: "cathead", x: P.x + 0.5, y: surf0[P.x] - P.up, taken: false }); }
-    // the rainbow clouds
-    const RB = LV.rainbows; S.rainbowPts = RB ? RB.points || 100 : 0; S.rainbowBack = RB ? RB.back || 3600 : 0;
-    S.rainbows = ((RB && RB.at) || []).map((P, k) => ({ k, x: P.x + 0.5, y: surf0[P.x] - P.up, w: P.w || 6, gone: false, back: 0 }));
+    placeHand(LV, caves);   // (2026-12-02: the coins, the cat head gems and the rainbow clouds placed: in Hazel, make/Placed.hz, or placeHandJS)
   }
   // (0.0.140) the doorway to the other level, a swirling vortex: where levels.json puts it, and where the gnome comes out when it
   // comes back through it; in a world from another seed (🌍 New world), the first level's by rule, past the end of the highest
@@ -1046,6 +1060,7 @@
       { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
       { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
+      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed)", trim: true, needs: ["placed"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph)", trim: true, needs: ["mask", "greatGraph", "tallGraph"] }]);
   }
 
@@ -1125,7 +1140,7 @@
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
     pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
-    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, rrTop: (x, y, w, h, r) => ctx.roundRect(x, y, w, h, [r, r, 0, 0]), itemIcon: k => ITEM[k].icon, coinsList: () => S.coins, itemsList: () => S.items, rainbowsList: () => S.rainbows, fixed2: x => x.toFixed(2), atan2: (y, x) => Math.atan2(y, x), hypot: (x, y) => Math.hypot(x, y), partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
@@ -5429,7 +5444,7 @@
   // chamber, dry, just above the water: the feeding floor, peeled sticks on it, and the nest, higher, its bedding of shredded
   // wood; two tunnels from the floor down through the base to the entrances under the water; the air vent at the top, where
   // the sticks are loose; and the beavers resting in it, curled up asleep
-  function lodgeBeavers(c, s, mid, cx, fy, chW) {
+  function lodgeBeaversJS(c, s, mid, cx, fy, chW) {
     let n = 0;
     for (const B of S.beavers) { if (B.b.job !== 0 || Math.abs(B.b.lodge - mid) > 4) continue; const x = cx + chW * (0.45 + 0.22 * n) - (n > 1 ? chW * 0.9 : 0), y = fy - s * (n > 1 ? 0.12 : 0.36); n++;
       c.fillStyle = "#3b2a1e"; c.beginPath(); c.ellipse(x - s * 0.2, y - s * 0.05, s * 0.2, s * 0.07, -0.4, 0, 7); c.fill();
@@ -5437,6 +5452,8 @@
       c.strokeStyle = "#1a1008"; c.lineWidth = Math.max(1, s / 30); c.beginPath(); c.arc(x + s * 0.27, y - s * 0.15, s * 0.03, 0.2, Math.PI - 0.2); c.stroke();
       if (Math.floor(performance.now() / 900 + n) % 3 === 0) { c.fillStyle = "rgba(255,255,255,0.7)"; c.font = `${Math.round(0.28 * s)}px sans-serif`; c.fillText("z", x + s * 0.3, y - s * 0.45); } }
   }
+  // (2026-12-02: in Hazel, world/draw/Pointers.hz sleepers, the clock read once a call, or lodgeBeaversJS; node/pointers-check.mjs)
+  function lodgeBeavers(c, s, mid, cx, fy, chW) { if (pointersHz() && !LINE && c === ctx) { PTR.fn.sleepers(c, { s, mid, cx, fy, chW, now: performance.now(), pi: Math.PI }, S.beavers); return; } lodgeBeaversJS(c, s, mid, cx, fy, chW); }
   // (a lodge drawn once for each height of its water, its 140 sticks among them, and the beavers asleep in it drawn over it each
   // frame: performance, Matthew: "it seems like there are performance challenges now")
   // (a kept picture painted by Hazel: its calls into a buffer of its own, the buffer made twice as large while a write falls past its
@@ -6951,7 +6968,7 @@
     if (GEMAIM.i >= 0 && gem[GEMAIM.i] && hasFinder()) { const gc = GEMAIM.i % WW; edgePointerJS(s, now, camX, camY, gc + 0.5, (GEMAIM.i - gc) / WW + 0.5, "💎", "#c4b5fd", "rgba(46,16,101,0.78)"); }
   }
   const PTR = { mode: modeOf("pointers"), fn: null, ms: 0, err: "", src: null };
-  function pointersBuild() { return partBuild(PTR, "draw/preamble.hz", "draw/Pointers.hz", "Pointers", "(pointers = Pointers.pointers, words = Pointers.words, swimMarks = Pointers.swimMarks)", true, ["pointers", "words", "swimMarks"]); }
+  function pointersBuild() { return partBuild(PTR, "draw/preamble.hz", "draw/Pointers.hz", "Pointers", "(pointers = Pointers.pointers, words = Pointers.words, swimMarks = Pointers.swimMarks, sleepers = Pointers.sleepers)", true, ["pointers", "words", "swimMarks", "sleepers"]); }
   const pointersHz = () => PTR.mode !== "js" && !!PTR.fn;
   function drawPointers(s, now, camX, camY) {
     if (pointersHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0, V = S.vortex;
@@ -8716,7 +8733,7 @@
   const hzTalk = hzBox("talk-hazel", TLH.mode !== "js", "💬 a villager’s words by Hazel (draw/Talk.hz): wrapped, in a bubble with its tail, the name in bold, the listen button; every call the same as the JavaScript’s", on => drawMode(TLH, "talk", on));
   const hzItems = hzBox("items-hazel", ITM.mode !== "js", "🎁 the things to find by Hazel (draw/Items.hz): each one's halo, sparkles, picture and label, on the canvas itself; every call the same as the JavaScript's", on => drawMode(ITM, "items", on));
   const hzHollow = hzBox("hollow-hazel", HLW.mode !== "js", "🪜 the stair tree's hollow by Hazel (draw/Hollow.hz): the trunk cut away as the gnome goes in, its post and winding stair, the doors to the limbs; every call the same as the JavaScript's", on => drawMode(HLW, "hollow", on));
-  const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view and the words floating up by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; the gnome's air bubbles and swimming ripples; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
+  const hzPointers = hzBox("pointers-hazel", PTR.mode !== "js", "🧭 the pointers at the edge of the view and the words floating up by Hazel (draw/Pointers.hz): toward each thing to find, the vortex and the gem, with how far; the gnome's air bubbles and swimming ripples; the beavers asleep in their lodges; every call the same as the JavaScript's", on => drawMode(PTR, "pointers", on));
   const hzHud = hzBox("hud-hazel", HDH.mode !== "js", "🗺️ the HUD by Hazel (draw/Hud.hz): the overview map and its marks, the banner, the status lines, the cell's words, the air bar and the notes; every call the same as the JavaScript's", on => drawMode(HDH, "hud", on));
   const hzPick = hzBox("pick-hazel", PKH.mode !== "js", "⛏️ the diggers' picture by Hazel (draw/Pick.hz): the pick, its bound handle, the head, the super digger's glow and glint; every call the same as the JavaScript's", on => drawMode(PKH, "pick", on));
   const hzClover = hzBox("clover-hazel", CLH.mode !== "js", "🐇 Clover's way to dry land by Hazel (step/Clover.hz): out of the water, through open air, to the nearest dry floor; the same way as the JavaScript's", on => drawMode(CLH, "clover", on));
