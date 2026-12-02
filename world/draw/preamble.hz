@@ -156,4 +156,9 @@ type MapHouse = (small = Bool, x = Float, row = Float, walls = Float, roofc = Fl
 # a villager's words (draw/Talk.hz): where the bubble's tail points (x, y, in pixels), a tile in pixels (s), the words, the speaker's name or "", whether it can be read aloud, whether it is being read, the clock, whether to keep where its button is; the page's effects for it (a text's width, the button's place) #
 type TalkIn = (x = Float, y = Float, s = Float, words = [String], name = String, listen = Bool, speaking = Bool, now = Float, record = Bool) in
 type TalkFx = (fx = Bool) in
-
+type ItemCtx = Obj((fillStyle = String, strokeStyle = String, lineWidth = Float, lineCap = String, font = String, textAlign = String, textBaseline = String)) in
+type Grad = (grad = Bool) in
+type GradCtx = Obj((fillStyle = Obj(Grad))) in
+type ItemFx = (fx = Bool) in
+type ItemView = (s = Float, now = Float, pi = Float) in
+type ItemAt = (x = Float, y = Float, kind = String, taken = Bool) in

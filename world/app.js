@@ -79,7 +79,7 @@
   const modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
@@ -1122,7 +1122,10 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
+    // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
+    pick: (s, sup, now) => pick(ctx, s, sup, now), itemTail: ang => catTail(ctx, -9, 8, 1, ang), catHeadGem: (s, now) => catHeadGem(ctx, s, now), compass: (u, ang, now) => gemCompass(ctx, u, ang, now),
+    carpetRatio: s => { const art = FX.art = carpetTop(s); return art.H / art.W; }, carpetDraw: (x, y, w, h) => ctx.drawImage(FX.art.cv, x, y, w, h), itemLabel: k => ITEM[k].label, partyOn: () => !!S.party, partyOver: () => { S.party = null; if (SND && SND.musicOn) { if (SND.play) SND.play(musicNow()); else SND.tune(0); } }, musicOn: () => !!(SND && SND.musicOn), ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
@@ -6829,6 +6832,61 @@
     else { const n = wetCall(s, c0, c1, r0, r1, now); replayCalls(WAH.buf, n); }   // (the call first: it may make the buffer larger)
   }
   // ---- open water: end
+  // ---- items: begin (2026-12-02, the drawing toward 100%: the things to find, each with its halo, its sparkles, its picture and its
+  // label, moved whole out of draw(); in Hazel (world/draw/Items.hz, calling the canvas itself) or here; node/items-check.mjs)
+  function drawItemsJS(s, now) {
+    for (const it of S.items) { if (it.taken) continue; const x = it.x * s, y = it.y * s + Math.sin(now / 300) * 0.08 * s, pulse = 0.75 + 0.25 * Math.sin(now / 260);
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, s * 1.3 * pulse); halo.addColorStop(0, "rgba(255,236,150,0.85)"); halo.addColorStop(0.45, "rgba(255,214,90,0.35)"); halo.addColorStop(1, "rgba(255,214,90,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, s * 1.3 * pulse, 0, 7); ctx.fill();
+      for (let j = 0; j < 5; j++) { const a = now / 700 + j * 1.2566, rx = x + Math.cos(a) * s * 0.85, ry = y + Math.sin(a) * s * 0.55, z = s * (0.07 + 0.04 * Math.sin(now / 150 + j));
+        ctx.fillStyle = "#fff8d0"; ctx.beginPath(); ctx.moveTo(rx, ry - z * 2); ctx.lineTo(rx + z * 0.5, ry - z * 0.5); ctx.lineTo(rx + z * 2, ry); ctx.lineTo(rx + z * 0.5, ry + z * 0.5); ctx.lineTo(rx, ry + z * 2); ctx.lineTo(rx - z * 0.5, ry + z * 0.5); ctx.lineTo(rx - z * 2, ry); ctx.lineTo(rx - z * 0.5, ry - z * 0.5); ctx.closePath(); ctx.fill(); }
+      ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22);
+      if (it.kind === "climb") { ctx.fillStyle = "#7a4a28"; ctx.beginPath(); ctx.roundRect(-0.25 * s, -0.3 * s, 0.5 * s, 0.6 * s, 0.12 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#a0703f"; ctx.fillRect(-0.18 * s, -0.05 * s, 0.36 * s, 0.18 * s);
+        ctx.strokeStyle = "#d8c49a"; ctx.lineWidth = Math.max(1, s / 16); ctx.beginPath(); ctx.arc(0.32 * s, 0, 0.16 * s, 0, 7); ctx.stroke(); ctx.strokeStyle = "#9ca3af"; ctx.beginPath(); ctx.moveTo(-0.25 * s, -0.2 * s); ctx.lineTo(-0.38 * s, 0.25 * s); ctx.stroke(); }
+      else if (it.kind === "good" || it.kind === "super") pick(ctx, s, it.kind === "super", now);
+      else if (it.kind === "carrot") { ctx.rotate(0.35); ctx.fillStyle = "#4d7c0f"; for (const a of [-0.5, -0.15, 0.2, 0.5]) { ctx.save(); ctx.translate(0, -0.18 * s); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -0.2 * s, 0.05 * s, 0.2 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
+        ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-0.13 * s, -0.2 * s); ctx.quadraticCurveTo(0, -0.26 * s, 0.13 * s, -0.2 * s); ctx.quadraticCurveTo(0.08 * s, 0.1 * s, 0, 0.38 * s); ctx.quadraticCurveTo(-0.08 * s, 0.1 * s, -0.13 * s, -0.2 * s); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(124,45,18,0.6)"; ctx.beginPath(); for (const yy of [-0.08, 0.04, 0.16]) { ctx.moveTo(-0.07 * s, yy * s); ctx.lineTo(0.02 * s, (yy + 0.02) * s); } ctx.stroke(); }
+      else if (it.kind === "shoes") for (const [ox, oy, col] of [[-0.1, -0.1, "#b91c1c"], [0.06, 0.06, "#dc2626"]]) {   // (0.0.109: the running shoes, a pair, red, white-soled, a white stripe, laced)
+        const X = v => (ox + v) * s, Y = v => (oy + v) * s;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X(-0.32), Y(0.12)); ctx.lineTo(X(-0.31), Y(-0.1)); ctx.quadraticCurveTo(X(-0.24), Y(-0.19), X(-0.12), Y(-0.15)); ctx.lineTo(X(0.04), Y(-0.06));
+        ctx.quadraticCurveTo(X(0.24), Y(-0.05), X(0.33), Y(0.06)); ctx.lineTo(X(0.34), Y(0.12)); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.roundRect(X(-0.35), Y(0.09), 0.71 * s, 0.09 * s, 0.04 * s); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1, s / 18); ctx.beginPath(); ctx.moveTo(X(-0.22), Y(0.04)); ctx.quadraticCurveTo(X(-0.02), Y(0.03), X(0.14), Y(-0.03)); ctx.stroke();
+        ctx.lineWidth = Math.max(1, s / 30); ctx.beginPath(); for (const k of [0, 1, 2]) { ctx.moveTo(X(-0.11 + k * 0.05), Y(-0.15 + k * 0.035)); ctx.lineTo(X(-0.06 + k * 0.05), Y(-0.1 + k * 0.035)); } ctx.stroke();
+        ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
+      else if (it.kind === "tail") { ctx.save(); ctx.scale(s / 34, s / 34); catTail(ctx, -9, 8, 1, Math.sin(now / 300) * 0.2); ctx.restore(); }   // (0.0.116: the cat tail, curled)
+      else if (it.kind === "cathead") catHeadGem(ctx, s, now);   // (0.0.140: N's ten)
+      else if (it.kind === "finder") gemCompass(ctx, s * 0.95, now / 700 + Math.sin(now / 430) * 0.8, now);   // (0.0.126: the gem finder, its needle wandering till it is had)
+      else if (it.kind === "flippers") for (const [ox, rot] of [[-0.15, -0.28], [0.15, 0.28]]) {   // (0.0.114: the swim flippers, a pair, teal, ribbed)
+        ctx.save(); ctx.translate(ox * s, 0); ctx.rotate(rot);
+        ctx.fillStyle = "#14b8a6"; ctx.beginPath(); ctx.moveTo(-0.08 * s, -0.24 * s); ctx.lineTo(0.08 * s, -0.24 * s); ctx.lineTo(0.17 * s, 0.32 * s); ctx.quadraticCurveTo(0, 0.4 * s, -0.17 * s, 0.32 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#0f766e"; ctx.beginPath(); ctx.roundRect(-0.09 * s, -0.36 * s, 0.18 * s, 0.2 * s, 0.07 * s); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = Math.max(1, s / 40); ctx.beginPath(); for (const k of [-0.1, 0, 0.1]) { ctx.moveTo(0, -0.12 * s); ctx.lineTo(k * s, 0.33 * s); } ctx.stroke();
+        ctx.restore(); ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
+      else if (it.kind === "climber") {   // (0.0.114: the super climbing gear: a blue pack, a golden hook, steel claws)
+        ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.roundRect(-0.25 * s, -0.3 * s, 0.5 * s, 0.6 * s, 0.12 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#60a5fa"; ctx.fillRect(-0.18 * s, -0.05 * s, 0.36 * s, 0.18 * s);
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = Math.max(1, s / 13); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0.36 * s, -0.4 * s); ctx.lineTo(0.36 * s, 0.06 * s); ctx.arc(0.27 * s, 0.06 * s, 0.09 * s, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = Math.max(1, s / 20); ctx.beginPath(); for (const k of [0, 1, 2]) { ctx.moveTo((-0.3 + k * 0.07) * s, 0.22 * s); ctx.lineTo((-0.37 + k * 0.07) * s, 0.4 * s); } ctx.stroke();
+        ctx.lineCap = "butt"; ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
+      else if (it.kind === "carpet") { const art = carpetTop(s), w = s * 0.95, hh = w * art.H / art.W;   // (the magic carpet, flat, its tassels at both ends)
+        if (LINE) ctx.strokeRect(-w / 2, -hh / 2, w, hh); else ctx.drawImage(art.cv, -w / 2, -hh / 2, w, hh);
+        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = Math.max(1, s / 34); ctx.beginPath();
+        for (let j = 0; j < 4; j++) { const yy = -hh / 2 + (j + 0.5) * hh / 4; ctx.moveTo(-w / 2, yy); ctx.lineTo(-w / 2 - s * 0.07, yy); ctx.moveTo(w / 2, yy); ctx.lineTo(w / 2 + s * 0.07, yy); } ctx.stroke(); }
+      else { ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.roundRect(-0.18 * s, -0.35 * s, 0.36 * s, 0.7 * s, 0.15 * s); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.roundRect(0.2 * s, -0.3 * s, 0.45 * s, 0.25 * s, 0.1 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(224,242,254,0.7)"; ctx.fillRect(0.26 * s, -0.25 * s, 0.33 * s, 0.13 * s); }
+      ctx.restore();
+      if (LINE) continue;   // (the booklet's line drawings: the thing, without its label)
+      const label = ITEM[it.kind].label, ly = y - s * 1.25 + Math.sin(now / 300) * 0.05 * s;
+      ctx.font = `bold ${Math.round(0.36 * s)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(label).width;
+      ctx.fillStyle = "rgba(30,20,8,0.72)"; ctx.beginPath(); ctx.roundRect(x - tw / 2 - s * 0.18, ly - s * 0.26, tw + s * 0.36, s * 0.52, s * 0.18); ctx.fill(); ctx.strokeStyle = "#fde68a"; ctx.lineWidth = Math.max(1, s / 24); ctx.stroke();
+      ctx.fillStyle = "#fff8d0"; ctx.fillText(label, x, ly); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
+  }
+  const ITM = { mode: modeOf("items"), fn: null, ms: 0, err: "", src: null };
+  function itemsBuild() { return partBuild(ITM, "draw/preamble.hz", "draw/Items.hz", "Items", "(items = Items.items)", true, ["items"]); }
+  const itemsHz = () => ITM.mode !== "js" && !!ITM.fn;
+  function drawItems(s, now) { if (itemsHz() && !LINE) { ITM.fn.items(ctx, ctx, FX, { s, now, pi: Math.PI }, S.items); return; } drawItemsJS(s, now); }
+  // ---- items: end
   function draw() {
     fit();
     const now = performance.now(), W = cv.width, Hh = cv.height, s = T, g = S.g;
@@ -6947,52 +7005,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
-    for (const it of S.items) { if (it.taken) continue; const x = it.x * s, y = it.y * s + Math.sin(now / 300) * 0.08 * s, pulse = 0.75 + 0.25 * Math.sin(now / 260);
-      const halo = ctx.createRadialGradient(x, y, 0, x, y, s * 1.3 * pulse); halo.addColorStop(0, "rgba(255,236,150,0.85)"); halo.addColorStop(0.45, "rgba(255,214,90,0.35)"); halo.addColorStop(1, "rgba(255,214,90,0)");
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, s * 1.3 * pulse, 0, 7); ctx.fill();
-      for (let j = 0; j < 5; j++) { const a = now / 700 + j * 1.2566, rx = x + Math.cos(a) * s * 0.85, ry = y + Math.sin(a) * s * 0.55, z = s * (0.07 + 0.04 * Math.sin(now / 150 + j));
-        ctx.fillStyle = "#fff8d0"; ctx.beginPath(); ctx.moveTo(rx, ry - z * 2); ctx.lineTo(rx + z * 0.5, ry - z * 0.5); ctx.lineTo(rx + z * 2, ry); ctx.lineTo(rx + z * 0.5, ry + z * 0.5); ctx.lineTo(rx, ry + z * 2); ctx.lineTo(rx - z * 0.5, ry + z * 0.5); ctx.lineTo(rx - z * 2, ry); ctx.lineTo(rx - z * 0.5, ry - z * 0.5); ctx.closePath(); ctx.fill(); }
-      ctx.save(); ctx.translate(x, y); ctx.scale(1.5, 1.5); ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22);
-      if (it.kind === "climb") { ctx.fillStyle = "#7a4a28"; ctx.beginPath(); ctx.roundRect(-0.25 * s, -0.3 * s, 0.5 * s, 0.6 * s, 0.12 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#a0703f"; ctx.fillRect(-0.18 * s, -0.05 * s, 0.36 * s, 0.18 * s);
-        ctx.strokeStyle = "#d8c49a"; ctx.lineWidth = Math.max(1, s / 16); ctx.beginPath(); ctx.arc(0.32 * s, 0, 0.16 * s, 0, 7); ctx.stroke(); ctx.strokeStyle = "#9ca3af"; ctx.beginPath(); ctx.moveTo(-0.25 * s, -0.2 * s); ctx.lineTo(-0.38 * s, 0.25 * s); ctx.stroke(); }
-      else if (it.kind === "good" || it.kind === "super") pick(ctx, s, it.kind === "super", now);
-      else if (it.kind === "carrot") { ctx.rotate(0.35); ctx.fillStyle = "#4d7c0f"; for (const a of [-0.5, -0.15, 0.2, 0.5]) { ctx.save(); ctx.translate(0, -0.18 * s); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -0.2 * s, 0.05 * s, 0.2 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(-0.13 * s, -0.2 * s); ctx.quadraticCurveTo(0, -0.26 * s, 0.13 * s, -0.2 * s); ctx.quadraticCurveTo(0.08 * s, 0.1 * s, 0, 0.38 * s); ctx.quadraticCurveTo(-0.08 * s, 0.1 * s, -0.13 * s, -0.2 * s); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = "rgba(124,45,18,0.6)"; ctx.beginPath(); for (const yy of [-0.08, 0.04, 0.16]) { ctx.moveTo(-0.07 * s, yy * s); ctx.lineTo(0.02 * s, (yy + 0.02) * s); } ctx.stroke(); }
-      else if (it.kind === "shoes") for (const [ox, oy, col] of [[-0.1, -0.1, "#b91c1c"], [0.06, 0.06, "#dc2626"]]) {   // (0.0.109: the running shoes, a pair, red, white-soled, a white stripe, laced)
-        const X = v => (ox + v) * s, Y = v => (oy + v) * s;
-        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X(-0.32), Y(0.12)); ctx.lineTo(X(-0.31), Y(-0.1)); ctx.quadraticCurveTo(X(-0.24), Y(-0.19), X(-0.12), Y(-0.15)); ctx.lineTo(X(0.04), Y(-0.06));
-        ctx.quadraticCurveTo(X(0.24), Y(-0.05), X(0.33), Y(0.06)); ctx.lineTo(X(0.34), Y(0.12)); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.roundRect(X(-0.35), Y(0.09), 0.71 * s, 0.09 * s, 0.04 * s); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = Math.max(1, s / 18); ctx.beginPath(); ctx.moveTo(X(-0.22), Y(0.04)); ctx.quadraticCurveTo(X(-0.02), Y(0.03), X(0.14), Y(-0.03)); ctx.stroke();
-        ctx.lineWidth = Math.max(1, s / 30); ctx.beginPath(); for (const k of [0, 1, 2]) { ctx.moveTo(X(-0.11 + k * 0.05), Y(-0.15 + k * 0.035)); ctx.lineTo(X(-0.06 + k * 0.05), Y(-0.1 + k * 0.035)); } ctx.stroke();
-        ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
-      else if (it.kind === "tail") { ctx.save(); ctx.scale(s / 34, s / 34); catTail(ctx, -9, 8, 1, Math.sin(now / 300) * 0.2); ctx.restore(); }   // (0.0.116: the cat tail, curled)
-      else if (it.kind === "cathead") catHeadGem(ctx, s, now);   // (0.0.140: N's ten)
-      else if (it.kind === "finder") gemCompass(ctx, s * 0.95, now / 700 + Math.sin(now / 430) * 0.8, now);   // (0.0.126: the gem finder, its needle wandering till it is had)
-      else if (it.kind === "flippers") for (const [ox, rot] of [[-0.15, -0.28], [0.15, 0.28]]) {   // (0.0.114: the swim flippers, a pair, teal, ribbed)
-        ctx.save(); ctx.translate(ox * s, 0); ctx.rotate(rot);
-        ctx.fillStyle = "#14b8a6"; ctx.beginPath(); ctx.moveTo(-0.08 * s, -0.24 * s); ctx.lineTo(0.08 * s, -0.24 * s); ctx.lineTo(0.17 * s, 0.32 * s); ctx.quadraticCurveTo(0, 0.4 * s, -0.17 * s, 0.32 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#0f766e"; ctx.beginPath(); ctx.roundRect(-0.09 * s, -0.36 * s, 0.18 * s, 0.2 * s, 0.07 * s); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = Math.max(1, s / 40); ctx.beginPath(); for (const k of [-0.1, 0, 0.1]) { ctx.moveTo(0, -0.12 * s); ctx.lineTo(k * s, 0.33 * s); } ctx.stroke();
-        ctx.restore(); ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
-      else if (it.kind === "climber") {   // (0.0.114: the super climbing gear: a blue pack, a golden hook, steel claws)
-        ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.roundRect(-0.25 * s, -0.3 * s, 0.5 * s, 0.6 * s, 0.12 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#60a5fa"; ctx.fillRect(-0.18 * s, -0.05 * s, 0.36 * s, 0.18 * s);
-        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = Math.max(1, s / 13); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0.36 * s, -0.4 * s); ctx.lineTo(0.36 * s, 0.06 * s); ctx.arc(0.27 * s, 0.06 * s, 0.09 * s, 0, Math.PI); ctx.stroke();
-        ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = Math.max(1, s / 20); ctx.beginPath(); for (const k of [0, 1, 2]) { ctx.moveTo((-0.3 + k * 0.07) * s, 0.22 * s); ctx.lineTo((-0.37 + k * 0.07) * s, 0.4 * s); } ctx.stroke();
-        ctx.lineCap = "butt"; ctx.strokeStyle = "rgba(40,25,10,0.8)"; ctx.lineWidth = Math.max(1, s / 22); }
-      else if (it.kind === "carpet") { const art = carpetTop(s), w = s * 0.95, hh = w * art.H / art.W;   // (the magic carpet, flat, its tassels at both ends)
-        if (LINE) ctx.strokeRect(-w / 2, -hh / 2, w, hh); else ctx.drawImage(art.cv, -w / 2, -hh / 2, w, hh);
-        ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = Math.max(1, s / 34); ctx.beginPath();
-        for (let j = 0; j < 4; j++) { const yy = -hh / 2 + (j + 0.5) * hh / 4; ctx.moveTo(-w / 2, yy); ctx.lineTo(-w / 2 - s * 0.07, yy); ctx.moveTo(w / 2, yy); ctx.lineTo(w / 2 + s * 0.07, yy); } ctx.stroke(); }
-      else { ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.roundRect(-0.18 * s, -0.35 * s, 0.36 * s, 0.7 * s, 0.15 * s); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#0284c7"; ctx.beginPath(); ctx.roundRect(0.2 * s, -0.3 * s, 0.45 * s, 0.25 * s, 0.1 * s); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(224,242,254,0.7)"; ctx.fillRect(0.26 * s, -0.25 * s, 0.33 * s, 0.13 * s); }
-      ctx.restore();
-      if (LINE) continue;   // (the booklet's line drawings: the thing, without its label)
-      const label = ITEM[it.kind].label, ly = y - s * 1.25 + Math.sin(now / 300) * 0.05 * s;
-      ctx.font = `bold ${Math.round(0.36 * s)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(label).width;
-      ctx.fillStyle = "rgba(30,20,8,0.72)"; ctx.beginPath(); ctx.roundRect(x - tw / 2 - s * 0.18, ly - s * 0.26, tw + s * 0.36, s * 0.52, s * 0.18); ctx.fill(); ctx.strokeStyle = "#fde68a"; ctx.lineWidth = Math.max(1, s / 24); ctx.stroke();
-      ctx.fillStyle = "#fff8d0"; ctx.fillText(label, x, ly); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
+    drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)
     const blink = performance.now() - S.hurtAt < 1500 && Math.floor(now / 100) % 2 === 0;
     const flying = !!(S.carpet && S.carpet.on && !S.faintAt), jellied = !!(S.jelly && S.jelly.on && !S.faintAt);
@@ -7297,7 +7310,7 @@
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, make: MKH };
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, make: MKH };
     let drawOn = false, stepOn = false, makeOn = false;
     for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
@@ -8195,6 +8208,7 @@
     buildOne(RNH, botBuild, "the speed run's bot");
     buildOne(MMH, minimapBuild, "the map");
     buildOne(TLH, talkBuild, "the villagers' words");
+    buildOne(ITM, itemsBuild, "the things to find");
     buildOne(MKH, makeBuild, "the world's making");
     buildOne(ITH, thingsBuild, "the things");
     buildOne(TRH, treesBuild, "the trees");
@@ -8472,7 +8486,7 @@
   partsProgress = () => { if (balSpin.hidden) return; const n = BQ.all - BQ0.all, d = BQ.done - BQ0.done, left = BQ.q.length + (BQ.running ? 1 : 0);
     balSpin.querySelector(".balance-spin-words").textContent = left ? `⚖️ JIT-compiling the Hazel parts chosen, ${Math.min(d + 1, n)} of ${n}; the game goes on, each part its JavaScript until then` : "";
     if (!left) balSpin.hidden = true; };
-  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
+  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
     birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, flowers: FLH, magic: MGH, bits: BTH, weather: WTH, dark: DKH, plants: PLH, works: WKH, lodges: LDH, wet: WAH };
   const PART_F = { plan: [PLAN, "hazel"], rivers: [RIVERS, "hazel"], folk: [FOLK, "hazel"], way: [WAY, "hazelOn"] };
   const waterWay = () => WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
@@ -8545,6 +8559,7 @@
   const hzBot = hzBox("bot-hazel", RNH.mode !== "js", "🏃 the speed run’s bot, its hands by Hazel (step/Bot.hz): its headway, and its steering along its way, only through the keys; every key and field the same as the JavaScript’s", on => drawMode(RNH, "bot", on));
   const hzMinimap = hzBox("minimap-hazel", MMH.mode !== "js", "🗺️ the map of the whole world by Hazel (draw/Minimap.hz): each tile its colour, the trees, great trees and tree houses over them; every pixel and call the same as the JavaScript’s", on => drawMode(MMH, "minimap", on));
   const hzTalk = hzBox("talk-hazel", TLH.mode !== "js", "💬 a villager’s words by Hazel (draw/Talk.hz): wrapped, in a bubble with its tail, the name in bold, the listen button; every call the same as the JavaScript’s", on => drawMode(TLH, "talk", on));
+  const hzItems = hzBox("items-hazel", ITM.mode !== "js", "🎁 the things to find by Hazel (draw/Items.hz): each one's halo, sparkles, picture and label, on the canvas itself; every call the same as the JavaScript's", on => drawMode(ITM, "items", on));
   const hzMake = hzBox("make-hazel", MKH.mode !== "js", "🌍 the ground as the world is made, by Hazel (make/Ground.hz): the land’s layers under its surface, the stones in the soil, the water below the table and near the rivers; every tile the same as the JavaScript’s (it takes hold the next time a world is made)", on => drawMode(MKH, "make", on));
   const hzThings = hzBox("things-hazel", ITH.mode !== "js", "🪑 the rooms’ and houses’ things drawn by Hazel (draw/Things.hz): beds, tables, the hearth and its fire, shelves, the loom, the spinning wheel, the clock, the swing, the well…; every call the same as the JavaScript’s", on => drawMode(ITH, "things", on));
   const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
@@ -8580,9 +8595,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

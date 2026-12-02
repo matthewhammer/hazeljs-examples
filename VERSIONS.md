@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.313 (2026-12-02)
+
+- **Gnome world: the things to find are drawn by Hazel** (the drawing toward 100%: draw()'s own drawing, moved out). Each thing not yet taken, its golden halo pulsing, five sparkles turning round it, its picture (the climbing gear, a carrot, the running shoes, the flippers, the super climbing gear, the carpet, the diving gear) and its label on a dark pill, was drawn inside draw() itself; it is now drawItemsJS, and world/draw/Items.hz draws the same on the canvas by call, each number as it is. The halo's radial gradient is set through the same canvas seen with a gradient for its fill (a field typed unknown counts as a hole in Hazel). The diggers, the cat tail, a cat head gem, the finder and the carpet's woven top stay the page's own pictures, called through its effects. A choice in ⚙️ Advanced (🎁), ?items=act. node/items-check.mjs (CI: items check): 60 frames of every kind of thing at five tile sizes, 12,185 calls on the canvas, every one the same.
+
 ## 0.0.312 (2026-12-02)
 
 - **Gnome world: a speed run looks again for the things and gems it gave up on** (Matthew: "we dug up everything, but the celebration animation never fired?", then "we missed one, and skipped that step somehow?"). The run found 359 of 360 gems, gave up on the last as out of reach, and went on to dig, so the party for every gem never came; and the agenda ticked "Every gem" all the same. Now, before going on from the things or the gems, it looks once more for those it gave up on, the reach it remembered forgotten (the way may be open by then: dug since, or with a digger it has now); those still out of reach are left, and the agenda marks a step left short ⚠ rather than ✓.
