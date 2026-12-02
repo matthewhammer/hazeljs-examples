@@ -136,6 +136,8 @@ type Limb = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Fl
 type Limbs = (id = Float, segs = [Limb], tips = [(Float, Float, Float)], mids = [(Float, Float)], joints = [(Float, Float, Float)]) in
 # A great tree's limb under a platform: its row up the tree (y), its side (1 east, -1 west) and its length in tiles #
 type GreatLimb = (y = Float, side = Float, len = Float) in
+# A fallen tree's limb (the page's fallenOf): its curve, its widths, its level (0 the smallest) and number, the limb it grows from (parent, -1 the trunk's), and whether the beavers have taken it (gone) #
+type FallLimb = (x0 = Float, y0 = Float, x1 = Float, y1 = Float, x2 = Float, y2 = Float, x3 = Float, y3 = Float, w0 = Float, w1 = Float, lvl = Float, k = Float, parent = Float, gone = Bool) in
 type Growth = (up = Float, spread = Float, shrink = Float, wob = Float) in
 # What the page paints, in order (the display list) #
 type Shape = + Gradient(Fade) + Disc(Round) + CloudAt(Puff) + Polygon(Poly) in

@@ -371,4 +371,47 @@ let great : (Float, Float, Float, Float, Float, [GreatLimb], Floats32, Ints32) -
   let segs = revSegs(st.segs, platformLimbs(u, half, bw, ls)) in let tips = revTips(st.tips, []) in let mids = revMids(st.mids, []) in let js = revTips(st.joints, []) in
   seq([midPads(bf, at, seed, u, pi, mids, 0, false, true), tipPadsTall(bf, at, seed, u, pi, tips, 0, false, true), greatTrunk(bf, at, u, h, bw, topW, topY),
     put(bf, at, sc(4534300.)), put(bf, at, [51.]), wp(bf, at, 0.5), put(bf, at, [4., float_max(1, u / 14)]), greatFurrows(bf, at, seed, u, bw, topW, topY, 0), put(bf, at, [51.]), wp(bf, at, 1.),
-    drawLimbs(bf, at, segs, js, tips, 7031339., u, 1, pi), midPads(bf, at, seed, u, pi, mids, 0, true, true), tipPadsTall(bf, at, seed, u, pi, tips, 0, true, true)])
+    drawLimbs(bf, at, segs, js, tips, 7031339., u, 1, pi), midPads(bf, at, seed, u, pi, mids, 0, true, true), tipPadsTall(bf, at, seed, u, pi, tips, 0, true, true)]);
+# ---- a fallen tree's picture (the page's paintFallen, kept by the page: 2026-12-01, towards 100% of the drawing): its limbs still on it, the trunk as far as it is left, lying along the ground tilted up onto the highest ground under it, drawn as wood; its leaves wilting on the ends of its smallest limbs #
+let fallAt : ([FallLimb], Float) -> FallLimb = fun (ls, i) ->
+  case ls
+  | [] => (x0 = 0., y0 = 0., x1 = 0., y1 = 0., x2 = 0., y2 = 0., x3 = 0., y3 = 0., w0 = 0., w1 = 0., lvl = 0., k = 0., parent = (use Float in 0 - 1), gone = true)
+  | l :: more => (if (use Float in i <= 0) then l else fallAt(more, (use Float in i - 1)))
+  end;
+# whether a limb is there: none of the limbs it grows from taken, and itself not; the trunk while any of it is left #
+let fallSeen : ([FallLimb], Float, Float, Float) -> Bool = fun (ls, i, j, trunk) -> use Float in
+  if j > 0 then (let l = fallAt(ls, j) in if l.gone then false else fallSeen(ls, i, l.parent, trunk))
+  else if i == 0 then trunk > 0 else !(fallAt(ls, i).gone);
+let fallLimbs : ([FallLimb], [FallLimb], Float, Float, Float) -> [Limb] = fun (all, ls, i, trunk, s) -> use Float in
+  case ls
+  | [] => []
+  | l :: more => (if fallSeen(all, i, i, trunk) then
+      (let f = (if i == 0 then trunk else 1) in
+        let ax = l.x0 + (l.x1 - l.x0) * f in let ay = l.y0 + (l.y1 - l.y0) * f in let bx = l.x1 + (l.x2 - l.x1) * f in let by = l.y1 + (l.y2 - l.y1) * f in
+        let cx = l.x2 + (l.x3 - l.x2) * f in let cy = l.y2 + (l.y3 - l.y2) * f in let dx = ax + (bx - ax) * f in let dy = ay + (by - ay) * f in let ex = bx + (cx - bx) * f in let ey = by + (cy - by) * f in
+        let mx = dx + (ex - dx) * f in let my = dy + (ey - dy) * f in
+        let p = (if i == 0 then (x0 = l.x0 * s, y0 = l.y0 * s, x1 = ax * s, y1 = ay * s, x2 = dx * s, y2 = dy * s, x3 = mx * s, y3 = my * s, w0 = l.w0 * s, w1 = (l.w0 + (l.w1 - l.w0) * trunk) * s, k = l.k, base = 0.1)
+          else (x0 = l.x0 * s, y0 = l.y0 * s, x1 = l.x1 * s, y1 = l.y1 * s, x2 = l.x2 * s, y2 = l.y2 * s, x3 = l.x3 * s, y3 = l.y3 * s, w0 = l.w0 * s, w1 = l.w1 * s, k = l.k, base = 0.1)) in
+        p :: fallLimbs(all, more, i + 1, trunk, s))
+    else fallLimbs(all, more, i + 1, trunk, s))
+  end;
+let fallPads : (Floats32, Ints32, [FallLimb], [FallLimb], Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, all, ls, i, trunk, s, kind, pi) -> use Float in
+  case ls
+  | [] => pure(())
+  | l :: more => (let _ <- (if i == 0 || !fallSeen(all, i, i, trunk) || l.lvl > 0 then pure(())
+      else (let m = l.k - floor(l.k / 2) * 2 in let n = (if kind == 1 || kind == 4 then 2 else 3) in let g = l.k - floor(l.k / n) * n in
+        let col = (if kind == 1 then (if g == 0 then 2055994. else 2383668.) else if kind == 4 then (if g == 0 then 8825134. else 10666558.) else (if g == 0 then 5929514. else if g == 1 then 7047728. else 8034874.)) in
+        pad(bf, at, pi, l.k - floor(l.k / 8) * 8, l.x3 * s, l.y3 * s + 0.1 * s, (if kind == 1 then 0.004 else 0.006) * s * (if m == 1 then 1 else 0 - 1), 0.006 * s, [1., col]))) in
+    fallPads(bf, at, all, more, i + 1, trunk, s, kind, pi))
+  end;
+let lowest : ([Float], Float) -> Float = fun (ys, hi) -> case ys | [] => hi | y :: more => lowest(more, float_min(hi, y)) end;
+# A fallen tree's picture: the tile size, pi; the tree's kind and column, the way it fell (dir, 1 or -1), the land's row under it (gy) and under each column along its trunk (ground); its limbs and how much of its trunk is left #
+let fallen : (Float, Float, Float, Float, Float, Float, [Float], [FallLimb], Float, Floats32, Ints32) -> Act(()) = fun (s, pi, kind, tx, dir, gy, ground, ls, trunk, bf, at) -> use Float in
+  let segs = fallLimbs(ls, ls, 0, trunk, s) in
+  case segs
+  | [] => pure(())
+  | _ :: _ => (let t0 = fallAt(ls, 0) in let half = t0.w0 / 2 in let lt = hyp(t0.x3, t0.y3) in let hi = lowest(ground, gy) in let tilt = atan2h(pi, float_max(0, gy - hi) + half, lt) in
+      let bark = (if kind == 2 then 15328476. else if kind == 3 then 13223859. else if kind == 4 then 6178352. else 7031339.) in
+      seq([put(bf, at, [14., 38.]), wp(bf, at, (tx + 0.5) * s + dir * 0.25 * s), wp(bf, at, (gy - 0.05) * s - half * s), put(bf, at, [39.]), wp(bf, at, dir * (pi / 2 - tilt)),
+        drawLimbs(bf, at, segs, [], [], bark, s, 1, pi), fallPads(bf, at, ls, ls, 0, trunk, s, kind, pi), put(bf, at, [16.])]))
+  end

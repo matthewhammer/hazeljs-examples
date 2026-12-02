@@ -2638,11 +2638,11 @@
     try { if (!TRH.src) { const [pre, mod, mod2] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now()), text("draw/PinesWillows.hz?v=" + Date.now())]); TRH.src = { pre, mod, mod2 }; } }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
     const t0 = TNOW(); let J;
-    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great)" });
+    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)" });
       const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
       J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : { ok: false, compiled: false, errors: [...((J1 && J1.errors) || []), ...((J2 && J2.errors) || [])], reason: (J1 && J1.reason) || (J2 && J2.reason) }; }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great"].every(k => typeof J.value[k] === "function") ? J.value : null;
+    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great", "fallen"].every(k => typeof J.value[k] === "function") ? J.value : null;
     if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
   }
@@ -4970,7 +4970,15 @@
   function drawFallen(fl, s) {
     const t = fl.t, hT = t.h * (t.kind === 4 ? 1.1 : 1) + 3, x = (t.x + 0.5) * s, gy = landY(t.x) * s, key = fl.k + ":" + s + (LINE ? ":line" : "");
     if (!fl.pic || fl.pic.key !== key) { if (fl.pic) dropCanvas(fl.pic.cv); const ox = hT * s, oy = hT * 0.8 * s, cv2 = newCanvas(2 * hT * s, (hT * 0.8 + 2.5) * s);
-      const g = cv2.getContext("2d"); g.translate(ox - x, oy - gy); paintFallen(LINE ? lineCtx(g) : g, fl, s); fl.pic = { key, cv: cv2, ox, oy };
+      const g = cv2.getContext("2d"); g.translate(ox - x, oy - gy);
+      // (2026-12-01: painted by Hazel when the trees are, Trees.hz's fallen: the limbs as fallenOf has them, which taken, how much trunk
+      // is left, and the land's row under each column along it, handed in)
+      if (treesHz()) { const F = fl.F, dir = t.fallDir || 1, lt = hyp(F.segs[0].P[3][0], F.segs[0].P[3][1]), ground = [];
+        for (let k = 1; k <= lt; k++) { const c = t.x + dir * k; if (inside(c, 0)) ground.push(landY(c)); }
+        const ls = F.segs.map((sg, j) => ({ x0: sg.P[0][0], y0: sg.P[0][1], x1: sg.P[1][0], y1: sg.P[1][1], x2: sg.P[2][0], y2: sg.P[2][1], x3: sg.P[3][0], y3: sg.P[3][1], w0: sg.w0, w1: sg.w1, lvl: sg.lvl, k: sg.k, parent: sg.parent, gone: !!F.gone[j] }));
+        const Pk = TRH.pic || (TRH.pic = { buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0 }); hzPaint(g, Pk, () => TRH.fn.fallen(s, Math.PI, t.kind, t.x, dir, landY(t.x), ground, ls, F.trunk, Pk.buf, Pk.at)); }
+      else paintFallen(LINE ? lineCtx(g) : g, fl, s);
+      fl.pic = { key, cv: cv2, ox, oy };
       fallenLRU.push(fl); while (fallenLRU.length > (IOS ? 2 : 8)) { const o = fallenLRU.shift(); if (o !== fl && o.pic) { dropCanvas(o.pic.cv); o.pic = null; } } }
     ctx.drawImage(fl.pic.cv, x - fl.pic.ox, gy - fl.pic.oy);
   }
@@ -4981,8 +4989,8 @@
     F.segs.forEach((sg, i) => { if (!seen(i)) return; const P = i === 0 ? subCubic(sg.P, F.trunk) : sg.P; L.segs.push({ P: P.map(([a, b]) => [a * s, b * s]), w0: sg.w0 * s, w1: (i === 0 ? sg.w0 + (sg.w1 - sg.w0) * F.trunk : sg.w1) * s, lvl: sg.lvl, k: sg.k, base: 0.1 }); });
     if (!L.segs.length) return;
     // (lying along the ground: its trunk tilted up to rest on the highest ground under it, not buried in a bank)
-    const Lt = Math.hypot(F.segs[0].P[3][0], F.segs[0].P[3][1]); let hi = gy; for (let k = 1; k <= Lt; k++) { const c = t.x + dir * k; if (inside(c, 0)) hi = Math.min(hi, landY(c)); }
-    const tilt = Math.atan2(Math.max(0, gy - hi) + half, Lt);
+    const Lt = hyp(F.segs[0].P[3][0], F.segs[0].P[3][1]); let hi = gy; for (let k = 1; k <= Lt; k++) { const c = t.x + dir * k; if (inside(c, 0)) hi = Math.min(hi, landY(c)); }
+    const tilt = atan2h(Math.max(0, gy - hi) + half, Lt);
     ctx.save(); ctx.translate(x + dir * 0.25 * s, (gy - 0.05) * s - half * s); ctx.rotate(dir * (Math.PI / 2 - tilt));
     drawLimbs(ctx, L, (TREE_LOOK[t.kind] || {}).bark || "#6b4a2b", s, 1);
     // (its leaves, wilting, on the ends of the limbs still on it)

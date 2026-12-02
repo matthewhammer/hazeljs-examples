@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.241 (2026-12-01)
+
+- **Gnome world: the fallen trees painted by Hazel** (towards 100% of the drawing). draw/Trees.hz now paints a felled tree's picture as the page did: the limbs the beavers have not yet taken, the trunk as far as it is left, lying along the ground and tilted up onto the highest ground under it, drawn as wood, its leaves wilting on the ends of its smallest limbs. The page hands in the tree's limbs (as its felling has them), how much trunk is left, and the land's row along it. Both versions changed together again: the page's paintFallen uses hyp and atan2h. Checked: 180 fallen trees (every kind, the trunk whole or cut, limbs taken, either way), with every other tree 3,236 pictures and 1.6 million calls, the same as the JavaScript's. Trees.hz is at 78 top-level lets and still builds in a browser-sized stack.
+
 ## 0.0.240 (2026-12-01)
 
 - **Gnome world: the clouds' pictures painted by Hazel** (towards 100% of the drawing). draw/Sky.hz, which already planned the clouds and placed them, now paints each cloud's picture the page keeps: its lobes along a flat base, lit on top a little up and to the left, shaded beneath, a pale rim on each puff; fair or stormy. Checked: 200 clouds (every shape at five widths and five resolutions, fair and stormy), the same calls as the JavaScript's (node/clouds-check.mjs, in CI); in the page, the sky the same to the pixel.
