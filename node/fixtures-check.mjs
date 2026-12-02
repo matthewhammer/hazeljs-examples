@@ -19,9 +19,9 @@ const wa = app.indexOf("// ---- fixtures: begin"), wb = app.indexOf("// ---- fix
 if (a < 0 || b < 0 || wa < 0 || wb < 0) throw new Error("the ground's or the fixtures' region not found in world/app.js");
 // (the page's helpers the region uses, copied from world/app.js as they are there)
 const grab = (re) => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
-const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0[^\n]*\n/), grab(/const hexRGB = h => [^\n]*\n/), grab(/const BANDS = [^\n]*\n/), grab(/const bandAt = d => [^\n]*\n/),
-  grab(/const HUE = [^\n]*\n/), grab(/const colCache = new Map\(\)[^\n]*\n/), grab(/function groundCol\(m, d\) [^\n]*\n[^\n]*\n/), grab(/function slopeTri\(c2, x, y, s, k\) [^\n]*\n/)].join("");
-const BACK = [grab(/const F_LADDER = 1[^\n]*\n/), grab(/const ladderTree = [^\n]*\n/)].join("");
+const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0[^\n]*\n/), "const smallHz = () => false;\n", grab(/const hexRGB = h => [^\n]*\n/), grab(/const hexRGBJS = h => [^\n]*\n/), grab(/const BANDS = [^\n]*\n/), grab(/const bandAt = d => [^\n]*\n/),
+  grab(/const HUE = [^\n]*\n/), grab(/const colCache = new Map\(\)[^\n]*\n/), grab(/function groundCol\(m, d\) [^\n]*\n/), grab(/function groundColJS\(m, d\) [^\n]*\n[^\n]*\n/), grab(/function slopeTri\(c2, x, y, s, k\) [^\n]*\n/)].join("");
+const BACK = [grab(/const F_LADDER = 1[^\n]*\n/), grab(/const ladderTree = [^\n]*\n/), grab(/const ladderTreeJS = [^\n]*\n/)].join("");
 
 // ---- a canvas that writes down what is drawn: each fill, fillRect and stroke, with its path, colour, opacity and line width
 class Path2DRec { constructor() { this.ops = []; } rect(...args) { this.ops.push(["R", ...args]); } }
@@ -53,7 +53,7 @@ for (let k = 0; k < 20; k++) { const x = Math.floor(rnd() * WW), foot = 30 + Mat
   for (let r = foot - 25; r < foot; r++) if (r >= 0) fix[r * WW + x] = 1; }
 const S = { greats, windNow: 0 };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const TREES = [grab(/const seededR = [^\n]*\n/), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const greatBox = G => [^\n]*\n/), grab(/  function treePush\(G, hy\) [^\n]*\n/), fn("drawTreeLadders")].join("");
+const TREES = [grab(/const seededR = [^\n]*\n/), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const swayJS = \(seed, k = 1\) => [^\n]*\n/), grab(/const greatBox = G => [^\n]*\n/), grab(/  function treePush\(G, hy\) [^\n]*\n/), fn("drawTreeLadders")].join("");
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
   `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${TREES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { FXH, fixturesLayerJS, fixturesLayer, fixturesCall, treeLaddersLayer, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);

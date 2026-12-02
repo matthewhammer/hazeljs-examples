@@ -1,0 +1,73 @@
+# The squirrels by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's squirrelsStepJS, squirrelsHazelJS and squirrelPlacesJS. Each step (a gnome about, squirrels in the world): each squirrel in a living tree handed to the folk's squirrel rule (its tree's graph made into the rule's chunks of 32 the first time) with the gnome's place and the page's random numbers, and its answer put back; or, where the folk's rules are not built, the page's squirrelsJS. Where each is drawn: along its tree's graph, swaying with its tree, turned the way it runs (still: level, as it was), sitting where it sat on the level #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let put : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (to, from, k) -> let v <- objOf(from, k) in setO(to, k, v);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let call1 : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (o, m, x) ->
+  let a <- host("Array") in let box <- construct(a, (x, 0.)) in let _ <- call(box, "pop", ()) in let f <- objOf(o, m) in let r <- host("Reflect") in call(r, "apply", (f, o, box));
+# a squirrel's tree gone (felled): it is left out #
+let gone : Obj(TkOpq) -> Act(Bool) = fun q -> let hh <- objOf(q, "H") in let ht <- has(hh, "tree") in if ht then (let t <- objOf(hh, "tree") in let al <- has(t, "alive") in pure(!al)) else pure(false);
+# ---- each step: the rule's chunks of its tree's graph (made the first time), its state handed over, its answer put back #
+let chunks : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, g) ->
+  let hz <- has(g, "hz") in
+  if hz then objOf(g, "hz")
+  else (let pts <- objOf(g, "pts") in let n <- lenOf(pts) in let l <- list(()) in
+    let _ <- each(0, int_of_float(n), fun k -> let p <- call(pts, "at", float_of_int(k)) in let x <- numAt(p, 0.) in let y <- numAt(p, 1.) in let _ <- call(l, "push", obj((x = x, y = y))) in pure(())) in
+    let cp <- call1(d, "chunk32", l) in let nb <- objOf(g, "nb") in let cn <- call1(d, "chunk32", nb) in let r <- host("Reflect") in let _ <- call(r, "set", (g, "hz", obj((pts = cp, nb = cn)))) in objOf(g, "hz"));
+# its answer put back (the page's random numbers on), a scolding at this step #
+let back : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, q, o) ->
+  let fk <- objOf(d, "folk") in let c <- numOr(fk, "calls", 0.) in let _ <- setF(fk, "calls", (use Float in c + 1)) in
+  let s2 <- numOr(o, "s", 0.) in let _ <- setF(d, "seed", s2) in
+  let _ <- put(q, o, "at") in let _ <- put(q, o, "to") in let _ <- put(q, o, "prev") in let _ <- put(q, o, "f") in let _ <- put(q, o, "wait") in let _ <- put(q, o, "sat") in let _ <- put(q, o, "acorn") in let _ <- put(q, o, "scared") in
+  let sc <- has(o, "scold") in if sc then (let s <- objOf(d, "world") in let fr <- objOf(s, "frame") in setO(q, "scold", fr)) else pure(());
+let one : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Obj(TkOpq) -> Act(()) = fun (d, h, gx, gy) -> fun q ->
+  let gn <- gone(q) in
+  if gn then pure(())
+  else
+    (let hh <- objOf(q, "H") in let g <- objOf(hh, "graph") in let hz <- chunks(d, g) in
+      let at <- objOf(q, "at") in let to <- objOf(q, "to") in let pv <- objOf(q, "prev") in let f <- objOf(q, "f") in let w <- objOf(q, "wait") in let sat <- has(q, "sat") in let ac <- has(q, "acorn") in
+      let pts <- objOf(hz, "pts") in let nb <- objOf(hz, "nb") in let sr <- numOr(d, "seed", 0.) in
+      let o <- call(h, "folk_squirrel", (obj((at = at, to = to, prev = pv, f = f, wait = w, sat = sat, acorn = ac)), pts, nb, gx, gy, sr)) in back(d, q, o));
+let hand : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (d, h, gx, gy) ->
+  let s <- objOf(d, "world") in let qs <- objOf(s, "squirrels") in let n <- lenOf(qs) in
+  each(0, int_of_float(n), fun k -> let q <- call(qs, "at", float_of_int(k)) in one(d, h, gx, gy)(q));
+let step : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let hq <- has(s, "squirrels") in
+  if !hg || !hq then pure(())
+  else (let g <- objOf(s, "g") in let x <- numOr(g, "x", 0.) in let y <- numOr(g, "y", 0.) in let gx = (use Float in x / 1000) in let gy = (use Float in y / 1000 - 0.6) in
+    let fh <- call(d, "folkH", ()) in let hf <- truthy(fh) in
+    if hf then hand(d, fh, gx, gy) else (let _ <- call(d, "squirrelsJS", (gx, gy)) in pure(())));
+# ---- where each is drawn #
+# its turn: the way it runs (atan2), else as it was; facing that way unless it runs up or down; level or not; drawn turned (none still on the level) #
+let turned : (Obj(TkOpq), Obj(TkOpq), Float, Bool, Float, Float, Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (out, q, pi, moving, a0, a1, b0, b1, x, y) ->
+  let mt <- host("Math") in
+  let ang <- (if moving then call(mt, "atan2", ((use Float in b1 - a1), (use Float in b0 - a0))) else field_or(q, "ang", 0.)) in
+  let _ <- (if moving then setF(q, "ang", ang) else pure(())) in
+  let ca = (use Float in cos(ang)) in let _ <- (if (use Float in (if ca < 0 then 0 - ca else ca) > 0.2) then setF(q, "face", (if (use Float in ca > 0) then 1. else (use Float in 0 - 1))) else pure(())) in
+  let sa = (use Float in sin(ang)) in let level = (use Float in (if sa < 0 then 0 - sa else sa) < 0.6) in
+  let fc <- numOr(q, "face", 0.) in let r0 = (use Float in if fc > 0 then ang else pi - ang) in let r1 <- call(mt, "atan2", ((use Float in sin(r0)), (use Float in cos(r0)))) in
+  let rot = (if !moving && level then 0. else r1) in let st <- has(q, "sat") in
+  let _ <- call(out, "push", obj((q = q, x = x, y = y, rot = rot, moving = moving, sit = st && level))) in pure(out);
+let place : (Obj(TkOpq), Float, Float, Float) -> Obj(TkOpq) -> Act(()) = fun (out, c0, c1, pi) -> fun q ->
+  let gn <- gone(q) in
+  if gn then pure(())
+  else
+    (let hh <- objOf(q, "H") in let g <- objOf(hh, "graph") in let pts <- objOf(g, "pts") in let at <- numOr(q, "at", 0.) in let to <- numOr(q, "to", 0.) in let f <- numOr(q, "f", 0.) in
+      let a <- call(pts, "at", at) in let b <- call(pts, "at", to) in let a0 <- numAt(a, 0.) in let a1 <- numAt(a, 1.) in let b0 <- numAt(b, 0.) in let b1 <- numAt(b, 1.) in
+      let x0 = (use Float in a0 + (b0 - a0) * f) in let y = (use Float in a1 + (b1 - a1) * f) in
+      if (use Float in x0 < c0 - 2) || (use Float in x0 > c1 + 2) then pure(())
+      else
+        (let oy <- numOr(hh, "spOy", 0.) in let hoy <- numOr(hh, "oy", 0.) in let sph <- numOr(hh, "spH", 0.) in let v = (use Float in (oy - (hoy - y)) / sph) in
+          let ln <- call(hh, "lean", ()) in let x = (use Float in x0 + (1 - v) * (1 - v) * ln * sph) in
+          let w <- numOr(q, "wait", 0.) in let moving = !(use Float in to == at) && (use Float in w <= 0) in
+          let _ <- turned(out, q, pi, moving, a0, a1, b0, b1, x, y) in pure(())));
+# (the list left in the page's table, out: a list handed back from Hazel holding the page's squirrels would come back as a Hazel term) #
+let places : (Obj(TkOpq), Float, Float) -> Act(()) = fun (d, c0, c1) ->
+  let s <- objOf(d, "world") in let qs <- objOf(s, "squirrels") in let n <- lenOf(qs) in let out <- list(()) in let mt <- host("Math") in let pi <- numOr(mt, "PI", 0.) in
+  let _ <- each(0, int_of_float(n), fun k -> let q <- call(qs, "at", float_of_int(k)) in place(out, c0, c1, pi)(q)) in setO(d, "out", out)

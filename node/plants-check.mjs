@@ -19,11 +19,11 @@ const wa = app.indexOf("// ---- plants: begin"), wb = app.indexOf("// ---- plant
 if (a < 0 || b < 0 || wa < 0 || wb < 0) throw new Error("the ground's or the plants' region not found in world/app.js");
 // (the page's helpers the region uses, copied from world/app.js as they are there)
 const grab = (re) => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
-const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0[^\n]*\n/), grab(/const hexRGB = h => [^\n]*\n/), grab(/const BANDS = [^\n]*\n/), grab(/const bandAt = d => [^\n]*\n/),
-  grab(/const HUE = [^\n]*\n/), grab(/const colCache = new Map\(\)[^\n]*\n/), grab(/function groundCol\(m, d\) [^\n]*\n[^\n]*\n/), grab(/function slopeTri\(c2, x, y, s, k\) [^\n]*\n/)].join("");
+const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0[^\n]*\n/), "const smallHz = () => false, makeHz = () => false, MKH = {};\n", grab(/const lilyPadsOf = [^\n]*\n/), grab(/const hyp = [^\n]*\n/), grab(/const hexRGB = h => [^\n]*\n/), grab(/const hexRGBJS = h => [^\n]*\n/), grab(/const BANDS = [^\n]*\n/), grab(/const bandAt = d => [^\n]*\n/),
+  grab(/const HUE = [^\n]*\n/), grab(/const colCache = new Map\(\)[^\n]*\n/), grab(/function groundCol\(m, d\) [^\n]*\n/), grab(/function groundColJS\(m, d\) [^\n]*\n[^\n]*\n/), grab(/function slopeTri\(c2, x, y, s, k\) [^\n]*\n/)].join("");
 const BACK = [grab(/const F_LADDER = 1[^\n]*\n/)].join("");
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const PLANTS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = \(c, pts, fill\) => [^\n]*\n/), fn("taper"), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/),
+const PLANTS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = \(c, pts, fill\) => [^\n]*\n/), fn("taper"), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const swayJS = \(seed, k = 1\) => [^\n]*\n/),
   grab(/const waterY = \(R, x, now\) => [^\n]*\n/), grab(/const bedOf = \(R, x\) => [^\n]*\n[^\n]*\n/), fn("drawRiverUnder"), fn("drawRiverOver"), fn("lotus"), fn("plantRiver")].join("");
 
 // ---- a canvas that writes down what is drawn: each fill, fillRect and stroke, with its path, colour, opacity and line width

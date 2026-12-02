@@ -17,7 +17,7 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const WW = 120, WH = 60;
 const BODY = `const NN = WW * WH, VW = 40; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const surf0 = new Int32Array(WW), shape = new Uint8Array(NN); const S = { frame: 0, villagers: [], cam: { x: 0 }, g: null, talk: null };
-  const frogsHz = () => !!FGH, folkH = () => null, villagerAway = v => false, villagerReach = v => [v.x - 2 - (v.id % 3), v.x + 1.5 + (v.id % 4) * 0.7];
+  const villageHz = () => false; const frogsHz = () => !!FGH, folkH = () => null, villagerAway = v => false, villagerReach = v => [v.x - 2 - (v.id % 3), v.x + 1.5 + (v.id % 4) * 0.7];
   ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const landY = [^\n]*\n/)}${grab(/  const ACT = [^\n]*\n/)}
   ${fn("villagerInit")}${fn("villagerMove")}${fn("villagersStep")}
   return { S, surf0, shape, villagersStep, die: v => { if (v !== undefined) seedRand = v; return seedRand; } };`;

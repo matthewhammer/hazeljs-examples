@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.348 (2026-12-02)
+
+- **Gnome world: the squirrels by Hazel** (the update toward 100%). world/step/Squirrels.hz does what the page's squirrelsStep, squirrelsHazel and squirrelPlaces did: each step each squirrel in a living tree handed to the folk's squirrel rule (its tree's graph in the rule's chunks of 32, made the first time) and its answer put back, or the page's squirrelsJS where the folk's rules are not built; and where each is drawn, swaying with its tree, turned the way it runs, sitting on the level (the list left in the page's table: a list handed back from Hazel holding the page's squirrels would come back as a Hazel term). node/squirrels-check.mjs runs 300 steps both ways (990 calls, a felled tree, the rule built and not): every squirrel and every place the same.
+- **The checks that read the page's drawing again run** (21 node checks, those started by hand or from a trial branch): they read hexRGB, groundCol, sway and ladderTree, which since 0.0.340 choose Hazel or their JavaScript twins, and now read the twins too; the plants, surface and fixtures checks also the page's hyp, lilyPadsOf and makeHz they had lost; the walks and bunnies checks know the new parts are off. Each run here: all the same.
+
 ## 0.0.347 (2026-12-02)
 
 - **Gnome world: the water's hand-over to the rivers' rules by Hazel** (the update toward 100%). world/step/WaterTail.hz does what the page's waterTailHazel did each step: each river's open cells handed to Rivers.hold and those it holds set full or empty; the drying tiles to Rivers.pump; the rain begun and timed (Rivers.starts, Rivers.next) and its 24 drops a step, each where the page's random numbers put it, to Rivers.rain; every thirtieth step the land's top tiles to Rivers.dry; the water woken round each tile changed. The lists are real arrays of records in the page's order, each handed as one argument (Reflect.apply: call would hand an array's items as the arguments). node/watertail-check.mjs runs 400 steps both ways (22,761 calls): every list, every tile of water (to the bit), every tile woken, the rain and the random numbers the same.

@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.347",
- "base": 376008,
+ "version": "0.0.348",
+ "base": 375737,
  "baseBy": {
-  "helpers": 132523,
+  "helpers": 132959,
   "checks": 30539,
   "page": 76278,
-  "glue": 99315,
-  "update": 8679,
+  "glue": 100317,
+  "update": 6970,
   "making": 13999,
   "bot": 14675
  },
@@ -93,7 +93,7 @@
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
    "hazel": 101909,
-   "js": 48957,
+   "js": 48963,
    "cat": "making"
   },
   "frogs": {
@@ -202,6 +202,12 @@
    "label": "the water's hand-over to the rivers' rules: the rivers' cells, the drying tiles, the rain's drops, the land's top tiles",
    "hazel": 9016,
    "js": 2047,
+   "cat": "update"
+  },
+  "squirrels": {
+   "label": "the squirrels: each step's hand-over to the folk's squirrel rule, and where each is drawn",
+   "hazel": 6959,
+   "js": 1715,
    "cat": "update"
   },
   "cache": {
