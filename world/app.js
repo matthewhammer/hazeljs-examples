@@ -1871,6 +1871,11 @@
     const key = kind * 8 + v + (LINE ? 100000 : 0); let t = texCache.get(key); if (t) return t;
     t = newCanvas(T, T); const c = t.getContext("2d");
     if (LINE) { c.fillStyle = "#fff"; c.fillRect(0, 0, T, T); texCache.set(key, t); return t; }
+    // (2026-12-01; Matthew: "do those other things you said to get to 100%") painted by Hazel when the bits are, Bits.hz's tex, into the
+    // bits' own picture buffer (this runs inside the ground's and walls' replays), the same die thrown the same way
+    { const base = kind === 100 ? 0x4a2f1d : kind === 101 ? 0xe8dcc4 : kind === 102 ? 0x8a5a33 : kind === 103 ? 0x6b6258 : kind === 104 ? 0x3c3a3a : COLOR[kind] ? parseInt(COLOR[kind].slice(1), 16) : -1;
+      if (base >= 0 && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.tex === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 });
+        hzPaint(c, P, () => BTH.fn.tex(kind, v, T, base, P.buf, P.at)); texCache.set(key, t); return t; } }
     let r = 1 + kind * 7 + v * 131; const R = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
     const base = kind === 100 ? "#4a2f1d" : kind === 101 ? "#e8dcc4" : kind === 102 ? "#8a5a33" : kind === 103 ? "#6b6258" : kind === 104 ? "#3c3a3a" : COLOR[kind];
     c.fillStyle = base; c.fillRect(0, 0, T, T);
@@ -6033,7 +6038,7 @@
     try { if (!BTH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Bits.hz?v=" + Date.now())]); BTH.src = { pre, mod }; } }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge)" }); }
+    try { J = jitPart({ preamble: preambleFor(BTH.src.pre, BTH.src.mod), modules: [{ name: "Bits", text: BTH.src.mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex)" }); }
     catch (e) { BTH.err = String(e && e.message || e); return { ok: false, err: BTH.err }; }
     BTH.ms = TNOW() - t0; BTH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.bits === "function" ? J.value : null;
     if (!BTH.fn) BTH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

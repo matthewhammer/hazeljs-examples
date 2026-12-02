@@ -155,3 +155,45 @@ let stoneTile : (Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (s, v, 
 # A dug tile's shaded edge: its picture's size in pixels (w, h), the fade from (x0, y0) to (x1, y1), its darkness at the start (a, in thousandths) #
 let edge : (Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (w, h, x0, y0, x1, y1, a, bf, at) ->
   putB(bf, at, [61., 0., x0, y0, x1, y1, 2., 0., 8., 4., 2., a, 1000., 8., 4., 2., 0., 5., 0., 0., w, h])
+;
+# ---- the ground's textures (the page's tex, a tile square kept for each kind of ground, wall or back and four variants): its colour, then specks, layers, grains, cracks, bricks or planks, from a seeded die (r times 16807, mod 2^31 - 1) as the page throws it #
+let tR : Float -> Float = fun r -> use Float in let q = r * 16807 in q - floor(q / 2147483647) * 2147483647;
+let specks : (Floats32, Ints32, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, n, sz, t, r) -> use Float in
+  if n <= 0 then pure(r) else (let r1 = tR(r) in let r2 = tR(r1) in let _ <- putB(bf, at, [5., floor(r1 / 2147483647 * t), floor(r2 / 2147483647 * t), sz, sz]) in specks(bf, at, n - 1, sz, t, r2));
+let speck : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, n, cr, cg, cb, ca, sz, t, r) -> use Float in
+  let _ <- putB(bf, at, [2., cr, cg, cb, ca]) in specks(bf, at, n, sz, t, r);
+let grains : (Floats32, Ints32, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, k, t, u, r) -> use Float in
+  if k >= 16 then pure(r) else (let r1 = tR(r) in let r2 = tR(r1) in let r3 = tR(r2) in let j = k - floor(k / 4) * 4 in
+    let col = (if j == 0 then 11045722 else if j == 1 then 14270602 else if j == 2 then 9271907 else 13086074) in
+    let _ <- putB(bf, at, [1., col, 6., 28., r1 / 2147483647 * t, r2 / 2147483647 * t, (0.5 + r3 / 2147483647 * 1.6) * u, 0., 7., 10.]) in grains(bf, at, k + 1, t, u, r3));
+let flecks : (Floats32, Ints32, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, k, t, u, r) -> use Float in
+  if k >= 18 then pure(r) else (let r1 = tR(r) in let r2 = tR(r1) in let j = k - floor(k / 4) * 4 in
+    let col = (if j == 0 then 6051416 else if j == 1 then 13222589 else if j == 2 then 11565690 else 4078140) in
+    let _ <- putB(bf, at, [1., col, 5., r1 / 2147483647 * t, r2 / 2147483647 * t, 2 * u, 2 * u]) in flecks(bf, at, k + 1, t, u, r2));
+let bands : (Floats32, Ints32, Float, Float, Float, Float, Bool) -> Act(()) = fun (bf, at, y, step, t, u, across) -> use Float in
+  if y < t then (let _ <- putB(bf, at, (if across then [5., 0., y, t, u] else [5., y, 0., u, t])) in bands(bf, at, y + step, step, t, u, across)) else pure(());
+let texA : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, kind, v, t, u, r) -> use Float in
+  if kind == 1 then (let r1 <- speck(bf, at, 14, 0, 0, 0, 180, 2 * u, t, r) in speck(bf, at, 8, 255, 230, 190, 150, u, t, r1))
+  else if kind == 2 then (let _ <- putB(bf, at, [2., 255., 255., 255., 80., 5., 0., t * 0.3, t, u, 5., 0., t * 0.72, t, u]) in speck(bf, at, 6, 0, 0, 0, 120, u, t, r))
+  else if kind == 3 then grains(bf, at, 0, t, u, r)
+  else if kind == 4 then (let _ <- putB(bf, at, [2., 120., 60., 30., 250.]) in let _ <- bands(bf, at, (v * 3) - floor(v * 3 / 5) * 5, round(t / 4), t, u, true) in speck(bf, at, 10, 255, 230, 200, 180, u, t, r))
+  else if kind == 5 then (let _ <- putB(bf, at, [2., 0., 0., 0., 250.]) in let _ <- bands(bf, at, v, round(t / 6), t, u, true) in speck(bf, at, 6, 255, 255, 255, 80, u, t, r))
+  else if kind == 6 then (let r1 <- speck(bf, at, 10, 0, 0, 0, 100, u, t, r) in let r2 = tR(r1) in let r3 = tR(r2) in
+    let _ <- putB(bf, at, [3., 90., 80., 60., 350., 4., u, 6., 28., t * (0.3 + 0.4 * (r2 / 2147483647)), t * (0.3 + 0.4 * (r3 / 2147483647)), t * 0.12, 0.3, 5.5, 11.]) in pure(r3))
+  else if kind == 7 then flecks(bf, at, 0, t, u, r)
+  else pure(r);
+let texB : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(Float) = fun (bf, at, kind, v, t, u, r) -> use Float in
+  let odd = v - floor(v / 2) * 2 == 1 in
+  if kind == 8 then (let hh = t / 2 in let _ <- putB(bf, at, [2., 60., 50., 40., 550., 5., 0., hh - u / 2, t, u, 5., 0., 0., t, u / 2, 5., (if odd then t * 0.5 else t * 0.2), 0., u, hh, 5., (if odd then t * 0.15 else t * 0.7), hh, u, hh]) in speck(bf, at, 5, 255, 255, 255, 100, u, t, r))
+  else if kind == 9 then (let f = v * 0.3 in let _ <- putB(bf, at, [2., 60., 30., 10., 450., 5., 0., t / 2, t, u, 5., (f - floor(f)) * t, 0., u, t / 2, 2., 255., 220., 170., 150., 5., 0., 0., t, u]) in pure(r))
+  else if kind == 100 then (let r1 <- speck(bf, at, 12, 0, 0, 0, 250, 2 * u, t, r) in speck(bf, at, 6, 255, 220, 180, 80, u, t, r1))
+  else if kind == 101 then speck(bf, at, 8, 120, 100, 70, 120, u, t, r)
+  else if kind == 102 then (let _ <- putB(bf, at, [2., 50., 25., 10., 400.]) in let _ <- bands(bf, at, 0, round(t / 3), t, u, false) in pure(r))
+  else if kind == 103 then (let _ <- putB(bf, at, [2., 30., 25., 20., 450., 5., 0., t / 2, t, u, 5., t / 2, 0., u, t / 2, 5., t / 5, t / 2, u, t / 2]) in pure(r))
+  else if kind == 104 then speck(bf, at, 14, 255, 255, 255, 60, 2 * u, t, r)
+  else pure(r);
+# A ground's texture: its kind, its variant (0 to 3), the tile size in pixels, its colour (packed) #
+let tex : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (kind, v, t, base, bf, at) -> use Float in
+  let u = float_max(1, round(t / 16)) in let r = 1 + kind * 7 + v * 131 in
+  let _ <- putB(bf, at, [1., base, 5., 0., 0., t, t]) in
+  let _ <- (if kind <= 7 then texA(bf, at, kind, v, t, u, r) else texB(bf, at, kind, v, t, u, r)) in pure(())

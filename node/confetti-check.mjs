@@ -50,7 +50,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's bits
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Bits.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Bits", text: mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Bits", text: mod }], tail: "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex)" });
 if (!(J && J.ok && J.compiled)) { console.log("Bits.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -75,6 +75,16 @@ for (const s of [25, 56, 17.333333333333332, 32]) for (let v = 0; v < 120; v++) 
   const a = recorder(); P.setCtx(a.g); for (const st of P.stonesIn(v)) P.drawStone(a.g, st.dx * s, st.dy * s, st.rad * s, st.v, true, false);
   const b = recorder(); hazel(() => J.value.stoneTile(s, v, Math.PI, buf, at), b); n++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER stoneTile", JSON.stringify({ s, v }), JSON.stringify(a.log[0]).slice(0, 300), JSON.stringify(b.log[0]).slice(0, 300)); } }
+// ---- (2026-12-01) the ground's textures: the page's own tex (its kept canvas a recorder) against Bits.tex, every kind and variant, four tile sizes
+{ const TX = new Function(`let T = 25, LINE = false, rec = null; const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, SSTONE = 4, SHALE = 5, LIME = 6, GRANITE = 7, MASON = 8, TIMBER = 9;
+    const COLOR = ["#000000", "#6b4a2b", "#9c6b4e", "#d8c08a", "#a0522d", "#4b4f54", "#c9c2a6", "#7b7470", "#8f8a80", "#7a4f2a"]; const texCache = new Map(); const BTH = { mode: "js" };
+    const newCanvas = () => ({ getContext: () => rec }); ${fn("tex")}
+    return { tex, setT: t => { T = t; texCache.clear(); }, setRec: r => { rec = r; }, COLOR };`)();
+  for (const s of [25, 56, 17.333333333333332, 32, 9]) for (const kind of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 100, 101, 102, 103, 104]) for (let v = 0; v < 4; v++) {
+    const a = recorder(); TX.setT(s); TX.setRec(a.g); TX.tex(kind, v);
+    const base = kind === 100 ? 0x4a2f1d : kind === 101 ? 0xe8dcc4 : kind === 102 ? 0x8a5a33 : kind === 103 ? 0x6b6258 : kind === 104 ? 0x3c3a3a : parseInt(TX.COLOR[kind].slice(1), 16);
+    const b = recorder(); hazel(() => J.value.tex(kind, v, s, base, buf, at), b); n++; calls += a.log.length;
+    if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; const ka = f32(a.log), kb = f32(b.log); while (ka[q] === kb[q]) q++; console.log("DIFFER tex", JSON.stringify({ s, kind, v }), ka.slice(Math.max(0, q - 150), q + 100), "\n   vs ", kb.slice(Math.max(0, q - 150), q + 100)); } } } }
 console.log(`${n} handfuls of confetti and of pebbles drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CONFETTI-CHECK: ${bad} DIFFER` : "CONFETTI-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

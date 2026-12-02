@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.257 (2026-12-01)
+
+- **Gnome world: the ground's textures painted by Hazel** (Matthew: "do those other things you said to get to 100%"). draw/Bits.hz now paints each kind of ground's tile texture, the picture the page keeps for each kind and variant: its colour, then specks, layers, sand grains, a limestone's crack, granite's flecks, bricks, planks and the stair's stones, from the same seeded die the page throws. Checked: every kind and variant at five tile sizes, every call the same (node/confetti-check.mjs, in CI).
+
 ## 0.0.256 (2026-12-01)
 
 - **Gnome world: 🔌 calling Hazel last in the Hazel share's bubble, counting down** (Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a different color"). The page's side of calling Hazel (building each part, calling it, replaying its buffer, choosing the way) is not to be ported but to go away (one program; call in place of the replay): its row now comes last, under the whole, with its share of all the code running, a cyan bar filling from the right, and "goal 0".
