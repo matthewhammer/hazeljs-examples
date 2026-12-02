@@ -1111,7 +1111,7 @@
   // have effects, in Hazel (step/Dig.hz, ...): their logic Hazel's, their effects the page's own, called through FX (call)
   const EFH = { mode: modeOf("effects"), fn: null, ms: 0, err: "", src: null };
   function effectsBuild() { return partsBuild(EFH, [{ pre: "step/dig-preamble.hz", mod: "step/Dig.hz", name: "Dig", tail: "(dig = Dig.dig)", trim: true, needs: ["dig"] },
-    { pre: "step/dig-preamble.hz", mod: "step/Pickups.hz", name: "Pickups", tail: "(pickups = Pickups.pickups)", trim: true, needs: ["pickups"] }]); }
+    { pre: "step/dig-preamble.hz", mod: "step/Pickups.hz", name: "Pickups", tail: "(pickups = Pickups.pickups, aim = Pickups.aim)", trim: true, needs: ["pickups", "aim"] }]); }
   const effectsHz = () => EFH.mode !== "js" && !!EFH.fn;
   // ---- the speed run's bot (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"):
   // its hands in Hazel (step/Bot.hz): its headway and its steering, writing the bot and the keys in place
@@ -1638,10 +1638,12 @@
   // a second as it moves, and at once when the one it points to is dug out
   const GEMAIM = { i: -1, at: -1e9 }, HEADTOP = { x: 0, y: 0 };   // (HEADTOP: the top of the gnome as last drawn, in tiles; 0.0.138)
   const hasFinder = () => S.items.some(it => it.kind === "finder" && it.taken);
+  const AIMST = new Int32Array(1);
   function gemAim() {
     if (!S.g || !hasFinder()) return (GEMAIM.i = -1);
     if (GEMAIM.i >= 0 && gem[GEMAIM.i] && S.frame - GEMAIM.at < 30 && S.frame >= GEMAIM.at) return GEMAIM.i;
     const gx = S.g.x / 1000, gy = S.g.y / 1000 - 0.5; let best = -1, bd = Infinity;
+    if (effectsHz() && EFH.fn.aim) { best = EFH.fn.aim(gem, WW, NN, gx, gy, AIMST); GEMAIM.i = best; GEMAIM.at = S.frame; return best; }   // (2026-12-02: in Hazel, step/Pickups.hz aim)
     for (let i = 0; i < NN; i++) if (gem[i]) { const c = i % WW, r = (i - c) / WW, d = (c + 0.5 - gx) * (c + 0.5 - gx) + (r + 0.5 - gy) * (r + 0.5 - gy); if (d < bd) { bd = d; best = i; } }
     GEMAIM.i = best; GEMAIM.at = S.frame; return best;
   }

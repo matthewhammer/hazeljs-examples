@@ -98,4 +98,14 @@ let pickups : (Obj(DigFx), Obj(PickWorld), Obj(PickGnome), [Obj(PickThing)], [Ob
           let _ <- (if (use Float in carrots2 != carrots) then (field(w, "carrots") := carrots2) else pure(())) in
           let _ <- takeThings(fx, ts, is, tool) in let _ <- takeHearts(fx, hs, js) in
           field(w, "hearts") := hearts2))
-  end
+  end;
+# The gem finder's aim (the page's gemAim, 2026-12-02): the gem nearest the gnome's middle (gx, gy, in tiles), the whole world looked over in order, the first of the nearest kept; its distance worked out again from where it is, as the page works it (st[0]: the one so far, -1 none) #
+let gemDist : (Int, Int, Float, Float) -> Float = fun (i, ww, gx, gy) ->
+  let c = i - (i / ww) * ww in let r = (i - c) / ww in
+  use Float in (float_of_int(c) + 0.5 - gx) * (float_of_int(c) + 0.5 - gx) + (float_of_int(r) + 0.5 - gy) * (float_of_int(r) + 0.5 - gy);
+let aim : (Bytes, Int, Int, Float, Float, Ints32) -> Act(Int) = fun (gem, ww, nn, gx, gy, st) ->
+  let _ <- (st[0] := 0 - 1) in
+  let _ <- each(0, nn, fun i -> (let g <- gem[i] in
+    if g == 0 then pure(()) else (let b <- st[0] in if b < 0 then st[0] := i else (if (use Float in gemDist(i, ww, gx, gy) < gemDist(b, ww, gx, gy)) then st[0] := i else pure(()))))) in
+  let b <- st[0] in pure(b)
+

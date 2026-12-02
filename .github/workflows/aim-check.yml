@@ -1,0 +1,21 @@
+# Gnome world's gem finder's aim: the page's gemAim with its JavaScript and with world/step/Pickups.hz's aim, the same gem every time. Node only.
+name: aim check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/Pickups.hz", "world/step/dig-preamble.hz", "world/app.js", "node/aim-check.mjs", ".github/workflows/aim-check.yml"]
+jobs:
+  aim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 200 aims, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/aim-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

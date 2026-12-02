@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.310 (2026-12-02)
+
+- **Gnome world: the gem finder's aim is Hazel's** (the world's update, toward 100%). step/Pickups.hz's aim looks over the whole world for the gem nearest the gnome's middle, the first of the nearest kept, its distance worked out again from where it is as the page works it (so ties go the same way). node/aim-check.mjs (CI: aim check): 200 aims over worlds of the page's size with 3 to 4,000 gems, and ties: the same gem every time; a look 0.4 ms in Hazel against 0.2 in JavaScript, once in 30 frames.
+
 ## 0.0.309 (2026-12-02)
 
 - **Gnome world: a cat head gem found is counted by Hazel** (the world's update, toward 100%). step/Pickups.hz's catFound counts the cat heads taken, puts "🐱 n/need" over the gem and, for the last of them, gives the cat tail and its note (or a note that the tail is had already) and plays the clearing sound; the notes themselves stay the page's (FX: catTail, catAgain). The pickups check runs the page's own catHeadFound both ways, its last cat head reached.
