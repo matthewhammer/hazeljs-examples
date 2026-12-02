@@ -1,0 +1,166 @@
+# The rooms' things, drawn in Hazel (2026-12-01; Matthew: "please continue with our goal of 100% hazel code for gnome world" ... "let's get to 100% of all draw code first"): the page's drawThing, every kind of thing a room or a house holds (beds, tables, chairs, the stove and its fire, shelves of jars and of books, the loom, the windmill, the clock and its pendulum, the swing, the lift, the hives...), each at its place and width, the fire, the windmill, the pendulum, the swing and the lift moving with the page's frame count. Its calls go into the shared buffer, which the page replays; the same calls, in the same order, with the same numbers, as the page's JavaScript #
+let put : (Floats32, Ints32, [Float]) -> Act(()) = fun (bf, at, xs) ->
+  case xs
+  | [] => pure(())
+  | x :: more => (let n <- at[0] in let _ <- (bf[n] := x; at[0] := n + 1) in put(bf, at, more))
+  end;
+let seq : [Act(())] -> Act(()) = fun xs ->
+  case xs
+  | [] => pure(())
+  | a :: more => (let _ <- a in seq(more))
+  end;
+let wp : (Floats32, Ints32, Float) -> Act(()) = fun (bf, at, x) -> let n <- at[0] in let _ <- (bf[n] := x) in let h <- bf[n] in let _ <- (bf[n + 1] := (use Float in x - h)) in at[0] := n + 2;
+# a box in a colour, its corners rounded by rr (the page's box); each corner its own (box4: the top two a, the bottom two b); an ellipse (the page's ell) #
+let box : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, c, x, y, w, h, rr) -> put(bf, at, [1., c, 6., 27., x, y, w, h, rr, 10.]);
+let box4 : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, c, x, y, w, h, a, b) -> put(bf, at, [1., c, 6., 60., x, y, w, h, a, a, b, b, 10.]);
+let ell : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, c, x, y, rx, ry) -> put(bf, at, [1., c, 6., 29., x, y, rx, ry, 0., 0., 7., 10.]);
+let sc : Float -> [Float] = fun c -> use Float in [3., floor(c / 65536), floor(c / 256) - floor(c / 65536) * 256, c - floor(c / 256) * 256, 1000.];
+# 1 a bed; 2 a table; 3 a chair #
+let t1 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x, y - 0.9 * s, 0.12 * s, 0.9 * s, 0), box(bf, at, 5913118., x + w - 0.12 * s, y - 0.6 * s, 0.12 * s, 0.6 * s, 0), box(bf, at, 15327696., x + 0.1 * s, y - 0.55 * s, w - 0.2 * s, 0.25 * s, 3),
+    box(bf, at, 12597547., x + 0.4 * s, y - 0.5 * s, w - 0.5 * s, 0.22 * s, 3), ell(bf, at, 16777215., x + 0.3 * s, y - 0.62 * s, 0.22 * s, 0.1 * s), box(bf, at, 9132587., x, y - 0.3 * s, w, 0.12 * s, 0)]);
+let t2 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([box(bf, at, 9132587., x, y - 0.8 * s, w, 0.1 * s, 0), box(bf, at, 5913118., x + 0.1 * s, y - 0.7 * s, 0.08 * s, 0.7 * s, 0), box(bf, at, 5913118., x + w - 0.18 * s, y - 0.7 * s, 0.08 * s, 0.7 * s, 0), ell(bf, at, 15327696., m, y - 0.86 * s, 0.18 * s, 0.05 * s)]);
+let t3 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x + 0.05 * s, y - 1.05 * s, 0.07 * s, 1.05 * s, 0), box(bf, at, 9132587., x, y - 0.5 * s, w, 0.08 * s, 0), box(bf, at, 5913118., x + w - 0.1 * s, y - 0.45 * s, 0.07 * s, 0.45 * s, 0)]);
+# 4 the hearth and its fire, flickering with the frame #
+let t4 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, frame) -> use Float in
+  let m = x + w / 2 in let f = sin(frame / 4) * 0.08 * s in
+  seq([box(bf, at, 8220776., x, y - 2.2 * s, w, 2.2 * s, 0), box(bf, at, 5918536., x - 0.1 * s, y - 1.5 * s, w + 0.2 * s, 0.14 * s, 0), box4(bf, at, 1708556., x + 0.25 * s, y - 1.25 * s, w - 0.5 * s, 1.25 * s, 0.4 * s, 0),
+    ell(bf, at, 16096779., m, y - 0.35 * s, 0.32 * s, 0.32 * s + f), ell(bf, at, 16638023., m, y - 0.25 * s, 0.16 * s, 0.2 * s - f / 2)]);
+# 5 the stove #
+let t5 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 2960685., x, y - 1.1 * s, w, 1.1 * s, 3), box(bf, at, 4473924., x - 0.05 * s, y - 1.15 * s, w + 0.1 * s, 0.1 * s, 0), box(bf, at, 12730636., x + 0.2 * s, y - 0.6 * s, 0.35 * s, 0.25 * s, 0), box(bf, at, 8947848., x + w * 0.6, y - 1.35 * s, 0.3 * s, 0.22 * s, 2)]);
+# 6 shelves of jars #
+let jarColA : Float -> Float = fun j -> use Float in let q = j - floor(j / 4) * 4 in if q == 0 then 14251782. else if q == 1 then 6660877. else if q == 2 then 12131356. else 15067115.;
+let jarColB : Float -> Float = fun j -> use Float in let q = j - floor(j / 3) * 3 in if q == 0 then 9584654. else if q == 1 then 15067115. else 5078031.;
+let jars : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, sy, n, j) -> use Float in
+  if j < n then seq([box(bf, at, jarColA(j), x + 0.08 * s + j * 0.3 * s, sy - 0.32 * s, 0.2 * s, 0.32 * s, 2), box(bf, at, jarColB(j), x + 0.1 * s + j * 0.3 * s, sy + 0.4 * s, 0.18 * s, 0.3 * s, 2), jars(bf, at, s, x, sy, n, j + 1)])
+  else pure(());
+let t6 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let sy = y - 2.4 * s in seq([box(bf, at, 9132587., x, sy, w, 0.08 * s, 0), box(bf, at, 9132587., x, sy + 0.7 * s, w, 0.08 * s, 0), jars(bf, at, s, x, sy, floor(w / (0.3 * s)), 0)]);
+# 7 a barrel; 8 a sink; 9 a ramp to a door #
+let t7 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9132587., x, y - 1 * s, w, 1 * s, 0.25 * s), box(bf, at, 5592405., x, y - 0.8 * s, w, 0.06 * s, 0), box(bf, at, 5592405., x, y - 0.25 * s, w, 0.06 * s, 0)]);
+let t8 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([box(bf, at, 7031339., m - 0.25 * s, y - 0.45 * s, 0.5 * s, 0.45 * s, 0), put(bf, at, [1., 3815994., 6., 7., x, y - 0.65 * s, 8., x + w, y - 0.65 * s, 8., x + w - 0.2 * s, y - 0.45 * s, 8., x + 0.2 * s, y - 0.45 * s, 10.])]);
+let t9 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([put(bf, at, [1., 8014378., 6., 7., x, y - 0.3 * s, 8., x + w, y - 0.55 * s, 8., x + w, y - 0.15 * s, 9., 10.]), box(bf, at, 3811866., x + w - 0.1 * s, y - 0.5 * s, 0.2 * s, 0.4 * s, 0)]);
+# 10 a workbench, its tools hanging #
+let hooks : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, j) -> use Float in
+  if j < 4 then (let _ <- put(bf, at, [6., 7., x + w * 0.5 + j * 0.2 * s, y - 2.2 * s, 8., x + w * 0.5 + j * 0.2 * s, y - 1.7 * s, 11.]) in hooks(bf, at, s, x, y, w, j + 1)) else pure(());
+let t10 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9132587., x, y - 0.9 * s, w, 0.12 * s, 0), box(bf, at, 5913118., x + 0.1 * s, y - 0.8 * s, 0.1 * s, 0.8 * s, 0), box(bf, at, 5913118., x + w - 0.2 * s, y - 0.8 * s, 0.1 * s, 0.8 * s, 0),
+    box(bf, at, 7829367., x + 0.3 * s, y - 1.15 * s, 0.5 * s, 0.08 * s, 0), box(bf, at, 10506797., x + 0.3 * s, y - 1.12 * s, 0.12 * s, 0.25 * s, 0), put(bf, at, sc(5592405.)), put(bf, at, [4., float_max(1, s / 16)]), hooks(bf, at, s, x, y, w, 0)]);
+# 11 a bookcase #
+let bookCol : Float -> Float = fun i -> use Float in let q = i - floor(i / 5) * 5 in if q == 0 then 12131356. else if q == 1 then 1920728. else if q == 2 then 1409085. else if q == 3 then 10576391. else 8266446.;
+let books : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, n, r, j) -> use Float in
+  if r >= 4 then pure(())
+  else if j >= n then books(bf, at, s, x, y, n, r + 1, 0)
+  else (let _ <- box(bf, at, bookCol(r * 3 + j), x + 0.08 * s + j * 0.13 * s, y - 2.3 * s + r * 0.58 * s, 0.1 * s, 0.45 * s, 0) in books(bf, at, s, x, y, n, r, j + 1));
+let t11 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x, y - 2.4 * s, w, 2.4 * s, 0), books(bf, at, s, x, y, floor(w / (0.13 * s)) - 1, 0, 0)]);
+# 12 a desk and its candle; 13 a tub; 14 a plant; 15 a washstand #
+let t12 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9132587., x, y - 0.85 * s, w, 0.1 * s, 0), box(bf, at, 5913118., x + 0.05 * s, y - 0.75 * s, 0.4 * s, 0.75 * s, 0), box(bf, at, 5913118., x + w - 0.12 * s, y - 0.75 * s, 0.08 * s, 0.75 * s, 0),
+    box(bf, at, 16117985., x + w - 0.4 * s, y - 1.05 * s, 0.08 * s, 0.2 * s, 0), ell(bf, at, 16638023., x + w - 0.36 * s, y - 1.12 * s, 0.05 * s, 0.08 * s), box(bf, at, 15327696., x + 0.5 * s, y - 0.9 * s, 0.4 * s, 0.05 * s, 0)]);
+let t13 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([put(bf, at, [1., 10119738., 6., 7., x, y - 0.8 * s, 8., x + w, y - 0.8 * s, 8., x + w - 0.15 * s, y, 8., x + 0.15 * s, y, 10.]), box(bf, at, 8246268., x + 0.05 * s, y - 0.75 * s, w - 0.1 * s, 0.1 * s, 0), box(bf, at, 5592405., x, y - 0.55 * s, w, 0.05 * s, 0)]);
+let t14 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([box(bf, at, 4153874., m - 0.12 * s, y - 1.3 * s, 0.24 * s, 1.3 * s, 0), box(bf, at, 5078031., m - 0.2 * s, y - 1.35 * s, 0.4 * s, 0.1 * s, 0), put(bf, at, sc(4153874.)),
+    put(bf, at, [4., 0.08 * s, 6., 7., m, y - 1.25 * s, 8., m + 0.45 * s, y - 1.55 * s, 11.]), box(bf, at, 4153874., m + 0.1 * s, y - 1.0 * s, 0.25 * s, 0.08 * s, 0)]);
+let t15 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([box(bf, at, 9132587., x, y - 1 * s, w, 0.1 * s, 0), box(bf, at, 5913118., x + 0.08 * s, y - 0.9 * s, 0.08 * s, 0.9 * s, 0), box(bf, at, 5913118., x + w - 0.16 * s, y - 0.9 * s, 0.08 * s, 0.9 * s, 0),
+    ell(bf, at, 15067115., m, y - 1.08 * s, 0.25 * s, 0.08 * s), box(bf, at, 9741240., m - 0.25 * s, y - 1.9 * s, 0.5 * s, 0.6 * s, 0.25 * s)]);
+# 16 a mushroom bed #
+let shrooms : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, n, j) -> use Float in
+  if j < n then (let mx = x + 0.15 * s + j * 0.25 * s in seq([box(bf, at, 16117985., mx - 0.03 * s, y - 0.6 * s, 0.06 * s, 0.2 * s, 0), ell(bf, at, (if j - floor(j / 2) * 2 == 1 then 12730636. else 15260085.), mx, y - 0.62 * s, 0.12 * s, 0.06 * s), shrooms(bf, at, s, x, y, n, j + 1)]))
+  else pure(());
+let t16 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x, y - 0.4 * s, w, 0.4 * s, 0), shrooms(bf, at, s, x, y, floor(w / (0.25 * s)), 0)]);
+# 17 a loom #
+let warp : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, j) -> use Float in
+  if j < 10 then (let _ <- put(bf, at, [6., 7., x + j * w / 10, y - 1.9 * s, 8., x + j * w / 10, y - 0.9 * s, 11.]) in warp(bf, at, s, x, y, w, j + 1)) else pure(());
+let t17 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9132587., x, y - 2 * s, 0.1 * s, 2 * s, 0), box(bf, at, 9132587., x + w - 0.1 * s, y - 2 * s, 0.1 * s, 2 * s, 0), box(bf, at, 9132587., x, y - 2 * s, w, 0.1 * s, 0), box(bf, at, 9132587., x, y - 0.9 * s, w, 0.1 * s, 0),
+    put(bf, at, sc(13935475.)), put(bf, at, [4., float_max(1, s / 30)]), warp(bf, at, s, x, y, w, 1), box(bf, at, 11817737., x + 0.15 * s, y - 1.5 * s, w - 0.3 * s, 0.4 * s, 0)]);
+# 18 a spinning wheel, turning with the frame #
+let t18 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, frame) -> use Float in
+  let spoke = fun j -> put(bf, at, [7., 0., 0., 8., cos(j * 0.8) * 0.4 * s, sin(j * 0.8) * 0.4 * s]) in
+  seq([put(bf, at, sc(9132587.)), put(bf, at, [4., 0.08 * s, 6., 28., x + w * 0.6, y - 0.85 * s, 0.42 * s, 0., 7., 11., 6., 7., x + w * 0.6, y - 0.85 * s, 8., x + w * 0.6, y, 7., x, y, 8., x + 0.3 * s, y - 0.6 * s, 11., 14., 38.]),
+    wp(bf, at, x + w * 0.6), wp(bf, at, y - 0.85 * s), put(bf, at, [39.]), wp(bf, at, frame / 20), put(bf, at, [4., float_max(1, s / 24), 6.]), spoke(0), spoke(1), spoke(2), spoke(3), put(bf, at, [11., 16.]),
+    box(bf, at, 16117985., x + 0.15 * s, y - 0.95 * s, 0.2 * s, 0.25 * s, 3)]);
+# 19 a churn; 20 a clock, its pendulum swinging with the frame; 21 a swing, rocking #
+let t19 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in seq([box(bf, at, 10119738., m - 0.22 * s, y - 0.9 * s, 0.44 * s, 0.9 * s, 0.1 * s), box(bf, at, 5913118., m - 0.03 * s, y - 1.3 * s, 0.06 * s, 0.4 * s, 0)]);
+let t20 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, frame) -> use Float in
+  let m = x + w / 2 in let a = sin(frame / 30) * 0.35 in let bx = m + sin(a) * 0.8 * s in let by = y - 1.7 * s + cos(a) * 0.8 * s in
+  seq([box(bf, at, 5913118., x, y - 2.6 * s, w, 2.6 * s, 0.15 * s), ell(bf, at, 16117985., m, y - 2.15 * s, w * 0.35, w * 0.35), put(bf, at, sc(3355443.)),
+    put(bf, at, [4., float_max(1, s / 24), 6., 7., m, y - 2.15 * s, 8., m, y - 2.3 * s, 7., m, y - 2.15 * s, 8., m + 0.1 * s, y - 2.15 * s, 11.]), put(bf, at, sc(13148210.)),
+    put(bf, at, [4., float_max(1, s / 20), 6., 7., m, y - 1.7 * s, 8., bx, by, 11.]), ell(bf, at, 13148210., bx, by, 0.1 * s, 0.1 * s)]);
+let t21 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, frame) -> use Float in
+  let m = x + w / 2 in let a = sin(frame / 40) * 0.06 in
+  seq([put(bf, at, [14., 38.]), wp(bf, at, m), wp(bf, at, y), put(bf, at, [39.]), wp(bf, at, a),
+    box(bf, at, 9132587., (0 - w) / 2, (0 - 0.55) * s, w, 0.08 * s, 0), box(bf, at, 5913118., w / 2 - 0.12 * s, (0 - 1.2) * s, 0.08 * s, 0.7 * s, 0), put(bf, at, sc(5913118.)),
+    put(bf, at, [4., 0.07 * s, 6., 7., (0 - w) / 2, (0 - 0.05) * s, 19., 0., 0.12 * s, w / 2, (0 - 0.05) * s, 11.]), box(bf, at, 5913118., (0 - w) / 2 + 0.1 * s, (0 - 0.5) * s, 0.07 * s, 0.45 * s, 0), put(bf, at, [16.])]);
+# 22 a dresser and mirror; 23 a rug; 25 a boat-shaped cradle; 26 a chest #
+let t22 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 10576391., x, y - 1.3 * s, w, 1.3 * s, 3), box(bf, at, 13273604., x + 0.08 * s, y - 1.2 * s, w - 0.16 * s, 0.5 * s, 2), box(bf, at, 12575733., x + 0.15 * s, y - 1.15 * s, w - 0.3 * s, 0.3 * s, 2), box(bf, at, 8947848., x + w - 0.2 * s, y - 0.6 * s, 0.08 * s, 0.2 * s, 0)]);
+let t23 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 10424889., x, y - 0.06 * s, w, 0.06 * s, 0), box(bf, at, 16096779., x + 0.2 * s, y - 0.06 * s, w - 0.4 * s, 0.03 * s, 0)]);
+let t25 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([put(bf, at, [1., 13214315., 6., 7., x, y - 0.8 * s, 19., m, y + 0.1 * s, x + w, y - 0.8 * s, 8., x + w - 0.1 * s, y - 0.35 * s, 8., x + 0.1 * s, y - 0.35 * s, 10.]), box(bf, at, 12248829., x + 0.15 * s, y - 0.75 * s, w - 0.3 * s, 0.2 * s, 3)]);
+let t26 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in seq([box(bf, at, 8014378., x, y - 0.7 * s, w, 0.7 * s, 3), box(bf, at, 5913118., x, y - 0.7 * s, w, 0.2 * s, 3), box(bf, at, 13148210., m - 0.06 * s, y - 0.55 * s, 0.12 * s, 0.15 * s, 0)]);
+# 27 a well and its bucket, going up and down #
+let t27 : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, frame) -> use Float in
+  let m = x + w / 2 in let lw = float_max(1, s / 20) in
+  seq([box(bf, at, 9341568., x, y - 1 * s, w, 1 * s, 0.1 * s), put(bf, at, [2., 0., 0., 0., 200., 5., x, y - 0.33 * s * (0 + 1), w, lw, 5., x, y - 0.33 * s * (1 + 1), w, lw, 5., x, y - 0.33 * s * (2 + 1), w, lw]),
+    box(bf, at, 5913118., x + 0.1 * s, y - 2.1 * s, 0.1 * s, 1.1 * s, 0), box(bf, at, 5913118., x + w - 0.2 * s, y - 2.1 * s, 0.1 * s, 1.1 * s, 0), box(bf, at, 5913118., x + 0.1 * s, y - 2.1 * s, w - 0.2 * s, 0.1 * s, 0),
+    box(bf, at, 7039851., m - 0.15 * s, y - 1.75 * s + sin(frame / 50) * 0.2 * s, 0.3 * s, 0.3 * s, 2)]);
+# 28 a pot of herbs; 29 a painting; 30 a long table and its plates; 31 a sink of stone #
+let herbs : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, m, y, j) -> use Float in
+  if j <= 2 then (let _ <- put(bf, at, [6., 7., m, y - 0.45 * s, 19., m + j * 0.25 * s, y - 1.2 * s, m + j * 0.38 * s, y - 0.8 * s, 11.]) in herbs(bf, at, s, m, y, j + 1)) else pure(());
+let t28 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in seq([box4(bf, at, 11817737., m - 0.25 * s, y - 0.45 * s, 0.5 * s, 0.45 * s, 0, 0.1 * s), put(bf, at, sc(1409085.)), put(bf, at, [4., 0.08 * s]), herbs(bf, at, s, m, y, 0 - 2)]);
+let t29 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([box(bf, at, 8138002., x, y - 2.6 * s, w, 1.3 * s, 0), box(bf, at, 16096779., x + 0.1 * s, y - 2.5 * s, w - 0.2 * s, 1.1 * s, 0), ell(bf, at, 1409085., m, y - 2 * s, w * 0.3, 0.3 * s), box(bf, at, 5913118., x - 0.05 * s, y - 2.65 * s, w + 0.1 * s, 0.08 * s, 0)]);
+let plates : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, n, j) -> use Float in
+  if j < n then (let _ <- ell(bf, at, 15327696., x + 0.4 * s + j * 0.6 * s, y - 0.86 * s, 0.17 * s, 0.05 * s) in plates(bf, at, s, x, y, n, j + 1)) else pure(());
+let t30 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9132587., x, y - 0.8 * s, w, 0.12 * s, 0), box(bf, at, 5913118., x + w * 0.1 - 0.05 * s, y - 0.7 * s, 0.1 * s, 0.7 * s, 0), box(bf, at, 5913118., x + w * 0.5 - 0.05 * s, y - 0.7 * s, 0.1 * s, 0.7 * s, 0),
+    box(bf, at, 5913118., x + w * 0.88 - 0.05 * s, y - 0.7 * s, 0.1 * s, 0.7 * s, 0), box(bf, at, 5913118., x + 0.1 * s, y - 0.4 * s, w - 0.2 * s, 0.08 * s, 0), plates(bf, at, s, x, y, floor(w / (0.6 * s)), 0)]);
+let t31 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 9341568., x, y - 0.9 * s, w, 0.9 * s, 2), box(bf, at, 7039851., x + 0.1 * s, y - 0.85 * s, w - 0.2 * s, 0.25 * s, 2), box(bf, at, 10119738., x + w - 0.45 * s, y - 1.25 * s, 0.35 * s, 0.35 * s, 2)]);
+# 32 a grindstone; 33 a globe; 34 a lamp; 35 hanging cloaks; 36 bunk beds #
+let t32 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in
+  seq([put(bf, at, sc(8026746.)), put(bf, at, [4., 0.18 * s, 6., 28., m, y - 0.75 * s, 0.35 * s, 0., 7., 11.]), box(bf, at, 5913118., x, y - 0.5 * s, w, 0.08 * s, 0), box(bf, at, 5913118., x + 0.05 * s, y - 0.45 * s, 0.08 * s, 0.45 * s, 0), box(bf, at, 5913118., x + w - 0.13 * s, y - 0.45 * s, 0.08 * s, 0.45 * s, 0)]);
+let t33 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in seq([box(bf, at, 5913118., m - 0.05 * s, y - 0.7 * s, 0.1 * s, 0.7 * s, 0), ell(bf, at, 2450411., m, y - 0.95 * s, 0.25 * s, 0.25 * s), ell(bf, at, 1483594., m - 0.05 * s, y - 1 * s, 0.1 * s, 0.13 * s)]);
+let t34 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  let m = x + w / 2 in seq([put(bf, at, sc(3355443.)), put(bf, at, [4., float_max(1, s / 20), 6., 7., m, y - 1.4 * s, 8., m, y - 0.95 * s, 11.]), ell(bf, at, 2960685., m, y - 0.75 * s, 0.3 * s, 0.24 * s), ell(bf, at, 16096779., m, y - 0.2 * s, 0.25 * s, 0.18 * s)]);
+let t35 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x, y - 2.2 * s, w, 0.08 * s, 0), box4(bf, at, 1467700., x + 0.1 * s + 0 * 0.28 * s, y - 2.15 * s, 0.24 * s, 0.9 * s, 0, 0.1 * s),
+    box4(bf, at, 8138002., x + 0.1 * s + 1 * 0.28 * s, y - 2.15 * s, 0.24 * s, 0.9 * s, 0, 0.1 * s), box4(bf, at, 1981066., x + 0.1 * s + 2 * 0.28 * s, y - 2.15 * s, 0.24 * s, 0.9 * s, 0, 0.1 * s)]);
+let bunk : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w, yy) -> use Float in
+  seq([box(bf, at, 9132587., x, y - yy * s, w, 0.1 * s, 0), box(bf, at, 1920728., x + 0.2 * s, y - (yy + 0.22) * s, w - 0.3 * s, 0.2 * s, 3), ell(bf, at, 16777215., x + 0.3 * s, y - (yy + 0.28) * s, 0.18 * s, 0.08 * s)]);
+let t36 : (Floats32, Ints32, Float, Float, Float, Float) -> Act(()) = fun (bf, at, s, x, y, w) -> use Float in
+  seq([box(bf, at, 5913118., x, y - 2.2 * s, 0.1 * s, 2.2 * s, 0), box(bf, at, 5913118., x + w - 0.1 * s, y - 2.2 * s, 0.1 * s, 2.2 * s, 0), bunk(bf, at, s, x, y, w, 0.35), bunk(bf, at, s, x, y, w, 1.35)]);
+# A thing (the page's drawThing): its kind, its place in pixels (x, y, the floor under it) and its width; the tile size (s) and the page's frame count #
+let thing : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (s, frame, k, x, y, w, bf, at) -> use Float in
+  if k == 1 then t1(bf, at, s, x, y, w) else if k == 2 then t2(bf, at, s, x, y, w) else if k == 3 then t3(bf, at, s, x, y, w) else if k == 4 then t4(bf, at, s, x, y, w, frame)
+  else if k == 5 then t5(bf, at, s, x, y, w) else if k == 6 then t6(bf, at, s, x, y, w) else if k == 7 then t7(bf, at, s, x, y, w) else if k == 8 then t8(bf, at, s, x, y, w)
+  else if k == 9 then t9(bf, at, s, x, y, w) else if k == 10 then t10(bf, at, s, x, y, w) else if k == 11 then t11(bf, at, s, x, y, w) else if k == 12 then t12(bf, at, s, x, y, w)
+  else if k == 13 then t13(bf, at, s, x, y, w) else if k == 14 then t14(bf, at, s, x, y, w) else if k == 15 then t15(bf, at, s, x, y, w) else if k == 16 then t16(bf, at, s, x, y, w)
+  else if k == 17 then t17(bf, at, s, x, y, w) else if k == 18 then t18(bf, at, s, x, y, w, frame) else if k == 19 then t19(bf, at, s, x, y, w) else if k == 20 then t20(bf, at, s, x, y, w, frame)
+  else if k == 21 then t21(bf, at, s, x, y, w, frame) else if k == 22 then t22(bf, at, s, x, y, w) else if k == 23 then t23(bf, at, s, x, y, w) else if k == 25 then t25(bf, at, s, x, y, w)
+  else if k == 26 then t26(bf, at, s, x, y, w) else if k == 27 then t27(bf, at, s, x, y, w, frame) else if k == 28 then t28(bf, at, s, x, y, w) else if k == 29 then t29(bf, at, s, x, y, w)
+  else if k == 30 then t30(bf, at, s, x, y, w) else if k == 31 then t31(bf, at, s, x, y, w) else if k == 32 then t32(bf, at, s, x, y, w) else if k == 33 then t33(bf, at, s, x, y, w)
+  else if k == 34 then t34(bf, at, s, x, y, w) else if k == 35 then t35(bf, at, s, x, y, w) else if k == 36 then t36(bf, at, s, x, y, w) else pure(())

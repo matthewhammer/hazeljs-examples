@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.238 (2026-12-01)
+
+- **Gnome world: the rooms' things drawn by Hazel** (Matthew: "let's get to 100% of all draw code first"). draw/Things.hz draws every kind of thing a room or a house holds, as the page's drawThing did: beds, tables, chairs, the hearth and its flickering fire, the stove, shelves of jars, barrels, the workbench and its tools, bookcases, the desk and candle, the tub, plants, the washstand, the mushroom bed, the loom, the spinning wheel turning, the churn, the clock and its pendulum, the swing rocking, the dresser, rugs, the cradle, chests, the well and its bucket, herbs, paintings, the long table, the stone sink, the grindstone, the globe, the lamp, cloaks, bunk beds. Checked: 1,824 things (every kind at widths, tile sizes and frames) the same calls as the JavaScript's (node/things-check.mjs, in CI); in the page every pixel the same, seven rooms' views. On under 🌰 Most Hazel; its own box under 🎛️ Mixture.
+
 ## 0.0.237 (2026-12-01)
 
 - **Gnome world: the great trees painted by Hazel** (Matthew: "Yes, keep going"). draw/Trees.hz now paints the ladder trees and the stair tree as the page does: the crown grown out of the trunk (the leader, two great limbs, two lower ones, each forking again and again, and a branch up from each platform), a limb out under each platform curving up to it, the trunk wide and buttressed, lit to the east, its shade and furrows, the leaf pads at every end and inner fork. A limb now carries where its shading starts (the platform limbs' 0.22), as the page's does. Checked: 120 great trees (ladder and stair, platforms either side) at three tile sizes, with every other tree and bush 3,056 pictures and 1.6 million calls, the same as the JavaScript's; in the page every pixel the same, up and down both kinds. Trees.hz is at 72 top-level lets, under the limit of hazelgrove/hazel#2874 (the tall trees' pads and the great trees' share one placing, their sizes chosen by kind).

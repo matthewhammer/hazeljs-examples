@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.237",
- "base": 504029,
+ "version": "0.0.238",
+ "base": 494952,
  "baseBy": {
-  "checks": 60134,
-  "page": 106561,
-  "helpers": 52245,
-  "drawing": 110548,
-  "update": 48458,
+  "checks": 60189,
+  "page": 106952,
+  "helpers": 52332,
+  "drawing": 99426,
+  "update": 48704,
   "making": 45433,
-  "glue": 80650
+  "glue": 81916
  },
  "parts": {
   "rules": {
@@ -244,6 +244,12 @@
    "label": "the trees’ and bushes’ pictures, the great trees’ among them",
    "hazel": 54311,
    "js": 20621,
+   "cat": "drawing"
+  },
+  "things": {
+   "label": "the rooms’ and houses’ things",
+   "hazel": 21252,
+   "js": 11538,
    "cat": "drawing"
   },
   "draw:types": {
