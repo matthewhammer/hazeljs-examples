@@ -35,7 +35,7 @@ const C = [
   ["bot", "the speed run's bot: its headway, its steering, the dig's count and its chunks, its search over the whole world", ["step/Bot.hz", "step/bot-preamble.hz"], /^(botHands|digCount|digChunk|botPlanSearch|botEnter|botStand)$/],
   ["minimap", "the map of the whole world", ["draw/Minimap.hz"], /^(minimap)$/],
   ["talk", "a villager's words", ["draw/Talk.hz"], /^(drawTalk)$/],
-  ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst)$/],
+  ["takes", "the coins, rainbow clouds, vortex and hearts a step takes, and a fallen tree's limbs", ["step/Takes.hz", "step/Fall.hz", "step/fall-preamble.hz"], /^(coinsStep|rainbowsStep|vortexStep|hurt|fallenOf|coinsStepJS|rainbowsStepJS|vortexStepJS|heartsBackJS|rainbowBurst|jellyPoof|jellyPulsed)$/],
   ["sky", "the sky", ["draw/Sky.hz"], /^(skyLayerJS|skyPaintBuf|skyPaintList|cloudArt|skyFlashJS)$/], ["ground", "the ground", ["draw/Ground.hz"], /^groundLayerJS$/],
   ["wet", "the open water", ["draw/OpenWater.hz"], /^waterLayerJS$/], ["walls", "the walls", ["draw/Walls.hz"], /^wallsLayerJS$/], ["tunnels", "the tunnels", ["draw/Tunnels.hz"], /^tunnelsLayerJS$/],
   ["surface", "the land's top", ["draw/Surface.hz"], /^surfaceLayerJS$/], ["dark", "the dark", ["draw/Dark.hz"], /^(darkLayerJS|darkImg)$/],

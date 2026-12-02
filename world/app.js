@@ -1074,7 +1074,7 @@
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
-    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
+    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] }]);
   }
 
@@ -1104,7 +1104,7 @@
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(),
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
-    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
+    words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke, ringsList: () => S.jelly.rings || (S.jelly.rings = []),
     chim: style => { const st = S.styles[style % S.styles.length]; if (!st) return [0, 0, 0]; const [cx, cy] = houseGeom(st).chim; return [cx, cy, 1]; },
     // (2026-12-02: the birds' step, step/Birds.hz: a hawk's and a songbird's step, and a bird's call, the page's)
     hawk: b => { const g = S.g, fh = folkH(), gx = g.x / 1000, gy = g.y / 1000 - 0.5; if (fh) hawkHazel(fh, b, gx, gy); else hawkJS(b, gx, gy); },
@@ -4261,12 +4261,14 @@
   const JELLY_SILVER = ["#f8fafc", "#e2e8f0", "#cbd5e1", "#c4b5fd"];
   function jellyPulsed(g) {
     const J = S.jelly, a = Math.atan2(J.lean | 0, 1000) * 0.8, glow = jellyGlow() > 0, x = g.x / 1000 + Math.sin(a) * 0.42, y = g.y / 1000 - Math.cos(a) * 0.42;
+    if (takesHz()) { TKH.fn.jellyPulse(FX, x, y, a, glow); return; }   // (2026-12-02: the ring and the sparks made by Hazel, step/Takes.hz jellyPulse)
     if (SND && SND.bloop) SND.bloop();
     (J.rings || (J.rings = [])).push({ x, y, a, at: performance.now(), glow });
     for (let i = 0; i < 8 && S.parts.length < 400; i++) S.parts.push({ fire: false, x: x + (Math.random() - 0.5) * 0.5, y: y + 0.1, vx: -Math.sin(a) * 0.04 + (Math.random() - 0.5) * 0.03, vy: 0.02 + Math.random() * 0.04, life: 16 + Math.random() * 12,
       col: glow ? RAINBOW[i % 7] : JELLY_SILVER[i % 4] });
   }
   function jellyPoof(g) {
+    if (takesHz()) { TKH.fn.jellyPoof(FX, g.x, g.y); return; }   // (2026-12-02: in Hazel, step/Takes.hz jellyPoof)
     for (let i = 0; i < 24 && S.parts.length < 400; i++) { const a = Math.random() * 6.283, v = 0.03 + Math.random() * 0.06;
       S.parts.push({ fire: false, x: g.x / 1000 + Math.cos(a) * 0.2, y: g.y / 1000 - 0.6 + Math.sin(a) * 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.02, life: 20 + Math.random() * 16, col: JELLY_SILVER[i % 4] }); }
     if (SND && SND.flash) SND.flash();

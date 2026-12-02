@@ -103,5 +103,26 @@ let hurtNow : (Obj(TakeFx), Obj(HurtWorld), String, Float, Float) -> Act(()) = f
   if (use Float in now - at < 1500) then pure(()) else
     (let t <- call(fx, "now", ()) in let _ <- (field(w, "hurtAt") := t) in let h <- get(field(w, "hearts")) in let _ <- (field(w, "hearts") := (use Float in h - 1)) in
       let _ <- call(fx, "sound", "caught") in let _ <- word(fx, why, (use Float in gx / 1000), (use Float in gy / 1000 - 1.6)) in
-      if (use Float in h - 1 <= 0) then (let f <- call(fx, "now", ()) in let _ <- (field(w, "faintAt") := f) in banner(fx, "💫 The gnome fainted, and wakes up back home")) else pure(()))
-
+      if (use Float in h - 1 <= 0) then (let f <- call(fx, "now", ()) in let _ <- (field(w, "faintAt") := f) in banner(fx, "💫 The gnome fainted, and wakes up back home")) else pure(()));
+# The jellyfish's bursts (2026-12-02, Hazel making its own objects): its poof, as it comes or goes (24 silver sparks flung out round the gnome, while the sparks are fewer than 400, and a flash); and a pulse, at its rim (where, and its tilt a, the page's: Hazel has no atan2): a bloop, a ring on the jellyfish's list, and eight sparks shed downward, in the rainbow's colours while it glows, else silver #
+let silver : Int -> String = fun i -> let k = i - (i / 4) * 4 in if k == 0 then "#f8fafc" else if k == 1 then "#e2e8f0" else if k == 2 then "#cbd5e1" else "#c4b5fd";
+let poofFrom : (Obj(TakeFx), Float, Float, Int) -> Act(()) = fun (fx, x, y, i) ->
+  let n <- call(fx, "partsN", ()) in
+  if i >= 24 || n >= 400 then pure(()) else
+    (let ra <- call(fx, "random", ()) in let rv <- call(fx, "random", ()) in let rl <- call(fx, "random", ()) in
+      let a = (use Float in ra * 6.283) in let v = (use Float in 0.03 + rv * 0.06) in
+      let _ <- spark(fx, (use Float in x + cos(a) * 0.2), (use Float in y - 0.6 + sin(a) * 0.2), (use Float in cos(a) * v), (use Float in sin(a) * v - 0.02), (use Float in 20 + rl * 16), silver(i)) in
+      poofFrom(fx, x, y, i + 1));
+let jellyPoof : (Obj(TakeFx), Float, Float) -> Act(()) = fun (fx, gx, gy) ->
+  let _ <- poofFrom(fx, (use Float in gx / 1000), (use Float in gy / 1000), 0) in let _ <- call(fx, "sound", "flash") in pure(());
+let shed : (Obj(TakeFx), Float, Float, Float, Bool, Int) -> Act(()) = fun (fx, x, y, a, glow, i) ->
+  let n <- call(fx, "partsN", ()) in
+  if i >= 8 || n >= 400 then pure(()) else
+    (let rx <- call(fx, "random", ()) in let rvx <- call(fx, "random", ()) in let rvy <- call(fx, "random", ()) in let rl <- call(fx, "random", ()) in
+      let _ <- spark(fx, (use Float in x + (rx - 0.5) * 0.5), (use Float in y + 0.1), (use Float in 0 - sin(a) * 0.04 + (rvx - 0.5) * 0.03), (use Float in 0.02 + rvy * 0.04), (use Float in 16 + rl * 12), (if glow then rainbowCol(i) else silver(i))) in
+      shed(fx, x, y, a, glow, i + 1));
+let jellyPulse : (Obj(TakeFx), Float, Float, Float, Bool) -> Act(()) = fun (fx, x, y, a, glow) ->
+  let _ <- call(fx, "sound", "bloop") in
+  let rs <- call(fx, "ringsList", ()) in let at <- call(fx, "now", ()) in
+  let _ <- call(rs, "push", obj((x = x, y = y, a = a, at = at, glow = glow))) in
+  shed(fx, x, y, a, glow, 0)

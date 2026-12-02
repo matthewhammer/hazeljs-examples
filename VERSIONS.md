@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.304 (2026-12-02)
+
+- **Gnome world: the jellyfish's bursts are made by Hazel too** (the world's update, toward 100%). step/Takes.hz's jellyPoof (24 silver sparks flung round the gnome as the jellyfish comes or goes, and a flash) and jellyPulse (a bloop, the pulse's ring on the jellyfish's list, and eight sparks shed downward, rainbow-coloured while it glows) make their own sparks and ring; where the pulse is and its tilt stay the page's (Hazel has no atan2). node/jelly-check.mjs (CI: jelly check): 1,200 poofs and pulses both ways on the same die and clock, the sparks, rings and sounds the same.
+
 ## 0.0.303 (2026-12-02)
 
 - **Gnome world: the chimneys' smoke is made by Hazel too** (the world's update, toward 100%). step/Drift.hz's smokeGo does the page's houseSmoke: every eleventh frame, each house of full size within a view's width of the view's middle puffs from its chimney, a little to one side by the die, drifting at its own pace, the puff pushed onto the page's list of smoke. Where a chimney is stays the page's geometry, asked of it as a triple (FX chim: across, up, and whether the house's style has one); every house now says whether it is small (small: false on the others) so Hazel can read it. node/drift-check.mjs makes smoke both ways from made-up houses on the same die (323 puffs) and compares it after every step.
