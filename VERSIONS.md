@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.270 (2026-12-01)
+
+- **Gnome world: the rabbits placed by Hazel** (the making). make/Finish.hz now decides where the rabbits live as makeBunnies did: every 28 to 57 columns on open ground (away from the world's edges, the rivers, steep steps and the great trees), one or two, each its way facing, its wait and its fur by the rabbits' own chance; where Clover waits, and her carrot. The page makes the records from Hazel's whole numbers, so every position is the same to the bit. Checked: 41 rabbits in 12 made-up worlds, by the page's own makeBunnies both ways (node/make-check.mjs, in CI); and both levels in the page.
+
 ## 0.0.269 (2026-12-01)
 
 - **Gnome world: the last scans of the world's making in Hazel** (the making). A fourth program, make/Finish.hz, finds where the super digger lies (the floor of the deepest limestone cave, or a pocket it carves in the granite near the bedrock when there is none), where the gem finder lies (the richest spot near home, its score compared as a whole number so exactly as the page's), the dry tiles, and how many gems the world has. Checked: 12 made-up worlds, 4 with the pocket made (node/make-check.mjs, in CI); and both levels in the page, the same either way.

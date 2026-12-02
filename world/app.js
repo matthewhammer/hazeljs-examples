@@ -1014,10 +1014,10 @@
     let J2, J3, J4; try { J = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Ground", text: MKH.src.mod }], tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)" });
       J2 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Caverns", text: MKH.src.mod2 }], tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)" });
       J3 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Village", text: MKH.src.mod3 }], tail: "(village = Village.village, great = Village.great, hand = Village.hand)" });
-      J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount)" }); }
+      J4 = jitPart({ preamble: MKH.src.pre, modules: [{ name: "Finish", text: MKH.src.mod4 }], tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits)" }); }
     catch (e) { MKH.err = String(e && e.message || e); return { ok: false, err: MKH.err }; }
     const okJ = j => j && j.ok && j.compiled && j.value;
-    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount"].every(k => typeof J4.value[k] === "function") && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value } : null;
+    MKH.ms = TNOW() - t0; MKH.fn = okJ(J) && okJ(J2) && okJ(J3) && typeof J3.value.village === "function" && typeof J3.value.great === "function" && typeof J3.value.hand === "function" && okJ(J4) && ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits"].every(k => typeof J4.value[k] === "function") && ["land", "stones", "wet", "under", "rivers"].every(k => typeof J.value[k] === "function") && ["gems", "boulders", "shapeSurface", "caverns", "ponds"].every(k => typeof J2.value[k] === "function") ? { ...J.value, ...J2.value, ...J3.value, ...J4.value } : null;
     if (!MKH.fn) MKH.err = [...((J && J.errors) || []), ...((J2 && J2.errors) || []), ...((J3 && J3.errors) || []), ...((J4 && J4.errors) || [])].map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || (J2 && J2.reason) || "not built";
     return { ok: !!MKH.fn, compiled: !!(J && J.compiled && J2 && J2.compiled && J3 && J3.compiled && J4 && J4.compiled), ms: Math.round(MKH.ms), err: MKH.err };
   }
@@ -3810,13 +3810,22 @@
     const rr = seededR(S.seed * 11 + 91); let j = 0; const q = () => rr(j++);
     S.bunnies = []; S.carrots = 0; S.ride = { on: false, leap: false, hop: false, safe: null };
     const open = c => c > 4 && c < WW - 5 && !riverAt(c) && !riverAt(c - 3) && !riverAt(c + 3) && Math.abs(surf0[c - 1] - surf0[c + 1]) <= 1 && !S.greats.some(G => Math.abs(G.x - c) < 4);
-    for (let x = 20; x < WW - 20; x += 28 + Math.floor(q() * 30)) if (open(x)) { const n = q() < 0.4 ? 2 : 1;
-      for (let i = 0; i < n; i++) S.bunnies.push({ x: x + 0.5 + i * 1.4, home: x + 0.5, face: q() < 0.5 ? -1 : 1, hop: null, wait: Math.floor(q() * 200), nib: 0, ear: 0, id: j, fur: RABBIT_FUR[1 + Math.floor(q() * 3)] }); }
-    let c = 44; while (c < 90 && !open(c)) c++;
+    let c, cc;
+    // (2026-12-01: where they go, and their dice, in Hazel, make/Finish.hz rabbits: each rabbit's whole numbers handed back)
+    if (makeHz()) { const rv = new Float32Array(S.rivers.length * 2), gr = Int32Array.from(S.greats, G => G.x), out = new Int32Array(3 + 6 * (Math.ceil(WW / 28) * 2 + 2));
+      S.rivers.forEach((R, k) => rv.set([R.x, R.w], k * 2)); MKH.fn.rabbits(WW, S.seed * 11 + 91, surf0, rv, S.rivers.length, gr, gr.length, out);
+      for (let k = 0; k < out[0]; k++) { const [x, i, face, wait, id, fur] = out.subarray(3 + k * 6, 9 + k * 6);
+        S.bunnies.push({ x: x + 0.5 + i * 1.4, home: x + 0.5, face, hop: null, wait, nib: 0, ear: 0, id, fur: RABBIT_FUR[fur] }); }
+      c = out[1]; cc = out[2]; }
+    else {
+      for (let x = 20; x < WW - 20; x += 28 + Math.floor(q() * 30)) if (open(x)) { const n = q() < 0.4 ? 2 : 1;
+        for (let i = 0; i < n; i++) S.bunnies.push({ x: x + 0.5 + i * 1.4, home: x + 0.5, face: q() < 0.5 ? -1 : 1, hop: null, wait: Math.floor(q() * 200), nib: 0, ear: 0, id: j, fur: RABBIT_FUR[1 + Math.floor(q() * 3)] }); }
+      c = 44; while (c < 90 && !open(c)) c++;
+      cc = c + 2; while (cc < c + 10 && !open(cc)) cc++; }
     S.mount = { x: (c + 0.5) * 1000, y: surf0[c] * 1000, face: -1, tame: false, nib: 0, ear: 0, wait: 60 };
     // (0.0.123; Matthew: "let's have only one carrot on the ground, just to the right of the clover the rabbit. instead of three in
     // row to the left") one carrot, two steps to Clover's right (or the first open ground after); and the pantry's, as before
-    { let cc = c + 2; while (cc < c + 10 && !open(cc)) cc++; S.items.push({ kind: "carrot", x: cc + 0.5, y: surf0[cc] - 0.5, taken: false }); }
+    S.items.push({ kind: "carrot", x: cc + 0.5, y: surf0[cc] - 0.5, taken: false });
     const pantry = S.rooms.find(R => R.kind === 3); if (pantry) S.items.push({ kind: "carrot", x: pantry.x + pantry.w * 0.7, y: pantry.y + 3.3, taken: false });
   }
   // (0.0.124; Matthew: "we should permit getting off clover in these situations; post dismount, clover automatically jumps to the

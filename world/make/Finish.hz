@@ -44,4 +44,40 @@ let dryTiles : (Int, Bytes, Bytes, Ints32) -> Act(Int) = fun (nn, mat, bg, out) 
 let gemCount : (Int, Bytes, Ints32) -> Act(Int) = fun (nn, gem, st) ->
   let _ <- (st[5] := 0) in
   let _ <- each(0, nn, fun i -> let g <- gem[i] in if g != 0 then (let k <- st[5] in st[5] := k + 1) else pure(())) in
-  st[5]
+  st[5];
+# ---- the rabbits (the page's makeBunnies): every 28 to 57 columns, on open ground (not by the world's edges, a river within three columns, a step of more than one, a great tree within four), one rabbit or two, each its way facing, its wait and its fur by the rabbits' own chance (seed, the world's times 11, plus 91); Clover where the ground first opens past column 44; her carrot two or more columns to her right. Each rabbit a row of six (its column, which of two, facing, wait, the chance's count then, fur) to out from 3; out[0] how many, out[1] Clover's column, out[2] the carrot's #
+let chance : (Float, Int) -> Float = fun (seed, i) -> use Float in let x = sin(seed * 71.3 + float_of_int(i) * 13.7) * 43758.5453 in x - floor(x);
+let riverNear : (Floats32, Int, Int, Int) -> Act(Bool) = fun (rivers, n, k, x) ->
+  if k >= n then pure(false) else
+    (let rx <- rivers[k * 2] in let rw <- rivers[k * 2 + 1] in let xf = float_of_int(x) in
+      if (use Float in xf >= rx - 0.5 && xf < rx + rw + 0.5) then pure(true) else riverNear(rivers, n, k + 1, x));
+let greatNear : (Ints32, Int, Int, Int) -> Act(Bool) = fun (greats, n, k, x) ->
+  if k >= n then pure(false) else (let g <- greats[k] in if g - x < 4 && x - g < 4 then pure(true) else greatNear(greats, n, k + 1, x));
+let openAt : (Int, Ints32, Floats32, Int, Ints32, Int, Int) -> Act(Bool) = fun (ww, surf0, rivers, nr, greats, ng, c) ->
+  if c <= 4 || c >= ww - 5 then pure(false) else
+    (let r0 <- riverNear(rivers, nr, 0, c) in let r1 <- riverNear(rivers, nr, 0, c - 3) in let r2 <- riverNear(rivers, nr, 0, c + 3) in
+      if r0 || r1 || r2 then pure(false) else
+        (let a <- surf0[c - 1] in let b <- surf0[c + 1] in
+          if a - b > 1 || b - a > 1 then pure(false) else (let g <- greatNear(greats, ng, 0, c) in pure(!g))));
+let firstOpen : (Int, Ints32, Floats32, Int, Ints32, Int, Int, Int) -> Act(Int) = fun (ww, surf0, rivers, nr, greats, ng, c, upto) ->
+  if c >= upto then pure(c) else (let o <- openAt(ww, surf0, rivers, nr, greats, ng, c) in if o then pure(c) else firstOpen(ww, surf0, rivers, nr, greats, ng, c + 1, upto));
+let rabbitsFrom : (Int, Float, Ints32, Floats32, Int, Ints32, Int, Ints32, Int, Int) -> Act(()) = fun (ww, seed, surf0, rivers, nr, greats, ng, out, x, j) ->
+  if x >= ww - 20 then pure(()) else
+    (let o <- openAt(ww, surf0, rivers, nr, greats, ng, x) in
+      let j2 <- (if !o then pure(j) else
+        (let two = (use Float in chance(seed, j) < 0.4) in let n = (if two then 2 else 1) in
+          let put1 : (Int, Int) -> Act(Int) = fun (i, jj) ->
+            (let face = (if (use Float in chance(seed, jj) < 0.5) then 0 - 1 else 1) in let j1 = jj + 1 in let wait = int_of_float(floor(use Float in chance(seed, j1) * 200)) in
+              let j2 = j1 + 1 in let fur = 1 + int_of_float(floor(use Float in chance(seed, j2) * 3)) in
+              let k <- out[0] in let b = 3 + k * 6 in
+              let _ <- (out[b] := x) in let _ <- (out[b + 1] := i) in let _ <- (out[b + 2] := face) in let _ <- (out[b + 3] := wait) in let _ <- (out[b + 4] := j2) in let _ <- (out[b + 5] := fur) in
+              let _ <- (out[0] := k + 1) in pure(j2 + 1)) in
+          let ja <- put1(0, j + 1) in if n == 2 then put1(1, ja) else pure(ja))) in
+      let step = 28 + int_of_float(floor(use Float in chance(seed, j2) * 30)) in
+      rabbitsFrom(ww, seed, surf0, rivers, nr, greats, ng, out, x + step, j2 + 1));
+# The rabbits, Clover and her carrot: the world's width, the rabbits' chance, the land's surface, the rivers (rows of two: x, width), the great trees' columns #
+let rabbits : (Int, Float, Ints32, Floats32, Int, Ints32, Int, Ints32) -> Act(()) = fun (ww, seed, surf0, rivers, nr, greats, ng, out) ->
+  let _ <- (out[0] := 0) in let _ <- rabbitsFrom(ww, seed, surf0, rivers, nr, greats, ng, out, 20, 0) in
+  let c <- firstOpen(ww, surf0, rivers, nr, greats, ng, 44, 90) in let _ <- (out[1] := c) in
+  let cc <- firstOpen(ww, surf0, rivers, nr, greats, ng, c + 2, c + 10) in out[2] := cc
+
