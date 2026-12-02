@@ -164,7 +164,7 @@ let willowLimb : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Fl
   let p3x = fx + cos(a) * reach * 1.25 in let p3y = fy + sin(a) * h * 0.5 + h * 0.12 * abs_float(side) * 0.6 in
   let hang = fun j -> (let q = 0.45 + j * 0.14 in let x0 = fx + (p3x - fx) * q in let y0 = fy - h * 0.28 + (p3y - fy + h * 0.28) * q in
     put(bf, at, [7., x0, y0, 19., x0 + (rnd(seed, k * 9 + j) - 0.5) * u * 1.4, y0 - u * 0.6, x0 + (rnd(seed, k * 7 + j) - 0.5) * u * 1.8, y0 + u * 0.9])) in
-  seq([taper3(bf, at, (x0 = fx, y0 = fy, x1 = fx + cos(a) * reach * 0.25, y1 = fy - h * (0.3 + 0.1 * rnd(seed, k + 40)), x2 = p3x * 0.8, y2 = p3y - h * 0.25, x3 = p3x, y3 = p3y, w0 = 0, w1 = 0, k = 0), u * (0.55 - 0.06 * abs_float(side)), u * 0.1, 5127724.),
+  seq([taper3(bf, at, (x0 = fx, y0 = fy, x1 = fx + cos(a) * reach * 0.25, y1 = fy - h * (0.3 + 0.1 * rnd(seed, k + 40)), x2 = p3x * 0.8, y2 = p3y - h * 0.25, x3 = p3x, y3 = p3y, w0 = 0, w1 = 0, k = 0, base = 0 - 1), u * (0.55 - 0.06 * abs_float(side)), u * 0.1, 5127724.),
     put(bf, at, [2., 120., 140., 60., 450., 6., 29., fx + cos(a) * reach * 0.3 + u * 0.1, fy - h * 0.2, u * 0.12, u * 0.4, a + 1.6, 0., 7., 10.]),
     put(bf, at, sc(5127724.)), put(bf, at, [4., float_max(1, u / 16), 6.]), hang(0), hang(1), hang(2), hang(3), put(bf, at, [11.])]);
 let willowLimbs : (Floats32, Ints32, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, seed, u, h, bigW, fx, fy, k, pi) -> use Float in
@@ -179,7 +179,7 @@ let willow : (Float, Float, Float, Float, Bool, Floats32, Ints32) -> Act(()) = f
     (let fx = lean in let fy = (0 - h) * 0.3 in let bark = 5127724. in
       let root = fun e -> put(bf, at, [1., bark, 6., 7., e * u * 0.3, (0 - u) * 0.8, 19., e * u * 0.45, (0 - u) * 0.15, e * u * 1.0, u * 0.05, 8., e * u * 0.1, u * 0.05, 9., 10.]) in
       seq([layer(bf, at, seed, u, h, bigW, blue, 0, 0, 0.08, 0.2, 0.26, 0 - bigW),
-        taper3(bf, at, (x0 = 0, y0 = u * 0.05, x1 = u * 0.25, y1 = (0 - h) * 0.1, x2 = lean * 0.5 - u * 0.2, y2 = (0 - h) * 0.2, x3 = fx, y3 = fy, w0 = 0, w1 = 0, k = 0), u * 1.05, u * 0.75, bark),
+        taper3(bf, at, (x0 = 0, y0 = u * 0.05, x1 = u * 0.25, y1 = (0 - h) * 0.1, x2 = lean * 0.5 - u * 0.2, y2 = (0 - h) * 0.2, x3 = fx, y3 = fy, w0 = 0, w1 = 0, k = 0, base = 0 - 1), u * 1.05, u * 0.75, bark),
         root(0 - 1), root(1), put(bf, at, [3., 25., 18., 10., 500., 4., float_max(1, u / 18)]), grain(bf, at, u, h, lean, fx, fy, 0),
         put(bf, at, [2., 120., 140., 60., 450., 6., 29., u * 0.25, (0 - h) * 0.12, u * 0.18, h * 0.09, 0.1, 0., 7., 10.]), willowLimbs(bf, at, seed, u, h, bigW, fx, fy, 0, pi)]))
   else seq([layer(bf, at, seed, u, h, bigW, blue, 1, 0.06, 0.3, 0.22, 0.3, 0 - bigW), layer(bf, at, seed, u, h, bigW, blue, 2, 0.1, 0.62, 0.16, 0.34, 0 - bigW),

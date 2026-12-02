@@ -44,7 +44,7 @@ const C = [
   ["rides", "the carpet and the jellyfish", ["draw/Rides.hz"], /^(carpetLayerJS|jellyLayerJS|carpetTop|drawCarpet|drawJelly)$/],
   ["gnome", "the gnome", ["draw/Gnome.hz", "draw/GnomeSide.hz"], /^(gnomeJS|gnomeProfileJS|gnome|gnomeProfile|gnomeLook|catTail)$/],
   ["houses", "the houses' pictures", ["draw/Houses.hz"], /^(paintHouse|paintSmallHouse|roofPath|houseGeom)$/],
-  ["trees", "the trees’ and bushes’ pictures (the great trees next)", ["draw/Trees.hz", "draw/PinesWillows.hz"], /^(bushSpriteJS|leafyTree|leafyFrame|pineTree|weepingWillow|taper3|tallCrown|paintTall)$/],
+  ["trees", "the trees’ and bushes’ pictures, the great trees’ among them", ["draw/Trees.hz", "draw/PinesWillows.hz"], /^(bushSpriteJS|leafyTree|leafyFrame|pineTree|weepingWillow|taper3|tallCrown|paintTall|greatSprite)$/],
   ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null],
 ];
 const taken = new Set(), parts = {};

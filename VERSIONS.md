@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.237 (2026-12-01)
+
+- **Gnome world: the great trees painted by Hazel** (Matthew: "Yes, keep going"). draw/Trees.hz now paints the ladder trees and the stair tree as the page does: the crown grown out of the trunk (the leader, two great limbs, two lower ones, each forking again and again, and a branch up from each platform), a limb out under each platform curving up to it, the trunk wide and buttressed, lit to the east, its shade and furrows, the leaf pads at every end and inner fork. A limb now carries where its shading starts (the platform limbs' 0.22), as the page's does. Checked: 120 great trees (ladder and stair, platforms either side) at three tile sizes, with every other tree and bush 3,056 pictures and 1.6 million calls, the same as the JavaScript's; in the page every pixel the same, up and down both kinds. Trees.hz is at 72 top-level lets, under the limit of hazelgrove/hazel#2874 (the tall trees' pads and the great trees' share one placing, their sizes chosen by kind).
+
 ## 0.0.236 (2026-12-01)
 
 - **Gnome world: the 🌰 share by part of the code** (Matthew: "when we hover over the bar that says what % is Hazel, let's have another bubble next to its FPS bubble, to the right, that breaks down each category for Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories make sense and line up with the code itself"). Over the bar (or tapped, on a touch screen), a bubble to the right of the frame times: for what is chosen now, the share of Hazel in each part of the code, with a bar and the characters each way: the rules (the game's logic each step), the update around them (the world's state), the drawing, making the world, the page (HUD, menus, input, sound: the events), calling Hazel, saves and checks, helpers, and all of it. The parts are ^report(77)'s groups, by the functions' names (node/hazel-share.mjs, re-estimated by the parts aot job each release). Under 🌰 Most Hazel: the rules 100%, the update 30%, the drawing 80%, the rest 0%; all, 53%.

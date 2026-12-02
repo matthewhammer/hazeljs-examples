@@ -21,10 +21,10 @@ const block = (start, end) => { const a = app.indexOf(start); if (a < 0) throw n
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = [^\n]*\n/), block("  const PADS = [", "\n  });\n"), fn("pad"), grab(/const BUSH_GREENS = [^\n]*\n/),
   block("  const bushSpriteJS = b => sprite(", " } });\n"),
   grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const hyp = [^\n]*\n/), grab(/const atan2h = [^\n]*\n/), grab(/const cubicAt = [^\n]*\n/), grab(/const cubicTan = [^\n]*\n/),
-  fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), fn("taper"), fn("pineTree"), fn("taper3"), fn("weepingWillow"), fn("tallCrown"), fn("paintTall"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
+  fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), fn("taper"), fn("pineTree"), fn("taper3"), fn("weepingWillow"), fn("tallCrown"), fn("paintTall"), fn("greatCrown"), fn("crownBox"), fn("greatSprite"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (sprite: the painter handed back, to be called with a recording canvas)
 const P = new Function(`let ctx = null; const S = {}; const sprite = (key, w, h, ox, oy, paint) => paint; ${HELPERS}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls, willow: (g, t, u, part) => weepingWillow(g, t, t.h * 1.1, u, part), tall: (g, t, u, part) => paintTall(g, t, t.h * 1.45 * (t.kind === 4 ? 1.1 : 1), u, part), pine: (g, t, u, part) => { const hT = t.h, sc = hT * 1.1 * u / 200; g.scale(sc, sc); if (part === "back") { g.fillStyle = "#5e3d22"; g.beginPath(); g.moveTo(-6, 2); g.lineTo(-2, -190); g.lineTo(2, -190); g.lineTo(6, 2); g.fill(); g.strokeStyle = "#5e3d22"; g.lineWidth = 3; g.beginPath(); for (let j = 0; j < 7; j++) { const y = -30 - j * 22, w = 50 * (1 - j / 8); g.moveTo(0, y); g.lineTo(-w, y + 10); g.moveTo(0, y - 6); g.lineTo(w, y + 4); } g.stroke(); return; } pineTree(g, t.seed + 1, ["#1f5f3a", "#245f34", "#2a6b3c"][t.seed % 3], 6 + Math.floor(t.h / 5)); }, leafy: (g, t, u, part) => { const hT = t.h, sc = hT * u / 330; g.scale(sc, sc); leafyTree(g, t.seed + 1, { ...(TREE_LOOK[t.kind] || TREE_LOOK[0]), bare: part === "back", tile: 330 / hT, px: sc }); } };`)();
+  return { setCtx: c => { ctx = c; }, bushSprite: bushSpriteJS, replayCalls, great: (g, G, u) => greatSprite(G)(g, u), willow: (g, t, u, part) => weepingWillow(g, t, t.h * 1.1, u, part), tall: (g, t, u, part) => paintTall(g, t, t.h * 1.45 * (t.kind === 4 ? 1.1 : 1), u, part), pine: (g, t, u, part) => { const hT = t.h, sc = hT * 1.1 * u / 200; g.scale(sc, sc); if (part === "back") { g.fillStyle = "#5e3d22"; g.beginPath(); g.moveTo(-6, 2); g.lineTo(-2, -190); g.lineTo(2, -190); g.lineTo(6, 2); g.fill(); g.strokeStyle = "#5e3d22"; g.lineWidth = 3; g.beginPath(); for (let j = 0; j < 7; j++) { const y = -30 - j * 22, w = 50 * (1 - j / 8); g.moveTo(0, y); g.lineTo(-w, y + 10); g.moveTo(0, y - 6); g.lineTo(w, y + 4); } g.stroke(); return; } pineTree(g, t.seed + 1, ["#1f5f3a", "#245f34", "#2a6b3c"][t.seed % 3], 6 + Math.floor(t.h / 5)); }, leafy: (g, t, u, part) => { const hT = t.h, sc = hT * u / 330; g.scale(sc, sc); leafyTree(g, t.seed + 1, { ...(TREE_LOOK[t.kind] || TREE_LOOK[0]), bare: part === "back", tile: 330 / hT, px: sc }); } };`)();
 
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
@@ -59,7 +59,7 @@ const k = app.indexOf("  function preambleFor("); const preambleFor = new Functi
 const t0 = performance.now();
 // (two programs, as the page builds them: Trees.hz, and PinesWillows.hz)
 const mod2 = fs.readFileSync(new URL("draw/PinesWillows.hz", ROOT), "utf8");
-const J1 = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall)" });
+const J1 = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Trees", text: mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great)" });
 const J2 = Hazel.jitProgram({ preamble: preambleFor(pre, mod2), modules: [{ name: "PinesWillows", text: mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
 const J = J1.ok && J1.compiled && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : (J1.ok && J1.compiled ? J2 : J1);
 if (!(J && J.ok && J.compiled)) { console.log("Trees.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
@@ -85,6 +85,11 @@ for (const u of [25, 56, 17.333333333333332]) for (let i = 0; i < 60; i++) { con
   for (const part of ["front", "back"]) {
     one({ willow: w, u, part }, g => P.willow(g, w, u, part), () => J.value.willow(u, Math.PI, w.h * 1.1, w.seed, part === "back", buf, at));
     one({ tall: tt, u, part }, g => P.tall(g, tt, u, part), () => J.value.tall(u, Math.PI, tt.h * 1.45 * (tt.kind === 4 ? 1.1 : 1), tt.seed, part === "back", buf, at)); } }
+// the great trees: a ladder tree (30) or a stair tree (31, its trunk wider), heights, limbs under platforms on either side
+for (const u of [25, 40.5, 17.333333333333332]) for (let i = 0; i < 40; i++) { const kind = i % 3 ? 30 : 31, h = 34 + (i * 11) % 40, n = 2 + i % 5, limbs = [];
+  for (let k = 0; k < n; k++) limbs.push({ y: 6 + Math.floor((h - 14) * (k + 0.5) / n), side: (i + k) % 2 ? 1 : -1, len: 2 + (i * 3 + k * 5) % 5, house: -1 });
+  const G = { kind, x: 100 + i * 9, foot: 120, h, limbs, half: kind === 31 ? 2 : 1, v: 7 + i * 13 };
+  one({ great: { kind, h, n, v: G.v }, u }, g => P.great(g, G, u), () => J.value.great(u, Math.PI, G.h, G.half, G.v, G.limbs.map(l => ({ y: l.y, side: l.side, len: l.len })), buf, at)); }
 console.log(`${pics} pictures painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}; the most buffer one took, ${most} numbers`);
 console.log(bad ? `TREES-CHECK: ${bad} DIFFER` : "TREES-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

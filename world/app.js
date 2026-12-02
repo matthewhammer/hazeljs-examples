@@ -2638,11 +2638,11 @@
     try { if (!TRH.src) { const [pre, mod, mod2] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Trees.hz?v=" + Date.now()), text("draw/PinesWillows.hz?v=" + Date.now())]); TRH.src = { pre, mod, mod2 }; } }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
     const t0 = TNOW(); let J;
-    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall)" });
+    try { const J1 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod), modules: [{ name: "Trees", text: TRH.src.mod }], tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great)" });
       const J2 = jitPart({ preamble: preambleFor(TRH.src.pre, TRH.src.mod2), modules: [{ name: "PinesWillows", text: TRH.src.mod2 }], tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow)" });
       J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : { ok: false, compiled: false, errors: [...((J1 && J1.errors) || []), ...((J2 && J2.errors) || [])], reason: (J1 && J1.reason) || (J2 && J2.reason) }; }
     catch (e) { TRH.err = String(e && e.message || e); return { ok: false, err: TRH.err }; }
-    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall"].every(k => typeof J.value[k] === "function") ? J.value : null;
+    TRH.ms = TNOW() - t0; TRH.fn = J && J.ok && J.compiled && J.value && ["bush", "leafy", "pine", "willow", "tall", "great"].every(k => typeof J.value[k] === "function") ? J.value : null;
     if (!TRH.fn) TRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
     return { ok: !!TRH.fn, compiled: !!(J && J.compiled), ms: Math.round(TRH.ms), err: TRH.err };
   }
@@ -2854,6 +2854,9 @@
   // limb out under each platform
   function greatSprite(G) {
     const B = greatBox(G);
+    // (2026-12-01: painted by Hazel when the trees are, draw/Trees.hz's great: its limbs under the platforms handed in as records)
+    if (treesHz()) { const ls = G.hzLimbs || (G.hzLimbs = G.limbs.map(L => ({ y: L.y, side: L.side, len: L.len })));
+      return sprite(`great:${G.x}:${G.v}:hz`, B.w, B.h, B.ox, B.oy, (g, u) => treesPaint(g, () => TRH.fn.great(u, Math.PI, G.h, G.half, G.v, ls, TRH.buf, TRH.at))); }
     return sprite(`great:${G.x}:${G.v}`, B.w, B.h, B.ox, B.oy, (g, u) => {
       // (Matthew: "top of tree still looks like multiple trunks, and crown isn't natural"; then "see branch point", the trunk
       // cut off flat and its limbs fanning straight out of it) its crown grows out of its trunk: the trunk carrying on as the
@@ -8026,7 +8029,7 @@
   const hzTunnels = hzBox("tunnels-hazel", TNH.mode !== "js", "⛏️ the tunnels drawn by Hazel (draw/Tunnels.hz): each dug tile’s back wall in its depth’s colour, its edges shaded and its floor lit; every pixel the same as the JavaScript’s", on => drawMode(TNH, "tunnels", on));
   const hzSurface = hzBox("surface-hazel", SFH.mode !== "js", "🌱 the land’s top drawn by Hazel (draw/Surface.hz): its grass in the wind, topsoil, roots out of the slopes, damp ground, gems, stones and a digging’s cracks; every pixel the same as the JavaScript’s", on => drawMode(SFH, "surface", on));
   const hzRooms = hzBox("rooms-hazel", RMH.mode !== "js", "🚪 the rooms drawn by Hazel (draw/Rooms.hz): each room’s things in their places, its hanging lamp, and the doorways’ frames; every pixel the same as the JavaScript’s", on => drawMode(RMH, "rooms", on));
-  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
+  const hzTrees = hzBox("trees-hazel", TRH.mode !== "js", "🌳 the trees and bushes painted by Hazel (draw/Trees.hz): leafy trees and birches with limbs grown and lit as wood, pines in tiers, weeping willows, the tall trees by the great ones, the great trees themselves (their buttressed trunks, crowns and the limbs under each platform), bushes with berries or blossoms, into the pictures the page keeps; every call the same as the JavaScript’s", on => drawMode(TRH, "trees", on));
   const hzHouses = hzBox("houses-hazel", HSH.mode !== "js", "🏠 the houses painted by Hazel (draw/Houses.hz): walls, roofs, windows, doors and each one’s thing more, into the picture the page keeps; every call the same as the JavaScript’s", on => drawMode(HSH, "houses", on));
   const hzFixtures = hzBox("fixtures-hazel", FXH.mode !== "js", "🪜 the ladders, platforms, hatches and rope bridges drawn by Hazel (draw/Fixtures.hz); every pixel the same as the JavaScript’s", on => drawMode(FXH, "fixtures", on));
   const hzBeavers = hzBox("beavers-hazel", BVH.mode !== "js", "🦫 the beavers stepped by Hazel (rules/Beavers.hz, in the rules’ program): felling, cutting each fallen tree onto its pile, carrying logs to the dams, the rivers rising, the trees growing again; the page’s own trees, beavers, dams and rivers written in place; every one the same as the JavaScript’s, to the bit", on => drawMode(BVH, "beavers", on));
