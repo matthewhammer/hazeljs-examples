@@ -71,6 +71,9 @@ const DIG = (col, onClover, keys, n) => `(() => { const T = WorldTest, S = T.S, 
   let air = 0; for (let i = 0; i < ${n}; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; }
   S.keys = { ...OFF }; const on = !!(S.ride && S.ride.on); if (S.ride && S.ride.on) S.ride.on = false;
   return { on0, on, dug: open() - n0, air, dx: (S.g.x - x0) / 1000, down: (S.g.y - y0) / 1000 }; })()`;
+const DIGTRACE = (col, onClover) => DIG(col, onClover, { dig: true, right: true }, 60).replace("let air = 0; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; }",
+  "let air = 0; const tr = []; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; const g = S.g; tr.push([i, g.x, g.y, g.vx, g.dc, g.dr, g.dt, g.ev, g.ground ? 1 : 0, g.face]); }").replace("return { on0, on,", "return { tr, on0, on,");
+const TRACES = [{ name: "trace on foot", expr: DIGTRACE(170, false) }, { name: "trace on Clover", expr: DIGTRACE(190, true) }];
 const DIGS = [
   { name: "digging on foot, X and →", expr: DIG(60, false, { dig: true, right: true }, 300) },
   { name: "digging on Clover, X and →", expr: DIG(80, true, { dig: true, right: true }, 300) },
@@ -126,6 +129,8 @@ try {
       if (!ok) FAIL(way, `${R.name}: ${r.err || JSON.stringify(r)}`); }
     for (const R of DIGS) { let r; try { r = await p.eval(R.expr); } catch (e) { r = { err: e.message }; }
       rides.push({ name: R.name, ...r }); log(`  dig  ${R.name}: ${r.err || `rode ${r.on0}, dug ${r.dug} tiles, in the air ${r.air} of 300 steps, across ${r.dx.toFixed(2)}, down ${r.down.toFixed(2)}`}`); }   // (a measurement: it fails nothing)
+    if (process.env.DIG_TRACE) for (const R of TRACES) { let r; try { r = await p.eval(R.expr); } catch (e) { r = { err: e.message }; }
+      log(`  trace ${R.name}: ${r.err || JSON.stringify(r.tr)}`); }
     const errs = (await p.eval("WorldTest.errors()")).map(e => (e.msg || "") + " " + (e.where || ""));
     for (const e of [...errs, ...p.console.filter(c => /exception|error/.test(c))].slice(0, 10)) FAIL(way, "page error: " + e);
     result.ways[way] = { setup, prints, rides, errors: errs, console: p.console.slice(0, 40) };
