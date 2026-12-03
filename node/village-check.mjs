@@ -20,7 +20,8 @@ const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, VW = 16, AIR = 0, 
   const inside = (c, r) => c >= 0 && r >= 0 && c < WW && r < WH, at = (c, r) => r * WW + c, fix = W0.fix, mat = W0.mat, wat = W0.wat;
   const landY = c => (log.push(["landY", c]), 10 + (c % 7 === 3 ? 1 : 0) + (c > 30 ? 2 : 0));
   const riverAt = x => (log.push(["riverAt", x]), x > 20 && x < 23 ? { x: 21 } : null);
-  ${grab(/  const villagerAway = [^\n]*\n/)}
+  const handsHz = () => false, HNH = {}, handsOf = () => null;   // (2026-12-02: villagerAway a dispatcher, Hands.hz away)
+  ${grab(/  const villagerAway = [^\n]*\n/)}${grab(/  const villagerAwayJS = [^\n]*\n/)}
   const frogsHz = () => W0.frogs, folkH = () => W0.folk ? { folk: true } : null;
   const villagerMoveHazel = (fh, v) => { log.push(["moveHazel", v.id]); v.x += 0.01; };
   const FGH = { fn: { villagers: (o, s0, sh, vs, sr) => { log.push(["Hz.villagers", JSON.stringify(o), vs.length, sr]); vs.forEach(v => { if (v.reach) v.x += 0.003; }); return (sr * 5 + 1) % 99991; } } };

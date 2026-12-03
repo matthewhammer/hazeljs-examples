@@ -100,4 +100,75 @@ let finder : Obj(GtOpq) -> Act(()) = fun d ->
   else (let c <- numAt(b, 0.) in let r <- numAt(b, 1.) in setAny(d, "out", obj((c = c, r = r))));
 let dry : Obj(GtOpq) -> Act(()) = fun d ->
   let nn <- numOr(d, "nn", 0.) in let out <- typed("Int32Array", (use Float in nn + 1)) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let m <- mk(d) in
-  let n <- call(m, "dryTiles", (nn, mat, bg, out)) in let sub <- call(out, "subarray", (0., n)) in let ar <- host("Array") in let l <- call1(ar, "from", sub) in setAny(d, "out", l)
+  let n <- call(m, "dryTiles", (nn, mat, bg, out)) in let sub <- call(out, "subarray", (0., n)) in let ar <- host("Array") in let l <- call1(ar, "from", sub) in setAny(d, "out", l);
+# ---- (2026-12-02) a level made by hand (the page's makeHandJS): its caves (place, size, depth, pond), shafts (column, cave) and passages (cave to cave) packed for Hazel's making (Village.hz hand), each cave's row, tiles, lowest row, pond's top and floor unpacked into the world's caves; the caves made handed back #
+let truthy : Obj(GtOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(GtOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let arrOf : (Obj(GtOpq), String) -> Act(Obj(GtOpq)) = fun (o, k) -> let h <- has(o, k) in if h then objOf(o, k) else list(());
+let setNum : (Obj(GtOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let handCave : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Float -> Act(()) = fun (ks, out, cells, acc, caves) -> fun id ->
+  let k <- call(ks, "at", id) in let x <- numOr(k, "x", 0.) in let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let pd <- has(k, "pond") in
+  let b = (use Float in id * 5) in let y <- numAt(out, b) in let n <- numAt(out, (use Float in b + 1)) in let low <- numAt(out, (use Float in b + 2)) in let pt <- numAt(out, (use Float in b + 3)) in let fl <- numAt(out, (use Float in b + 4)) in
+  let off <- numOr(acc, "off", 0.) in let sub <- call(cells, "subarray", (off, (use Float in off + n))) in let ar <- host("Array") in let cs <- call1(ar, "from", sub) in let _ <- setAny(acc, "off", (use Float in off + n)) in
+  let _ <- call(caves, "push", obj((x = x, y = y, w = w, h = h, n = n, pond = pd, id = id, cells = cs, low = low, pondTop = pt, floor = fl))) in pure(());
+let handPack : (Obj(GtOpq), Obj(GtOpq)) -> Float -> Obj(GtOpq) -> Act(()) = fun (kc, cn) -> fun j -> fun k ->
+  let _ <- packFrom(kc, (use Float in j * 5), k, ["x", "w", "h", "deep"]) in let pd <- has(k, "pond") in let _ <- setAt(kc, (use Float in j * 5 + 4), (if pd then 1. else 0.)) in
+  let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let t <- numOr(cn, "t", 0.) in setAny(cn, "t", (use Float in t + w * h));
+let hand : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, lv) ->
+  let ks <- arrOf(lv, "caves") in let ht <- has(lv, "tunnels") in let ob <- host("Object") in let none <- construct(ob, ()) in let t <- (if ht then objOf(lv, "tunnels") else pure(none)) in
+  let sh <- arrOf(t, "shafts") in let ps <- arrOf(t, "passages") in let nk <- lenOf(ks) in let ns <- lenOf(sh) in let np <- lenOf(ps) in
+  let kc <- typed("Float32Array", (use Float in nk * 5)) in let cn <- construct(ob, ()) in let _ <- setAny(cn, "t", 0.) in let _ <- eachOf(ks, handPack(kc, cn)) in
+  let sr <- rows(sh, "Float32Array", ["x", "to"]) in let pr <- rows(ps, "Float32Array", ["from", "to"]) in let tot <- numOr(cn, "t", 0.) in
+  let out <- typed("Int32Array", (use Float in nk * 5)) in let cells <- typed("Int32Array", (use Float in tot + 1)) in let st <- typed("Int32Array", 3.) in
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let wat <- objOf(d, "wat") in let gem <- objOf(d, "gem") in
+  let root <- objOf(d, "root") in let stone <- objOf(d, "stone") in let shape <- objOf(d, "shape") in let fix <- objOf(d, "fix") in let cv <- objOf(d, "cave") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "hand", (ww, wh, mat, bg, wat, gem, root, stone, shape, fix, cv, s0, kc, nk, sr, ns, pr, np, out, cells, st)) in
+  let s <- objOf(d, "world") in let caves <- objOf(s, "caves") in let c0 <- lenOf(caves) in let acc <- construct(ob, ()) in let _ <- setAny(acc, "off", 0.) in
+  let _ <- each(0, int_of_float(nk), fun j -> handCave(ks, out, cells, acc, caves)(float_of_int(j))) in let made <- call(caves, "slice", c0) in setAny(d, "out", made);
+# ---- the land's slopes (the page's shapeSurfaceAllJS): the columns kept level (under a tall tree, a great tree, a village's door, a lodge, a thing to be found, the start, a dam) marked, Hazel's making (Ground.hz shapeSurface) slopes the rest, and the columns it levelled get their tops again #
+let mark : (Obj(GtOpq), Float, Float, Float) -> Act(()) = fun (busy, ww, x, dd) ->
+  let c0 = (use Float in floor(x)) in each(int_of_float(use Float in c0 - dd), int_of_float(use Float in c0 + dd + 1), fun c -> let cf = float_of_int(c) in if (use Float in cf >= 0) && (use Float in cf < ww) then setAt(busy, cf, 1.) else pure(()));
+let marks : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(()) = fun (busy, ww, s) ->
+  let ts <- objOf(s, "trees") in let _ <- eachOf(ts, fun _ -> fun t -> let tl <- has(t, "tall") in if tl then (let x <- numOr(t, "x", 0.) in mark(busy, ww, x, 2.)) else pure(())) in
+  let gs <- objOf(s, "greats") in let _ <- eachOf(gs, fun _ -> fun g -> let x <- numOr(g, "x", 0.) in let hf <- numOr(g, "half", 0.) in mark(busy, ww, x, (use Float in hf + 3))) in
+  let vs <- objOf(s, "villages") in let _ <- eachOf(vs, fun _ -> fun v -> let x <- numOr(v, "x0", 0.) in mark(busy, ww, (use Float in x + 1), 3.)) in
+  let ls <- objOf(s, "lodges") in let _ <- eachOf(ls, fun _ -> fun l -> let x <- numOr(l, "x", 0.) in let w <- numOr(l, "w", 0.) in mark(busy, ww, (use Float in x + w / 2), (use Float in (0 - floor(0 - w / 2)) + 1))) in
+  let is <- objOf(s, "items") in let _ <- eachOf(is, fun _ -> fun it -> let x <- numOr(it, "x", 0.) in mark(busy, ww, x, 0.)) in
+  let st <- objOf(s, "start") in let sx <- numOr(st, "x", 0.) in let _ <- mark(busy, ww, (use Float in sx / 1000), 1.) in
+  let ds <- objOf(s, "dams") in eachOf(ds, fun _ -> fun dm -> let x <- numOr(dm, "at", 0.) in mark(busy, ww, x, 1.));
+let surface : Obj(GtOpq) -> Act(()) = fun d ->
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let shape <- objOf(d, "shape") in let _ <- call(shape, "fill", (0., 0.)) in
+  let busy <- typed("Uint8Array", ww) in let s <- objOf(d, "world") in let _ <- marks(busy, ww, s) in let out <- typed("Int32Array", (use Float in ww + 1)) in
+  let mat <- objOf(d, "mat") in let fix <- objOf(d, "fix") in let bg <- objOf(d, "bg") in let gem <- objOf(d, "gem") in let stone <- objOf(d, "stone") in let root <- objOf(d, "root") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "shapeSurface", (ww, wh, busy, mat, fix, bg, gem, stone, root, shape, s0, out)) in
+  let n <- numAt(out, 0.) in let top <- objOf(d, "top") in
+  each(1, int_of_float(use Float in n + 1), fun k -> let c <- numAt(out, float_of_int(k)) in let t <- call(d, "topOf", c) in setAt(top, c, t));
+# ---- the river at a column (the page's riverAtJS): the first whose bed, half a tile wider each side, holds x; its index, or -1 #
+let riverFrom : (Obj(GtOpq), Float, Float, Float) -> Act(Float) = fun (rs, n, k, x) ->
+  if (use Float in k >= n) then pure(-1.) else
+    (let r <- call(rs, "at", k) in let rx <- numOr(r, "x", 0.) in let rw <- numOr(r, "w", 0.) in
+      if (use Float in x >= rx - 0.5) && (use Float in x < rx + rw + 0.5) then pure(k) else riverFrom(rs, n, (use Float in k + 1), x));
+let river : (Obj(GtOpq), Float) -> Act(Float) = fun (d, x) -> let s <- objOf(d, "world") in let rs <- objOf(s, "rivers") in let n <- lenOf(rs) in riverFrom(rs, n, 0., x);
+# ---- a river's level (the page's setLevelJS): under its dam's logs, the rules' water_row from its natural level and its bank, or its natural level #
+let waterRow : (Obj(GtOpq), Float, Float, Float) -> Act(Float) = fun (h, a, b, c) -> call(h, "water_row", (a, b, c));
+let level : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, h, r) ->
+  let nat <- numOr(r, "natural", 0.) in let dm <- has(r, "dam") in
+  if dm then (let da <- objOf(r, "dam") in let lg <- numOr(da, "logs", 0.) in let bk <- numOr(r, "bank", 0.) in let v <- waterRow(h, nat, bk, lg) in setNum(r, "level", v))
+  else setNum(r, "level", nat);
+# ---- a villager away in the water (the page's villagerAwayJS): the tile at its feet, in the world, half water or more #
+let away : (Obj(GtOpq), Obj(GtOpq)) -> Act(Bool) = fun (d, v) ->
+  let x <- numOr(v, "x", 0.) in let y <- numOr(v, "y", 0.) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let c = (use Float in floor(x)) in let r = (use Float in floor(y - 0.5)) in
+  if (use Float in c >= 0) && (use Float in c < ww) && (use Float in r >= 0) && (use Float in r < wh) then (let wat <- objOf(d, "wat") in let w <- numAt(wat, (use Float in r * ww + c)) in pure(use Float in w >= 0.5)) else pure(false);
+# ---- the roots grown as the gnome goes (the page's ensureRootsJS): with the rules built and the world compiled, up to three trees' roots in x0..x1 not yet set, set now (the page's rootSet) #
+let rootsFrom : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (d, h, pl, n, k, x0, x1, got) ->
+  if (use Float in k >= n) then pure(()) else
+    (let t <- call(pl, "at", k) in let dn <- has(t, "done") in let tx <- numOr(t, "x", 0.) in
+      if dn || (use Float in tx < x0) || (use Float in tx > x1) then rootsFrom(d, h, pl, n, (use Float in k + 1), x0, x1, got)
+      else if (use Float in got >= 3) then pure(())
+      else (let _ <- setAny(t, "done", true) in let _ <- call(d, "rootSet", (h, t, true)) in rootsFrom(d, h, pl, n, (use Float in k + 1), x0, x1, (use Float in got + 1))));
+let roots : (Obj(GtOpq), Float, Float) -> Act(()) = fun (d, x0, x1) ->
+  let h <- call(d, "rules", ()) in let ok <- truthy(h) in let hr <- (if ok then has(h, "roots") else pure(false)) in
+  let s <- objOf(d, "world") in let bt <- has(s, "built") in let cp <- (if bt then (let b <- objOf(s, "built") in has(b, "compiled")) else pure(false)) in
+  if hr && cp then (let pl <- objOf(s, "rootPlan") in let n <- lenOf(pl) in rootsFrom(d, h, pl, n, 0., x0, x1, 0.)) else pure(())
+
