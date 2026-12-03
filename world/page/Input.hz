@@ -1,0 +1,71 @@
+# The game's input in Hazel (^ticket(942); Matthew, 2026-12-02: "in the spirit of having a fully Hazel-based account of what we want to massage into a livelit, I want to capture a game-specific Hazel type for input events, and have routing logic in Hazel to handle them when updating game state"). What the player tells the game is an Input (the preamble's type: Press or Release of a control held, Left, Right, Up, Down, Dig, Dash; Do of a command, ToggleMap, Build, Mount, MountCarpet, Listen; LetGoAll when the window is left), whatever the device. Each device's raw event is turned into Inputs here: a key down or up (as page/Keys.hz had it, ^ticket(922)), a button of the on-screen pad, the page's build and mount buttons, the window losing focus. One router, route, does what each Input means to the game: a control held written into the page's S.keys (a jump queued as Up goes down), let go, a command's page function called. The listeners are installed by Hazel with callback; the browser's own handling (its default stopped, the pointer captured, a button shown held) stays with the raw events here #
+# ---- the controls and the commands, by name #
+let holdName : Hold -> String = fun h -> case h | Left => "left" | Right => "right" | Up => "up" | Down => "down" | Dig => "dig" | Dash => "dash" end;
+let holdOf : String -> [Hold] = fun d ->
+  if d == "left" then [Left] else if d == "right" then [Right] else if d == "up" then [Up] else if d == "down" then [Down] else if d == "dig" then [Dig] else if d == "dash" then [Dash] else [];
+let commandName : Command -> String = fun c -> case c | ToggleMap => "toggleMap" | Build => "buildHere" | Mount => "mount" | MountCarpet => "mountCarpet" | Listen => "listen" end;
+# ---- the keyboard's keys: the controls (arrows, WASD, Z for up, X to dig, Shift to dash) and the commands (M the map, B build, R or E mount, C the carpet, L listen) #
+let keyHold : String -> [Hold] = fun k ->
+  if k == "ArrowLeft" || k == "a" || k == "A" then [Left]
+  else if k == "ArrowRight" || k == "d" || k == "D" then [Right]
+  else if k == "ArrowUp" || k == "w" || k == "W" || k == "z" || k == "Z" then [Up]
+  else if k == "ArrowDown" || k == "s" || k == "S" then [Down]
+  else if k == "x" || k == "X" then [Dig]
+  else if k == "Shift" then [Dash]
+  else [];
+let keyCommand : String -> [Command] = fun k ->
+  if k == "m" || k == "M" then [ToggleMap] else if k == "b" || k == "B" then [Build] else if k == "r" || k == "R" || k == "e" || k == "E" then [Mount]
+  else if k == "c" || k == "C" then [MountCarpet] else if k == "l" || k == "L" then [Listen] else [];
+let keyDown : String -> [Input] = fun k ->
+  case keyHold(k) | h :: _ => [Press(h)] | [] => (case keyCommand(k) | c :: _ => [Do(c)] | [] => [] end) end;
+let keyUp : String -> [Input] = fun k -> case keyHold(k) | h :: _ => [Release(h)] | [] => [] end;
+# (the browser's default stopped: an arrow's scrolling, and the command keys but M) #
+let keyStops : String -> Bool = fun k ->
+  k == "ArrowLeft" || k == "ArrowRight" || k == "ArrowUp" || k == "ArrowDown" || k == "b" || k == "B" || k == "r" || k == "R" || k == "e" || k == "E" || k == "c" || k == "C" || k == "l" || k == "L";
+# ---- the router: what each Input does to the game #
+let route : (Obj(Held), Obj(Game), Obj(Host)) -> Input -> Act(()) = fun (keys, game, page) -> fun i ->
+  case i
+  | Press(h) => (let d = holdName(h) in let u <- get(field(keys, "up")) in let _ <- (if d == "up" && u == false then field(game, "jumpQueued") := true else pure(())) in field(keys, d) := true)
+  | Release(h) => field(keys, holdName(h)) := false
+  | Do(c) => (let _ <- call(page, commandName(c), ()) in pure(()))
+  | LetGoAll => (let _ <- (field(keys, "left") := false) in let _ <- (field(keys, "right") := false) in let _ <- (field(keys, "up") := false) in
+      let _ <- (field(keys, "down") := false) in let _ <- (field(keys, "dig") := false) in field(keys, "dash") := false)
+  end;
+let routeAll : (Obj(Held), Obj(Game), Obj(Host), [Input]) -> Act(()) = fun (keys, game, page, is) ->
+  case is | [] => pure(()) | i :: rest => (let _ <- route(keys, game, page)(i) in routeAll(keys, game, page, rest)) end;
+# ---- the raw events: a key down (not while typing into a box), a key up, the window left #
+let down : (Obj(Held), Obj(Game), Obj(Host), Obj(KeyEvent)) -> Act(()) = fun (keys, game, page, e) ->
+  let typed <- call(page, "typing", e) in
+  if typed then pure(()) else
+    (let k <- get(field(e, "key")) in let _ <- (if keyStops(k) then call(e, "preventDefault", ()) else pure(())) in routeAll(keys, game, page, keyDown(k)));
+let up : (Obj(Held), Obj(Game), Obj(Host), Obj(KeyEvent)) -> Act(()) = fun (keys, game, page, e) -> let k <- get(field(e, "key")) in routeAll(keys, game, page, keyUp(k));
+# installed once on the window: the keys, and the window left #
+let install : (Obj(Host), Obj(Held), Obj(Game), Obj(Host)) -> Act(()) = fun (win, keys, game, page) ->
+  let _ <- call(win, "addEventListener", ("keydown", callback(fun e -> down(keys, game, page, e)))) in
+  let _ <- call(win, "addEventListener", ("keyup", callback(fun e -> up(keys, game, page, e)))) in
+  call(win, "addEventListener", ("blur", callback(fun _ -> routeAll(keys, game, page, [LetGoAll]))))
+;
+# ---- the on-screen pad (its buttons' data-k the control), and the page's build and mount buttons: each a pointer's raw events, the browser's part (its default stopped, the pointer captured, the button shown held) here, the game's part an Input routed #
+let objOf : (Obj(Elem), String) -> Act(Obj(Elem)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let listen : (Obj(Elem), String, Obj(Elem) -> Act(())) -> Act(()) = fun (b, ev, f) -> let _ <- call(b, "addEventListener", (ev, callback(f))) in pure(());
+let stop : Obj(Elem) -> Act(()) = fun e -> let _ <- call(e, "preventDefault", ()) in pure(());
+let shown : (Obj(Elem), String) -> Act(()) = fun (b, m) -> let cl <- objOf(b, "classList") in let _ <- call(cl, m, "held") in pure(());
+let padDown : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem), Hold) -> Obj(Elem) -> Act(()) = fun (keys, game, page, b, h) -> fun e ->
+  let _ <- stop(e) in let cap <- defined(b, "setPointerCapture") in
+  let _ <- (if cap then (let pid <- field_or(e, "pointerId", 0.) in let _ <- call(b, "setPointerCapture", (pid, 0.)) in pure(())) else pure(())) in
+  let _ <- shown(b, "add") in route(keys, game, page)(Press(h));
+let padButton : (Obj(Held), Obj(Game), Obj(Host)) -> Obj(Elem) -> Act(()) = fun (keys, game, page) -> fun b ->
+  let ds <- objOf(b, "dataset") in let k <- field_or(ds, "k", "") in
+  case holdOf(k)
+  | [] => pure(())
+  | h :: _ => (let _ <- listen(b, "pointerdown", padDown(keys, game, page, b, h)) in
+      let off = fun _ -> (let _ <- shown(b, "remove") in route(keys, game, page)(Release(h))) in
+      let _ <- listen(b, "pointerup", off) in let _ <- listen(b, "pointercancel", off) in let _ <- listen(b, "lostpointercapture", off) in listen(b, "contextmenu", stop))
+  end;
+let button : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem), String, Command) -> Act(()) = fun (keys, game, page, doc, id, c) ->
+  let b <- call(doc, "getElementById", id) in let g <- host("globalThis") in let there <- call(g, "Boolean", (b, 0.)) in
+  if there then listen(b, "pointerdown", fun e -> (let _ <- stop(e) in route(keys, game, page)(Do(c)))) else pure(());
+let installPad : (Obj(Elem), Obj(Held), Obj(Game), Obj(Host)) -> Act(()) = fun (doc, keys, game, page) ->
+  let bs <- call(doc, "querySelectorAll", ".gw-pad button[data-k]") in let n <- field_or(bs, "length", 0.) in
+  let _ <- each(0, int_of_float(n), fun i -> let b <- call(bs, "item", float_of_int(i)) in padButton(keys, game, page)(b)) in
+  let _ <- button(keys, game, page, doc, "build", Build) in button(keys, game, page, doc, "mount", Mount)

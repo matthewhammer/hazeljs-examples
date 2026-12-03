@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.359 (2026-12-02)
+
+- **Gnome world: the game's input as a Hazel type, routed in Hazel** (^ticket(942); Matthew: "capture a game-specific Hazel type for input events, and have routing logic in Hazel to handle them when updating game state"). world/page/Input.hz (in place of page/Keys.hz): what the player tells the game is an Input, Press or Release of a control held (Left, Right, Up, Down, Dig, Dash), Do of a command (ToggleMap, Build, Mount, MountCarpet, Listen), or LetGoAll when the window is left; the keyboard's keys, the on-screen pad's buttons, the build and mount buttons and the window's blur are each turned into Inputs, and one router does what each means to the game. Hazel installs the listeners (?input=act, or 🌰 Most Hazel). node/keys-check.mjs: 400 key events and 300 pointer events, the same both ways.
+- **The 🌰 bubble: each row's part of all the Hazel** (Matthew: "a bar that represents all of the Hazel code thus far that's enabled, and a segment for each non-zero row ... highlighting that row's segment"). A second bar on every row: all the Hazel running, one segment for each row with any, in the rows' order, the row's own lit. And 🔁 now reads "applying the game's rules, and the updates".
+
 ## 0.0.358 (2026-12-02)
 
 - **Gnome world: 🖱️ the page split by what it is; the 🌰 bubble sorted** (Matthew: "break apart 'the page: HUD, ...' into separate things"; "lift the partly hazel things above the parts that are 0%"). The page's JavaScript now shows as 🖼️ the HUD (with the Hazel of its drawing, the map and the villagers' words), 🎮 input (keys, pad, touch: the raw events stay JavaScript), 🐇 the rides and toggles, 🔊 sound, music and voice (audio out stays JavaScript), 🪟 menus and the window, 📂 loading and files (stays JavaScript), and the tour's own code with 🗺️ the tour. The bubble's rows are sorted by Hazel's share, most first, ties as listed, so every 0% comes last; 🔌 calling Hazel stays at the bottom.

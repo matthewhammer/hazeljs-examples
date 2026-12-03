@@ -1,5 +1,5 @@
 // node/keys-frames.mjs (^ticket(922), trial): Gnome world's keyboard in the page itself, real key events (DevTools' Input), first to
-// the page's own handlers, then to world/page/Keys.hz's, which Hazel installs on the window with callback (on Hazel's
+// the page's own handlers, then to world/page/Input.hz's, which Hazel installs on the window with callback (on Hazel's
 // trial/908-call library); after each key, the keys held, the jump queued, the speed overlay, the map, and whether the
 // browser's default was stopped, compared. Keys that change the world (build, ride, listen) are left out. A GitHub runner.
 //   node node/keys-frames.mjs [base url] [out dir]
@@ -30,8 +30,8 @@ try {
   const js = await run();
   await p.eval(`(() => { const T = WorldTest, S = T.S, [m, f] = ${start}; for (const k in S.keys) S.keys[k] = false; S.jumpQueued = false; if (S.map !== m) T.toggleMap ? T.toggleMap() : (S.map = m); T.PERF.on = f; return true; })()`);
   result.install = await p.eval(`(async () => { const r = await WorldTest.keysInstall(); window.__k = []; addEventListener("keydown", e => __k.push(e.defaultPrevented)); addEventListener("keyup", e => __k.push(e.defaultPrevented)); return { ...r, installed: WorldTest.KEYH.installed, lib: WorldTest.S.lib }; })()`);
-  say("Keys.hz installed by Hazel:", JSON.stringify(result.install));
-  if (!result.install.ok) throw new Error("Keys.hz not installed");
+  say("Input.hz installed by Hazel:", JSON.stringify(result.install));
+  if (!result.install.ok) throw new Error("Input.hz not installed");
   // (the map and the overlay are toggles: back to where the page's run started them)
   const hz = await run();
   let bad = 0; for (let i = 0; i < seq.length; i++) if (js[i] !== hz[i]) { if (++bad <= 3) say("DIFFER at", i, JSON.stringify(seq[i]), "js", js[i], "hz", hz[i]); }

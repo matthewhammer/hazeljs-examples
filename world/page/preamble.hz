@@ -3,3 +3,9 @@ type Held = (left = Bool, right = Bool, up = Bool, down = Bool, dig = Bool, dash
 type Game = (jumpQueued = Bool) in
 type KeyEvent = (key = String) in
 type Host = (hz = Bool) in
+# (^ticket(942); Matthew, 2026-12-02: "a game-specific Hazel type for input events, and ... routing logic in Hazel to handle them when updating game state") what the player tells the game, whatever the device: a control held or let go, a command, everything let go (the window left) #
+type Hold = + Left + Right + Up + Down + Dig + Dash in
+type Command = + ToggleMap + Build + Mount + MountCarpet + Listen in
+type Input = + Press(Hold) + Release(Hold) + Do(Command) + LetGoAll in
+type PadEvent = (pointerId = Float) in
+type Elem = (id = String) in

@@ -91,7 +91,7 @@
   let BUILDS = null;
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "runbot", "misc", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "runbot", "misc", "input", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
@@ -7929,7 +7929,7 @@
   // the right, that breaks down each category for Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories
   // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
-  const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 the update around them: the world’s state"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
+  const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 applying the game’s rules, and the updates"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
     ["making", "🌍 making the world"], ["hud", "🖼️ the HUD: its drawing, the map, the share bubble"], ["input", "🎮 input: keys, pad, touch (raw events stay JS)"], ["rides", "🐇 the rides and toggles"],
     ["sound", "🔊 sound, music and voice (audio out stays JS)"], ["menus", "🪟 menus and the window"], ["files", "📂 loading and files (stays JS)"], ["tour", "🗺️ the tour, agenda and about"],
     ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"], ["data", "📋 data and state: tables, constants"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"],
@@ -7968,14 +7968,19 @@
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
     const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k JS of all · goal 0").width;
-    const w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
+    const mw = Math.max(90, lh * 8), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
     c.fillStyle = "#ffb02e"; c.fillText(title, x + 8, y + 4);
     const row = (i, label, a, b, bold) => { const ty = y + 4 + (i + 1) * lh, p = a / Math.max(1, a + b); c.fillStyle = bold ? "#ffffff" : "#e8e2d0"; c.fillText(label, x + 8, ty);
       c.fillStyle = "#ffb02e"; c.fillText(`${shareText(p)}%`, x + 8 + lw + 12, ty);
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32); c.fillStyle = "#555a66"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#ffb02e"; c.fillRect(bx, byy, Math.round(bw * p), bt);
-      c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); };
+      c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); mix(i, bx + bw + 12 + cw + 12, byy, bt, bold); };
+    // (2026-12-02; Matthew: "a bar that represents all of the Hazel code thus far that's enabled, and a segment for each non-zero row ...
+    // Repeat that bar in each row, highlighting that row's segment. Make the segments go in the order of the rows") all the Hazel running,
+    // one segment a row with any, in the rows' order; this row's lit (all of them on the row of all the code running)
+    function mix(i, mx, my, mt, all) { const segs = rows.map(([, a], k) => [k, a]).filter(([k, a]) => k !== glue && a > 0); let at = mx;
+      for (const [k, a] of segs) { const sw = mw * a / Math.max(1, hz); c.fillStyle = all || k === i ? "#ffb02e" : "#6b5a33"; c.fillRect(Math.round(at), my, Math.max(1, Math.round(at + sw) - Math.round(at) - 1), mt); at += sw; } }
     // (2026-12-01; Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a
     // different color") the page's side of calling Hazel, last, under the whole: its share of all the code running, which should
     // go to none (one program, call in place of the replay), a cyan bar filling from the right
@@ -8091,7 +8096,7 @@
   const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "checkbox";
   // ---- keys: begin (^ticket(922): node/keys-check.mjs reads the page's keys from here to its end)
   // The keyboard, as the page has it (keyDownJS, keyUpJS), or (?keys=hazel, on Hazel's trial/908-call library) as Hazel has it
-  // (world/page/Keys.hz), installed on the window by Hazel with callback: the browser calls Hazel a key at a time
+  // (world/page/Input.hz, ^ticket(942): the game's Input type, each key an Input routed in Hazel), installed on the window by Hazel with callback
   function keyDownJS(e) {
     if (typing(e)) return;
     const k = KEYS[e.key];
@@ -8103,15 +8108,15 @@
     else if (e.key === "l" || e.key === "L") { e.preventDefault(); if (S.note) readNote(); else listen(); }
   }
   function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
-  const KEYH = { on: Q.get("keys") === "hazel", installed: false, err: "" };
+  const KEYH = { on: Q.get("keys") === "hazel" || modeOf("input") === "act", installed: false, err: "" };   // (2026-12-02, ^ticket(942): page/Input.hz, the game's Input type and its router; ?input=act, or 🌰 Most Hazel)
   const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), buildHere: () => buildHere(),
     mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Keys.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Keys", text: mod }], tail: "Keys.install" });
-    if (!(J && J.ok && J.compiled && typeof J.value === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
-    J.value(win, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };
+    let pre, mod; try { [pre, mod] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad)" });
+    if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
+    J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
   // (0.0.104) a tap or a click on the listen button in a villager's bubble
@@ -8120,15 +8125,15 @@
     if (px >= B.x0 && px <= B.x1 && py >= B.y0 && py <= B.y1) { e.preventDefault(); listen(); } });
   addEventListener("keyup", e => { if (!KEYH.installed) keyUpJS(e); });
   // ---- keys: end
-  addEventListener("blur", () => { for (const k in S.keys) S.keys[k] = false; });
+  addEventListener("blur", () => { if (!KEYH.installed) for (const k in S.keys) S.keys[k] = false; });   // (Hazel's LetGoAll when its input is installed)
   for (const b of document.querySelectorAll(".gw-pad button[data-k]")) {
     const k = b.dataset.k;
-    b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); b.classList.add("held"); if (k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = true; });
-    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { b.classList.remove("held"); S.keys[k] = false; });
-    b.addEventListener("contextmenu", e => e.preventDefault());
+    b.addEventListener("pointerdown", e => { if (KEYH.installed) return; e.preventDefault(); b.setPointerCapture && b.setPointerCapture(e.pointerId); b.classList.add("held"); if (k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = true; });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => { if (KEYH.installed) return; b.classList.remove("held"); S.keys[k] = false; });
+    b.addEventListener("contextmenu", e => { if (!KEYH.installed) e.preventDefault(); });   // (2026-12-02: once page/Input.hz is installed, its own listeners do all this)
   }
-  { const b = $("build"); if (b) b.addEventListener("pointerdown", e => { e.preventDefault(); buildHere(); }); }
-  { const b = $("mount"); if (b) b.addEventListener("pointerdown", e => { e.preventDefault(); mountToggle(); }); }
+  { const b = $("build"); if (b) b.addEventListener("pointerdown", e => { if (KEYH.installed) return; e.preventDefault(); buildHere(); }); }
+  { const b = $("mount"); if (b) b.addEventListener("pointerdown", e => { if (KEYH.installed) return; e.preventDefault(); mountToggle(); }); }
   // (0.0.130; Matthew: "let's have a 'dig everything' automation, next to the 'speed run' button, that's just digging up the
   // whole world, randomly, for fun. When we enable this button, if the gnome doesn't have the full dig/swim capabilities, let's
   // just add them, as if we got them ourselves. It's like a cheat code.") 🕳️: the good and the super digger, the diving gear and
