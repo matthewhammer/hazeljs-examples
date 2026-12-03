@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.371",
- "base": 352500,
+ "version": "0.0.372",
+ "base": 350248,
  "baseBy": {
-  "glue": 150348,
+  "glue": 150904,
   "checks": 27512,
   "data": 14075,
   "machinery": 12759,
-  "input": 17914,
+  "input": 15106,
   "files": 9823,
   "hud": 28470,
   "menus": 20420,
@@ -255,14 +255,14 @@
    "cat": "helpers"
   },
   "input": {
-   "label": "the game's input: its type (a control held or let go, a command, all let go), each device's events turned into it, and the router doing what each means to the game; the controller's other modes (🎯 set, 🎓 teach, the ride screen, paused)",
-   "hazel": 14039,
-   "js": 2110,
+   "label": "the game's input: its type (a control held or let go, a command, all let go), each device's events turned into it, and the router doing what each means to the game; the controller's other modes (🎯 set, 🎓 teach, the ride screen, paused); the controller on the screen",
+   "hazel": 22417,
+   "js": 4926,
    "cat": "input"
   },
   "toggles": {
    "label": "the rides' toggles: the carpet and the jellyfish on or off, Clover ridden or not (her carrot first), a ride taken by name, the mount button choosing what to ride or getting off, the rides' menu",
-   "hazel": 20509,
+   "hazel": 21365,
    "js": 7206,
    "cat": "rides"
   },

@@ -31,15 +31,16 @@ let padTeach : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
 let tilt : Float -> Float = fun v -> let m = (use Float in if v < 0 then 0 - v else v) in if (use Float in m > 0.5) then (if (use Float in v < 0) then (use Float in 0 - 1) else 1.) else 0.;
 let arrowNew : (Obj(RdOpq), Obj(RdOpq), Bool, Float, String) -> Act(Bool) = fun (pad, now, std, b, was) ->
   if !std then pure(false) else (let h <- holds(now, b) in if !h then pure(false) else (let w <- has(pad, was) in pure(!w)));
-let padRide : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
-  let _ <- page(d, "padLetGo") in let pad <- objOf(d, "pad") in let std <- has(f, "std") in let now <- objOf(f, "now") in let fresh <- objOf(f, "fresh") in
-  let ax <- numOr(f, "ax", 0.) in let ay <- numOr(f, "ay", 0.) in let sx = tilt(ax) in let sy = tilt(ay) in
+let rideWay : (Obj(RdOpq), Obj(RdOpq)) -> Act(String) = fun (pad, f) ->
+  let std <- has(f, "std") in let now <- objOf(f, "now") in let ax <- numOr(f, "ax", 0.) in let ay <- numOr(f, "ay", 0.) in let sx = tilt(ax) in let sy = tilt(ay) in
   let lx <- numOr(pad, "lastSx", nan) in let ly <- numOr(pad, "lastSy", 0.) in
   let l14 <- arrowNew(pad, now, std, 14., "was14") in let r15 <- arrowNew(pad, now, std, 15., "was15") in let u12 <- arrowNew(pad, now, std, 12., "was12") in
-  let left = l14 || ((use Float in sx < 0) && (use Float in lx >= 0)) in let right = r15 || ((use Float in sx > 0) && (use Float in lx <= 0)) in
-  let up = u12 || ((use Float in sy < 0) && (use Float in ly >= 0)) in
   let _ <- setNum(pad, "lastSx", sx) in let _ <- setNum(pad, "lastSy", sy) in
-  if left then (let _ <- call(d, "ridePick", "clover") in pure(())) else if right then (let _ <- call(d, "ridePick", "carpet") in pure(())) else if up then (let _ <- call(d, "ridePick", "tail") in pure(()))
+  pure(if l14 || ((use Float in sx < 0) && (use Float in lx >= 0)) then "clover" else if r15 || ((use Float in sx > 0) && (use Float in lx <= 0)) then "carpet"
+       else if u12 || ((use Float in sy < 0) && (use Float in ly >= 0)) then "tail" else "");
+let padRide : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
+  let _ <- page(d, "padLetGo") in let pad <- objOf(d, "pad") in let fresh <- objOf(f, "fresh") in let w <- rideWay(pad, f) in
+  if !(w == "") then (let _ <- call(d, "ridePick", w) in pure(()))
   else (let a <- hit(pad, fresh, "ride") in let b <- hit(pad, fresh, "jump") in let c <- hit(pad, fresh, "pause") in if a || b || c then (let _ <- call(d, "ridePop", false) in pure(())) else pure(()));
 # ---- paused: the pause button goes on; listen reads the note, if one is up (the page's padPausedJS) #
 let padPaused : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->

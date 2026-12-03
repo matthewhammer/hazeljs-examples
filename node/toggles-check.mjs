@@ -29,11 +29,11 @@ const BODY = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!
   const tailToggle = () => { log.push(["tailToggle"]); if (S.tail) S.tail.on = !S.tail.on; };
   ${SRC}
   return { carpetToggle, jellyToggle, rideOnto, mountToggle, rideToggle };`;
-const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8"), modes = fs.readFileSync(new URL("page/PadModes.hz", ROOT), "utf8");
+const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8"), modes = fs.readFileSync(new URL("page/PadModes.hz", ROOT), "utf8"), touch = fs.readFileSync(new URL("page/Touch.hz", ROOT), "utf8");
 const t0 = Date.now();
-const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused)" });
+const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, touchBuild = Touch.touchBuild)" });
 if (!K || !K.ok || !K.compiled) { console.log("not compiled:", JSON.stringify(K && (K.errors || K.reason)).slice(0, 3000)); process.exit(1); }
-console.log("compiled Input, Toggles, RideMenu and PadModes in", Date.now() - t0, "ms");
+console.log("compiled Input, Toggles, RideMenu, PadModes and Touch in", Date.now() - t0, "ms");
 const run = HN => {
   CLK = 1000; const log = [], out = []; let q = 11; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; let kb = 0, kn = 0, ks = 0;
   const S = { g: { x: 5200, y: 8000, vx: 3, vy: -2, face: 1, ground: true, climb: false, swim: false, under: false, dc: 4, dr: 7, dt: 2 }, carpet: { have: false, on: false }, jelly: { have: false, on: false },
@@ -74,11 +74,12 @@ console.log("banners:", [...banners].map(b => b.slice(0, 34)).join(" | "));
 // on a stand-in document: the menu opened and closed, its buttons pressed and let go (too soon, and after a quarter second), clicked from the
 // keyboard, its keys (◀ ▶ ▲ ▼, WASD, R or E, others) and cancel; the rides had or not. After each, the whole dialog (every element, its class,
 // type, disabled, text, attributes, classes, listeners and children), the world, the menu's state and every call of the page, the same
-class E { constructor(tag) { this.tagName = tag; this.className = ""; this.kids = []; this.on = {}; this.attrs = {}; this.open = false; const set = new Set();
+class E { constructor(tag) { this.tagName = tag; this.className = ""; this.kids = []; this.on = {}; this.attrs = {}; this.open = false; this.dataset = {}; this.caps = []; const set = new Set();
     this.classList = { toggle: (c, f) => { if (f === undefined ? !set.has(c) : f) set.add(c); else set.delete(c); }, add: c => set.add(c), remove: c => set.delete(c), list: () => [...set].join(" ") }; }
   append(...xs) { for (const x of xs) this.kids.push(x); } setAttribute(k, v) { this.attrs[k] = v; } addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
+  setPointerCapture(id) { if (id === 99) throw new Error("a synthetic press"); this.caps.push(id); } getBoundingClientRect() { return { left: 100, top: 200, width: 120, height: 120 }; }
   showModal() { this.open = true; } close() { if (!this.open) return; this.open = false; this.fire("close", {}); } fire(t, e) { for (const f of this.on[t] || []) f(e); }
-  toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.kids]; } }
+  toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.dataset, this.caps, this.kids]; } }
 const SRC2 = ["RIDES", "RIDEPOP", "ridePopOpen", "rideHave", "ridesCan", "nearClover", "ridesHz", "rideOn", "RIDE_TOGGLE"].map(line).join("")
   + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/) + ["ridePick", "ridePop"].map(fn).join("");
 const BODY2 = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
@@ -146,4 +147,33 @@ const PA = runModes(null), PB = runModes(K.value); let badP = 0;
 for (const k of ["log", "out"]) if (PA[k] !== PB[k]) { badP++; let i = 0; while (PA[k][i] === PB[k][i]) i++; console.log("pad modes:", k, "differs at", i, "\n JS " + PA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + PB[k].slice(Math.max(0, i - 500), i + 300)); }
 const kinds = {}; for (const c of JSON.parse(PA.log)) kinds[c[0]] = (kinds[c[0]] || 0) + 1;
 console.log("the controller's modes: 600 frames,", JSON.parse(PA.log).length, "calls of the page", JSON.stringify(kinds) + ":", badP ? "DIFFER" : "all the same");
-process.exitCode = bad || badM || badP ? 1 : 0;
+
+// (0.0.372) the controller on the screen: the page's touchBuildJS against page/Touch.hz's touchBuild, built on the stand-in document, then
+// pressed: its buttons (pointer down, up, cancel, lost, a long press's menu; a synthetic press that cannot be captured) and its cross
+// (a finger down, sliding round and out from the middle, let go; a second finger's moves ignored). After each, the whole controller, every
+// button's state and every call of the page, the same
+const SRC4 = line("touchHz") + grab(/  let TOUCHTBL = null;\n[^\n]*\n/) + fn("touchBuild");
+const BODY4 = `const log = W0.log, TOUCH = W0.TOUCH, KEYH = { installed: !!W0.HN, fn: W0.HN };
+  const touchSet = (i, on, x) => { log.push(["touchSet", i, on, x && x.attrs.class]); TOUCH.pad.buttons[i].pressed = on; }, touchLabels = () => log.push(["labels"]);
+  ${SRC4}
+  return { touchBuild };`;
+const runTouch = HN => {
+  const log = [], out = []; let q = 23; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pickN = n => Math.floor(rnd() * n);
+  const D = { body: new E("body"), createElement: tag => new E(tag) }; globalThis.document = D;
+  const TOUCH = { el: null, keys: "x", pad: { buttons: Array.from({ length: 17 }, () => ({ pressed: false })) } };
+  const W0 = { log, HN, TOUCH }; const P = new Function("W0", BODY4)(W0); P.touchBuild();
+  const all = []; const walk = e => { if (e && e.tagName) { if (Object.keys(e.on).length) all.push(e); e.kids.forEach(walk); } }; walk(TOUCH.el);
+  const dpad = all.find(e => e.attrs.class === "dpad pad");
+  for (let i = 0; i < 600; i++) {
+    const el = rnd() < 0.5 ? dpad : all[pickN(all.length)], types = Object.keys(el.on), t = el === dpad && rnd() < 0.4 ? "pointermove" : types[pickN(types.length)];
+    const e = { pointerId: [1, 1, 2, 99][pickN(4)], clientX: 100 + rnd() * 160 - 20, clientY: 200 + rnd() * 160 - 20, stopped: 0, preventDefault() { this.stopped++; } };
+    el.fire(t, e);
+    out.push(i + " " + t + " " + JSON.stringify(TOUCH.pad.buttons.map(b => b.pressed ? 1 : 0).join("")) + " " + e.stopped + " " + log.length + " " + JSON.stringify(D.body));
+  }
+  return { log: JSON.stringify(log), out: out.join("\n"), n: all.length };
+};
+const TA = runTouch(null), TB = runTouch(K.value); let badT = 0;
+for (const k of ["log", "out"]) if (TA[k] !== TB[k]) { badT++; let i = 0; while (TA[k][i] === TB[k][i]) i++; console.log("touch:", k, "differs at", i, "\n JS " + TA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + TB[k].slice(Math.max(0, i - 500), i + 300)); }
+const presses = JSON.parse(TA.log).filter(c => c[0] === "touchSet" && c[2]).length;
+console.log("the controller on the screen:", TA.n, "parts listening, 600 events,", JSON.parse(TA.log).length, "calls of the page,", presses, "presses:", badT ? "DIFFER" : "all the same");
+process.exitCode = bad || badM || badP || badT ? 1 : 0;

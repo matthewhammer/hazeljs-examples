@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/page/Toggles.hz", "world/page/RideMenu.hz", "world/page/PadModes.hz", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
+    paths: ["world/page/Toggles.hz", "world/page/RideMenu.hz", "world/page/PadModes.hz", "world/page/Touch.hz", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
 jobs:
   toggles:
     runs-on: ubuntu-latest

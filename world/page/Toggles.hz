@@ -9,51 +9,55 @@ let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in constr
 let say : (Obj(RdOpq), String) -> Act(()) = fun (d, text) -> let _ <- call(d, "say", text) in pure(());
 let rideOn : Obj(RdOpq) -> Act(String) = fun d -> call(d, "rideOn", ());
 let toggle : (Obj(RdOpq), String) -> Act(()) = fun (d, k) -> let _ <- call(d, "toggle", k) in pure(());
+let numsTo : (Obj(RdOpq), [(String, Float)]) -> Act(()) = fun (o, kvs) -> case kvs | [] => pure(()) | (k, v) :: rest => (let _ <- setNum(o, k, v) in numsTo(o, rest)) end;
+let boolsTo : (Obj(RdOpq), [(String, Bool)]) -> Act(()) = fun (o, kvs) -> case kvs | [] => pure(()) | (k, v) :: rest => (let _ <- setBool(o, k, v) in boolsTo(o, rest)) end;
+let setGnome : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (s, g, p) -> let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
 let truthOf : (Obj(RdOpq), String, String) -> Act(Bool) = fun (d, f, k) -> let v <- call(d, f, k) in truthy(v);
 # ---- the gnome, its speed let go (the page's S.g = { ...g, vx: 0, vy: 0 }); and up off the ground for a ride that flies, at y (in tiles): its speed and its dig let go #
 let gnomeStill : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (s, g) ->
-  let p <- fresh(()) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
-  let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
+  let p <- fresh(()) in let _ <- numsTo(p, [("vx", 0.), ("vy", 0.)]) in setGnome(s, g, p);
 let gnomeUp : (Obj(RdOpq), Obj(RdOpq), Float) -> Act(()) = fun (s, g, y) ->
-  let m <- host("Math") in let ry <- call(m, "round", (use Float in y * 1000)) in
-  let p <- fresh(()) in let _ <- setNum(p, "y", ry) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
-  let _ <- setBool(p, "ground", false) in let _ <- setBool(p, "climb", false) in let _ <- setBool(p, "swim", false) in let _ <- setBool(p, "under", false) in
-  let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
-  let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
+  let m <- host("Math") in let ry <- call(m, "round", (use Float in y * 1000)) in let p <- fresh(()) in
+  let _ <- numsTo(p, [("y", ry), ("vx", 0.), ("vy", 0.)]) in let _ <- boolsTo(p, [("ground", false), ("climb", false), ("swim", false), ("under", false)]) in
+  let _ <- numsTo(p, [("dc", (use Float in 0 - 1)), ("dr", (use Float in 0 - 1)), ("dt", 0.)]) in setGnome(s, g, p);
 # ---- where a flying ride starts: the gnome's x and y in tiles, lifted a little off the ground or a ladder; and its facing #
 let liftOf : Obj(RdOpq) -> Act(Float) = fun g -> let a <- has(g, "ground") in let b <- has(g, "climb") in pure(if a || b then 0.35 else 0.);
 let faceOf : Obj(RdOpq) -> Act(Float) = fun g -> let f <- numOr(g, "face", 0.) in pure(if (use Float in f < 0) then (use Float in 0 - 1) else 1.);
 # ---- the magic carpet on or off (the page's carpetToggle) #
+let carpetUp : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, c, g) ->
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
+  let hit <- call(d, "carpetHits", (x, y)) in let hb <- truthy(hit) in
+  if hb then say(d, "🧞 No room to unroll the carpet here") else
+  (let _ <- setBool(c, "on", true) in let _ <- numsTo(c, [("vy", 0.), ("vx", 0.)]) in let fc <- faceOf(g) in let _ <- setNum(c, "face", fc) in
+   let _ <- gnomeUp(s, g, y) in say(d, "🧞 Up on the magic carpet! The arrows fly it; let go and it floats (R to get off)"));
+let carpetGo : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, c, g) ->
+  let ro <- objOf(s, "ride") in let ron <- has(ro, "on") in
+  if ron then say(d, "🐇 Hop off Clover first (R), then fly") else
+  (let con <- has(c, "on") in
+   if con then (let _ <- setBool(c, "on", false) in let _ <- numsTo(c, [("vy", 0.), ("vx", 0.)]) in let _ <- gnomeStill(s, g) in say(d, "🧞 The carpet rolls itself up, back in your pack"))
+   else carpetUp(d, s, c, g));
 let carpetToggle : Obj(RdOpq) -> Act(()) = fun d ->
   let s <- objOf(d, "world") in let c <- objOf(s, "carpet") in let g <- objOf(s, "g") in let b <- objOf(d, "bot") in
   let hc <- truthy(c) in let hv <- has(c, "have") in let hg <- truthy(g) in let fa <- has(s, "faintAt") in let bo <- has(b, "on") in
-  if !hc || !hv || !hg || fa || bo then pure(()) else
-  (let ro <- objOf(s, "ride") in let ron <- has(ro, "on") in
-   if ron then say(d, "🐇 Hop off Clover first (R), then fly") else
-   (let con <- has(c, "on") in
-    if con then (let _ <- setBool(c, "on", false) in let _ <- setNum(c, "vy", 0.) in let _ <- setNum(c, "vx", 0.) in let _ <- gnomeStill(s, g) in say(d, "🧞 The carpet rolls itself up, back in your pack"))
-    else (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
-      let hit <- call(d, "carpetHits", (x, y)) in let hb <- truthy(hit) in
-      if hb then say(d, "🧞 No room to unroll the carpet here") else
-      (let _ <- setBool(c, "on", true) in let _ <- setNum(c, "vy", 0.) in let _ <- setNum(c, "vx", 0.) in let fc <- faceOf(g) in let _ <- setNum(c, "face", fc) in
-       let _ <- gnomeUp(s, g, y) in say(d, "🧞 Up on the magic carpet! The arrows fly it; let go and it floats (R to get off)")))));
+  if !hc || !hv || !hg || fa || bo then pure(()) else carpetGo(d, s, c, g);
 # ---- the flying jellyfish on or off (the page's jellyToggle): off whatever else is ridden first, and its speed, beat and lean let go (set as the page's chain does, the lean first) #
-let jellyStill : Obj(RdOpq) -> Act(()) = fun j -> let _ <- setNum(j, "lean", 0.) in let _ <- setNum(j, "beat", 0.) in let _ <- setNum(j, "vy", 0.) in setNum(j, "vx", 0.);
+let jellyStill : Obj(RdOpq) -> Act(()) = fun j -> numsTo(j, [("lean", 0.), ("beat", 0.), ("vy", 0.), ("vx", 0.)]);
 let offFirst : Obj(RdOpq) -> Act(Bool) = fun d -> let on <- rideOn(d) in if on == "" then pure(false) else (let _ <- toggle(d, on) in let st <- rideOn(d) in pure(!(st == "")));
+let jellyUp : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, j, g) ->
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
+  let hit <- call(d, "jellyHits", (x, y)) in let hb <- truthy(hit) in
+  if hb then say(d, "🪼 No room to turn into a jellyfish here") else
+  (let _ <- setBool(j, "on", true) in let _ <- jellyStill(j) in let fc <- faceOf(g) in let _ <- setNum(j, "face", fc) in
+   let _ <- gnomeUp(s, g, y) in let g2 <- objOf(s, "g") in let _ <- call(d, "jellyPoof", g2) in
+   say(d, "🪼 A flying jellyfish! ↑ pulses you up like a rocket (hold it to keep pulsing), ← → lean and drift, ↓ sinks, and let go to hover. R to change back"));
+let jellyGo : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, j, g) ->
+  let jon <- has(j, "on") in
+  if jon then (let _ <- setBool(j, "on", false) in let _ <- jellyStill(j) in let _ <- gnomeStill(s, g) in let _ <- call(d, "jellyPoof", g) in say(d, "🪼 Back to a gnome again"))
+  else (let stuck <- offFirst(d) in if stuck then pure(()) else jellyUp(d, s, j, g));
 let jellyToggle : Obj(RdOpq) -> Act(()) = fun d ->
   let s <- objOf(d, "world") in let j <- objOf(s, "jelly") in let g <- objOf(s, "g") in let b <- objOf(d, "bot") in
   let hj <- truthy(j) in let hg <- truthy(g) in let fa <- has(s, "faintAt") in let bo <- has(b, "on") in
-  if !hj || !hg || fa || bo then pure(()) else
-  (let jon <- has(j, "on") in
-   if jon then (let _ <- setBool(j, "on", false) in let _ <- jellyStill(j) in let _ <- gnomeStill(s, g) in let _ <- call(d, "jellyPoof", g) in say(d, "🪼 Back to a gnome again"))
-   else (let stuck <- offFirst(d) in
-     if stuck then pure(()) else
-     (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
-      let hit <- call(d, "jellyHits", (x, y)) in let hb <- truthy(hit) in
-      if hb then say(d, "🪼 No room to turn into a jellyfish here") else
-      (let _ <- setBool(j, "on", true) in let _ <- jellyStill(j) in let fc <- faceOf(g) in let _ <- setNum(j, "face", fc) in
-       let _ <- gnomeUp(s, g, y) in let g2 <- objOf(s, "g") in let _ <- call(d, "jellyPoof", g2) in
-       say(d, "🪼 A flying jellyfish! ↑ pulses you up like a rocket (hold it to keep pulsing), ← → lean and drift, ↓ sinks, and let go to hover. R to change back")))));
+  if !hj || !hg || fa || bo then pure(()) else jellyGo(d, s, j, g);
 # ---- a ride taken by name (the page's rideOnto): one not had yet, or Clover not near, says where it is; else its own toggle, and the ride noted as used if it is on now #
 let takeRide : (Obj(RdOpq), String) -> Act(()) = fun (d, which) ->
   let _ <- toggle(d, which) in let on <- rideOn(d) in if on == which then (let _ <- call(d, "useRide", which) in pure(())) else pure(());
@@ -80,26 +84,25 @@ let mountToggle : (Obj(RdOpq), String) -> Act(()) = fun (d, want) ->
   else (let stuck <- offFirst(d) in if stuck then pure(()) else rideOnto(d, want));
 # ---- Clover ridden or not (the page's rideToggle): off only on the ground, swimming, under water or on a ladder, she staying where she is left, the gnome a step aside if there is room (an open tile beside her and over it, floor under it); on, near her and not hopping, her carrot first if she is not tame yet, the gnome on her back. The page's raw values copied by the page (copyTo, the table's copy): one undefined would come back from Hazel as (), an empty array; and the gnome's facing read as JavaScript reads a number (num: NaN for none), so a gnome facing nowhere is not stepped aside, as on the page #
 let copyTo : (Obj(RdOpq), Obj(RdOpq), String, Obj(RdOpq), String) -> Act(()) = fun (d, a, k, b, k2) -> let _ <- call(d, "copy", (a, k, b, k2)) in pure(());
-let setGnome : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (s, g, p) -> let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
 let airAt : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, c, r) -> let v <- call(d, "airAt", (c, r)) in truthy(v);
 let floorAt : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, c, r) -> let v <- call(d, "floorAt", (c, r)) in truthy(v);
-let cloverOff : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
-  let _ <- setBool(ro, "on", false) in let _ <- copyTo(d, g, "x", m, "x") in let _ <- copyTo(d, g, "y", m, "y") in let _ <- copyTo(d, g, "face", m, "face") in
-  let _ <- setNum(m, "wait", 120.) in let _ <- setNum(m, "nib", 0.) in
+let copyAll : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [(String, String)]) -> Act(()) = fun (d, a, b, ks) -> case ks | [] => pure(()) | (k, k2) :: rest => (let _ <- copyTo(d, a, k, b, k2) in copyAll(d, a, b, rest)) end;
+let cloverAside : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g) ->
   let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let fc <- call(d, "num", (g, "face")) in
   let mth <- host("Math") in let c <- call(mth, "floor", (use Float in (gx - fc * 700) / 1000)) in let r <- call(mth, "floor", (use Float in (gy - 1) / 1000)) in
   let a1 <- airAt(d, c, r) in
   let free <- (if !a1 then pure(false) else (let a2 <- airAt(d, c, (use Float in r - 1)) in if !a2 then pure(false) else floorAt(d, c, (use Float in r + 1)))) in
-  let p <- fresh(()) in let _ <- setNum(p, "x", (if free then (use Float in gx - fc * 700) else gx)) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
-  let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
+  let p <- fresh(()) in let _ <- numsTo(p, [("x", (if free then (use Float in gx - fc * 700) else gx)), ("vx", 0.), ("vy", 0.), ("dc", (use Float in 0 - 1)), ("dr", (use Float in 0 - 1)), ("dt", 0.)]) in
   let _ <- setGnome(s, g, p) in say(d, "🐇 Off you hop: Clover waits here");
+let cloverOff : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
+  let _ <- setBool(ro, "on", false) in let _ <- copyAll(d, g, m, [("x", "x"), ("y", "y"), ("face", "face")]) in let _ <- numsTo(m, [("wait", 120.), ("nib", 0.)]) in
+  cloverAside(d, s, g);
 let cloverOn : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
-  let _ <- setBool(ro, "on", true) in let _ <- setBool(ro, "leap", false) in let _ <- setBool(ro, "hop", false) in
-  let sf <- fresh(()) in let _ <- copyTo(d, m, "x", sf, "x") in let _ <- copyTo(d, m, "y", sf, "y") in let rf <- host("Reflect") in let _ <- call(rf, "set", (ro, "safe", sf)) in
-  let p <- fresh(()) in let _ <- copyTo(d, m, "x", p, "x") in let _ <- copyTo(d, m, "y", p, "y") in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
-  let _ <- setBool(p, "ground", true) in let _ <- setBool(p, "climb", false) in let _ <- setBool(p, "swim", false) in let _ <- setBool(p, "under", false) in
-  let _ <- copyTo(d, m, "face", p, "face") in let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
-  setGnome(s, g, p);
+  let _ <- setBool(ro, "on", true) in let _ <- boolsTo(ro, [("leap", false), ("hop", false)]) in
+  let sf <- fresh(()) in let _ <- copyAll(d, m, sf, [("x", "x"), ("y", "y")]) in let rf <- host("Reflect") in let _ <- call(rf, "set", (ro, "safe", sf)) in
+  let p <- fresh(()) in let _ <- copyAll(d, m, p, [("x", "x"), ("y", "y")]) in let _ <- numsTo(p, [("vx", 0.), ("vy", 0.)]) in
+  let _ <- boolsTo(p, [("ground", true), ("climb", false), ("swim", false), ("under", false)]) in let _ <- copyAll(d, m, p, [("face", "face")]) in
+  let _ <- numsTo(p, [("dc", (use Float in 0 - 1)), ("dr", (use Float in 0 - 1)), ("dt", 0.)]) in setGnome(s, g, p);
 let cloverFeed : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(Bool) = fun (d, s, m) ->
   let tame <- has(m, "tame") in
   if tame then pure(true) else

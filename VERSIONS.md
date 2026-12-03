@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.372 (2026-12-03)
+
+- **Gnome world: the controller on the screen built by Hazel** (^ticket(942)). New world/page/Touch.hz, with the rest of the input's Hazel: the touch controller shown while no real one is connected (the cross of arrows, where a finger is on it from its middle choosing the direction, a diagonal between two arms; A B X Y, L and R, select and start), built through the page's document in the page's own order, its presses and lettings go handed to the page's touchSet. The page's touchBuild stays as the twin. node/toggles-check.mjs adds it: 600 events on its 9 parts, 128 presses, the whole controller and every call the same.
+- **More room on the browser's stack for the input's Hazel.** The input part's program (Input.hz, Toggles.hz, RideMenu.hz, PadModes.hz, now Touch.hz) had come within ~130 KB of Chrome's ~984 KB stack as it is built: a definition's chain of binds costs stack by its depth. The longest ones are now short definitions in a row (the same steps, the same order: every check the same), and the five modules build in 850 KB.
+
 ## 0.0.371 (2026-12-03)
 
 - **Gnome world: the game controller's other modes by Hazel** (^ticket(942)). New world/page/PadModes.hz, built with Input.hz, Toggles.hz and RideMenu.hz when the input is Hazel's. Input.hz's padPlay already routed the controller in play; these route it the other times: 🎯 set (the next button pressed is that action's, and no other's), 🎓 teach (each button pressed is the next one asked for, taught after the last), the ride screen (an arrow's first press or the stick's first tilt chooses, the ride, jump or pause button shuts it), and paused (pause goes on, listen reads the note). Each was a branch of the page's padPoll; they are now its functions padLearnJS, padTeachJS, padRideJS and padPausedJS, the twins. node/toggles-check.mjs adds them: 600 frames, 925 calls of the page, the same both ways.

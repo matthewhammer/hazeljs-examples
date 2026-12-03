@@ -1,0 +1,72 @@
+# The game controller on the screen, in Hazel (^ticket(942), 0.0.372; built with page/Input.hz and the rest when the input is Hazel's): the page's touchBuild, which stays as the twin. Shown while no real controller is connected, it plays as one: a cross of arrows (where a finger is on it, from its middle, is the direction, a diagonal between two arms; it slides from one to the next), A B X Y, L and R, select and start. Built once through the page's document, each element made, its attributes set and its children put in, in the page's own order; its presses and lettings go handed to the page's touchSet (which keeps a button down long enough to be seen). The page hands a table (touchOf: its TOUCH, touchSet, capture (a pointer captured, if it can be), touchLabels) #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let setAt : (Obj(RdOpq), String, Obj(RdOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(RdOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNull : (Obj(RdOpq), String) -> Act(()) = fun (o, k) -> let j <- host("JSON") in let n <- call(j, "parse", "null") in setAt(o, k, n);
+let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let listenTo : (Obj(RdOpq), String, Obj(RdOpq) -> Act(())) -> Act(()) = fun (b, ev, f) -> let _ <- call(b, "addEventListener", (ev, callback(f))) in pure(());
+let prevent : Obj(RdOpq) -> Act(()) = fun e -> let _ <- call(e, "preventDefault", ()) in pure(());
+# ---- an element: made, its attributes set in order, its children (an element, or a text) put in #
+let attrs : (Obj(RdOpq), [(String, String)]) -> Act(()) = fun (e, kvs) -> case kvs | [] => pure(()) | (k, v) :: rest => (let _ <- call(e, "setAttribute", (k, v)) in attrs(e, rest)) end;
+let mkA : (Obj(RdOpq), String, [(String, String)]) -> Act(Obj(RdOpq)) = fun (doc, tag, kvs) -> let e <- call(doc, "createElement", tag) in let _ <- attrs(e, kvs) in pure(e);
+let putIn : (Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (e, ks) -> case ks | [] => pure(()) | k :: rest => (let _ <- call(e, "append", k) in putIn(e, rest)) end;
+let touchSet : (Obj(RdOpq), Float, Bool, Obj(RdOpq)) -> Act(()) = fun (d, i, on, x) -> let _ <- call(d, "touchSet", (i, on, x)) in pure(());
+# ---- a button held: pressed (its default stopped, the pointer captured), let go however it ends #
+let hold : (Obj(RdOpq), Obj(RdOpq), Float) -> Act(()) = fun (d, x, i) ->
+  let _ <- listenTo(x, "pointerdown", fun e -> (let _ <- prevent(e) in let pid <- objOf(e, "pointerId") in let _ <- call(d, "capture", (x, pid)) in touchSet(d, i, true, x))) in
+  let off = fun _ -> touchSet(d, i, false, x) in
+  let _ <- listenTo(x, "pointerup", off) in let _ <- listenTo(x, "pointercancel", off) in let _ <- listenTo(x, "lostpointercapture", off) in
+  listenTo(x, "contextmenu", fun e -> prevent(e));
+let btnOf : (Obj(RdOpq), Obj(RdOpq), String, Float, String) -> Act(Obj(RdOpq)) = fun (d, doc, cls, i, name) ->
+  let small <- call(doc, "createElement", "small") in let x <- mkA(doc, "button", [("type", "button"), ("class", cls), ("aria-label", name)]) in
+  let _ <- call(x, "append", name) in let _ <- call(x, "append", small) in let _ <- hold(d, x, i) in let ds <- objOf(x, "dataset") in let r <- host("Reflect") in let _ <- call(r, "set", (ds, "b", i)) in pure(x);
+# ---- the cross: where the finger is, from its middle, lights the arms it points along (each told the page when it changes, and again while held) #
+let armOf : (Obj(RdOpq), String, String) -> Act(Obj(RdOpq)) = fun (doc, cls, sign) -> let e <- mkA(doc, "div", [("class", "arm " ++ cls)]) in let _ <- call(e, "append", sign) in pure(e);
+let armSet : (Obj(RdOpq), Float, Bool, Obj(RdOpq)) -> Act(()) = fun (d, i, on, arm) ->
+  let t <- objOf(d, "touch") in let pad <- objOf(t, "pad") in let bs <- objOf(pad, "buttons") in let b <- objOf(bs, js_string(i)) in let p <- has(b, "pressed") in
+  if !(on == p) || on then touchSet(d, i, on, arm) else pure(());
+let geom : (Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (dpad, e) ->
+  let r <- call(dpad, "getBoundingClientRect", ()) in let cx <- numOr(e, "clientX", 0.) in let cy <- numOr(e, "clientY", 0.) in
+  let l <- numOr(r, "left", 0.) in let tp <- numOr(r, "top", 0.) in let w <- numOr(r, "width", 0.) in let h <- numOr(r, "height", 0.) in
+  let o <- fresh(()) in let rf <- host("Reflect") in let _ <- call(rf, "set", (o, "dx", (use Float in (cx - l) / w * 2 - 1))) in let _ <- call(rf, "set", (o, "dy", (use Float in (cy - tp) / h * 2 - 1))) in pure(o);
+let aimArms : (Obj(RdOpq), [Obj(RdOpq)], Float, Float, Bool) -> Act(()) = fun (d, arms, c, sn, far) ->
+  case arms
+  | u :: dn :: lf :: rt :: _ => (let _ <- armSet(d, 12., far && (use Float in sn < 0 - 0.38), u) in let _ <- armSet(d, 13., far && (use Float in sn > 0.38), dn) in
+      let _ <- armSet(d, 14., far && (use Float in c < 0 - 0.38), lf) in armSet(d, 15., far && (use Float in c > 0.38), rt))
+  | _ => pure(())
+  end;
+let aim : (Obj(RdOpq), Obj(RdOpq), [Obj(RdOpq)], Obj(RdOpq)) -> Act(()) = fun (d, dpad, arms, e) ->
+  let o <- geom(dpad, e) in let dx <- numOr(o, "dx", 0.) in let dy <- numOr(o, "dy", 0.) in
+  let m <- host("Math") in let hy <- call(m, "hypot", (dx, dy)) in let a <- call(m, "atan2", (dy, dx)) in let c <- call(m, "cos", a) in let sn <- call(m, "sin", a) in
+  aimArms(d, arms, c, sn, (use Float in hy > 0.18));
+let letGoArms : (Obj(RdOpq), [Obj(RdOpq)], Float) -> Act(()) = fun (d, arms, i) -> case arms | [] => pure(()) | a :: rest => (let _ <- touchSet(d, i, false, a) in letGoArms(d, rest, (use Float in i + 1))) end;
+let armsOf : Obj(RdOpq) -> Act([Obj(RdOpq)]) = fun doc ->
+  let u <- armOf(doc, "u", "▲") in let dn <- armOf(doc, "d", "▼") in let lf <- armOf(doc, "l", "◀") in let rt <- armOf(doc, "r", "▶") in pure([u, dn, lf, rt]);
+let samePointer : (Obj(RdOpq), Obj(RdOpq)) -> Act(Bool) = fun (st, e) -> let pid <- objOf(e, "pointerId") in let h <- objOf(st, "held") in let ob <- host("Object") in call(ob, "is", (pid, h));
+let dpadListen : (Obj(RdOpq), Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (d, dpad, arms) ->
+  let st <- fresh(()) in let _ <- setNull(st, "held") in
+  let _ <- listenTo(dpad, "pointerdown", fun e -> (let _ <- prevent(e) in let pid <- objOf(e, "pointerId") in let _ <- setAt(st, "held", pid) in let _ <- call(d, "capture", (dpad, pid)) in aim(d, dpad, arms, e))) in
+  let _ <- listenTo(dpad, "pointermove", fun e -> (let same <- samePointer(st, e) in if same then aim(d, dpad, arms, e) else pure(()))) in
+  let up = fun e -> (let same <- samePointer(st, e) in if !same then pure(()) else (let _ <- setNull(st, "held") in letGoArms(d, arms, 12.))) in
+  let _ <- listenTo(dpad, "pointerup", up) in let _ <- listenTo(dpad, "pointercancel", up) in let _ <- listenTo(dpad, "lostpointercapture", up) in
+  listenTo(dpad, "contextmenu", fun e -> prevent(e));
+let dpadOf : (Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (d, doc) ->
+  let arms <- armsOf(doc) in let hub <- mkA(doc, "div", [("class", "hub")]) in let dpad <- mkA(doc, "div", [("class", "dpad pad"), ("role", "group"), ("aria-label", "arrows")]) in
+  let _ <- putIn(dpad, hub :: arms) in let _ <- dpadListen(d, dpad, arms) in pure(dpad);
+# ---- the whole controller: L, the cross and select on the left; R, start and A B X Y on the right #
+let sms : (Obj(RdOpq), Obj(RdOpq), Float, String) -> Act(Obj(RdOpq)) = fun (d, doc, i, name) -> let b <- btnOf(d, doc, "sm", i, name) in let e <- mkA(doc, "div", [("class", "sms")]) in let _ <- call(e, "append", b) in pure(e);
+let abxyOf : (Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (d, doc) ->
+  let bx <- btnOf(d, doc, "bx", 3., "X") in let by <- btnOf(d, doc, "by", 2., "Y") in let ba <- btnOf(d, doc, "ba", 1., "A") in let bb <- btnOf(d, doc, "bb", 0., "B") in
+  let abxy <- mkA(doc, "div", [("class", "abxy pad"), ("role", "group"), ("aria-label", "buttons")]) in let _ <- putIn(abxy, [bx, by, ba, bb]) in pure(abxy);
+let halfL : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (d, doc, dpad) ->
+  let bl <- btnOf(d, doc, "sh", 4., "L") in let sl <- sms(d, doc, 8., "select") in let hl <- mkA(doc, "div", [("class", "half l")]) in let _ <- putIn(hl, [bl, dpad, sl]) in pure(hl);
+let halfR : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (d, doc, abxy) ->
+  let br <- btnOf(d, doc, "sh", 5., "R") in let sr <- sms(d, doc, 9., "start") in let hr <- mkA(doc, "div", [("class", "half r")]) in let _ <- putIn(hr, [br, sr, abxy]) in pure(hr);
+let touchBuild : Obj(RdOpq) -> Act(()) = fun d ->
+  let doc <- host("document") in let t <- objOf(d, "touch") in let dpad <- dpadOf(d, doc) in let abxy <- abxyOf(d, doc) in let hl <- halfL(d, doc, dpad) in let hr <- halfR(d, doc, abxy) in
+  let el <- mkA(doc, "div", [("class", "touchpad"), ("id", "touchpad"), ("hidden", ""), ("aria-label", "The controller on the screen")]) in let _ <- putIn(el, [hl, hr]) in
+  let body <- objOf(doc, "body") in let _ <- call(body, "append", el) in let _ <- setAt(t, "el", el) in let _ <- setStr(t, "keys", "") in
+  let _ <- call(d, "touchLabels", ()) in pure(())

@@ -8188,8 +8188,8 @@
     pause: () => { const PZ = pauser(); if (PZ) { padLetGo(); PZ.set(true); } } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod, rides, menu, modes; try { [pre, mod, rides, menu, modes] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused)" });
+    let pre, mod, rides, menu, modes, touch; try { [pre, mod, rides, menu, modes, touch] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now()), text("page/Touch.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, touchBuild = Touch.touchBuild)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
     KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
@@ -9517,7 +9517,13 @@
     if (!b.pressed) return;
     setTimeout(() => { if (b.tok !== tok) return; b.pressed = false; b.value = 0; if (x) x.classList.remove("down"); }, Math.max(0, b.at + 70 - performance.now()));
   }
-  function touchBuild() {
+  // (^ticket(942), 0.0.372) the controller on the screen built by page/Touch.hz when the input is Hazel's (touchBuildJS the twin); its table:
+  // the page's TOUCH, touchSet, a pointer captured if it can be (a synthetic press cannot), touchLabels
+  const touchHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.touchBuild;
+  let TOUCHTBL = null;
+  const touchOf = () => TOUCHTBL || (TOUCHTBL = { touch: TOUCH, touchSet: (i, on, x) => touchSet(i, on, x), capture: (x, id) => { try { x.setPointerCapture(id); } catch (_) { /* a synthetic press */ } }, touchLabels: () => touchLabels() });
+  function touchBuild() { if (touchHz()) { KEYH.fn.touchBuild(touchOf()); return; } touchBuildJS(); }
+  function touchBuildJS() {
     const el = (tag, attrs, kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); for (const c of [].concat(kids || [])) e.append(c); return e; };
     const hold = (x, i) => {
       x.addEventListener("pointerdown", e => { e.preventDefault(); try { x.setPointerCapture(e.pointerId); } catch (_) { /* a synthetic press */ } touchSet(i, true, x); });

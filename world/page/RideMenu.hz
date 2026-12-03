@@ -34,27 +34,32 @@ let ridePopKey : (Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (d, e,
   if !(pick == "") then (let _ <- prevent(e) in let _ <- call(d, "ridePick", pick) in pure(()))
   else if k == "r" || k == "R" || k == "e" || k == "E" then (let _ <- prevent(e) in close(()))
   else pure(());
+let rideSpans : (Obj(RdOpq), Obj(RdOpq)) -> Act([Obj(RdOpq)]) = fun (doc, r3) ->
+  let icon <- strAt(r3, 0.) in let name <- strAt(r3, 1.) in let way <- strAt(r3, 2.) in
+  let a <- mkText(doc, "span", "gw-rides-icon", icon) in let nm <- mkText(doc, "span", "gw-rides-name", name) in let w <- mkText(doc, "span", "gw-rides-way", way) in pure([a, nm, w]);
+let putIn : (Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (e, ks) -> case ks | [] => pure(()) | k :: rest => (let _ <- call(e, "append", k) in putIn(e, rest)) end;
+let rideButton : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (d, rp, doc, rides, id) ->
+  let r3 <- objOf(rides, id) in let note <- mk(doc, "span", "gw-rides-note") in let kids <- rideSpans(doc, r3) in
+  let b <- mk(doc, "button", "gw-rides-pick gw-rides-" ++ id) in let _ <- putIn(b, kids @ [note]) in
+  let _ <- setStr(b, "type", "button") in let _ <- tap(rp, b, fun () -> (let _ <- call(d, "ridePick", id) in pure(()))) in
+  let e <- fresh(()) in let _ <- setObj(e, "b", b) in let _ <- setObj(e, "note", note) in pure(e);
 let ridePopButtons : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [String]) -> Act(()) = fun (d, rp, doc, grid, rides, btns, ids) ->
   case ids
   | [] => pure(())
-  | id :: rest => (let r3 <- objOf(rides, id) in let icon <- strAt(r3, 0.) in let name <- strAt(r3, 1.) in let way <- strAt(r3, 2.) in
-      let note <- mk(doc, "span", "gw-rides-note") in
-      let a <- mkText(doc, "span", "gw-rides-icon", icon) in let nm <- mkText(doc, "span", "gw-rides-name", name) in let w <- mkText(doc, "span", "gw-rides-way", way) in
-      let b <- mk(doc, "button", "gw-rides-pick gw-rides-" ++ id) in let _ <- call(b, "append", a) in let _ <- call(b, "append", nm) in let _ <- call(b, "append", w) in let _ <- call(b, "append", note) in
-      let _ <- setStr(b, "type", "button") in let _ <- tap(rp, b, fun () -> (let _ <- call(d, "ridePick", id) in pure(()))) in let _ <- call(grid, "append", b) in
-      let e <- fresh(()) in let _ <- setObj(e, "b", b) in let _ <- setObj(e, "note", note) in let _ <- setObj(btns, id, e) in
+  | id :: rest => (let e <- rideButton(d, rp, doc, rides, id) in let b <- objOf(e, "b") in let _ <- call(grid, "append", b) in let _ <- setObj(btns, id, e) in
       ridePopButtons(d, rp, doc, grid, rides, btns, rest))
   end;
+let ridePopListen : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (d, s, rp, dlg, close) ->
+  let _ <- listenTo(dlg, "keydown", fun e -> ridePopKey(d, e, close)) in
+  let after = fun _ -> (let _ <- setBool(s, "asking", false) in setNull(rp, "down")) in
+  let _ <- listenTo(dlg, "cancel", after) in listenTo(dlg, "close", after);
 let ridePopBuild : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (d, s, rp, doc, close) ->
   let dlg <- mk(doc, "dialog", "gw-ask gw-rides") in let _ <- call(dlg, "setAttribute", ("aria-label", "Which one to ride")) in
   let grid <- mk(doc, "div", "gw-rides-grid") in let rides <- objOf(d, "rides") in let btns <- objOf(rp, "btns") in
   let _ <- ridePopButtons(d, rp, doc, grid, rides, btns, ["clover", "carpet", "tail", "jelly"]) in
   let none <- mkText(doc, "button", "gw-rides-none", "✕ none") in let _ <- setStr(none, "type", "button") in let _ <- tap(rp, none, close) in
   let p1 <- mkText(doc, "p", "gw-ask-q", "Which one?") in let p2 <- mkText(doc, "p", "muted gw-rides-how", "Tap one, or press its way: ◀ ▶ ▲ ▼. Next time: hold that way and press the ride button.") in
-  let _ <- call(dlg, "append", (p1, grid, p2, none)) in
-  let _ <- listenTo(dlg, "keydown", fun e -> ridePopKey(d, e, close)) in
-  let after = fun _ -> (let _ <- setBool(s, "asking", false) in setNull(rp, "down")) in
-  let _ <- listenTo(dlg, "cancel", after) in let _ <- listenTo(dlg, "close", after) in
+  let _ <- call(dlg, "append", (p1, grid, p2, none)) in let _ <- ridePopListen(d, s, rp, dlg, close) in
   let body <- objOf(doc, "body") in let _ <- call(body, "append", dlg) in setObj(rp, "dlg", dlg);
 let rideNote : (Obj(RdOpq), Obj(RdOpq), String, Bool) -> Act(String) = fun (d, s, id, c) ->
   if c then (if id == "clover" then (let m <- objOf(s, "mount") in let t <- has(m, "tame") in pure(if t then "" else "her carrot first 🥕")) else pure(""))
@@ -70,6 +75,11 @@ let ridePopNotes : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [String]) ->
 let keysOff : Obj(RdOpq) -> Act(()) = fun s ->
   let ks <- objOf(s, "keys") in let ob <- host("Object") in let names <- call(ob, "keys", ks) in let n <- numOr(names, "length", 0.) in
   each(0, int_of_float(n), fun i -> (let k <- strAt(names, float_of_int(i)) in setBool(ks, k, false)));
+let ridePopShow : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, rp) ->
+  let can <- call(d, "ridesCan", ()) in let btns <- objOf(rp, "btns") in
+  let _ <- ridePopNotes(d, s, can, btns, ["clover", "carpet", "tail", "jelly"]) in
+  let _ <- keysOff(s) in let _ <- setBool(s, "asking", true) in let t <- nowMs(()) in let _ <- setNum(rp, "at", t) in let _ <- setNull(rp, "down") in
+  let dl <- objOf(rp, "dlg") in let _ <- call(dl, "showModal", ()) in pure(());
 let ridePop : (Obj(RdOpq), Bool) -> Act(()) = fun (d, on) ->
   let s <- objOf(d, "world") in let rp <- objOf(d, "ridepop") in
   if !on then
@@ -79,7 +89,4 @@ let ridePop : (Obj(RdOpq), Bool) -> Act(()) = fun (d, on) ->
   else
     (let built <- has(rp, "dlg") in
      let _ <- (if built then pure(()) else (let doc <- host("document") in ridePopBuild(d, s, rp, doc, fun () -> ridePop(d, false)))) in
-     let can <- call(d, "ridesCan", ()) in let btns <- objOf(rp, "btns") in
-     let _ <- ridePopNotes(d, s, can, btns, ["clover", "carpet", "tail", "jelly"]) in
-     let _ <- keysOff(s) in let _ <- setBool(s, "asking", true) in let t <- nowMs(()) in let _ <- setNum(rp, "at", t) in let _ <- setNull(rp, "down") in
-     let dl <- objOf(rp, "dlg") in let _ <- call(dl, "showModal", ()) in pure(()))
+     ridePopShow(d, s, rp))
