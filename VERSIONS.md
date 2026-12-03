@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.383 (2026-12-03)
+
+- **Gnome world: the 🌰 share counted in Hazel** (^ticket(947)). draw/HudPerf.hz shareBy and sharePct: for what is chosen now, each part's Hazel if it is on, else the JavaScript it replaces, onto its row (a row the page does not list: the drawing's), with the JavaScript that has no Hazel counterpart; and the share of Hazel in all of it, counted each half second for the 📊 box's bar. The page's hazelShareByJS and hazelShareJS the twins; the parts' holders a table made once (shareHolders), the twin's too. The hudperf check now counts the share both ways each frame, with every part's holder on or off and made-up count files: 2,000 frames, 743 different shares, all the same.
+- **Two crossing traps the check caught before release**: a field the page has not set read as true in Hazel (it would have opened the bubble unasked), and a null handed back from Hazel reaching the page as an empty list. Both fixed (a field is asked whether it is there first; "none" goes back through the table).
+
 ## 0.0.382 (2026-12-03)
 
 - **Gnome world: the 📊 Developer box's numbers in Hazel** (^ticket(947)). New world/draw/HudPerf.hz, a fourth program of the part 🖼️ the HUD: the frames a second, a frame's time and the worst of the last second, the world's steps (and the speed run's bot) and the drawing, the three costliest parts of the drawing; the box's width (never narrower), the 🌰 share counted again each half second, where the bar is for the pointer, and the box and the bubble asked of the page's perfBox and shareBubble (both Hazel's when the HUD is). The page's drawPerfJS the twin. New node/hudperf-check.mjs (in the hudtext check's job): 2,000 made-up frames, 1,841 boxes and 555 bubbles, every call and everything kept the same.

@@ -7598,7 +7598,7 @@
     return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
       { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf)", trim: true, needs: ["perf"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
+      { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
@@ -8036,23 +8036,29 @@
   // (Matthew, 2026-12-03, of the bubble's rows "we've discussed will not be ported": saves and checks, files, switching from JS to Hazel,
   // starting Hazel, and calling Hazel) the parts meant to stay JavaScript, in the order the bubble lists them, last
   const STAY_JS = ["state", "files", "checks", "switches", "machinery", "glue"];   // (and, Matthew's next words: the state, apart from the constants)
-  function hazelShareBy() {
+  // (^ticket(947), 0.0.383) the counts by part and the share, by draw/HudPerf.hz shareBy and sharePct when the HUD is Hazel's (hazelShareByJS
+  // and hazelShareJS the twins), from the 📊 box's table (PFT); the parts' holders a table of their own, made once, the twin's too
+  let SHARE_H = null;
+  const shareHolders = () => SHARE_H || (SHARE_H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
+      works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH,
+      input: { get mode() { return KEYH.installed ? "act" : "js"; } }, toggles: { get mode() { return ridesHz() ? "act" : "js"; } } });   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
+  function hazelShareBy() { if (hudHz() && HDH.fn.shareBy) { HDH.fn.shareBy(PFT); return PFT.out; } return hazelShareByJS(); }
+  function hazelShareByJS() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
     for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };
     const add = (key, on) => { const c = P[key]; if (!c) return; const b = by[c.cat] || by.drawing; if (on) b.hz += c.hazel; else b.js += c.js; };
     add("rules", S.rules === "hazel");
     if (WATER.act) add("water:act", true); else if (WATER.hazel) add("water:hazel", true); else add("water", false);
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
-    const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
-      works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH,
-      input: { mode: KEYH.installed ? "act" : "js" }, toggles: { mode: ridesHz() ? "act" : "js" } };   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
+    const H = shareHolders();   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
     let drawOn = false, stepOn = false, makeOn = false;
     for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "runbot", "misc"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
     return by;
   }
-  function hazelShare() { const by = hazelShareBy(); if (!by) return null; let hz = 0, js = 0; for (const b of Object.values(by)) { hz += b.hz; js += b.js; } return hz / Math.max(1, hz + js); }
+  function hazelShare() { if (hudHz() && HDH.fn.sharePct) { const p = HDH.fn.sharePct(PFT); return p < 0 ? null : p; } return hazelShareJS(); }
+  function hazelShareJS() { const by = hazelShareByJS(); if (!by) return null; let hz = 0, js = 0; for (const b of Object.values(by)) { hz += b.hz; js += b.js; } return hz / Math.max(1, hz + js); }
   // (where the pointer is over the canvas, in its pixels, for the share bar's bubble: shown while over the bar, or, on a touch
   // screen, tapped open and tapped closed)
   { const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
@@ -8111,9 +8117,10 @@
     rows.forEach(([l, a, b], i) => { if (i < stay0) row(i, l, a, b, false); else inv(i, l, a, b); }); row(rows.length, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, as on the dashboard)
   }
   // (^ticket(947), 0.0.382) the 📊 Developer box's numbers and its place by draw/HudPerf.hz perf when the HUD is Hazel's (drawPerfJS the
-  // twin): the page hands over its records and the canvas's height, its perfBox and shareBubble to draw with, and the share (or null)
+  // twin): the page hands over its records and the canvas's height, its perfBox and shareBubble to draw with, and (0.0.383) what the
+  // share is counted from: its list of parts, the rules' ways and the parts' holders
   const PFT = { perf: PERF, hudb: HUDB, bot: BOT, s: S, share: SHARE, get cvh() { return cv.height; }, perfBox: (c, ls, x, y, w, lh, bh, fps) => perfBox(c, ls, x, y, w, lh, bh, fps),
-    bubble: (c, x, foot, lh) => shareBubble(c, x, foot, lh), shareNow: () => { try { return hazelShare(); } catch (e) { return null; } } };
+    bubble: (c, x, foot, lh) => shareBubble(c, x, foot, lh), cats: SHARE_CATS, water: WATER, rivers: RIVERS, plan: PLAN, way: WAY, folk: FOLK, get holders() { return shareHolders(); }, out: null };
   function drawPerf() { if (hudHz() && HDH.fn.perf) HDH.fn.perf(ctx, PFT); else drawPerfJS(); }
   function drawPerfJS() {
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
