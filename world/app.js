@@ -7909,7 +7909,8 @@
   // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
   const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 the update around them: the world’s state"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
-    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["checks", "💾 saves and checks"], ["helpers", "🧰 helpers"], ["glue", "🔌 calling Hazel (goal: none)"]];
+    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["tour", "🗺️ the tour, agenda and about"], ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"],
+    ["data", "📋 data and state: tables, constants"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"], ["machinery", "⚙️ starting Hazel: load, compile (stays JS)"], ["glue", "🔌 calling Hazel (goal: none)"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart": the old 🧰 helpers by what they are)
   function hazelShareBy() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
     for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };

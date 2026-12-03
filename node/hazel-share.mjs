@@ -89,7 +89,7 @@ for (const [key, label, files, pat] of C) {
   names.forEach(([n]) => taken.add(n));
   parts[key] = { label, hazel: hz, js: names.reduce((a, [, c]) => a + c, 0) };
 }
-const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)), base = rest.reduce((a, [, c]) => a + c, 0);
+const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)); let base = rest.reduce((a, [, c]) => a + c, 0);
 // (2026-12-01; Matthew: "when we hover over the bar ... another bubble next to its FPS bubble ... that breaks down each category for
 // Hazel vs JS ... Drawing, State handling, Event handling, Or whatever categories make sense and line up with the code itself") the
 // JavaScript with no counterpart, by ^report(77)'s groups (077/survey.py's patterns on the functions' names, in its order): the page
@@ -110,7 +110,26 @@ const BASE_CATS = [
   ["update", new RegExp("(?!fallenLRU$)(^carpetRipple$|^tick$|Step$|^hurt|^travel|^dig|^move|^fall|^jump|^climb|^swim|^pickup|^take|^gem|^wind|^water|^wild|^frog|^bird|^bunn|^beaver|^squirrel|^villager|^folk|^boulder|^jelly|^ride$|^land|^camStep|^houseSmoke|^pebbles|^stepFlight|^nextRide|^fallen)")],
   // (2026-12-02: spriteCache and stoneTiles, declarations of the drawing's caches, with their siblings strips, colCache and texCache: helpers)
   ["drawing", new RegExp("(?!.*Step$)(?!spriteCache$|stoneTiles$|fallenLRU$)(^draw|^paint|Body$|Sprite$|^gnome|Profile$|Tree$|^pineTree|^weepingWillow|^tex$|Art$|^cloud|^carpet|^line|^rootChunk|^dropCanvas|^newCanvas|^stone|^edges|Crown|Box$|^sway|^pick$|^catTail|^catHead|^gemCompass|^skyFlash|^lend|^mixHex|^hexRGB|^groundCol|^backCol|^sprite|^leafy|^roofPath|^stalactite|^stalagmite|^caveShrooms|^purgePictures|^skyBirds|^treeGraph|^shapeSurface|^rootSet)")]];
-const baseBy = {}; for (const [n, c] of rest) { const k = (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]; baseBy[k] = (baseBy[k] || 0) + c; }
+// (2026-12-02; Matthew: "what is the category 'helpers'?", "please make new categories in our bar chart") what no pattern above took, by what it is:
+// the parts' holders and hand-overs (glue); the Hazel/JS switches (⚙️ Balance, each part's box); starting Hazel (loading, compiling: stays
+// JavaScript); the tour, agenda and about; the page's own odds; data and state (tables, constants, the world's arrays); and the small game
+// helpers left. And the pieces only the JavaScript twins call (what only replaced pieces call, and so on): not counted, as the twins are not
+const TWIN_ONLY = (() => { const T = new Set(taken), names = rest.map(([n]) => n); let grew = true;
+  const callers = n => { const re = new RegExp("(^|[^A-Za-z0-9_$.])" + n.replace(/\$/g, "\\$") + "\\b"); const out = []; for (const [m, t] of fnText) if (m !== n && re.test(t.replace(/\/\/[^\n]*/g, ""))) out.push(m); return out; };
+  const by = new Map(names.map(n => [n, callers(n)]));
+  while (grew) { grew = false; for (const n of names) { if (T.has(n)) continue; const cs = by.get(n); if (cs.length && cs.every(m => T.has(m))) { T.add(n); grew = true; } } }
+  return new Set(names.filter(n => T.has(n) && !taken.has(n))); })();
+const HELPER_CATS = [
+  ["glue", /^(FX|bugsHazel|hawkHazel|riversH|cloverHz|treesHz|houseHz|thingsHz|pointersHz|hollowHz|itemsHz|pickHz|modeOf|[A-Z]{2,4}H|ITM|HLW|PTR|FRM|TKS|WLT|BLD|ODH|SEARCH|PAOT|CNV)$/],
+  ["switches", /^(hz[A-Z]\w*|bal[A-Z]\w*|BALANCE|applyBalance|refreshBalance|PART_\w+|rl[A-Z]\w*|tp[A-Z]\w*|askRestart|setRules|WAYS)$/],
+  ["machinery", /^(jit\w*|JIT\w*|build[A-Z]\w*|inBlocks|codeListings|code|DRAW_MODULES|STEP_MODULES|MAKE_MODULES|H|mergeText|textHash|pumpBQ|BQ\w*|queued|forget|DEFERRED|PROGRAM|WATER_PROGRAM|TNOW)$/],
+  ["tour", /^(TOUR\w*|tour\w*|agenda\w*|AGENDA|HEROES|ABOUT|flyTo|WATCH|stamp|heroLook)$/],
+  ["page", /^(hazelShare\w*|shareBubble|SHARE\w*|shareText|devPerf|timedDraw|PERF|bug(Hint|Out|Btn|Cap|Row|Copy|Pad)|dev[A-Z]\w*|vp[A-Z]\w*|toggleMap|listen|unzoom|fsWrap|pauser|popWord|spoken|bgStart|bgEnd|mapCv|stopBot|diceRefill|squeeze|b64|unb64|chunk32|tileBytes|setTileBytes|caveHash|P|PADS?|PAD_\w+|TABS|TOUCH\w*|KEYS?|IOS|FS|CANVAS|SPEECH|SAYS_\w+|MUSIC|SND|DJ|HUD\w*|SAVED_ON)$/],
+  ["data", /^([A-Z][A-Z0-9_]*|mat|surf0|dist|cv|frame|spriteCache|colCache|stoneTiles|texCache|fallenLRU|propLRU|words)$/],
+];
+const catOf = n => TWIN_ONLY.has(n) ? "twins" : ((BASE_CATS.find(([, re]) => re.test(n)) || HELPER_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]);
+const baseBy = {}; for (const [n, c] of rest) { const k = catOf(n); baseBy[k] = (baseBy[k] || 0) + c; }
+const twins = baseBy.twins || 0; delete baseBy.twins; base -= twins;
 // (2026-12-02: the helpers only the all-JavaScript twins call, checked by hand, put in their rows above: the limbs, the trees' layers
 // and colours, the sky's clouds, the stones, the slopes, the back walls' colour, the houses' details, the hawk's flight, the frogs'
 // modes. Not those a part still running in Hazel's way calls, which this list also shows: rootChunk's reuseCanvas, the map's MC,
@@ -121,7 +140,7 @@ if (process.env.SHARE_ORPHANS) { const T = new Set(taken), names = rest.map(([n]
   const by = new Map(names.map(n => [n, callers(n)]));
   while (grew) { grew = false; for (const n of names) { if (T.has(n)) continue; const cs = by.get(n); if (cs.length && cs.every(m => T.has(m))) { T.add(n); grew = true; } } }
   const L = rest.filter(([n]) => T.has(n) && !taken.has(n)).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n, "<-", by.get(n).slice(0, 4).join(", ")); }
-if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => (BASE_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0] === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n); }
+if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => catOf(n) === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n); }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
 const CAT_OF = k => ["minimap", "talk"].includes(k) ? "page" : ["make", "make:types", "build", "hands"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "clover", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "step:types"].includes(k) ? "update" : ["plan", "way", "bot", "runbot"].includes(k) ? "bot" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
