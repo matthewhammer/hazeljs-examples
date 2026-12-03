@@ -110,6 +110,7 @@
     if (on && offered && !card) ask(offered);
     tell();
   }
+  const HELD = {};   // (a newer version first seen, by number: how long its offer has waited)
   async function check() {
     if (document.hidden) return;
     const mine = await loaded;
@@ -119,6 +120,14 @@
       if (!r.ok) return;
       const v = good(await r.json());
       if (!v || !newer(v.number, mine.number) || (offered && !newer(v.number, offered.number))) return;
+      // (2026-12-03, Gnome world's ^ticket(945); Matthew: "yes, hold it") an app that has more to fetch for a version (Gnome world: its
+      // Hazel parts compiled ahead of time, committed by a job ~2 minutes after the version itself) says when it is ready for it
+      // (window.HazelReadyFor); the offer waits until then, five minutes at most, so a switch does not compile those parts in the page
+      if (typeof window.HazelReadyFor === "function") {
+        const first = HELD[v.number] || (HELD[v.number] = Date.now());
+        let ok = true; try { ok = await window.HazelReadyFor(v.number); } catch (e) { ok = true; }
+        if (!ok && Date.now() - first < 5 * 60000) return;
+      }
       offered = v; chip(); tell();
       if (askOn()) ask(v);
     } catch (e) { /* offline: nothing to offer */ }

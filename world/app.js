@@ -8727,6 +8727,9 @@
     setInterval(() => { if (document.visibilityState === "visible" && !S.asking) keepWorld(); }, 10000);   // (about 4 ms of the page's thread each, 0.0.138's laptop)
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepWorld(); });
     addEventListener("pagehide", keepWorldNow);
+    // (^ticket(945), 0.0.376) the 🆕 offer waits until the parts compiled ahead of time are for that version (the parts aot job writes
+    // world/parts-aot-version.json each run); no such file, or no network, and it does not wait
+    window.HazelReadyFor = async n => { try { const r = await fetch("parts-aot-version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return true; const a = await r.json(); return !a || !a.version || a.version === n; } catch (e) { return true; } };
     window.HazelBeforeSwitch = () => keepWorld();   // (shared/offline.js waits for it, two seconds at most, before the 🆕 chip's switch)
   }
   function askRestart() {

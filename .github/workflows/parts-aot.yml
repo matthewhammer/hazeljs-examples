@@ -41,9 +41,14 @@ jobs:
       # (Matthew, 2026-12-01: "as a rule, we will re-estimate as we go, and update this bar for each release")
       - name: Re-estimate the HUD's Hazel share
         run: node node/hazel-share.mjs
+      # (2026-12-03, ^ticket(945)) the version these parts are for, every run: the page's 🆕 offer waits until it is the new one
+      - name: Note the version these parts are for
+        run: |
+          python3 -c "import json; v = json.load(open('version.json'))['number']; json.dump({'version': v, 'for': '${GITHUB_SHA::7}'}, open('world/parts-aot-version.json', 'w'))"
+          cat world/parts-aot-version.json
       - name: Commit it, if it changed
         run: |
-          git add world/parts-aot.json world/hazel-share.json
+          git add world/parts-aot.json world/hazel-share.json world/parts-aot-version.json
           if git diff --cached --quiet; then echo "parts-aot.json unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
