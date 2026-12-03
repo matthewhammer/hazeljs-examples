@@ -58,4 +58,36 @@ let clouds : Obj(FmOpq) -> Act(()) = fun d ->
     (let die <- call(d, "die", (use Float in sd * 17 + 3)) in let ds <- objOf(d, "depths") in let nd <- lenOf(ds) in let all <- list(()) in
       let _ <- each(0, int_of_float(nd), fun k -> let dp <- call(ds, "at", float_of_int(k)) in let n <- numOr(dp, "n", 0.) in each(0, int_of_float(n), fun _ -> cloud(d, die, dp, all, false))) in
       let _ <- setAny(sk, "list", all) in let sdp <- fresh(()) in let _ <- setNum(sdp, "par", 0.6) in let _ <- setNum(sdp, "n", 0.) in let _ <- setNum(sdp, "w", 8.) in let _ <- setNum(sdp, "a", 1.) in
-      let st <- list(()) in let _ <- each(0, 420, fun _ -> cloud(d, die, sdp, st, true)) in let _ <- setAny(sk, "storm", st) in setNum(sk, "seed", sd))
+      let st <- list(()) in let _ <- each(0, 420, fun _ -> cloud(d, die, sdp, st, true)) in let _ <- setAny(sk, "storm", st) in setNum(sk, "seed", sd));
+# ---- (batch 2) the frame's small helpers: the cat tail's wag; the storm's strength from the rain; a great tree's lean at a height, and the ladder the gnome climbs leaning with it; the gnome inside a house's door; how far a tree's picture reaches; the tile size for a screen #
+let sin : Float -> Act(Float) = fun x -> let m <- host("Math") in call(m, "sin", x);
+let tailWag : (Obj(FmOpq), Float) -> Act(Float) = fun (d, now) ->
+  let s <- objOf(d, "world") in let ht <- has(s, "tail") in
+  if !ht then pure(0.) else
+    (let t <- objOf(s, "tail") in let hw <- has(t, "wagAt") in let wa <- (if hw then numOr(t, "wagAt", 0.) else pure(use Float in 0 - 1000 * 1000 * 1000)) in
+      let fly <- numOr(t, "fly", 0.) in let meter <- numOr(t, "meter", 0.) in
+      if (use Float in now - wa < 260) then (let v <- sin(use Float in now / 32) in pure(use Float in v * 0.85))
+      else if (use Float in fly > 0) then (let v <- sin(use Float in now / 90) in pure(use Float in v * 0.35))
+      else if (use Float in meter >= 50) then (let v <- sin(use Float in now / 55) in pure(use Float in v * 0.2))
+      else (let v <- sin(use Float in now / 420) in pure(use Float in v * 0.12)));
+let storminess : Obj(FmOpq) -> Act(Float) = fun d ->
+  let s <- objOf(d, "world") in let rain <- numOr(s, "rain", 0.) in
+  pure(if (use Float in rain > 0) then (use Float in float_max(0, float_min(1, float_min(rain, 840 - rain) / 90))) else 0.);
+let treePush : (Obj(FmOpq), Obj(FmOpq), Float) -> Act(Float) = fun (d, g, hy) ->
+  let b <- call(d, "greatBox", g) in let oy <- numOr(b, "oy", 0.) in let h <- numOr(b, "h", 0.) in let v = (use Float in (oy - hy) / h) in
+  let gv <- numOr(g, "v", 0.) in let sw <- call(d, "sway", (gv, 0.18)) in pure(use Float in (1 - v) * (1 - v) * sw * h);
+let ladderPush : (Obj(FmOpq), Float, Float, Bool) -> Act(Float) = fun (d, gx, gy, climbing) ->
+  if !climbing then pure(0.) else
+    (let g <- call(d, "ladderTree", ((use Float in floor(gx)), (use Float in floor(gy - 0.5)))) in let there <- truthy(g) in
+      if there then (let ft <- numOr(g, "foot", 0.) in treePush(d, g, (use Float in ft - gy + 0.5))) else pure(0.));
+let insideHouse : (Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (d, h0) ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let sm <- has(h0, "small") in
+  if !hg || sm then pure(false) else
+    (let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let hx <- numOr(h0, "x", 0.) in let row <- numOr(h0, "row", 0.) in
+      let ax = (use Float in gx / 1000 - (hx + 0.5)) in let ay = (use Float in gy / 1000 - row) in
+      pure((use Float in (if ax < 0 then 0 - ax else ax) < 1.8) && (use Float in (if ay < 0 then 0 - ay else ay) < 0.35)));
+let treeReach : (Obj(FmOpq), Obj(FmOpq)) -> Act(Float) = fun (d, t) ->
+  let tall <- has(t, "tall") in
+  if tall then (let b <- call(d, "tallBox", t) in let ox <- numOr(b, "ox", 0.) in pure(use Float in ox + 1))
+  else (let h <- numOr(t, "h", 0.) in let k <- numOr(t, "kind", 0.) in pure(use Float in h * (if k == 1 then 0.4 else 0.75) + 2));
+let tileFor : (Float, Float) -> Float = fun (w, hgt) -> use Float in float_max(12, floor((if hgt > w then w / 15 else float_min(w / 28, hgt / 15.75)) + 0.5))

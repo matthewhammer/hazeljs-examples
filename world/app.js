@@ -1441,10 +1441,10 @@
   }
   const runHz = () => RUH.mode !== "js" && !!RUH.fn;
   let RUNS = null;
-  const runsOf = () => RUNS || (RUNS = { world: S, bot: BOT, reach: REACH, way: WAY, plan: PLAN, search: SEARCH, digs: DIGS, gem, mat, shape, dist, ww: WW, wh: WH, nn: NN, items: ITEM, numf: NUMF,
+  const runsOf = () => RUNS || (RUNS = { world: S, bot: BOT, reach: REACH, way: WAY, plan: PLAN, search: SEARCH, digs: DIGS, gem, mat, fix, bg, wat, treeMask, shape, dist, ww: WW, wh: WH, nn: NN, items: ITEM, numf: NUMF,
     el: id => $(id), get snd() { return SND; }, now: () => performance.now(), rules: () => H(), hz: () => botHz(), tmark: k => tmark(k), digSteps: (m, r, t) => digSteps(m, r, t),
     digChunk: () => digChunk(), digCount: () => digCount(), hands: (t, g, gc, gr, gr0, here) => botHands(t, g, gc, gr, gr0, here), targets: ph => botTargets(ph), finish: () => botFinish(),
-    runDone: () => botRunDone(), planWay: (tc, tr, bx) => botPlan(tc, tr, bx.a), wayCode: (c, r, rocks) => wayCode(c, r, rocks), rockSet: () => rockSet(), wayWindow: (sc, sr, tc, tr, m) => wayWindow(sc, sr, tc, tr, m),
+    runDone: () => botRunDone(), planWay: (tc, tr, bx) => botPlan(tc, tr, bx.a),
     wayJS: (f, w, h, s, t, av, lim) => wayJS(f, w, h, s, t, av, lim), planSearch: (tc, tr, bx) => botPlanSearch(tc, tr, bx.a), itemOrder: (l, gc, gr) => botItemOrder(l, gc, gr), treeTargets: gc => botTreeTargetsJS(gc), out: null });
   function botStep() { if (runHz()) { RUH.fn.step(runsOf()); return; } botStepJS(); }
   function botNext() { return runHz() ? RUH.fn.next(runsOf()) : botNextJS(); }
@@ -1462,13 +1462,14 @@
   // on or off; draw/Misc.hz: the storm's lightning, the sky's clouds); their JavaScript twins as they were. node/misc-check.mjs
   const MSH = { mode: modeOf("misc"), fn: null, ms: 0, err: "", src: null };
   function miscBuild() {
-    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle"] },
-      { pre: "draw/preamble.hz", mod: "draw/Misc.hz", name: "Misc", tail: "(lightning = Misc.lightning, clouds = Misc.clouds)", trim: true, needs: ["lightning", "clouds"] }]);
+    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle", "perchAt", "perchIndex"] },
+      { pre: "draw/preamble.hz", mod: "draw/Misc.hz", name: "Misc", tail: "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)", trim: true, needs: ["lightning", "clouds", "tailWag", "storminess", "treePush", "ladderPush", "insideHouse", "treeReach", "tileFor"] }]);
   }
   const miscHz = () => MSH.mode !== "js" && !!MSH.fn;
   let MISC = null;
   const miscOf = () => MISC || (MISC = { world: S, bot: BOT, lerp: LERP, skyc: SKYC, depths: CLOUD_DEPTHS, mat, bg, wat, ww: WW, wh: WH, nn: NN, get vw() { return VW; }, get vh() { return VH; }, get ctx() { return ctx; },
     caveHash: (i, k) => caveHash(i, k), wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
+    greatBox: G => greatBox(G), sway: (sd, k) => sway(sd, k), ladderTree: (c, r) => ladderTree(c, r), tallBox: t => tallBox(t), surf0,
     now: () => performance.now(), out: null });
   function caveLife(C) { if (!miscHz()) return caveLifeJS(C); const d = miscOf(); MSH.fn.caveLife(d, C); return d.out; }
   function holdRiver(R) { if (miscHz()) { MSH.fn.holdRiver(miscOf(), R); return; } holdRiverJS(R); }
@@ -2509,7 +2510,8 @@
   // screen, a tile was 80 and more, every picture stretched and filtered to it, 92 ms a frame; the canvas is drawn at most this
   // fine and the browser scales it to the screen. The trees, the bushes and the roots are painted at this size, and drawn 1:1
   const TCAP = 56;
-  const tileFor = (w, hgt) => Math.max(12, Math.round(hgt > w ? w / 15 : Math.min(w / 28, hgt / 15.75)));
+  const tileFor = (w, hgt) => miscHz() ? MSH.fn.tileFor(w, hgt) : tileForJS(w, hgt);
+  const tileForJS = (w, hgt) => Math.max(12, Math.round(hgt > w ? w / 15 : Math.min(w / 28, hgt / 15.75)));
   function fit() {
     const r = cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
     let w = Math.max(320, Math.round(r.width * d)), hgt = Math.max(180, Math.round(r.height * d));
@@ -2753,7 +2755,8 @@
     for (let i = 0; i < n; i++) { const [ax, ay] = at(i / n), [bx, by] = at((i + 1) / n); c.strokeStyle = i === n - 1 ? "#fef3c7" : TAIL_BANDS[i % 3]; c.lineWidth = 5 - i * 0.24; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
     c.lineCap = "butt"; c.restore();
   }
-  const tailWag = now => { const T = S.tail; if (!T) return 0; const flap = now - (T.wagAt || -1e9) < 260;
+  const tailWag = now => miscHz() ? MSH.fn.tailWag(miscOf(), now) : tailWagJS(now);   // (2026-12-02: draw/Misc.hz, when the small helpers are Hazel's)
+  const tailWagJS = now => { const T = S.tail; if (!T) return 0; const flap = now - (T.wagAt || -1e9) < 260;
     return flap ? Math.sin(now / 32) * 0.85 : T.fly > 0 ? Math.sin(now / 90) * 0.35 : T.meter >= 50 ? Math.sin(now / 55) * 0.2 : Math.sin(now / 420) * 0.12; };
   function gnomeJS(c, x, y, u, d, ready, moving, now, diving, loves, lamp = true, cheer = false, pose = null, who = null) {
     if (cheer) { d = 2; moving = false; }
@@ -3744,10 +3747,12 @@
   // lashed to the trunk with rope at its foot and its top, the next starting just below the platform, inside the one before;
   // and it sways as the tree does, each point pushed across by as much as the tree's picture is at its height. The gnome on it
   // sways with it
-  function treePush(G, hy) { const B = greatBox(G), v = (B.oy - hy) / B.h; return (1 - v) * (1 - v) * sway(G.v, 0.18) * B.h; }
+  function treePush(G, hy) { return miscHz() ? MSH.fn.treePush(miscOf(), G, hy) : treePushJS(G, hy); }
+  function treePushJS(G, hy) { const B = greatBox(G), v = (B.oy - hy) / B.h; return (1 - v) * (1 - v) * sway(G.v, 0.18) * B.h; }
   const ladderTree = (c, r) => { if (!smallHz()) return ladderTreeJS(c, r); const i = SMH.fn.ladderTree(S, c, r); return i < 0 ? undefined : S.greats[i]; };
   const ladderTreeJS = (c, r) => S.greats.find(G => G.kind === 30 && c === G.x && r < G.foot && r >= G.foot - Math.max(...G.limbs.map(l => l.y)) - 1);
-  function ladderPush(gx, gy, climbing) { if (!climbing) return 0; const G = ladderTree(Math.floor(gx), Math.floor(gy - 0.5)); return G ? treePush(G, G.foot - gy + 0.5) : 0; }
+  function ladderPush(gx, gy, climbing) { return miscHz() ? MSH.fn.ladderPush(miscOf(), gx, gy, !!climbing) : ladderPushJS(gx, gy, climbing); }
+  function ladderPushJS(gx, gy, climbing) { if (!climbing) return 0; const G = ladderTree(Math.floor(gx), Math.floor(gy - 0.5)); return G ? treePush(G, G.foot - gy + 0.5) : 0; }
   function drawTreeLadders(c0, c1, s) {
     const c = ctx;
     for (const G of S.greats) { if (G.kind !== 30 || G.x < c0 - 3 || G.x > c1 + 3) continue;
@@ -4232,7 +4237,8 @@
       if (R.name === "the river") for (let i = 0; i < 2; i++) S.birds.push({ kind: "swan", R, mode: "swim", x: R.x + 2 + i * 1.6 + q() * 2, tx: 0, face: 1, dab: 0, wait: Math.floor(q() * 300), id: j++ }); }
   }
   // (a perch's place now, in tiles, swaying with its tree as the squirrels do)
-  function perchAt(pr) {
+  function perchAt(pr) { if (!miscHz()) return perchAtJS(pr); const d = miscOf(); MSH.fn.perchAt(d, pr); return d.out; }
+  function perchAtJS(pr) {
     if (pr.H) { const H = pr.H, p = H.graph.pts[pr.i], v = (H.spOy - (H.oy - p[1])) / H.spH; return [p[0] + (1 - v) * (1 - v) * H.lean() * H.spH, p[1] - 0.06]; }
     const t = pr.tree; if (!t.alive) return null; const hT = t.h * (t.kind === 1 ? 1.05 : 0.93) * t.grow, fy = pr.fy || 1;
     return [t.x + 0.5 + (pr.fx || 0) * hT + sway(t.seed, t.kind === 1 ? 0.6 : 1) * hT * 1.2 * fy * fy, surf0[t.x] - hT * fy];
@@ -4342,7 +4348,8 @@
   const BIRD_MODE = { ground: 0, perch: 1, fly: 2 }, BIRD_MODES = ["ground", "perch", "fly"];
   const NO_BHOP = { on: false, x0: 0, x1: 0, t: 0 }, NO_FLIGHT = { x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: 1, next: 0 };
   let perchIxOf = null, perchIx = null;   // (each perch's place in S.perches, made again when the list is)
-  const perchIndex = pr => { if (!pr) return -1; if (perchIxOf !== S.perches) { perchIxOf = S.perches; perchIx = new Map(S.perches.map((p, i) => [p, i])); } return perchIx.get(pr) ?? -1; };
+  const perchIndex = pr => !pr ? -1 : miscHz() ? MSH.fn.perchIndex(miscOf(), pr) : perchIndexJS(pr);
+  const perchIndexJS = pr => { if (!pr) return -1; if (perchIxOf !== S.perches) { perchIxOf = S.perches; perchIx = new Map(S.perches.map((p, i) => [p, i])); } return perchIx.get(pr) ?? -1; };
   // (what a songbird's mind is given, and its answer kept)
   function songStep(h, b, gx, gy) {
     const mode = BIRD_MODE[b.mode], at = mode === 1 ? perchAt(b.perch) : null, jay = b.kind === "jay", hashome = b.home != null;
@@ -5438,7 +5445,8 @@
   // through its door, the gnome is inside: the house's front fades away, as a tree's does, and there is its room, paneled,
   // its window lit, a lamp, and its things (World.furnish), the kind of room its style says
   const HOUSE_ROOM = [10, 2, 12, 4, 1, 6, 11, 5, 2, 1, 4, 10, 5, 1, 12, 2];
-  const insideHouse = H0 => { const g = S.g; return !!g && !H0.small && Math.abs(g.x / 1000 - (H0.x + 0.5)) < 1.8 && Math.abs(g.y / 1000 - H0.row) < 0.35; };
+  const insideHouse = H0 => miscHz() ? MSH.fn.insideHouse(miscOf(), H0) : insideHouseJS(H0);
+  const insideHouseJS = H0 => { const g = S.g; return !!g && !H0.small && Math.abs(g.x / 1000 - (H0.x + 0.5)) < 1.8 && Math.abs(g.y / 1000 - H0.row) < 0.35; };
   // (2026-12-01: a house's room drawn by Hazel when the things are, Things.hz's room, its things with it)
   function drawRoom(H0, x, y) {
     if (!thingsHz()) { drawRoomJS(H0, x, y); return; }
@@ -6083,7 +6091,8 @@
     a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a;
   }
   // (how stormy, 0 to 1: the rain's own time, coming on over a second and a half and going off as it ends)
-  const storminess = () => (S.rain > 0 ? Math.max(0, Math.min(1, Math.min(S.rain, 14 * 60 - S.rain) / 90)) : 0);
+  const storminess = () => miscHz() ? MSH.fn.storminess(miscOf()) : storminessJS();
+  const storminessJS = () => (S.rain > 0 ? Math.max(0, Math.min(1, Math.min(S.rain, 14 * 60 - S.rain) / 90)) : 0);
   function drawSkyClouds(now, s, W, Hh, camX, camY, which, st) {
     const K = skyClouds(), drift = SKYC.drift, wide = W / s + 12, deep = Hh / s + 6;
     const list = which === "storm" ? K.storm : K.list.filter(cl => cl.D.par === which);
@@ -7556,7 +7565,8 @@
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
   // (how far round a tree its picture reaches, in tiles, for whether it is in view)
-  const treeReach = t => t.tall ? tallBox(t).ox + 1 : t.h * (t.kind === 1 ? 0.4 : 0.75) + 2;
+  const treeReach = t => miscHz() ? MSH.fn.treeReach(miscOf(), t) : treeReachJS(t);
+  const treeReachJS = t => t.tall ? tallBox(t).ox + 1 : t.h * (t.kind === 1 ? 0.4 : 0.75) + 2;
   // (0.0.102, the picture cache's: a tree just out of view, its picture painted now, one a frame, so that walking up to it does not wait
   // on it; only if no picture was painted this frame so far)
   function prepaintNear(painted0, c0, c1) {

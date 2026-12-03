@@ -49,7 +49,8 @@ const BODY = `const log = REC.log; let ctx = REC.g; const LINE = false, WW = 896
   const storminess = () => W0.storm, landY = c => 30 + (c % 7) * 0.5, sway = (seed, k) => k * Math.sin(seed), villagerAway = v => !!v.away;
   const carpetBob = now => 0.03 * Math.sin(now / 380), tailWag = now => now / 300, ladderPush = (gx, gy, cl) => cl ? 0.1 : 0;
   const tallBox = t => ({ ox: 3 + t.h * 0.2 }), greatBox = G => ({ ox: 6 }), bushSprite = b => ({ __id: "bush" + b.x }), greatSprite = G => ({ __id: "great" + G.x });
-  ${grab(/  const treeReach = [^\n]*\n/)}${fn("frameState")}
+  const miscHz = () => false, MSH = {}, miscOf = () => null;
+  ${grab(/  const treeReach = [^\n]*\n/)}${grab(/  const treeReachJS = [^\n]*\n/)}${fn("frameState")}
   const FRM = { fn: FH, mode: FH ? "act" : "js" }; const frameHz = () => !!FRM.fn;
   ${grab(/  let DRAWS = null;\n  const drawsOf = [\s\S]*?\} \}\);\n/)}
   ${fn("draw")}${fn("drawJS")}

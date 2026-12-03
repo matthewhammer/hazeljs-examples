@@ -101,4 +101,20 @@ let tailToggle : Obj(TkOpq) -> Act(()) = fun d ->
   if !ht || !hv || !hg || fa || bo then pure(()) else
     (let t <- objOf(s, "tail") in let on <- has(t, "on") in let _ <- tailSet(t, !on) in let now <- call(d, "now", ()) in
       let tx = (if on then "🐈 The cat tail, off: tucked away in your pack" else "🐈 The cat tail! Jump, and keep pressing jump in the air, or hold it, to fly up (R to take it off)") in
-      let bn <- fresh(()) in let _ <- setStr(bn, "text", tx) in let _ <- setNum(bn, "t", now) in setAny(s, "banner", bn))
+      let bn <- fresh(()) in let _ <- setStr(bn, "text", tx) in let _ <- setNum(bn, "t", now) in setAny(s, "banner", bn));
+# ---- (batch 2) a bird's perch: where it sits (on a house's graph, leaning as the house sways; or on a tree living, high up it and swaying), into d.out (or null); and its index among the world's perches #
+let perchAt : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, pr) ->
+  let hh <- has(pr, "H") in
+  if hh then
+    (let h <- objOf(pr, "H") in let gr <- objOf(h, "graph") in let pts <- objOf(gr, "pts") in let i <- numOr(pr, "i", 0.) in let pp <- call(pts, "at", i) in
+      let px <- numAt(pp, 0.) in let py <- numAt(pp, 1.) in let soy <- numOr(h, "spOy", 0.) in let oy <- numOr(h, "oy", 0.) in let sph <- numOr(h, "spH", 0.) in let ln <- call(h, "lean", ()) in
+      let v = (use Float in (soy - (oy - py)) / sph) in let a <- list(()) in let _ <- pushNum(a, (use Float in px + (1 - v) * (1 - v) * ln * sph)) in let _ <- pushNum(a, (use Float in py - 0.06)) in setAny(d, "out", a))
+  else
+    (let t <- objOf(pr, "tree") in let alive <- has(t, "alive") in
+      if !alive then clear(d, "out") else
+        (let h <- numOr(t, "h", 0.) in let k <- numOr(t, "kind", 0.) in let gw <- numOr(t, "grow", 0.) in let hT = (use Float in h * (if k == 1 then 1.05 else 0.93) * gw) in
+          let hf <- has(pr, "fy") in let fy <- (if hf then numOr(pr, "fy", 1.) else pure(1.)) in let fx <- numOr(pr, "fx", 0.) in let tx <- numOr(t, "x", 0.) in let sd <- numOr(t, "seed", 0.) in
+          let sw <- call(d, "sway", (sd, (if (use Float in k == 1) then 0.6 else 1.))) in let s0 <- objOf(d, "surf0") in let top <- numAt(s0, tx) in
+          let a <- list(()) in let _ <- pushNum(a, (use Float in tx + 0.5 + fx * hT + sw * hT * 1.2 * fy * fy)) in let _ <- pushNum(a, (use Float in top - hT * fy)) in setAny(d, "out", a)));
+let perchIndex : (Obj(TkOpq), Obj(TkOpq)) -> Act(Float) = fun (d, pr) ->
+  let ok <- truthy(pr) in if !ok then pure(use Float in 0 - 1) else (let s <- objOf(d, "world") in let ps <- objOf(s, "perches") in call(ps, "indexOf", pr))

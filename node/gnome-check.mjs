@@ -52,7 +52,7 @@ function recorder() {
 let seed = 2121; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const GN = [grab(/const KIT = [^\n]*\n/), grab(/  const HEROES = \{[\s\S]*?\n  \};\n/), grab(/const heroLook = [^\n]*\n/), grab(/const loverAt = [^\n]*\n/), grab(/const TAIL_BANDS = [^\n]*\n/),
-  grab(/const tailWag = [^\n]*\n[^\n]*\n/), fnOf("catTail"), fnOf("gnomeJS"), fnOf("gnomeProfileJS")].join("");
+  "const miscHz = () => false, MSH = {}, miscOf = () => null;\n", grab(/const tailWag = [^\n]*\n[^\n]*\n[^\n]*\n/), fnOf("catTail"), fnOf("gnomeJS"), fnOf("gnomeProfileJS")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
   `let ctx = null; let LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${GN}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, GNH, gnome, GSH, gnomeProfile, setCtx: g => { ctx = g; }, ctxOf: () => ctx };`);

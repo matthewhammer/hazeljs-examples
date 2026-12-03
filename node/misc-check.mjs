@@ -21,6 +21,7 @@ const SRC = [grab(/  const caveHash = [^\n]*\n/), grab(/  const seededR = [^\n]*
   grab(/  const MSH = [\s\S]*?\n  function skyClouds\(\) [^\n]*\n/)].join("");
 const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT = W0.BOT, LERP = W0.LERP, SKYC = W0.SKYC, mat = W0.mat, bg = W0.bg, wat = W0.wat;
   const AIR = 0, SOIL = 1, GRANITE = 7, B_NONE = 0, B_CAVE = 5, QEPS = 1e-4, VW = 10, VH = 6, modeOf = () => "js", partsBuild = () => null;
+  const surf0 = new Int32Array(24), greatBox = () => ({}), sway = () => 0, ladderTree = () => null, tallBox = () => ({});   // (batch 2's, not used here)
   const CLOUD_DEPTHS = [{ par: 0.3, n: 19, w: 3.2, a: 0.7 }, { par: 0.5, n: 34, w: 5, a: 0.86 }, { par: 0.72, n: 37, w: 7.5, a: 1 }];
   const at = (c, r) => r * WW + c, rockAt = i => i >= 0 && i < NN && mat[i] >= SOIL && mat[i] <= GRANITE;
   const wakeNear = (c, r) => log.push(["wake", c, r]);
@@ -30,8 +31,8 @@ const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT 
   const HN = W0.HN; ${SRC}
   MSH.fn = HN; MSH.mode = HN ? "act" : "js";
   return { caveLife, holdRiver, dropStones, lerpOn, lerpOff, tailToggle, skyLightning, skyClouds };`;
-const PROGS = [["step", "Misc", "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle)"],
-  ["draw", "Misc", "(lightning = Misc.lightning, clouds = Misc.clouds)"]];
+const PROGS = [["step", "Misc", "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex)"],
+  ["draw", "Misc", "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)"]];
 const t0 = Date.now(); const HZ = {};
 for (const [dir, name, tail] of PROGS) { const pre = fs.readFileSync(new URL(dir + "/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL(dir + "/" + name + ".hz", ROOT), "utf8");
   const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name, text: mod }], tail });
@@ -68,7 +69,34 @@ const run = HN => {
   } finally { Math.random = keepRandom; }
   return { log: J(log), out: out.join("\n"), n: log.length, k: out.length };
 };
-const A = run(null), B = run(HZ); let bad = 0;
+// (batch 2) the tail's wag, the storm's strength, a great tree's lean and the ladder's with it, a house's door, a tree's reach, the tile size, a
+// bird's perch and its index: the page's twins (and their dispatchers) against Misc's, on made-up trees, houses, tails, perches and screens
+const line = n => grab(new RegExp("  (const|function) " + n + "\\b[^\\n]*\\n"));
+const SRC2 = ["tailWag", "tailWagJS"].map(line).join("") + app.slice(app.indexOf("  const tailWagJS = ") + line("tailWagJS").length).split("\n")[0] + "\n"
+  + ["storminess", "storminessJS", "treePush", "treePushJS", "ladderPush", "ladderPushJS", "insideHouse", "insideHouseJS", "treeReach", "treeReachJS", "tileFor", "tileForJS", "perchAt", "perchIndex", "perchIndexJS"].map(line).join("") + fn("perchAtJS");
+const BODY2 = `const log = W0.log, S = W0.S, WW = 30, surf0 = Int32Array.from({ length: 30 }, (_, c) => 12 + (c % 5)), MSH = { fn: W0.HN, mode: W0.HN ? "act" : "js" }, miscHz = () => !!MSH.fn;
+  const greatBox = G => (log.push(["greatBox", G.x]), { oy: G.foot - 1, h: G.h + 3 }), sway = (sd, k) => Math.sin(sd * 1.7 + W0.t) * k, ladderTree = (c, r) => (log.push(["ladderTree", c, r]), W0.greats.find(G => Math.abs(G.x - c) < 2 && r < G.foot) || null);
+  const tallBox = t => ({ ox: t.h * 0.3 + 1 }); let perchIxOf = null, perchIx = null;
+  const miscOf = () => ({ world: S, greatBox, sway, ladderTree, tallBox, surf0, out: null });
+  ${SRC2}
+  return { tailWag, storminess, treePush, ladderPush, insideHouse, treeReach, tileFor, perchAt, perchIndex };`;
+const run2 = HN => { const log = [], out = []; const W0 = { log, HN, t: 0, S: { tail: null, rain: 0, g: null, perches: [] },
+    greats: [{ x: 5, foot: 14, h: 9, v: 3 }, { x: 20, foot: 15, h: 12, v: 7 }] }; const P = new Function("W0", BODY2)(W0);
+  for (const [tail, now] of [[null, 5], [{ wagAt: 100, fly: 0, meter: 0 }, 200], [{ wagAt: 0, fly: 2, meter: 0 }, 900], [{ fly: 0, meter: 60 }, 1234], [{ fly: 0, meter: 10 }, 77777], [{ wagAt: 50, fly: 1, meter: 99 }, 400]]) { W0.S.tail = tail; out.push("wag " + P.tailWag(now)); }
+  for (const r of [0, 10, 45, 90, 400, 800, 839, 900]) { W0.S.rain = r; out.push("storm " + P.storminess()); }
+  for (const G of W0.greats) for (const hy of [0, 3.5, 8, 12]) { W0.t += 0.3; out.push("push " + P.treePush(G, hy)); }
+  for (const [gx, gy, cl] of [[5.2, 10, true], [5.2, 10, false], [20.7, 9.5, 1], [12, 8, true], [21.1, 14.6, true]]) out.push("ladder " + P.ladderPush(gx, gy, cl));
+  for (const [g, H0] of [[null, { x: 3, row: 9 }], [{ x: 3500, y: 9100 }, { x: 3, row: 9 }], [{ x: 3500, y: 9100 }, { x: 3, row: 9, small: true }], [{ x: 6000, y: 9000 }, { x: 3, row: 9 }], [{ x: 4900, y: 9340 }, { x: 3, row: 9 }]]) { W0.S.g = g; out.push("inside " + P.insideHouse(H0)); }
+  for (const t of [{ tall: true, h: 9, kind: 2 }, { h: 7, kind: 1 }, { h: 7, kind: 3 }, { tall: false, h: 4.5, kind: 1 }]) out.push("reach " + P.treeReach(t));
+  for (const [w, h] of [[1920, 1080], [390, 844], [1280, 720], [2560, 1440], [700, 700]]) out.push("tile " + P.tileFor(w, h));
+  const H = { graph: { pts: [[3, 10], [3.4, 9.2], [4.1, 8.5]] }, spOy: 6, oy: 12, spH: 7, lean: () => 0.07 };
+  const perches = [{ H, i: 0, px: 3 }, { H, i: 2, px: 4 }, { tree: { x: 8, h: 10, kind: 1, grow: 1, seed: 3, alive: true }, fx: 0.1, fy: 0.8, px: 8 }, { tree: { x: 9, h: 6, kind: 2, grow: 0.7, seed: 5, alive: false }, px: 9 }, { tree: { x: 11, h: 6, kind: 2, grow: 0.5, seed: 1, alive: true }, px: 11 }];
+  W0.S.perches = perches; for (const pr of perches) { W0.t += 0.2; out.push("perch " + JSON.stringify(P.perchAt(pr)) + " " + P.perchIndex(pr)); } out.push("perch none " + P.perchIndex(null) + " " + P.perchIndex({ other: 1 }));
+  return { log: JSON.stringify(log), out: out.join("\n") }; };
+const A2 = run2(null), B2 = run2(HZ); let bad2 = 0;
+for (const k of ["log", "out"]) if (A2[k] !== B2[k]) { bad2++; let i = 0; while (A2[k][i] === B2[k][i]) i++; console.log("batch 2:", k, "differs at", i, "\n JS " + A2[k].slice(Math.max(0, i - 300), i + 300) + "\n HZ " + B2[k].slice(Math.max(0, i - 300), i + 300)); }
+console.log("batch 2:", A2.out.split("\n").length, "answers:", bad2 ? "differ" : "all the same");
+const A = run(null), B = run(HZ); let bad = bad2;
 for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[k][i] === B[k][i]) i++; console.log(k, "differs at", i, "\n JS " + A[k].slice(Math.max(0, i - 400), i + 300) + "\n HZ " + B[k].slice(Math.max(0, i - 400), i + 300)); }
 console.log(A.k, "answers and", A.n, "calls of the page and the canvas:", bad ? bad + " differ" : "all the same");
 process.exit(bad ? 1 : 0);

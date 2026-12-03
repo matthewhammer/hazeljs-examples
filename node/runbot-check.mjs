@@ -31,9 +31,10 @@ const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, mat 
   const digChunk = rec("digChunk", () => W0.chunks.length ? W0.chunks.shift() : []);
   const botHands = rec("botHands", (t, g, gc, gr, gr0, here) => { W0.hands++; if (W0.hands % 3 === 0) { g.x = t.c * 1000 + 500; g.y = (t.r + 1) * 1000 + 1; if (t.item) t.item.taken = true; if (t.gemAt != null) gem[t.gemAt] = 0; if (t.digAt != null) mat[t.digAt] = 0; }
     if (W0.hands % 7 === 0) botSkip(t); if (W0.hands % 11 === 0) BOT.cur = null; });
-  const wayCode = rec("wayCode", (c, r, rocks) => (c * 7 + r * 3 + rocks.size) % 5);
-  const rockSet = rec("rockSet", () => new Set(S.boulders.map(b => at(b.c, b.r))));
-  const wayWindow = rec("wayWindow", (sc, sr, tc, tr, m) => { const c0 = Math.max(0, Math.min(sc, tc) - (m >> 4)), r0 = Math.max(0, Math.min(sr, tr) - (m >> 5)); return { c0, r0, w: Math.min(WW, Math.max(sc, tc) + 2) - c0, h: Math.min(WH, Math.max(sr, tr) + 2) - r0 }; });
+  // (2026-12-02: the way's tile codes, the boulders' tiles and the windows are RunWay.hz's own now: the page's, as they are, on the same made-up world)
+  const fix = W0.fix, bg = W0.bg, wat = W0.wat, treeMask = W0.tm, F_LADDER = 1, F_PLAT = 2, F_STAIR = 3, F_BRIDGE = 4, F_HATCH = 5, B_DUG = 1;
+  const treeAt = (c, r) => inside(c, r) && treeMask[at(c, r)] === 1, KIT = { shoes: 1, flippers: 2, climber: 4 }, kitHas = (g, k) => !!g && (((g.kit | 0) & KIT[k]) !== 0);
+  ${fn("wayCode")}${grab(/  function rockSet\(\) [^\n]*\n/)}${grab(/  function wayWindow\(sc, sr, tc, tr, m\) [^\n]*\n[^\n]*\n/)}
   const wayJS = rec("wayJS", (f, w, h, s, t, av, lim) => { const codes = [f(0, 0), f(1, 0), f(0, 1), f(1, 0), f(w - 1, h - 1)]; log.push(["codes", codes.join(",")]); return (s + t + W0.ways++) % 4 === 0 ? [] : [s, t]; });
   const botPlanSearch = rec("botPlanSearch", (tc, tr, avoid) => (tc + tr + W0.ways++) % 3 === 0 ? null : [at(tc, tr)]);
   const botItemOrder = rec("botItemOrder", (left, gc, gr) => [...left].reverse());
@@ -53,8 +54,9 @@ const snap = (P, W) => JSON.stringify({ BOT: W.BOT, S: { g: W.S.g, keys: W.S.key
   (k, v) => v instanceof Set ? ["Set", ...v] : ArrayBuffer.isView(v) ? Array.from(v).join("") : typeof v === "function" ? undefined : v);
 const world = (variant, HN) => {
   const W = { log: [], HN, hands: 0, ways: 0, hz: variant % 2 === 1, chunks: [[{ c: 2, r: 9, what: "⛏️ a tile", digAt: 9 * 24 + 2 }, { c: 4, r: 10, what: "⛏️ a tile", digAt: 10 * 24 + 4 }], [{ c: 7, r: 12, what: "⛏️ a tile", digAt: 12 * 24 + 7 }]] };
-  W.mat = new Uint8Array(24 * 16).map((_, i) => (i >= 24 * 8 ? 1 + (i % 4) : 0)); W.gem = new Uint8Array(24 * 16).map((_, i) => (i % 53 === 7 && i > 24 * 8 ? 2 : 0)); W.shape = new Uint8Array(24 * 16).map((_, i) => (i % 29 === 3 ? 1 : 0));
-  W.S = { seed: 7 + variant * 1000003, g: { x: 5500, y: 8001, tool: variant % 3 }, keys: { left: true, right: false, up: true, down: false, dig: false, dash: true },
+  W.mat = new Uint8Array(24 * 16).map((_, i) => (i >= 24 * 8 ? 1 + (i % 4) : 0)); W.fix = new Uint8Array(384).map((_, i) => (i % 37 === 4 ? 1 : i % 41 === 9 ? 2 : i % 43 === 3 ? 5 : 0)); W.bg = new Uint8Array(384).map((_, i) => (i % 29 === 1 ? 1 : 0));
+  W.wat = new Float32Array(384).map((_, i) => (i > 150 && i % 7 < 3 ? 0.8 : i % 11 === 0 ? 0.3 : 0)); W.tm = new Uint8Array(384).map((_, i) => (i % 13 === 5 ? 1 : 0)); W.gem = new Uint8Array(24 * 16).map((_, i) => (i % 53 === 7 && i > 24 * 8 ? 2 : 0)); W.shape = new Uint8Array(24 * 16).map((_, i) => (i % 29 === 3 ? 1 : 0));
+  W.S = { seed: 7 + variant * 1000003, g: { x: 5500, y: 8001, tool: variant % 3, gear: variant === 2, climbPack: variant === 1, kit: variant === 3 ? 4 : 0 }, keys: { left: true, right: false, up: true, down: false, dig: false, dash: true },
     items: [{ kind: "shoes", x: 9.4, y: 7.2, taken: false }, { kind: "good", x: 3.1, y: 7.9, taken: variant === 2 }, { kind: "gear", x: 15.6, y: 6.5, taken: false }],
     greats: [{ x: 12, foot: 8, h: 6, kind: 30, half: 1, limbs: [{ y: 2, side: 1, len: 3, house: 4 }, { y: 4, side: -1, len: 2, house: -1 }] }], bridges: [{ row: 6, x0: 14, x1: 18 }],
     boulders: [{ c: 6, r: 9 }, { c: 11, r: 10 }], banner: null, party: null, ride: { on: variant !== 1 }, mount: { x: 0, y: 0 }, tail: { on: true, meter: 4, fly: 1, lift: 2, flut: 3, rep: 1, keep: 9 }, carpet: { on: true }, jelly: { on: variant === 0 } };

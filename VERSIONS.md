@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.365 (2026-12-02)
+
+- **Gnome world: more small game helpers by Hazel** (^ticket(936)). The part 🧩 the small game helpers (world/draw/Misc.hz, world/step/Misc.hz) also does the cat tail's wag, the storm's strength from the rain, a great tree's lean at a height and the ladder's with it, whether the gnome is in a house's door, how far a tree's picture reaches, the tile size for a screen, and where a bird sits on its perch and the perch's index. Their JavaScript stays as the twins. And the speed run's way (world/step/RunWay.hz) now has its own tile codes, the boulders' tiles and the search's windows (the page's wayCode, rockSet and wayWindow, now their twins): a way's search no longer calls back to the page for each tile. And the share's 🧩 small game helpers now hold only the game's own small code: the painters' callers and the views handed to Hazel's parts count as 🔌 calling Hazel, the rides' toggles with 🐇 the rides, the loader's with ⚙️ starting Hazel. node/misc-check.mjs: 47 more answers the same; node/runbot-check.mjs with the page's own tile codes, on made-up tiles with water, ladders, platforms and trees.
+
 ## 0.0.364 (2026-12-02)
 
 - **Gnome world: the sound effects as Hazel values** (^ticket(944)). world/sound/Sfx.hz: 30 of dig/sound.js's effects (the gem, the splash, a landing, a coin, the wildlife's calls, ...) as data: an Effect, its Sounds from its start, each a Tone (a wave from one MIDI note to another, when, how long, how loud, a vibrato), a Hiss of filtered noise, or a Run of MIDI notes; and how much it ducks the music. With the music part on, the page plays each from Hazel's data through a new player, DigSound.events. The dig's own two stay JavaScript (a count they share with the music's drum fill). node/music-check.mjs: the 30 effects, every sound and number the same both ways.

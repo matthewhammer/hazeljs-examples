@@ -1,21 +1,22 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.364",
- "base": 360320,
+ "version": "0.0.365",
+ "base": 358547,
  "baseBy": {
-  "glue": 141662,
+  "glue": 146086,
   "checks": 27512,
   "data": 14066,
-  "machinery": 12504,
+  "machinery": 12759,
   "input": 18640,
   "files": 9823,
   "hud": 28368,
   "menus": 20405,
   "switches": 41005,
   "sound": 5522,
-  "helpers": 13373,
+  "helpers": 5895,
+  "making": 165,
   "tour": 15657,
-  "rides": 11468,
+  "rides": 12329,
   "page": 315
  },
  "parts": {
@@ -243,14 +244,14 @@
   },
   "runbot": {
    "label": "the speed run's bot round its steps: its step, its next target, its targets and the rules' planning, its way, its report and its end",
-   "hazel": 42210,
-   "js": 9574,
+   "hazel": 45953,
+   "js": 10951,
    "cat": "bot"
   },
   "misc": {
-   "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds",
-   "hazel": 18192,
-   "js": 4414,
+   "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; the tail's wag, the storm's strength, a great tree's lean and its ladder's, a house's door, a tree's reach, the tile size, a bird's perch",
+   "hazel": 22865,
+   "js": 6105,
    "cat": "helpers"
   },
   "input": {
@@ -477,7 +478,7 @@
   },
   "step:types": {
    "label": "the update's types (with any part of the update in Hazel)",
-   "hazel": 2463,
+   "hazel": 2642,
    "js": 0,
    "cat": "update"
   },

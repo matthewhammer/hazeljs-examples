@@ -49,3 +49,6 @@ type TkMount = (x = Float, y = Float, face = Float) in
 type TkTail = (fly = Float, lift = Float, flut = Float, meter = Float, rep = Float) in
 type TkCam = (set = Bool) in
 type TkDuct = (kind = Float, x = Float, y0 = Float) in
+# (^ticket(936)) a way search's tiles (step/RunWay.hz): the world's arrays, its size, the gnome's digger, its diving gear, whether it can climb trees, and the boulders' tiles #
+type WayTiles = (mat = Bytes, fx = Bytes, bg = Bytes, wat = Floats32, tm = Bytes, ww = Float, wh = Float, tool = Obj(TkOpq), gear = Bool, climber = Bool, rocks = Obj(TkOpq)) in
+

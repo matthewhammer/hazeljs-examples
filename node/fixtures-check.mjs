@@ -53,7 +53,7 @@ for (let k = 0; k < 20; k++) { const x = Math.floor(rnd() * WW), foot = 30 + Mat
   for (let r = foot - 25; r < foot; r++) if (r >= 0) fix[r * WW + x] = 1; }
 const S = { greats, windNow: 0 };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const TREES = [grab(/const seededR = [^\n]*\n/), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const swayJS = \(seed, k = 1\) => [^\n]*\n/), grab(/const greatBox = G => [^\n]*\n/), grab(/  function treePush\(G, hy\) [^\n]*\n/), fn("drawTreeLadders")].join("");
+const TREES = [grab(/const seededR = [^\n]*\n/), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const swayJS = \(seed, k = 1\) => [^\n]*\n/), grab(/const greatBox = G => [^\n]*\n/), "const miscHz = () => false, MSH = {}, miscOf = () => null;\n", grab(/  function treePush\(G, hy\) [^\n]*\n/), grab(/  function treePushJS\(G, hy\) [^\n]*\n/), fn("drawTreeLadders")].join("");
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S",
   `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${TREES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { FXH, fixturesLayerJS, fixturesLayer, fixturesCall, treeLaddersLayer, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, fix, (c, r) => r * WW + c, S);

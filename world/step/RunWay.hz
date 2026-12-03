@@ -45,26 +45,58 @@ let avoidIn : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(Tk
 let tally : (Obj(TkOpq), Float, Bool, Float) -> Act(()) = fun (d, k, hz, t0) ->
   let t1 <- now(d) in let dt = (use Float in t1 - t0) in let wy <- objOf(d, "way") in let _ <- addTo(wy, "ms", dt) in
   let _ <- (if hz then (let _ <- bump(wy, "hazel") in addTo(wy, "hazelMs", dt)) else bump(wy, "js")) in let wd <- objOf(wy, "windows") in let v <- numAt(wd, k) in setAt(wd, k, (use Float in v + 1));
-let codesOf : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (d, rocks, c0, r0, w, hh) ->
+# ---- (^ticket(936)) a tile's code for the way search (the page's wayCode): what going into it costs, in thousandths of a step times 8 (dug ground its digging's, none for rock no digger digs or a boulder, deep water dear and shallow water dearer than air for a gnome without its gear), whether it is ground, the gnome can climb in it, or stand on what is under it; the boulders' tiles (rockSet); a search's window (wayWindow) #
+let bytesOf : (Obj(TkOpq), String) -> Act(Bytes) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let floatsOf : (Obj(TkOpq), String) -> Act(Floats32) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let rockSet : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun d ->
+  let s <- objOf(d, "world") in let bs <- objOf(s, "boulders") in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let st <- host("Set") in let rs <- construct(st, ()) in let n <- lenOf(bs) in
+  let inside = fun (c, r) -> (use Float in c >= 0 && c < ww && r >= 0 && r < wh) in
+  let _ <- each(0, int_of_float(n), fun j -> (let b <- nth(bs, float_of_int(j)) in let c <- numOr(b, "c", 0.) in let r <- numOr(b, "r", 0.) in
+    let _ <- (if inside(c, r) then (let _ <- call(rs, "add", (use Float in r * ww + c)) in pure(())) else pure(())) in
+    let fl <- has(b, "falling") in let oy <- numOr(b, "oy", 0.) in
+    if fl && (use Float in oy > 0) && inside(c, (use Float in r + 1)) then (let _ <- call(rs, "add", (use Float in (r + 1) * ww + c)) in pure(())) else pure(()))) in pure(rs);
+let tilesOf : (Obj(TkOpq), Obj(TkOpq)) -> Act(WayTiles) = fun (d, rocks) ->
+  let mat <- bytesOf(d, "mat") in let fx <- bytesOf(d, "fix") in let bg <- bytesOf(d, "bg") in let wat <- floatsOf(d, "wat") in let tm <- bytesOf(d, "treeMask") in
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let s <- objOf(d, "world") in let g <- objOf(s, "g") in let tool <- objOf(g, "tool") in let gear <- has(g, "gear") in
+  let cp <- has(g, "climbPack") in let kit <- numOr(g, "kit", 0.) in let k = (use Float in if kit >= 0 then floor(kit) else 0 - floor(0 - kit)) in
+  pure((mat = mat, fx = fx, bg = bg, wat = wat, tm = tm, ww = ww, wh = wh, tool = tool, gear = gear, climber = cp || (use Float in floor(k / 4) - 2 * floor(k / 8) == 1), rocks = rocks));
+let wayCode : (Obj(TkOpq), WayTiles, Float, Float) -> Act(Float) = fun (d, t, c, r) ->
+  if !((use Float in c >= 0) && (use Float in c < t.ww) && (use Float in r >= 0) && (use Float in r < t.wh)) then pure(0.) else
+    (let fi = (use Float in r * t.ww + c) in let i = int_of_float(fi) in let wi = int_of_float(t.ww) in let m <- t.mat[i] in let w <- t.wat[i] in
+      let rk <- call(t.rocks, "has", (fi, 0.)) in
+      let cost <- (if m != 0 then (let dd <- call(d, "digSteps", (float_of_int(m), r, t.tool)) in pure(use Float in if dd > 0 then 1000 + floor(dd * 1000 / 11 + 0.5) else 0))
+        else if rk then pure(0.)
+        else if (use Float in w >= 0.5) && !t.gear then (let w1 <- (if (use Float in r > 0) then t.wat[i - wi] else pure(0.)) in let w2 <- (if (use Float in r > 1) then t.wat[i - 2 * wi] else pure(0.)) in
+          pure(if (use Float in r > 0) && (use Float in w1 >= 0.5) && (use Float in r > 1) && (use Float in w2 >= 0.5) then 40000. else 1600.))
+        else pure(1000.)) in
+      let f <- t.fx[i] in let b <- t.bg[i] in let tr <- t.tm[i] in
+      let climb = m == 0 && (f == 1 || f == 3 || f == 5 || b == 1 || (use Float in w >= 0.5) || (t.climber && tr == 1)) in
+      let stand <- (if (use Float in r + 1 < t.wh) then (let j = i + wi in let mb <- t.mat[j] in let fb <- t.fx[j] in let rb <- call(t.rocks, "has", (float_of_int(j), 0.)) in
+          pure(mb != 0 || fb == 2 || fb == 4 || fb == 5 || rb)) else pure(true)) in
+      pure(use Float in cost * 8 + (if m != 0 then 4 else 0) + (if climb then 2 else 0) + (if stand then 1 else 0)));
+let wayWindow : (Float, Float, Float, Float, Float, Float, Float) -> (c0 = Float, r0 = Float, w = Float, h = Float) = fun (ww, wh, sc, sr, tc, tr, m) -> use Float in
+  let c0 = float_max(0, float_min(sc, tc) - m) in let c1 = float_min(ww - 1, float_max(sc, tc) + m) in let r0 = float_max(0, float_min(sr, tr) - m) in let r1 = float_min(wh - 1, float_max(sr, tr) + m) in
+  (c0 = c0, r0 = r0, w = c1 - c0 + 1, h = r1 - r0 + 1);
+let codesOf : (Obj(TkOpq), WayTiles, Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (d, tl, c0, r0, w, hh) ->
   let out <- list(()) in let _ <- each(0, int_of_float(use Float in w * hh), fun k -> let fk = float_of_int(k) in let r = (use Float in floor(fk / w)) in let c = (use Float in fk - r * w) in
-    let v <- call(d, "wayCode", ((use Float in c0 + c), (use Float in r0 + r), rocks)) in setAt(out, fk, v)) in pure(out);
-let lazyOf : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float, Float) -> (Float, Float) -> Act(Float) = fun (d, memo, rocks, c0, r0, w) -> fun (c, r) ->
+    let v <- wayCode(d, tl, (use Float in c0 + c), (use Float in r0 + r)) in setAt(out, fk, v)) in pure(out);
+let lazyOf : (Obj(TkOpq), Obj(TkOpq), WayTiles, Float, Float, Float) -> (Float, Float) -> Act(Float) = fun (d, memo, tl, c0, r0, w) -> fun (c, r) ->
   let k = (use Float in r * w + c) in let v <- numAt(memo, k) in
-  if (use Float in v < 0) then (let x <- call(d, "wayCode", ((use Float in c0 + c), (use Float in r0 + r), rocks)) in let _ <- setAt(memo, k, x) in pure(x)) else pure(v);
+  if (use Float in v < 0) then (let x <- wayCode(d, tl, (use Float in c0 + c), (use Float in r0 + r)) in let _ <- setAt(memo, k, x) in pure(x)) else pure(v);
 let newSet : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun xs -> let a <- host("Array") in let box <- construct(a, (xs, 0.)) in let _ <- call(box, "pop", ()) in let st <- host("Set") in let r <- host("Reflect") in call(r, "construct", (st, box));
 let mapBack : (Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (p, c0, r0, w, ww) ->
   let out <- list(()) in let n <- lenOf(p) in
   let _ <- each(0, int_of_float(n), fun k -> let i <- numAt(p, float_of_int(k)) in let q = (use Float in floor(i / w)) in setAt(out, float_of_int(k), (use Float in (r0 + q) * ww + c0 + (i - q * w)))) in pure(out);
-let winWay : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float, Float, Float, Obj(TkOpq), Obj(TkOpq), Bool) -> Act(Obj(TkOpq)) = fun (d, wn, k, s0, t0i, n, w, hh, avl, rocks, byHz) ->
-  let c0 <- numOr(wn, "c0", 0.) in let r0 <- numOr(wn, "r0", 0.) in let memo <- (let ia <- host("Int32Array") in construct(ia, n)) in let _ <- call(memo, "fill", (-1., 0.)) in
-  if byHz then (let codes <- codesOf(d, rocks, c0, r0, w, hh) in let h <- call(d, "rules", ()) in let t0 <- now(d) in
+let winWay : (Obj(TkOpq), (c0 = Float, r0 = Float, w = Float, h = Float), Float, Float, Float, Float, Float, Float, Obj(TkOpq), WayTiles, Bool) -> Act(Obj(TkOpq)) = fun (d, wn, k, s0, t0i, n, w, hh, avl, tl, byHz) ->
+  let c0 = wn.c0 in let r0 = wn.r0 in let memo <- (let ia <- host("Int32Array") in construct(ia, n)) in let _ <- call(memo, "fill", (-1., 0.)) in
+  if byHz then (let codes <- codesOf(d, tl, c0, r0, w, hh) in let h <- call(d, "rules", ()) in let t0 <- now(d) in
       let p <- call(h, "way", (codes, w, hh, s0, t0i, avl, (use Float in n * 2))) in let _ <- tally(d, k, true, t0) in pure(p))
-  else (let st <- newSet(avl) in let t0 <- now(d) in let f = callback(lazyOf(d, memo, rocks, c0, r0, w)) in
+  else (let st <- newSet(avl) in let t0 <- now(d) in let f = callback(lazyOf(d, memo, tl, c0, r0, w)) in
       let p <- call(d, "wayJS", (f, w, hh, s0, t0i, st, (use Float in n * 2))) in let _ <- tally(d, k, false, t0) in pure(p));
-let winTry : (Obj(TkOpq), Float, Float, (Float, Float, Float, Float), Obj(TkOpq), Obj(TkOpq), Bool) -> Act(Obj(TkOpq)) = fun (d, k, m, ends, av, rocks, byHz) ->
-  let (sc, sr, tc, tr) = ends in let wn <- call(d, "wayWindow", (sc, sr, tc, tr, m)) in let c0 <- numOr(wn, "c0", 0.) in let r0 <- numOr(wn, "r0", 0.) in let w <- numOr(wn, "w", 0.) in let hh <- numOr(wn, "h", 0.) in
+let winTry : (Obj(TkOpq), Float, Float, (Float, Float, Float, Float), Obj(TkOpq), WayTiles, Bool) -> Act(Obj(TkOpq)) = fun (d, k, m, ends, av, tl, byHz) ->
+  let (sc, sr, tc, tr) = ends in let wn = wayWindow(tl.ww, tl.wh, sc, sr, tc, tr, m) in let c0 = wn.c0 in let r0 = wn.r0 in let w = wn.w in let hh = wn.h in
   let avl <- avoidIn(d, av, c0, r0, w, hh) in
-  let p <- winWay(d, wn, k, (use Float in (sr - r0) * w + (sc - c0)), (use Float in (tr - r0) * w + (tc - c0)), (use Float in w * hh), w, hh, avl, rocks, byHz) in
+  let p <- winWay(d, wn, k, (use Float in (sr - r0) * w + (sc - c0)), (use Float in (tr - r0) * w + (tc - c0)), (use Float in w * hh), w, hh, avl, tl, byHz) in
   let n <- lenOf(p) in if (use Float in n > 0) then (let ww <- numOr(d, "ww", 0.) in mapBack(p, c0, r0, w, ww)) else nul(());
 let reachKeep : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, String) -> Act(()) = fun (d, p, av, start, rk) ->
   let found <- truthy(p) in let ha <- truthy(av) in let rc <- objOf(d, "reach") in let _ <- setBool(rc, "ok", !found && !ha) in let _ <- setNum(rc, "start", start) in
@@ -78,10 +110,10 @@ let whole : (Obj(TkOpq), (Float, Float, Float, Float), Obj(TkOpq)) -> Act(Obj(Tk
   let (sc, sr, tc, tr) = ends in let wy <- objOf(d, "way") in let wd <- objOf(wy, "windows") in let v <- numAt(wd, 2.) in let _ <- setAt(wd, 2., (use Float in v + 1)) in
   let t0 <- now(d) in let p <- planOld(d, tc, tr, av) in let t1 <- now(d) in let _ <- addTo(wy, "ms", (use Float in t1 - t0)) in let _ <- bump(wy, "js") in pure(p);
 let planWin : (Obj(TkOpq), (Float, Float, Float, Float), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, ends, av) ->
-  let rocks <- call(d, "rockSet", ()) in let h <- call(d, "rules", ()) in let wy <- objOf(d, "way") in let on <- has(wy, "hazelOn") in
+  let rocks <- rockSet(d) in let tl <- tilesOf(d, rocks) in let h <- call(d, "rules", ()) in let wy <- objOf(d, "way") in let on <- has(wy, "hazelOn") in
   let byHz <- (if on then (let ok <- truthy(h) in if ok then has(h, "way") else pure(false)) else pure(false)) in
-  let p <- winTry(d, 0., 32., ends, av, rocks, byHz) in let ok <- truthy(p) in
-  if ok then pure(p) else (let p2 <- winTry(d, 1., 128., ends, av, rocks, byHz) in let ok2 <- truthy(p2) in if ok2 then pure(p2) else whole(d, ends, av));
+  let p <- winTry(d, 0., 32., ends, av, tl, byHz) in let ok <- truthy(p) in
+  if ok then pure(p) else (let p2 <- winTry(d, 1., 128., ends, av, tl, byHz) in let ok2 <- truthy(p2) in if ok2 then pure(p2) else whole(d, ends, av));
 let plan : (Obj(TkOpq), Float, Float, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, tc, tr, av) ->
   let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let ww <- numOr(d, "ww", 0.) in
   let sc = (use Float in floor(gx / 1000)) in let sr = (use Float in floor((gy - 1) / 1000)) in
