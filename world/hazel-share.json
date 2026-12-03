@@ -1,13 +1,12 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.349",
- "base": 375515,
+ "version": "0.0.350",
+ "base": 375979,
  "baseBy": {
-  "helpers": 133366,
+  "helpers": 133806,
   "checks": 30539,
-  "page": 76278,
-  "glue": 102837,
-  "update": 3821,
+  "page": 76878,
+  "glue": 106082,
   "making": 13999,
   "bot": 14675
  },
@@ -214,6 +213,12 @@
    "label": "the world's steps round their parts: the wind and the leaves, the wild ones, the beavers, the caverns",
    "hazel": 7799,
    "js": 2289,
+   "cat": "update"
+  },
+  "odds": {
+   "label": "the update's small ones: the water's step and surface, the carpet's ripple, the beavers placed, the birds' rivers, a frog's lean, the jellyfish's glow and rings, digging's steps, a boulder there, the land's height, digging here",
+   "hazel": 9439,
+   "js": 2764,
    "cat": "update"
   },
   "cache": {

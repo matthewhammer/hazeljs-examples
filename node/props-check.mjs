@@ -50,7 +50,7 @@ const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array
 let seed = 8086; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 for (let c = 0; c < WW; c++) { surf0[c] = Math.round(30 + 10 * Math.sin(c / 13)); top[c] = surf0[c] + (rnd() < 0.1 ? 2 : 0); if (rnd() < 0.2) shape[surf0[c] * WW + c] = 1 + Math.floor(rnd() * 2); }
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const FLOWERS = [grab(/const inside = [^\n]*\n/), grab(/const landY = c => [^\n]*\n/), fnOf("drawShroom"), fnOf("drawPile")].join("");
+const FLOWERS = [grab(/const inside = [^\n]*\n/), ("var oddsHz = () => false;\n" + grab(/const landY = c => [^\n]*\n/) + grab(/const landYJS = c => [^\n]*\n/)), fnOf("drawShroom"), fnOf("drawPile")].join("");
 const shrooms = [], piles = []; for (let k = 0; k < 120; k++) shrooms.push({ x: Math.floor(rnd() * WW), v: rnd() < 0.5 ? 0 : 1 });
 for (let k = 0; k < 40; k++) { const max = 1 + Math.floor(rnd() * 15); piles.push({ x: Math.floor(rnd() * WW), n: Math.floor(rnd() * (max + 1)), max, seed: Math.floor(rnd() * 100000) }); }
 const S = { shrooms, piles };

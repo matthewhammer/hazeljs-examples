@@ -25,7 +25,7 @@ const BODY = `const VW = 40, Q = new Map(), LOG = []; let seedRand = 1;
   const songStep = (h, b, gx, gy) => { b.x += (rand() - 0.5) * 0.1; if (b.mode === "fly") b.fly.x1 += 0.01; };
   const FX = { rand: () => rand(),
 ${grab(/    hawk: b => [^\n]*\n/)}${grab(/    song: b => [^\n]*\n/)}${grab(/    wildCall: \(n, x, y\) => [^\n]*\n/)}  };
-  ${grab(/  const NO_RIVER = [^\n]*\n/)}${grab(/  const birdRivers = [^\n]*\n/)}${fn("swimStep")}${fn("birdsStep")}
+  ${grab(/  const NO_RIVER = [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const birdRivers = [^\n]*\n/) + grab(/  const birdRiversJS = [^\n]*\n/))}${fn("swimStep")}${fn("birdsStep") + fn("birdsStepJS")}
   return { S, LOG, birdsStep, die: v => { if (v !== undefined) seedRand = v; return seedRand; } };`;
 const page = FGH => new Function("FGH", BODY)(FGH);
 const pre = fs.readFileSync(new URL("step/bird-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Birds.hz", ROOT), "utf8");

@@ -18,7 +18,7 @@ const WW = 120, WH = 60;
 const BODY = `const mountHz = () => false; const NN = WW * WH, VW = 40; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const surf0 = new Int32Array(WW), shape = new Uint8Array(NN), SND = null, Q = new Map(); const S = { frame: 0, bunnies: [], rivers: [], cam: { x: 0 }, g: null, ride: { on: false }, mount: null };
   const frogsHz = () => !!FGH;
-  ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const landY = [^\n]*\n/)}${grab(/  const viewNear = [^\n]*\n/)}
+  ${grab(/  const rand = \(\) => [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const landY = [^\n]*\n/) + grab(/  const landYJS = [^\n]*\n/))}${grab(/  const viewNear = [^\n]*\n/)}
   ${grab(/  const bunnyJS = [\s\S]*?\n  };\n/)}${grab(/  const NEW_HOP = [^\n]*\n/)}
   ${fn("bunnyStep")}${fn("bunniesStep")}
   return { S, surf0, shape, bunniesStep, NEW_HOP, die: v => { if (v !== undefined) seedRand = v; return seedRand; } };`;

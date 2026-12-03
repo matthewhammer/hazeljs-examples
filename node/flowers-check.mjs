@@ -51,7 +51,7 @@ const mat = new Uint8Array(NN), shape = new Uint8Array(NN), fix = new Uint8Array
 let seed = 8086; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 for (let c = 0; c < WW; c++) { surf0[c] = Math.round(30 + 10 * Math.sin(c / 13)); top[c] = surf0[c] + (rnd() < 0.1 ? 2 : 0); if (rnd() < 0.2) shape[surf0[c] * WW + c] = 1 + Math.floor(rnd() * 2); }
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const FLOWERS = [grab(/const PETAL = [^\n]*\n/), grab(/const inside = [^\n]*\n/), grab(/const landY = c => [^\n]*\n/), fnOf("drawFlowers")].join("");
+const FLOWERS = [grab(/const PETAL = [^\n]*\n/), grab(/const inside = [^\n]*\n/), ("var oddsHz = () => false;\n" + grab(/const landY = c => [^\n]*\n/) + grab(/const landYJS = c => [^\n]*\n/)), fnOf("drawFlowers")].join("");
 const flowers = []; for (let k = 0; k < 120; k++) flowers.push({ x: Math.floor(rnd() * WW), v: Math.floor(rnd() * 5), n: 1 + Math.floor(rnd() * 4) });
 const S = { flowers, leaves: [], windNow: 0 };
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "fix", "at", "S", "top", "surf0", "T",

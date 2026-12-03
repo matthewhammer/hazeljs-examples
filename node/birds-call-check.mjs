@@ -52,7 +52,7 @@ function recorder() {
 // ---- made-up birds in a view of 40 by 24 tiles
 let seed = 7171; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const BIRDS = [grab(/const BIRD = \{[\s\S]*?\n  \};\n/), grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const waterY = [^\n]*\n/), fnOf("birdBody"), fnOf("drawBird"),
+const BIRDS = [grab(/const BIRD = \{[\s\S]*?\n  \};\n/), grab(/const mixHex = [^\n]*\n[^\n]*\n/), ("var oddsHz = () => false;\n" + grab(/const waterY = [^\n]*\n/) + grab(/const waterYJS = [^\n]*\n/)), fnOf("birdBody"), fnOf("drawBird"),
   "function drawFrog() {}\nfunction drawBug() {}\n"].join("");
 const S = { frame: 5000, frogs: [], bugs: [] };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH",

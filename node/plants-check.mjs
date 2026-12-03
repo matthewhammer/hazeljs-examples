@@ -24,7 +24,7 @@ const HELPERS = [grab(/const AIR = 0, SOIL = 1[^\n]*\n/), grab(/const B_NONE = 0
 const BACK = [grab(/const F_LADDER = 1[^\n]*\n/)].join("");
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const PLANTS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = \(c, pts, fill\) => [^\n]*\n/), fn("taper"), grab(/const sway = \(seed, k = 1\) => [^\n]*\n/), grab(/const swayJS = \(seed, k = 1\) => [^\n]*\n/),
-  grab(/const waterY = \(R, x, now\) => [^\n]*\n/), grab(/const bedOf = \(R, x\) => [^\n]*\n[^\n]*\n/), fn("drawRiverUnder"), fn("drawRiverOver"), fn("lotus"), fn("plantRiver")].join("");
+  ("var oddsHz = () => false;\n" + grab(/const waterY = \(R, x, now\) => [^\n]*\n/) + grab(/const waterYJS = \(R, x, now\) => [^\n]*\n/)), grab(/const bedOf = \(R, x\) => [^\n]*\n[^\n]*\n/), fn("drawRiverUnder"), fn("drawRiverOver"), fn("lotus"), fn("plantRiver")].join("");
 
 // ---- a canvas that writes down what is drawn: each fill, fillRect and stroke, with its path, colour, opacity and line width
 class Path2DRec { constructor() { this.ops = []; } rect(...args) { this.ops.push(["R", ...args]); } }

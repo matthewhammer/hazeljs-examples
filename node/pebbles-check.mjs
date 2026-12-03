@@ -11,7 +11,7 @@ const ROOT = new URL("../world/", import.meta.url), app = fs.readFileSync(new UR
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const SRC = [grab(/  const AIR = 0, SOIL = 1[^\n]*\n/), grab(/  const F_LADDER = 1[^\n]*\n/), grab(/  const at = \(c, r\) => [^\n]*\n/), grab(/  const inside = \(c, r\) => [^\n]*\n/),
-  grab(/  const boulderAt = [^\n]*\n/), grab(/  const floorAt = [^\n]*\n/), grab(/  const seededR = [^\n]*\n/), fnOf("pebblesStepJS")].join("");
+  ("var oddsHz = () => false;\n" + grab(/  const boulderAt = [^\n]*\n/) + grab(/  const boulderAtJS = [^\n]*\n/)), grab(/  const floorAt = [^\n]*\n/), grab(/  const seededR = [^\n]*\n/), fnOf("pebblesStepJS")].join("");
 const WW = 40, WH = 30, NN = WW * WH;
 let q = 11; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
 const world = () => { const mat = new Uint8Array(NN), fix = new Uint8Array(NN), wat = new Float32Array(NN);

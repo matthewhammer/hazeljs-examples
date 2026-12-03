@@ -17,7 +17,7 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const WW = 120, WH = 60;
 const BODY = `const NN = WW * WH, VW = 40; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const surf0 = new Int32Array(WW), shape = new Uint8Array(NN), SND = null, Q = new Map(); const S = { frame: 0, bugs: [], frogs: [], rivers: [], windNow: 0, cam: { x: 0 }, g: null };
-  ${grab(/  const rand = \(\) => [^\n]*\n/)}${grab(/  const landY = [^\n]*\n/)}${grab(/  const viewNear = [^\n]*\n/)}${grab(/  const waterY = [^\n]*\n/)}${grab(/  const WILD = [^\n]*\n/)}${grab(/  const wildCall = [^\n]*\n/)}
+  ${grab(/  const rand = \(\) => [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const landY = [^\n]*\n/) + grab(/  const landYJS = [^\n]*\n/))}${grab(/  const viewNear = [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const waterY = [^\n]*\n/) + grab(/  const waterYJS = [^\n]*\n/))}${grab(/  const WILD = [^\n]*\n/)}${grab(/  const wildCall = [^\n]*\n/)}
   ${grab(/  const frogJS = [\s\S]*?\n  };\n/)}${grab(/  const FROG_MODE = [^\n]*\n/)}${grab(/  const lilyPadsOf = [^\n]*\n/)}${grab(/  const NEW_JUMP = [^\n]*\n/)}
   const frogsHz = () => !!FGH;
   ${fn("frogStep")}${fn("frogsStep")}

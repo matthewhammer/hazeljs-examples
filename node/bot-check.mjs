@@ -24,7 +24,7 @@ const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1, F_LADDER = 1, F_STAIR = 3,
   const botNext = () => { if (!NEXT) return false; const n = NEXT(); BOT.cur = n.t; BOT.path = n.path; BOT.k = 0; BOT.still = 0; BOT.tries = 0; BOT.avoid = new Set(); return true; };
   const botPlan = (c, r, avoid) => { LOG.push(["replan", c, r, [...(avoid || [])]]); return REPLAN(c, r); };
   const LOGSKIP = [];
-  ${grab(/  const treeAt = [^\n]*\n/)}${grab(/  const boulderAt = [^\n]*\n/)}${grab(/  const dist = new Float64Array[^\n]*\n/)}const F_PLAT = 2, F_BRIDGE = 4;
+  ${grab(/  const treeAt = [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const boulderAt = [^\n]*\n/) + grab(/  const boulderAtJS = [^\n]*\n/))}${grab(/  const dist = new Float64Array[^\n]*\n/)}const F_PLAT = 2, F_BRIDGE = 4;
   ${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
   ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}${grab(/  const DIG_CH = [^\n]*\n/)}${grab(/  const digCan = [^\n]*\n/)}${grab(/  const digRand = [^\n]*\n/)}
   ${fn("botClimb")}${fn("botStep")}${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkip\(t\) [^\n]*\n/)}${fn("botStand")}${grab(/  function botEnter\(c, r\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const SEARCH = [^\n]*\n/)}${grab(/  const REACH = [^\n]*\n/)}const DIGS = { n: 0 };

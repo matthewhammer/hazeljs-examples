@@ -17,7 +17,7 @@ const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(ap
 const BODY = `const WW = 120, WH = 70, NN = WW * WH; const { mat, fix, wat } = W0; const S = { boulders: W0.boulders };
   ${grab(/  const AIR = 0, [^\n]*\n/)}${grab(/  const F_LADDER = 1, [^\n]*\n/)}${grab(/  const inside = [^\n]*\n/)}
   const at = (c, r) => r * WW + c;
-  ${grab(/  const boulderAt = [^\n]*\n/)}${grab(/  const floorAt = [^\n]*\n/)}
+  ${("var oddsHz = () => false;\n" + grab(/  const boulderAt = [^\n]*\n/) + grab(/  const boulderAtJS = [^\n]*\n/))}${grab(/  const floorAt = [^\n]*\n/)}
   const CLH = { fn: CH, mode: CH ? "act" : "js" }; const cloverHz = () => !!CLH.fn; let DRY = null;
   ${fn("dryLandJS")}${fn("dryLand")}
   return { dryLand, dry: () => DRY };`;

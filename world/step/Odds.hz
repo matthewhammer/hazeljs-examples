@@ -1,0 +1,89 @@
+# The update's small ones, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's waterStepJS's own part (the rows the rain can reach, found again every second; the sweep turned; the water's way and its hand-over the page's choice), waterYJS, carpetRippleJS, beaversPlacedJS, birdRiversJS, frogLeanJS, jellyGlowJS, jellyRingsJS, digStepsJS, boulderAtJS, landYJS and digOKJS. A list holding the page's own objects is left in the page's table (out) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let absF : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
+let trunc : Float -> Float = fun x -> use Float in if x < 0 then 0 - floor(0 - x) else floor(x);
+# ---- the water's step: the rows the rain can reach (three over the land's highest tile), found again every second; the sweep turned; the water's passes and its hand-over (the page's choice of way) #
+let water : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let fr <- numOr(s, "frame", 0.) in let wf <- numOr(d, "wetFrom", 0.) in
+  let _ <- (if (use Float in float_mod(fr, 60) == 0) || (use Float in wf == 0) then
+      (let top <- objOf(d, "top") in let wh <- numOr(d, "wh", 0.) in let ww <- numOr(d, "ww", 0.) in let acc = obj((m = wh)) in
+        let _ <- each(0, int_of_float(ww), fun c -> let v <- numAt(top, float_of_int(c)) in let m <- numOr(acc, "m", 0.) in if (use Float in v < m) then setF(acc, "m", v) else pure(())) in
+        let lowest <- numOr(acc, "m", 0.) in setF(d, "wetFrom", (use Float in float_max(0, lowest - 3))))
+    else pure(())) in
+  let wk <- numOr(d, "wakeFor", 0.) in let sw <- numOr(d, "sweep", 0.) in let _ <- setF(d, "sweep", (use Float in 0 - sw)) in
+  let _ <- call(d, "passes", (fr, (use Float in fr + wk), (use Float in 0 - sw))) in let _ <- call(d, "tail", ()) in pure(());
+# ---- the water's surface at x in a river, rippled by the wind #
+let waterY : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Float) = fun (d, rv, x, now) ->
+  let s <- objOf(d, "world") in let ww <- field_or(s, "windNow", 0.) in let lv <- numOr(rv, "level", 0.) in
+  let amp = (use Float in 0.02 + 0.09 * float_min(1.2, absF(ww))) in let ph = (use Float in now / 380 * (if ww >= 0 then 0 - 1 else 1)) in
+  pure(use Float in lv + amp * sin(x * 1.9 + ph) + amp * 0.4 * sin(x * 4.3 + ph * 1.7));
+# ---- the carpet's ripple: its phase on, and the wisps over it moving at speed (one let go round, to a side by chance) #
+let wisp : (Obj(TkOpq), Float) -> Obj(TkOpq) -> Act(()) = fun (d, sp) -> fun w ->
+  let u <- numOr(w, "u", 0.) in let u2 = (use Float in u + (0.03 + 0.07 * sp)) in let _ <- setF(w, "u", u2) in
+  if (use Float in u2 > 1.35) then (let _ <- setF(w, "u", (use Float in 0 - 0.3)) in let mt <- host("Math") in let r <- call(mt, "random", ()) in setF(w, "side", (if (use Float in r < 0.5) then (use Float in 0 - 1) else 1.))) else pure(());
+let ripple : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let c <- objOf(s, "carpet") in let vx <- field_or(c, "vx", 0.) in let vy <- field_or(c, "vy", 0.) in let mt <- host("Math") in let h <- call(mt, "hypot", (vx, vy)) in
+  let fast <- numOr(d, "fast", 1.) in let sp = (use Float in float_min(1, h / fast)) in let ph <- field_or(c, "ph", 0.) in let _ <- setF(c, "ph", (use Float in ph + 0.12 + 0.35 * sp)) in
+  let line <- field_or(d, "line", false) in
+  if line || (use Float in sp < 0.12) then pure(())
+  else (let hw <- has(c, "wisps") in
+    let _ <- (if hw then pure(()) else (let l <- list(()) in let _ <- each(0, 6, fun j -> let jf = float_of_int(j) in let _ <- call(l, "push", obj((u = (use Float in jf / 6 * 1.6 - 0.3), side = (if (use Float in float_mod(jf, 2) == 1) then 1. else (use Float in 0 - 1))))) in pure(())) in setO(c, "wisps", l))) in
+    let ws <- objOf(c, "wisps") in let n <- lenOf(ws) in each(0, int_of_float(n), fun k -> let w <- call(ws, "at", float_of_int(k)) in wisp(d, sp)(w)));
+# ---- the beavers placed: each settling toward the water's surface (swimming) or the land, those in view listed #
+let beaverAt : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float) -> Obj(TkOpq) -> Act(()) = fun (d, bs, c0, c1, s) -> fun b ->
+  let px <- numOr(b, "px", 0.) in let c = (use Float in floor(px)) in let rv <- call(d, "riverAt", (use Float in c + 0.5)) in let hr <- truthy(rv) in let ww <- numOr(d, "ww", 0.) in
+  let y <- (if hr then (let lv <- numOr(rv, "level", 0.) in pure(use Float in lv + 0.35)) else call(d, "landY", (use Float in float_max(0, float_min(ww - 1, c))))) in
+  let hp <- has(b, "py") in let py <- numOr(b, "py", 0.) in let _ <- setF(b, "py", (if hp then (use Float in py + (y - py) * 0.25) else y)) in
+  if (use Float in c < c0 - 3) || (use Float in c > c1 + 3) then pure(())
+  else (let py2 <- numOr(b, "py", 0.) in let ob <- host("Object") in let e <- construct(ob, ()) in let _ <- setO(e, "B", b) in let _ <- setF(e, "x", (use Float in (px + 0.5) * s)) in let _ <- setF(e, "y", (use Float in py2 * s)) in
+    let r <- host("Reflect") in let _ <- call(r, "set", (e, "swim", hr)) in let _ <- call(bs, "push", e) in pure(()));
+let placed : (Obj(TkOpq), Float, Float, Float) -> Act(()) = fun (d, c0, c1, s) ->
+  let w <- objOf(d, "world") in let bv <- objOf(w, "beavers") in let n <- lenOf(bv) in let bs <- list(()) in
+  let _ <- each(0, int_of_float(n), fun k -> let b <- call(bv, "at", float_of_int(k)) in beaverAt(d, bs, c0, c1, s)(b)) in setO(d, "out", bs);
+# ---- the birds' rivers (each bird's, or none), made again when the birds change #
+let birdRivers : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let birds <- objOf(s, "birds") in let of <- objOf(d, "riversOf") in let ob <- host("Object") in let same <- call(ob, "is", (of, birds)) in
+  let n <- lenOf(birds) in let rn <- numOr(d, "riversN", 0.) in
+  if same && (use Float in rn == n) then pure(())
+  else (let _ <- setO(d, "riversOf", birds) in let _ <- setF(d, "riversN", n) in let l <- list(()) in let none <- objOf(d, "noRiver") in
+    let _ <- each(0, int_of_float(n), fun k -> let b <- call(birds, "at", float_of_int(k)) in let hr <- has(b, "R") in let rv <- (if hr then objOf(b, "R") else pure(none)) in let _ <- call(l, "push", rv) in pure(())) in
+    setO(d, "riversL", l));
+# ---- a frog's lean as it jumps #
+let frogLean : Obj(TkOpq) -> Act(Float) = fun f ->
+  let md <- field_or(f, "mode", "") in
+  if !(md == "jump") then pure(0.)
+  else (let j <- objOf(f, "jump") in let x0 <- numOr(j, "x0", 0.) in let x1 <- numOr(j, "x1", 0.) in let y0 <- numOr(j, "y0", 0.) in let y1 <- numOr(j, "y1", 0.) in let t <- numOr(j, "t", 0.) in let h <- numOr(j, "h", 0.) in
+    let mt <- host("Math") in let pi <- numOr(mt, "PI", 0.) in let a <- call(mt, "atan2", ((use Float in (y1 - y0) - cos(pi * float_min(1, t)) * pi * h), (use Float in absF(x1 - x0) + 0.01))) in pure(use Float in a * 0.6));
+# ---- the jellyfish's glow (twelve seconds from its lighting, the last sixth fading), its rings forgotten as they fade #
+let jellyGlow : Obj(TkOpq) -> Act(Float) = fun d ->
+  let s <- objOf(d, "world") in let hj <- has(s, "jelly") in let ga <- (if hj then (let j <- objOf(s, "jelly") in let g <- field_or(j, "glowAt", 0.) in pure(g)) else pure(0.)) in
+  let at = (if (use Float in ga == 0) then (use Float in 0 - 1000 * 1000 * 1000) else ga) in let pf <- host("performance") in let nw <- call(pf, "now", ()) in
+  let t = (use Float in (nw - at) / 12000) in pure(use Float in if t < 0 || t >= 1 then 0 else if t < 0.83 then 1 else (1 - t) / 0.17);
+let jellyRings : (Obj(TkOpq), Float) -> Act(()) = fun (d, now) ->
+  let s <- objOf(d, "world") in let j <- objOf(s, "jelly") in let hr <- has(j, "rings") in let ar <- list(()) in let rs <- (if hr then objOf(j, "rings") else pure(ar)) in let n <- lenOf(rs) in let kept <- list(()) in
+  let _ <- each(0, int_of_float(n), fun k -> let r <- call(rs, "at", float_of_int(k)) in let at <- numOr(r, "at", 0.) in let age = (use Float in (now - at) / 500) in
+      if (use Float in age >= 1) || (use Float in age < 0) then pure(()) else (let _ <- call(kept, "push", r) in pure(()))) in setO(j, "rings", kept);
+# ---- digging: the steps a tile takes (by its stuff, the tool, and the world's bottom rows); a boulder there (or falling into it); the land's height at a column (half a tile up on a slope); digging on this level (the first) #
+let digSteps : (Obj(TkOpq), Float, Float, Float) -> Act(Float) = fun (d, m, r, tool) ->
+  if (use Float in m > 9) then pure(0.)
+  else (let wh <- numOr(d, "wh", 0.) in let dt <- objOf(d, "digt") in let tl = (use Float in float_min(3, float_max(0, trunc(tool)))) in
+    numAt(dt, (use Float in (tl * 10 + m) * 3 + (if r >= wh - 1 then 2 else if r >= wh - 4 then 1 else 0))));
+let boulderOne : (Obj(TkOpq), Float, Float) -> Act(Bool) = fun (b, c, r) ->
+  let bc <- numOr(b, "c", 0.) in
+  if !(use Float in bc == c) then pure(false)
+  else (let br <- numOr(b, "r", 0.) in if (use Float in br == r) then pure(true) else (let fl <- has(b, "falling") in let oy <- numOr(b, "oy", 0.) in pure(fl && (use Float in oy > 0) && (use Float in br + 1 == r))));
+let boulderAt : (Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, c, r) ->
+  let s <- objOf(d, "world") in let bs <- objOf(s, "boulders") in let n <- lenOf(bs) in let acc = obj((hit = false)) in
+  let _ <- each(0, int_of_float(n), fun k -> let b <- call(bs, "at", float_of_int(k)) in let h <- boulderOne(b, c, r) in if h then (field(acc, "hit") := true) else pure(())) in get(field(acc, "hit"));
+let landY : (Obj(TkOpq), Float) -> Act(Float) = fun (d, c) ->
+  let s0 <- objOf(d, "surf0") in let y <- numAt(s0, c) in let ins <- call(d, "inside", (c, y)) in
+  if ins then (let sh <- objOf(d, "shape") in let ww <- numOr(d, "ww", 0.) in let v <- numAt(sh, (use Float in y * ww + c)) in pure(if (use Float in v == 0) then y else (use Float in y + 0.5))) else pure(y);
+let digOK : Obj(TkOpq) -> Act(Bool) = fun d -> let s <- objOf(d, "world") in let lv <- field_or(s, "level", "") in pure(lv == "1")
