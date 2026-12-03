@@ -2,6 +2,13 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.381 (2026-12-03)
+
+- **Gnome world: the 🌰 bubble drawn in Hazel** (^ticket(947)). New world/draw/HudShare.hz, a third program of the part 🖼️ the HUD: the rows (the partly Hazel by Hazel's share, the parts meant to stay JavaScript last in blue, the whole), each row's share, bar, counts and segment of the whole, the title, the bubble's measures; the page's shareBubbleJS the twin, its dispatcher handing over the counts and the versions. New node/hudshare-check.mjs (in the hudtext check's job): 400 made-up counts, 478,592 calls on the canvas, all the same.
+- **The status line under the game in Hazel** (HudText.hz statusWords: how the rules came to be, the gnome's step and the carpet's; statusWordsJS the twin; the hudtext check: 3,000 states, 40 kinds of line, all the same).
+- **The page's other odds, gone** (Matthew: "Yes, move them"): the world's chance (caveHash) in Hazel in step/Misc.hz too, exact in Floats (as draw/Caves.hz has it in Ints), so no Hazel part calls the page's any more; the misc check compares it on 50,000 tiles and numbers. The cave life's dice (diceRefill), JavaScript's random numbers handed to Hazel, counted with calling Hazel. A row with nothing in it is not shown.
+- **Nine drawing checks build as the page does** (ground, surface, walls, tunnels, fixtures, works, sky, rooms, water): with only the preamble's types each module names (preambleFor), not the whole preamble, which had grown near a browser's stack.
+
 ## 0.0.380 (2026-12-03)
 
 - **The 🌰 bubble: the parts meant to stay JavaScript last, in blue** (Matthew: "keep this blue in the first bar count, and right justified, to indicate that it's intended to stay as JS"; "do a similar blue and right centering for the lines above it that we've discussed will not be ported"; "put all of these special blue categories last, just before the totals row"). The page's state, loading and files, saves and checks, the Hazel/JS switches, starting Hazel and 🔌 calling Hazel: each its share of all the code in blue, its bar filled from the right, its characters as every row's (0 Hazel · 153k JS; the glue's "of all · goal 0" gone), last, just above the whole. The dashboard's table the same.

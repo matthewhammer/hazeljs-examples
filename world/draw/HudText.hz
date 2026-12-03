@@ -124,4 +124,32 @@ let lineOf : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act
 let hudWords : (Obj(FmOpq), Obj(FmOpq), Bool, Obj(FmOpq)) -> Act(()) = fun (d, g, hg, o) ->
   let s <- objOf(d, "s") in let its <- objOf(s, "items") in let acc <- fresh(()) in let _ <- counts(its, acc) in let _ <- whereOf(d, s, g, hg, o) in
   let gems <- gemsOf(s, acc) in let hs <- numOr(s, "hearts", nan) in let _ <- setAny(o, "hearts", rep("❤️", hs) ++ rep("🤍", (use Float in 5 - hs))) in let _ <- setAny(o, "gems", gems) in
-  lineOf(d, s, g, o, acc)
+  lineOf(d, s, g, o, acc);
+# ---- the status line under the game (the page's statusWordsJS): how the rules came to be, and the gnome's step; into o (cls, text) #
+let say : (Obj(FmOpq), String, String) -> Act(()) = fun (o, c, t) -> let _ <- setAny(o, "cls", c) in setAny(o, "text", t);
+# the mean of a list of times, to three places ("" for none, or no list) #
+let msOf : (Obj(FmOpq), Obj(FmOpq), String) -> Act(String) = fun (d, s, k) ->
+  let h <- has(s, k) in if !h then pure("") else
+  (let a <- objOf(s, k) in let n <- numOr(a, "length", 0.) in let acc <- fresh(()) in let _ <- setNum(acc, "t", 0.) in
+   let _ <- each(0, int_of_float(n), fun j -> (let v <- call(a, "at", float_of_int(j)) in let t <- numOr(acc, "t", 0.) in setNum(acc, "t", (use Float in t + v)))) in
+   let t <- numOr(acc, "t", 0.) in if (use Float in n == 0) then pure("") else call(d, "fixed", ((use Float in t / n), 3.)));
+# the gnome's step (ms) and the carpet's (fly), into o #
+let stepWords : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, o) ->
+  let ms <- msOf(d, s, "stepMs") in let fl <- msOf(d, s, "flyMs") in let by <- field_or(s, "flyBy", "") in let _ <- setAny(o, "ms", (if ms == "" then "…" else ms)) in
+  setAny(o, "fly", (if fl == "" then "" else "; the carpet's step (" ++ (if by == "JS" then "the page's JavaScript" else "Hazel's Fly.step") ++ ") about " ++ fl ++ " ms"));
+let builtWords : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, b, o) ->
+  let _ <- stepWords(d, s, o) in let ms <- field_or(o, "ms", "") in let fly <- field_or(o, "fly", "") in let rules <- field_or(s, "rules", "") in let plain <- call(d, "plain", ()) in
+  if rules == "plain" && plain then say(o, "status ok", "⚡ The game's rules in plain JavaScript (⚙️ Advanced), the world planned by Hazel's: the gnome's step about " ++ ms ++ " ms.") else
+  (let aot <- has(b, "aot") in let bms <- numOr(b, "ms", 0.) in
+   if aot then (let a <- objOf(b, "aot") in let at <- field_or(a, "at", "") in let lib <- field_or(a, "lib", "") in let r0 <- call(d, "fixed", (bms, 0.)) in
+     say(o, "status ok", "✓ Hazel's rules, compiled ahead of time by hazel-jit (" ++ (if string_length(at) > 10 then string_sub(at, 0, 10) else at) ++ ", " ++ (if lib == "" then "a trial library" else lib) ++ "), ready in " ++ r0 ++ " ms: the gnome's step about " ++ ms ++ " ms" ++ fly ++ "."))
+   else (let comp <- has(b, "compiled") in let secs <- call(d, "fixed", ((use Float in bms / 1000), 1.)) in
+     if comp then say(o, "status ok", "✓ Hazel's rules, compiled by hazel-jit as the page loaded (" ++ secs ++ " s, the hazeljs branch's build): the gnome's step about " ++ ms ++ " ms" ++ fly ++ ".")
+     else (let reason <- field_or(b, "reason", "") in let lib <- field_or(s, "lib", "") in let npm <- field_or(d, "npm", "") in
+       say(o, "status ok", "✓ Hazel's rules, built by hazeljs " ++ (if lib == npm then "0.0.16" else "") ++ " in " ++ secs ++ " s and interpreted" ++ (if reason == "" then "" else " (not compiled: " ++ reason ++ ")") ++ ": the gnome's step about " ++ ms ++ " ms, so the world may go slowly."))));
+let statusWords : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, o) ->
+  let s <- objOf(d, "s") in let hz <- call(d, "hazel", ()) in let hb <- has(s, "built") in let b <- (if hb then objOf(s, "built") else fresh(())) in let ok <- has(b, "ok") in let aot <- has(b, "aot") in
+  if !hz && !(hb && ok && aot) then (let lf <- has(s, "libFailed") in say(o, "status wait", (if lf then "Hazel did not load: check the connection, then reload." else "⏳ Loading Hazel, whose rules plan the world and move the gnome…")))
+  else if !hb then say(o, "status wait", "⏳ Building the rules…") else if ok then builtWords(d, s, b, o)
+  else (let th <- field_or(b, "threw", "") in let es <- call(d, "errorsOf", b) in
+    say(o, "status no", "The rules have an error, so the world cannot be made: " ++ (if !(th == "") then th else if !(es == "") then es else "they did not build")))

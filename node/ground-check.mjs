@@ -55,8 +55,10 @@ const make = new Function("Q", "text", "TNOW", "WW", "mat", "shape", "surf0", "a
   `let ctx = null; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nreturn { GRH, groundLayerJS, groundLayer, groundCall, groundView, replayCalls, groundCol, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, mat, shape, surf0, (c, r) => r * WW + c);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Ground.hz", ROOT), "utf8");
+// (0.0.381) built as the page builds it: with only the preamble's types the module names (world/app.js preambleFor); the whole preamble had grown near a browser's stack
+const k0p = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0p, app.indexOf("\n  }\n", k0p) + 5) + "\nreturn preambleFor;")();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Ground", text: mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Ground", text: mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Ground.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message || String(e)) })); process.exitCode = 1; throw new Error("Ground.hz did not build"); }
 P.GRH.fn = J.value;

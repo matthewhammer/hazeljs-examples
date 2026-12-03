@@ -31,13 +31,17 @@ const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT 
   const HN = W0.HN; ${SRC}
   MSH.fn = HN; MSH.mode = HN ? "act" : "js";
   return { caveLife, holdRiver, dropStones, lerpOn, lerpOff, tailToggle, skyLightning, skyClouds };`;
-const PROGS = [["step", "Misc", "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex, treeFields = Misc.treeFields, dropChunk = Misc.dropChunk, dirtyRootsX = Misc.dirtyRootsX, dirtyRootsAt = Misc.dirtyRootsAt, worksGridFrom = Misc.worksGridFrom, workSet = Misc.workSet, hasFinder = Misc.hasFinder)"],
+const PROGS = [["step", "Misc", "(hash = Misc.hash, caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex, treeFields = Misc.treeFields, dropChunk = Misc.dropChunk, dirtyRootsX = Misc.dirtyRootsX, dirtyRootsAt = Misc.dirtyRootsAt, worksGridFrom = Misc.worksGridFrom, workSet = Misc.workSet, hasFinder = Misc.hasFinder)"],
   ["draw", "Misc", "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)"]];
 const t0 = Date.now(); const HZ = {};
 for (const [dir, name, tail] of PROGS) { const pre = fs.readFileSync(new URL(dir + "/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL(dir + "/" + name + ".hz", ROOT), "utf8");
   const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name, text: mod }], tail });
   if (!J || !J.ok || !J.compiled) { console.log(dir, name, "not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); } Object.assign(HZ, J.value); }
 console.log("compiled both programs in", Date.now() - t0, "ms");
+// (0.0.381) the world's chance in Hazel (Misc.hz hash, no longer the page's caveHash called back), against the page's: 50,000 tiles and numbers, to the bit
+{ const caveHash = new Function(grab(/  const caveHash = [^\n]*\n/) + "return caveHash;")(); let q = 5, bad = 0, first = null;
+  for (let n = 0; n < 50000; n++) { q = (q * 16807) % 2147483647; const i = n < 200 ? n : q % (896 * 208 + 31 * 6), k = n % 60; const a = caveHash(i, k), b = HZ.hash({}, i, k); if (a !== b) { bad++; if (!first) first = [i, k, a, b]; } }
+  console.log("hash: 50000 tiles and numbers,", bad ? bad + " DIFFER, first " + JSON.stringify(first) : "all the same"); if (bad) process.exitCode = 1; }
 const J = x => JSON.stringify(x, (k, v) => ArrayBuffer.isView(v) ? Array.from(v).join(",") : v);
 const run = HN => {
   CLK = 1000; const out = [], log = []; let seed = 7; const keepRandom = Math.random; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -124,4 +128,4 @@ console.log("batch 5:", A5.out.split("\n").length, "answers:", bad5 ? "differ" :
 const A = run(null), B = run(HZ); let bad = bad2 + bad5;
 for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[k][i] === B[k][i]) i++; console.log(k, "differs at", i, "\n JS " + A[k].slice(Math.max(0, i - 400), i + 300) + "\n HZ " + B[k].slice(Math.max(0, i - 400), i + 300)); }
 console.log(A.k, "answers and", A.n, "calls of the page and the canvas:", bad ? bad + " differ" : "all the same");
-process.exit(bad ? 1 : 0);
+process.exit(bad || process.exitCode ? 1 : 0);

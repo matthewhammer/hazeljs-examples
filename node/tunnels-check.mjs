@@ -60,8 +60,10 @@ const make = new Function("Q", "text", "TNOW", "WW", "WH", "mat", "shape", "bg",
   `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}\n${WORKS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { TNH, tunnelsLayerJS, tunnelsLayer, tunnelsCall, backCol, replayCalls, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, mat, shape, bg, surf0, (c, r) => r * WW + c, (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, tex, edges, drawRootChunks, WK);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Tunnels.hz", ROOT), "utf8");
+// (0.0.381) built as the page builds it: with only the preamble's types the module names (world/app.js preambleFor); the whole preamble had grown near a browser's stack
+const k0p = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0p, app.indexOf("\n  }\n", k0p) + 5) + "\nreturn preambleFor;")();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Tunnels", text: mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Tunnels", text: mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Tunnels.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message || String(e)) })); process.exit(1); }
 P.TNH.fn = J.value; J.value.colours(P.TNH.cols);

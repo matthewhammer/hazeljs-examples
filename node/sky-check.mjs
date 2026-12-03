@@ -47,8 +47,10 @@ const make = new Function("env", "S", "newCanvas", "dropCanvas", "Q", "text", "T
   `let ctx = null; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nconst skyClouds = skyCloudsJS, skyLightning = typeof skyLightningJS === "function" ? skyLightningJS : () => {};   /* (2026-12-02: the misc part dispatches them; their JavaScript here) */\nreturn { SKYC, SKYH, skyClouds, skyLayerJS, skyPaintList, skyPaintBuf, skyView, skyLayer, setCtx: g => { ctx = g; } };`);
 const P = make(env, S, newCanvas, () => {}, new URLSearchParams(""), async () => "", () => performance.now(), 896, 80, 56, 32);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
+// (0.0.381) built as the page builds it: with only the preamble's types the module names (world/app.js preambleFor); the whole preamble had grown near a browser's stack
+const k0p = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0p, app.indexOf("\n  }\n", k0p) + 5) + "\nreturn preambleFor;")();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message) })); process.exitCode = 1; throw new Error("Sky.hz did not build"); }
 P.SKYH.fn = J.value;

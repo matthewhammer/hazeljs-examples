@@ -1,0 +1,89 @@
+# The 🌰 bubble, in Hazel (^ticket(947), 0.0.381; the page's shareBubbleJS, a third program of the HUD's part): Hazel and JavaScript in the code running now, by part. Its rows: the partly Hazel first, by Hazel's share (ties as listed), a part with nothing in it left out; then the parts meant to stay JavaScript, in their own order, in blue, each its share of all the code with its bar filled from the right; the whole last. Each row its share, its bar, its characters each way, and its segment of the whole. The page hands over its list of parts (cats: key and label), the parts meant to stay JavaScript (stay), the counts by part (by: hz, js), the version shown (ver) and the one counted at (counted) #
+let fs : (Obj(FmOpq), String) -> Act(()) = fun (c, col) -> let r <- host("Reflect") in let _ <- call(r, "set", (c, "fillStyle", col)) in pure(());
+let txt : (Obj(FmOpq), String, Float, Float) -> Act(()) = fun (c, t, x, y) -> let _ <- call(c, "fillText", (t, x, y)) in pure(());
+let rect : (Obj(FmOpq), Float, Float, Float, Float) -> Act(()) = fun (c, x, y, w, h) -> let _ <- call(c, "fillRect", (x, y, w, h)) in pure(());
+let rnd : Float -> Float = fun v -> use Float in floor(v + 0.5);
+let tw : (Obj(FmOpq), String) -> Act(Float) = fun (c, t) -> let m <- call(c, "measureText", t) in field_or(m, "width", 0.);
+# a count of characters in its most natural suffix: k up to 999k, then M with three places #
+let kM : Float -> String = fun n -> if (use Float in rnd(n / 1000) >= 1000) then to_fixed((use Float in n / 1000000), 3) ++ "M" else if (use Float in n >= 1000) then js_string(rnd((use Float in n / 1000))) ++ "k" else js_string(n);
+# a share to a tenth of a percent, 100 only when it is all of it #
+let pctText : Float -> String = fun p -> if (use Float in p >= 1) then "100" else to_fixed((use Float in float_min(999, rnd(p * 1000)) / 10), 1);
+let pctOf : ShareRow -> Float = fun r -> use Float in r.hz / float_max(1, r.hz + r.js);
+# ---- the rows: the page's list of parts with their counts, in its order #
+let catsFrom : (Obj(FmOpq), Obj(FmOpq), Float, Float) -> Act([ShareRow]) = fun (cats, by, i, n) ->
+  if (use Float in i >= n) then pure([]) else
+  (let rf <- host("Reflect") in let ent <- call(cats, "at", i) in let k <- call(rf, "get", (ent, 0.)) in let lab <- call(rf, "get", (ent, 1.)) in let b <- call(rf, "get", (by, k)) in
+   let hz <- field_or(b, "hz", 0.) in let js <- field_or(b, "js", 0.) in let rest <- catsFrom(cats, by, (use Float in i + 1), n) in pure((key = k, label = lab, hz = hz, js = js, i = i) :: rest));
+let inStay : (Obj(FmOpq), String, Float, Float) -> Act(Bool) = fun (st, k, i, n) ->
+  if (use Float in i >= n) then pure(false) else (let x <- call(st, "at", i) in if x == k then pure(true) else inStay(st, k, (use Float in i + 1), n));
+# the partly Hazel: not meant to stay JavaScript, and with something in it #
+let mains : (Obj(FmOpq), Float, [ShareRow]) -> Act([ShareRow]) = fun (st, n, l) ->
+  case l
+  | [] => pure([])
+  | r :: more => (let rest <- mains(st, n, more) in let s <- inStay(st, r.key, 0., n) in pure(if !s && (use Float in r.hz + r.js > 0) then r :: rest else rest))
+  end;
+let findK : (String, [ShareRow]) -> [ShareRow] = fun (k, l) -> case l | [] => [] | r :: more => if r.key == k then [r] else findK(k, more) end;
+let staysOf : (Obj(FmOpq), Float, Float, [ShareRow]) -> Act([ShareRow]) = fun (st, i, n, all) ->
+  if (use Float in i >= n) then pure([]) else (let k <- call(st, "at", i) in let rest <- staysOf(st, (use Float in i + 1), n, all) in pure(findK(k, all) @ rest));
+# by Hazel's share, most first, ties in the page's order #
+let before : (ShareRow, ShareRow) -> Bool = fun (a, b) -> let pa = pctOf(a) in let pb = pctOf(b) in (use Float in pa > pb) || ((use Float in pa == pb) && (use Float in a.i < b.i));
+let ins : (ShareRow, [ShareRow]) -> [ShareRow] = fun (x, l) -> case l | [] => [x] | y :: more => if before(x, y) then x :: l else y :: ins(x, more) end;
+let sortRows : [ShareRow] -> [ShareRow] = fun l -> case l | [] => [] | x :: more => ins(x, sortRows(more)) end;
+let count : [ShareRow] -> Float = fun l -> case l | [] => 0. | r :: more => (use Float in 1 + count(more)) end;
+let sumHz : [ShareRow] -> Float = fun l -> case l | [] => 0. | r :: more => (use Float in r.hz + sumHz(more)) end;
+let sumJs : [ShareRow] -> Float = fun l -> case l | [] => 0. | r :: more => (use Float in r.js + sumJs(more)) end;
+let widest : (Obj(FmOpq), [ShareRow], Float) -> Act(Float) = fun (c, l, w) ->
+  case l | [] => pure(w) | r :: more => (let x <- tw(c, r.label) in widest(c, more, (use Float in float_max(w, x)))) end;
+# ---- the whole's bar in each row: a segment for each part with any Hazel, gold, then each with any JavaScript, blue; this row's lit (all of them on the whole's) #
+let seg : (Obj(FmOpq), Float, Float, Float, Float, String) -> Act(Float) = fun (c, at, sw, my, mt, col) ->
+  let _ <- fs(c, col) in let _ <- rect(c, rnd(at), my, (use Float in float_max(1, rnd(at + sw) - rnd(at) - 1)), mt) in pure((use Float in at + sw));
+let golds : (Obj(FmOpq), ShareGeo, [ShareRow], Float, Float, Float, Float, Float, Bool) -> Act(Float) = fun (c, g, l, k, i, at, my, mt, all) ->
+  case l
+  | [] => pure(at)
+  | r :: more => (let at2 <- (if (use Float in r.hz > 0) then seg(c, at, (use Float in g.mw * r.hz / float_max(1, g.hz + g.js)), my, mt, (if all || (use Float in k == i) then "#ffb02e" else "#6b5a33")) else pure(at)) in
+      golds(c, g, more, (use Float in k + 1), i, at2, my, mt, all))
+  end;
+let blues : (Obj(FmOpq), ShareGeo, [ShareRow], Float, Float, Float, Float, Float, Bool) -> Act(Float) = fun (c, g, l, k, i, at, my, mt, all) ->
+  case l
+  | [] => pure(at)
+  | r :: more => (let at2 <- (if (use Float in r.js > 0) then seg(c, at, (use Float in g.mw * r.js / float_max(1, g.hz + g.js)), my, mt, (if all || (use Float in k == i) then "#5aa8ff" else "#2f4a66")) else pure(at)) in
+      blues(c, g, more, (use Float in k + 1), i, at2, my, mt, all))
+  end;
+let mix : (Obj(FmOpq), ShareGeo, [ShareRow], Float, Float, Float, Float, Bool) -> Act(()) = fun (c, g, l, i, mx, my, mt, all) ->
+  let at <- golds(c, g, l, 0., i, mx, my, mt, all) in let _ <- blues(c, g, l, 0., i, at, my, mt, all) in pure(());
+# ---- a row: its label, its share in gold, its bar from the left, its counts, its segment of the whole; or, a part meant to stay JavaScript (stay), its share of all the code in blue and its bar from the right #
+let rowBar : (Obj(FmOpq), ShareGeo, [ShareRow], Float, ShareRow, Float, Float, Bool, Bool) -> Act(()) = fun (c, g, l, i, r, p, ty, bold, stay) ->
+  let bx = (use Float in g.x + 8 + g.lw + 12 + g.nw) in let bt = (use Float in float_max(3, rnd(g.lh * 0.22))) in let byy = (use Float in ty + rnd(g.lh * 0.32)) in let fw = (use Float in float_max(1, rnd(g.bw * p))) in
+  let _ <- fs(c, (if stay then "#3d4a55" else "#555a66")) in let _ <- rect(c, bx, byy, g.bw, bt) in
+  let _ <- fs(c, (if stay then "#5ad8ff" else "#ffb02e")) in let _ <- (if stay then rect(c, (use Float in bx + g.bw - fw), byy, fw, bt) else rect(c, bx, byy, rnd((use Float in g.bw * p)), bt)) in
+  let _ <- fs(c, "#c9c3b3") in let _ <- txt(c, kM(r.hz) ++ " Hazel · " ++ kM(r.js) ++ " JS", (use Float in bx + g.bw + 12), ty) in
+  mix(c, g, l, i, (use Float in bx + g.bw + 12 + g.cw + 12), byy, bt, bold);
+let row : (Obj(FmOpq), ShareGeo, [ShareRow], Float, ShareRow, Bool, Bool) -> Act(()) = fun (c, g, l, i, r, bold, stay) ->
+  let ty = (use Float in g.y + 4 + (i + 1) * g.lh) in let p = (if stay then (use Float in r.js / float_max(1, g.hz + g.js)) else pctOf(r)) in
+  let _ <- fs(c, (if bold then "#ffffff" else "#e8e2d0")) in let _ <- txt(c, r.label, (use Float in g.x + 8), ty) in
+  let _ <- fs(c, (if stay then "#5ad8ff" else "#ffb02e")) in let _ <- txt(c, pctText(p) ++ "%", (use Float in g.x + 8 + g.lw + 12), ty) in
+  rowBar(c, g, l, i, r, p, ty, bold, stay);
+let rowsFrom : (Obj(FmOpq), ShareGeo, [ShareRow], [ShareRow], Float, Float) -> Act(()) = fun (c, g, l, rest, i, stay0) ->
+  case rest | [] => pure(()) | r :: more => (let _ <- row(c, g, l, i, r, false, (use Float in i >= stay0)) in rowsFrom(c, g, l, more, (use Float in i + 1), stay0)) end;
+# ---- the bubble's rows, and how many of them are meant to stay JavaScript #
+let rowsOf : (Obj(FmOpq), Obj(FmOpq)) -> Act(([ShareRow], Float)) = fun (d, by) ->
+  let cats <- field_or(d, "cats", by) in let st <- field_or(d, "stay", by) in let nc <- field_or(cats, "length", 0.) in let ns <- field_or(st, "length", 0.) in
+  let all <- catsFrom(cats, by, 0., nc) in let ms <- mains(st, ns, all) in let ss <- staysOf(st, 0., ns, all) in pure((sortRows(ms) @ ss, count(ss)));
+let titleOf : Obj(FmOpq) -> Act(String) = fun d ->
+  let ver <- field_or(d, "ver", "?") in let counted <- field_or(d, "counted", "") in
+  pure("🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world " ++ ver ++ (if !(counted == "") && !(counted == ver) then " (counted at " ++ counted ++ ")" else ""));
+# its measures: as wide as its title or its widest row, its foot at foot, moved left to fit the canvas (cvw wide) #
+let geoOf : (Obj(FmOpq), Obj(FmOpq), [ShareRow], String, Float, Float, Float) -> Act(ShareGeo) = fun (c, d, l, title, x0, foot, lh) ->
+  let lw <- widest(c, l, 0.) in let nw <- tw(c, "100.0%  ") in let cw <- tw(c, "0.000M Hazel · 000k JS") in let tl <- tw(c, title) in let cvw <- field_or(d, "cvw", 0.) in
+  let bw = (use Float in float_max(60, lh * 5)) in let mw = (use Float in float_max(120, lh * 11)) in
+  let w = (use Float in float_max(tl, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16) in let h = (use Float in lh * (count(l) + 2) + 12) in
+  pure((x = (use Float in float_max(4, float_min(x0, cvw - w - 4))), y = (use Float in foot - h), w = w, h = h, lh = lh, lw = lw, nw = nw, bw = bw, cw = cw, mw = mw, hz = sumHz(l), js = sumJs(l)));
+# ---- the bubble (the page's shareBubbleJS): c the canvas, d the page's table, by the counts; x0 where it would start, foot its foot, lh a line's height #
+let bubble : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Float, Float, Float) -> Act(()) = fun (c, d, by, x0, foot, lh) ->
+  let rs <- rowsOf(d, by) in
+  case rs
+  | (l, nss) => (let title <- titleOf(d) in let g <- geoOf(c, d, l, title, x0, foot, lh) in let n = count(l) in
+      let _ <- fs(c, "rgba(0,0,0,0.78)") in let _ <- call(c, "beginPath", ()) in let _ <- call(c, "roundRect", (g.x, g.y, g.w, g.h, 6.)) in let _ <- call(c, "fill", ()) in
+      let _ <- fs(c, "#ffb02e") in let _ <- txt(c, title, (use Float in g.x + 8), (use Float in g.y + 4)) in let _ <- rowsFrom(c, g, l, l, 0., (use Float in n - nss)) in
+      row(c, g, l, n, (key = "", label = "all the code running", hz = g.hz, js = g.js, i = n), true, false))
+  end

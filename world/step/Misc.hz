@@ -16,7 +16,17 @@ let pushNum : (Obj(TkOpq), Float) -> Act(()) = fun (a, x) -> let _ <- call(a, "p
 let bytesOf : (Obj(TkOpq), String) -> Act(Bytes) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
 let floatsOf : (Obj(TkOpq), String) -> Act(Floats32) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
 let fabs : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
-let hash : (Obj(TkOpq), Float, Float) -> Act(Float) = fun (d, i, k) -> call(d, "caveHash", (i, k));
+# (a exclusive-or b, two whole numbers below 2^32, a bit at a time: JavaScript's ^ on them, as unsigned) #
+let xb : (Float, Float) -> Float = fun (a, b) ->
+  if (use Float in a == 0) && (use Float in b == 0) then 0. else
+  (let ha = (use Float in floor(a / 2)) in let hb = (use Float in floor(b / 2)) in let bit = (if (use Float in a - 2 * ha == b - 2 * hb) then 0. else 1.) in
+   let rest = xb(ha, hb) in (use Float in bit + 2 * rest));
+# ---- the world's chance, of a tile and a number, 0 to 1 (the page's caveHash, as draw/Caves.hz has it in Int: 0.0.381, no longer the page's, called back for; every step exact in a Float, each product below 2^53) #
+let hash : (Obj(TkOpq), Float, Float) -> Act(Float) = fun (d, i, k) ->
+  let t32 = (use Float in 65536 * 65536) in let md = fun (a, b) -> (use Float in a - floor(a / b) * b) in
+  let x = md((use Float in i * 374761393 + k * 668265263), t32) in let y = xb(x, (use Float in floor(x / 8192))) in
+  let z = md((use Float in md(floor(y / 65536) * 1274126177, 65536) * 65536 + md(y, 65536) * 1274126177), t32) in
+  pure((use Float in xb(z, floor(z / 65536)) / t32));
 # ---- a cavern's life (the page's caveLife): made once and kept on it: its roosts (open cave tiles under rock, half of them by the hash) and its pond's top tiles; up to 4-8 bats hanging at roosts, 2-4 fish in the pond #
 let lifeScan : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, cs, roosts, ponds) ->
   let mat <- bytesOf(d, "mat") in let bg <- bytesOf(d, "bg") in let wat <- floatsOf(d, "wat") in let ww <- numOr(d, "ww", 0.) in let nn <- numOr(d, "nn", 0.) in let n <- lenOf(cs) in

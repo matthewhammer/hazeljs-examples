@@ -1470,7 +1470,7 @@
   const miscHz = () => MSH.mode !== "js" && !!MSH.fn;
   let MISC = null;
   const miscOf = () => MISC || (MISC = { world: S, bot: BOT, lerp: LERP, skyc: SKYC, depths: CLOUD_DEPTHS, mat, bg, wat, ww: WW, wh: WH, nn: NN, get vw() { return VW; }, get vh() { return VH; }, get ctx() { return ctx; },
-    caveHash: (i, k) => caveHash(i, k), wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
+    wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
     greatBox: G => greatBox(G), sway: (sd, k) => sway(sd, k), ladderTree: (c, r) => ladderTree(c, r) || null,   /* (none answers null: undefined would reach Hazel as (), which counts as true) */ tallBox: t => tallBox(t), surf0,
     get rootChunks() { return rootChunks; }, get rch() { return RCH; }, get wk() { return WK; }, dropCanvas: cv => dropCanvas(cv),   // (batch 5)
     now: () => performance.now(), out: null });
@@ -7596,7 +7596,8 @@
   const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
   function hudBuild() {   // (0.0.378, ^ticket(947): and the HUD's words, draw/HudText.hz, a program of its own)
     return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords)", trim: true, needs: ["cellWords", "hudWords"] }]);
+      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
+      { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] }]);   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
@@ -7936,7 +7937,9 @@
   let HUDTXT = null;
   const hudTextOf = () => HUDTXT || (HUDTXT = { get mat() { return mat; }, get wat() { return wat; }, get ww() { return WW; }, get wh() { return WH; }, about: ABOUT, names: NAME, pores: PORES,
     boulderAt: (c, r) => boulderAt(c, r), digStepsOf: (m, r, g) => digSteps(m, r, g.tool), fixed1: x => x.toFixed(1), granite: GRANITE, mason: MASON, timber: TIMBER,
-    s: S, bot: BOT, surf: surf0, riverAt: x => riverAt(x), numf: n => NUMF.format(n) });
+    s: S, bot: BOT, surf: surf0, riverAt: x => riverAt(x), numf: n => NUMF.format(n),
+    hazel: () => !!window.Hazel, plain: () => !!window.WorldPlain, npm: LIB_NPM, fixed: (x, n) => x.toFixed(n),   // (0.0.381: the status line's)
+    errorsOf: b => (b.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).join("; ") });
   function cellWords(g) { return hudHz() && HDH.fn.cellWords ? HDH.fn.cellWords(hudTextOf(), g) : cellWordsJS(g); }
   // (^ticket(947)) the status line's words, out of hud(): the speed run's, the hearts, the gems, what is had and ridden, the wind,
   // where the gnome is and the place's name; by draw/HudText.hz hudWords when the HUD is Hazel's (hudWordsJS the twin), into one
@@ -8058,16 +8061,23 @@
     cv.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && over(at(e))) PERF.shareOpen = !PERF.shareOpen; }, { passive: true }); }
   // (the bubble: to the right of the frame times, its foot level with theirs; a row a category, its share of Hazel in the code
   // running now, a bar as the HUD's, and the characters each way)
+  // (^ticket(947), 0.0.381) the bubble drawn by draw/HudShare.hz bubble when the HUD is Hazel's (shareBubbleJS the twin): the page hands
+  // over the counts by part, its list of parts and those meant to stay JavaScript, the version shown and the one counted at
+  const SHT = { cats: SHARE_CATS, stay: STAY_JS, ver: "", counted: "", cvw: 0 };
   function shareBubble(c, x, foot, lh) {
-    const by = hazelShareBy(); if (!by) return; const K = n => Math.round(n / 1000) >= 1000 ? (n / 1e6).toFixed(3) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);   // (Matthew, 2026-12-03: "Each number uses the most natural suffix": k up to 999k, then M with three places, as 1.227M; as on the dashboard)
+    const by = hazelShareBy(); if (!by) return;
+    const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
+    if (hudHz() && HDH.fn.bubble) { SHT.ver = ver; SHT.counted = counted || ""; SHT.cvw = cv.width; HDH.fn.bubble(c, SHT, by, x, foot, lh); } else shareBubbleJS(c, x, foot, lh, by, ver, counted);
+  }
+  function shareBubbleJS(c, x, foot, lh, by, ver, counted) {
+    const K = n => Math.round(n / 1000) >= 1000 ? (n / 1e6).toFixed(3) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);   // (Matthew, 2026-12-03: "Each number uses the most natural suffix": k up to 999k, then M with three places, as 1.227M; as on the dashboard)
     // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed. And
     // 2026-12-03: the parts meant to stay JavaScript, STAY_JS, last, just above the whole, in blue, their bars filled from the right)
     const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), cats = SHARE_CATS.map(([k, label], i) => ({ k, i, r: [label, by[k].hz, by[k].js] }));
-    const rows = cats.filter(o => !STAY_JS.includes(o.k)).sort((a, b) => pctOf(b.r) - pctOf(a.r) || a.i - b.i).concat(STAY_JS.map(k => cats.find(o => o.k === k))).map(o => o.r);
+    const rows = cats.filter(o => !STAY_JS.includes(o.k) && o.r[1] + o.r[2] > 0).sort((a, b) => pctOf(b.r) - pctOf(a.r) || a.i - b.i).concat(STAY_JS.map(k => cats.find(o => o.k === k))).map(o => o.r);
     const stay0 = rows.length - STAY_JS.length; let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
     // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
-    const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
     const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = c.measureText("0.000M Hazel · 000k JS").width;
     const mw = Math.max(120, lh * 11), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
@@ -8809,18 +8819,23 @@
 
   // ---- the rules: Hazel's library (with hazel-jit: the hazeljs branch's build; else npm's 0.0.16), the program built and,
   // where the library can, compiled; then the world made from its plan
-  function drawStatus() {
-    const st = $("status"), b = S.built;
-    if (!window.Hazel && !(b && b.ok && b.aot)) { st.className = "status wait"; st.textContent = S.libFailed ? "Hazel did not load: check the connection, then reload." : "⏳ Loading Hazel, whose rules plan the world and move the gnome…"; return; }
-    if (!b) { st.className = "status wait"; st.textContent = "⏳ Building the rules…"; return; }
+  // (^ticket(947), 0.0.381) the status line under the game, how the rules came to be and the gnome's step: its words by draw/HudText.hz
+  // statusWords when the HUD is Hazel's (statusWordsJS the twin), the line set here
+  const SWO = { cls: "", text: "", ms: "", fly: "" };
+  function drawStatus() { const st = $("status"), o = hudHz() && HDH.fn.statusWords ? (HDH.fn.statusWords(hudTextOf(), SWO), SWO) : statusWordsJS(SWO); st.className = o.cls; st.textContent = o.text; }
+  function statusWordsJS(o) {
+    const b = S.built;
+    if (!window.Hazel && !(b && b.ok && b.aot)) { o.cls = "status wait"; o.text = S.libFailed ? "Hazel did not load: check the connection, then reload." : "⏳ Loading Hazel, whose rules plan the world and move the gnome…"; return o; }
+    if (!b) { o.cls = "status wait"; o.text = "⏳ Building the rules…"; return o; }
     if (b.ok) { const ms = S.stepMs.length ? (S.stepMs.reduce((a, v) => a + v, 0) / S.stepMs.length).toFixed(3) : "…";
       const fly = S.flyMs && S.flyMs.length ? `; the carpet's step (${S.flyBy === "JS" ? "the page's JavaScript" : "Hazel's Fly.step"}) about ${(S.flyMs.reduce((a, v) => a + v, 0) / S.flyMs.length).toFixed(3)} ms` : "";
-      if (S.rules === "plain" && window.WorldPlain) { st.className = "status ok"; st.textContent = `⚡ The game's rules in plain JavaScript (⚙️ Advanced), the world planned by Hazel's: the gnome's step about ${ms} ms.`; return; }
-      if (b.aot) { st.className = "status ok"; st.textContent = `✓ Hazel's rules, compiled ahead of time by hazel-jit (${b.aot.at ? b.aot.at.slice(0, 10) : ""}, ${b.aot.lib || "a trial library"}), ready in ${b.ms.toFixed(0)} ms: the gnome's step about ${ms} ms${fly}.`; return; }
-      st.className = "status ok"; st.textContent = b.compiled ? `✓ Hazel's rules, compiled by hazel-jit as the page loaded (${(b.ms / 1000).toFixed(1)} s, the hazeljs branch's build): the gnome's step about ${ms} ms${fly}.`
-        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.16" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return; }
-    st.className = "status no";
-    st.textContent = "The rules have an error, so the world cannot be made: " + (b.threw || (b.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).join("; ") || "they did not build");
+      if (S.rules === "plain" && window.WorldPlain) { o.cls = "status ok"; o.text = `⚡ The game's rules in plain JavaScript (⚙️ Advanced), the world planned by Hazel's: the gnome's step about ${ms} ms.`; return o; }
+      if (b.aot) { o.cls = "status ok"; o.text = `✓ Hazel's rules, compiled ahead of time by hazel-jit (${b.aot.at ? b.aot.at.slice(0, 10) : ""}, ${b.aot.lib || "a trial library"}), ready in ${b.ms.toFixed(0)} ms: the gnome's step about ${ms} ms${fly}.`; return o; }
+      o.cls = "status ok"; o.text = b.compiled ? `✓ Hazel's rules, compiled by hazel-jit as the page loaded (${(b.ms / 1000).toFixed(1)} s, the hazeljs branch's build): the gnome's step about ${ms} ms${fly}.`
+        : `✓ Hazel's rules, built by hazeljs ${S.lib === LIB_NPM ? "0.0.16" : ""} in ${(b.ms / 1000).toFixed(1)} s and interpreted${b.reason ? " (not compiled: " + b.reason + ")" : ""}: the gnome's step about ${ms} ms, so the world may go slowly.`; return o; }
+    o.cls = "status no";
+    o.text = "The rules have an error, so the world cannot be made: " + (b.threw || (b.errors || []).map(e => (e.module ? e.module + ": " : "") + String(e.message || e).replace(/\s+/g, " ")).join("; ") || "they did not build");
+    return o;
   }
   setInterval(() => { if (S.built && S.built.ok) drawStatus(); }, 3000);
   let L = null, timer = 0;

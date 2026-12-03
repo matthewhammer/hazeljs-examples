@@ -234,3 +234,6 @@ type SmGreat = (kind = Float, x = Float, foot = Float, limbs = Obj(FmOpq)) in
 type SmCols = (cache = Obj(FmOpq), soil = Float, hue = Obj(FmOpq), bands = Obj(FmOpq)) in
 # A digger's picture (2026-12-02): its size (s), the super digger or the good one, the clock and the page's pi #
 type PickView = (s = Float, sup = Bool, now = Float, pi = Float) in
+# The 🌰 bubble's (2026-12-03, draw/HudShare.hz): a row, its part's key and label, its Hazel and JavaScript (characters) and its place in the page's list; and the bubble's measures, its corner (x, y), width and height (w, h), a line's height, the widths of the labels, the share, the bar, the counts and the mix, and all the Hazel and JavaScript #
+type ShareRow = (key = String, label = String, hz = Float, js = Float, i = Float) in
+type ShareGeo = (x = Float, y = Float, w = Float, h = Float, lh = Float, lw = Float, nw = Float, bw = Float, cw = Float, mw = Float, hz = Float, js = Float) in
