@@ -1,0 +1,3 @@
+# The game's constant tables' vocabulary (^ticket(937), 2026-12-03): a value as JavaScript has it, written in Hazel: a string, a number, true or false, null, a list of values, an object of named values (in its order) #
+type Js = + Str(String) + Num(Float) + Flag(Bool) + Nil + List([Js]) + Rec([(String, Js)]) in
+type DtOpq = (opq = Bool) in

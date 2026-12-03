@@ -1,0 +1,22 @@
+# Gnome world's constant tables: world/data/Tables.hz written from world/app.js today (node/data-tables.mjs), and built as the page builds it,
+# every table the page's own, its fields in the same order (^ticket(937), 0.0.387). Node only.
+name: data check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/data/Tables.hz", "world/data/preamble.hz", "world/app.js", "node/data-tables.mjs", "node/data-check.mjs", ".github/workflows/data-check.yml"]
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: the constant tables, Hazel's and the page's, in Node
+        run: |
+          set -o pipefail
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/data-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

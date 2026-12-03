@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.387 (2026-12-03)
+
+- **Gnome world: the 📋 constant tables in Hazel** (^ticket(937); Matthew: "is it possible to port the data and tables to Hazel too?" ... "ok, good plan", and 12-03: one precompiled data part, the JS copies kept for the first moments and counted as twins). New world/data/Tables.hz, a part of its own (⚙️ Advanced's 📋 box, and 🌰 Most Hazel): 28 tables (the items, the birds, the bubble's parts, the trees' looks, the rides, the clouds' depths, the rabbits' fur and the rest) as Hazel values, written by node/data-tables.mjs from the page's literals; once built, each of the page's tables is filled again from Hazel's. New node/data-check.mjs and its job: Tables.hz written from app.js today, and every table the page's own, its fields in the same order. The constants row in the 🌰 count: 11.2k of Hazel for 7.4k of JavaScript (the one Set, the old beards' colours, stays).
+
 ## 0.0.386 (2026-12-03)
 
 - **The hudtext check green again**: 0.0.385 gave the 🌰 count's table of parts a getter for the menu (menusHz), and node/hudperf-check.mjs's stand-in page had no menusHz, so it failed; now it has one (on or off each frame, the menu among the made-up count file's parts). The page itself was right.
