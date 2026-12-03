@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.369 (2026-12-03)
+
+- **Gnome world: Clover ridden or not, by Hazel** (^ticket(942), rides batch 2). world/page/Toggles.hz also does the page's rideToggle: off Clover only on the ground, swimming, under water or on a ladder ("Wait till she lands" else), she staying where she is left and the gnome stepping aside if there is room; on, when she is near and not hopping, her carrot first if she is not tame yet. The page's rideToggle stays as the twin. The page copies the raw values Hazel hands over (a missing one would come back from Hazel as (), an empty array) and reads the gnome's facing as JavaScript does. node/toggles-check.mjs: 1000 actions and the two short ways by hand, 313 calls of the page, 15 kinds of banner, the same both ways.
+- version.json gives the day a version is released again (0.0.367 and 0.0.368 kept 12-02's).
+
 ## 0.0.368 (2026-12-03)
 
 - **Gnome world: the rides' toggles by Hazel** (^ticket(942), rides batch 1). New world/page/Toggles.hz, built with page/Input.hz when the input is Hazel's: the magic carpet and the flying jellyfish each turned on or off (off whatever else is ridden first, the room checked, the gnome lifted off the ground), a ride taken by name (or where it still lies), and the mount button (R) choosing what to ride: the rides' menu when two or more can be taken, the one that can, or the next; off the one ridden. The page's carpetToggle, jellyToggle, rideOnto and mountToggle stay as the twins. New node/toggles-check.mjs and its job: 600 actions on a world that changes as it goes, 317 calls of the page and 11 kinds of banner, the world the same after each, both ways. 🌰 the share counts it on the rides row.

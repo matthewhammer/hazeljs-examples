@@ -4665,7 +4665,8 @@
     pickups();
   }
   const nearClover = () => { const g = S.g, M = S.mount; return !!(g && M && !S.ride.on && Math.abs(M.x - g.x) < 1700 && Math.abs(M.y - g.y) < 1500); };
-  function rideToggle() {
+  function rideToggle() { if (ridesHz()) { KEYH.fn.cloverToggle(ridesOf()); return; } rideToggleJS(); }   // (^ticket(942) rides batch 2: page/Toggles.hz cloverToggle, when the input is Hazel's)
+  function rideToggleJS() {
     const g = S.g, R = S.ride, M = S.mount; if (!g || !M || S.faintAt || BOT.on) return;
     const say = text => { S.banner = { text, t: performance.now() }; };
     // (0.0.124; Matthew: "stuck state with clover. cannot dismount -- not on solid ground ... we cannot get out": off anywhere but
@@ -4944,7 +4945,8 @@
   let RIDETBL = null;
   const ridesOf = () => RIDETBL || (RIDETBL = { world: S, bot: BOT, say: text => { S.banner = { text, t: performance.now() }; }, carpetHits: (x, y) => carpetHits(x, y), jellyHits: (x, y) => jellyHits(x, y),
     jellyPoof: g => jellyPoof(g), rideOn: () => rideOn() || "", toggle: k => RIDE_TOGGLE[k](), rideHave: k => rideHave(k), nearClover: () => nearClover(), ridesCan: () => ridesCan(),
-    ridePop: b => ridePop(b), nextRide: () => nextRide(), useRide: k => useRide(k) });
+    ridePop: b => ridePop(b), nextRide: () => nextRide(), useRide: k => useRide(k),
+    airAt: (c, r) => inside(c, r) && mat[at(c, r)] === AIR, floorAt: (c, r) => floorAt(c, r), gem: () => { if (SND) SND.gem(); }, num: (o, k) => +o[k], copy: (a, k, b, k2) => { b[k2] = a[k]; } });   // (batch 2: Clover's; copy keeps a raw undefined undefined)
   const rideWanted = () => { const k = S.keys; return k.left && !k.right ? "clover" : k.right && !k.left ? "carpet" : k.up && !k.down ? "tail" : k.down && !k.up ? "jelly" : null; };
   function rideOnto(which) { if (ridesHz()) { KEYH.fn.rideOnto(ridesOf(), which); return; } rideOntoJS(which); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
   function rideOntoJS(which) {
@@ -8185,7 +8187,7 @@
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod, rides; try { [pre, mod, rides] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle)" });
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
     KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }

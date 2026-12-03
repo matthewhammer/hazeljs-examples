@@ -77,4 +77,43 @@ let mountToggle : (Obj(RdOpq), String) -> Act(()) = fun (d, want) ->
        | [] => (let nx <- call(d, "nextRide", ()) in rideOnto(d, nx))
        end))
   else if on == want then toggle(d, on)
-  else (let stuck <- offFirst(d) in if stuck then pure(()) else rideOnto(d, want))
+  else (let stuck <- offFirst(d) in if stuck then pure(()) else rideOnto(d, want));
+# ---- Clover ridden or not (the page's rideToggle): off only on the ground, swimming, under water or on a ladder, she staying where she is left, the gnome a step aside if there is room (an open tile beside her and over it, floor under it); on, near her and not hopping, her carrot first if she is not tame yet, the gnome on her back. The page's raw values copied by the page (copyTo, the table's copy): one undefined would come back from Hazel as (), an empty array; and the gnome's facing read as JavaScript reads a number (num: NaN for none), so a gnome facing nowhere is not stepped aside, as on the page #
+let copyTo : (Obj(RdOpq), Obj(RdOpq), String, Obj(RdOpq), String) -> Act(()) = fun (d, a, k, b, k2) -> let _ <- call(d, "copy", (a, k, b, k2)) in pure(());
+let setGnome : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (s, g, p) -> let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
+let airAt : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, c, r) -> let v <- call(d, "airAt", (c, r)) in truthy(v);
+let floorAt : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, c, r) -> let v <- call(d, "floorAt", (c, r)) in truthy(v);
+let cloverOff : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
+  let _ <- setBool(ro, "on", false) in let _ <- copyTo(d, g, "x", m, "x") in let _ <- copyTo(d, g, "y", m, "y") in let _ <- copyTo(d, g, "face", m, "face") in
+  let _ <- setNum(m, "wait", 120.) in let _ <- setNum(m, "nib", 0.) in
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let fc <- call(d, "num", (g, "face")) in
+  let mth <- host("Math") in let c <- call(mth, "floor", (use Float in (gx - fc * 700) / 1000)) in let r <- call(mth, "floor", (use Float in (gy - 1) / 1000)) in
+  let a1 <- airAt(d, c, r) in
+  let free <- (if !a1 then pure(false) else (let a2 <- airAt(d, c, (use Float in r - 1)) in if !a2 then pure(false) else floorAt(d, c, (use Float in r + 1)))) in
+  let p <- fresh(()) in let _ <- setNum(p, "x", (if free then (use Float in gx - fc * 700) else gx)) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
+  let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
+  let _ <- setGnome(s, g, p) in say(d, "🐇 Off you hop: Clover waits here");
+let cloverOn : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
+  let _ <- setBool(ro, "on", true) in let _ <- setBool(ro, "leap", false) in let _ <- setBool(ro, "hop", false) in
+  let sf <- fresh(()) in let _ <- copyTo(d, m, "x", sf, "x") in let _ <- copyTo(d, m, "y", sf, "y") in let rf <- host("Reflect") in let _ <- call(rf, "set", (ro, "safe", sf)) in
+  let p <- fresh(()) in let _ <- copyTo(d, m, "x", p, "x") in let _ <- copyTo(d, m, "y", p, "y") in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
+  let _ <- setBool(p, "ground", true) in let _ <- setBool(p, "climb", false) in let _ <- setBool(p, "swim", false) in let _ <- setBool(p, "under", false) in
+  let _ <- copyTo(d, m, "face", p, "face") in let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
+  setGnome(s, g, p);
+let cloverFeed : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(Bool) = fun (d, s, m) ->
+  let tame <- has(m, "tame") in
+  if tame then pure(true) else
+  (let cr <- numOr(s, "carrots", 0.) in let pos = (use Float in cr > 0) in
+   if !pos then (let _ <- say(d, "🐇 Clover would like a carrot 🥕") in pure(false))
+   else (let _ <- setNum(s, "carrots", (use Float in cr - 1)) in let _ <- setBool(m, "tame", true) in let _ <- call(d, "useRide", "clover") in
+         let _ <- call(d, "gem", ()) in let _ <- say(d, "🥕 Clover munches the carrot, and lets you ride! (R to get off)") in pure(true)));
+let cloverMount : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
+  let n <- call(d, "nearClover", ()) in let nb <- truthy(n) in let mh <- has(m, "hop") in
+  if !nb || mh then pure(()) else (let ok <- cloverFeed(d, s, m) in if ok then cloverOn(d, s, g, ro, m) else pure(()));
+let cloverLand : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, s, g, ro, m) ->
+  let gg <- has(g, "ground") in let gs <- has(g, "swim") in let gu <- has(g, "under") in let gc <- has(g, "climb") in
+  if !gg && !gs && !gu && !gc then say(d, "🐇 Wait till she lands") else cloverOff(d, s, g, ro, m);
+let cloverToggle : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let ro <- objOf(s, "ride") in let m <- objOf(s, "mount") in let b <- objOf(d, "bot") in
+  let hg <- truthy(g) in let hm <- truthy(m) in let fa <- has(s, "faintAt") in let bo <- has(b, "on") in
+  if !hg || !hm || fa || bo then pure(()) else (let ron <- has(ro, "on") in if ron then cloverLand(d, s, g, ro, m) else cloverMount(d, s, g, ro, m))
