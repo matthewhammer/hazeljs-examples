@@ -113,7 +113,11 @@ const BASE_CATS = [
   ["update", /^(frameBody|timedDraw)$/], ["menus", /^(hudPlace|hudBox)$/],
   // (the 🐞 report and the ⏱ parts' panel, under Advanced: diagnostics, the checks'; the tabs, the canvas's and full screen's records: state;
   // a part box's setter: the switches'; the builds in the background: starting Hazel's)
-  ["checks", /^(bugReport|bug[A-Z]\w*|tp[A-Z]\w*)$/], ["state", /^(TABS|CANVAS)$/], ["switches", /^(drawMode)$/], ["machinery", /^(bgStart|bgEnd)$/],
+  ["checks", /^(bugReport|bug[A-Z]\w*|tp[A-Z]\w*)$/],
+  // (^ticket(937), 2026-12-03: the 📋 constants row kept to the tables Hazel can hold. The rules' program tail: starting Hazel's. The save's kind and
+  // its tiles' names: the saves'. The world's size, the materials' and fixtures' codes, the drawing's budgets, the typed tables filled as the page
+  // loads, the colours worked out from others: the page's settings, needed before Hazel is up: state. The rides' toggles by name: functions, glue)
+  ["machinery", /^(TAIL)$/], ["checks", /^(SAVE_KIND|TILE_NAMES)$/], ["state", /^(AIR|F_LADDER|WW|TCAP|WAKE_FOR|STRIP_T|DIGT|PORES|BANDS|HUE|KIT|NEW_HOP|BG)$/], ["glue", /^(RIDE_TOGGLE)$/], ["state", /^(TABS|CANVAS)$/], ["switches", /^(drawMode)$/], ["machinery", /^(bgStart|bgEnd)$/],
   ["bot", new RegExp("(^planOrder$|^planTreesOf$|^bot|^timeSpeedRun$|^digChunk$|^digCount$|^digRand$|^digCan$)")],   // (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it")
   // (2026-12-02, ^ticket(941); Matthew: "I would like to break apart 'the page: HUD, ...' into separate things, especially if some things can
   // easily be ported to Hazel or already are, and some things cannot --- like some aspects of handling raw input, or sound") the page by what it is

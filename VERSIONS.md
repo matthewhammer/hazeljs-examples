@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.386 (2026-12-03)
+
+- **The hudtext check green again**: 0.0.385 gave the 🌰 count's table of parts a getter for the menu (menusHz), and node/hudperf-check.mjs's stand-in page had no menusHz, so it failed; now it has one (on or off each frame, the menu among the made-up count file's parts). The page itself was right.
+- **📋 the constants row kept to the tables Hazel can hold** (^ticket(937)): the rules' program tail counted with starting Hazel, the save's kind and its tiles' names with the saves, the world's size, the codes, the drawing's budgets and the tables filled as the page loads with the state, the rides' toggles by name with the glue. NO_HOP, unused, deleted (node/fly-check.mjs slices to the line after it, the same code).
+
 ## 0.0.385 (2026-12-03)
 
 - **Gnome world: the ⚙️ menu begins in Hazel** (^ticket(947); Matthew: "if it seems doable, let's do it. It'll be something we want as livelits, eventually, too"). New world/page/Menus.hz, a third program of the input part (built by jitPart, so compiled ahead of time once the parts job has it): the menu's panels (one shown, its tab selected, the panel kept for next time, ⚙️ Advanced's details opened) and opening it (every key let go, the pad's too, the last panel or the one asked for, its tab focused) and closing it, the ☰ button saying which. The page's menuPanelJS and menuOpenJS the twins; a row of its own in the 🌰 bubble's count (the menu). New node/menus-check.mjs (in the toggles check's job): 3,000 steps on a made-up menu (and none), every change the same.

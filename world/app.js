@@ -4564,7 +4564,6 @@
       return { ...b, face: away, wait, ear, flee, hop: { on: true, x0: b.x, x1: to, y0: by, y1: land, t: 0, dur: flee ? 16 : 22, h: flee ? 0.9 : 0.45 } };
     return { ...b, face: -away, wait: 40, ear, flee };
   };
-  const NO_HOP = { on: false, x0: 0, x1: 0, y0: 0, y1: 0, t: 0, dur: 1, h: 0 };
   // (what a wild bunny's mind is given: the bunny, the gnome, the land round it, its random numbers; and its answer kept)
   function bunnyStep(h, b, gnome) {
     const r = { a: rand(), b: rand(), c: rand(), d: rand(), e: rand(), f: rand() }, c0 = Math.floor(b.x) - 3, land = [];

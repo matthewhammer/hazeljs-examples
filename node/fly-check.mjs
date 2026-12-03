@@ -184,7 +184,7 @@ result.wind = { steps: N * 3, same: wSame, first: wFirst, seen: wseen, jsUs: wjs
 // (0.0.141) a wild bunny's mind, piece 6's first part: Hazel's Bunny.step against the page's bunnyJS. 20,000 made-up bunnies,
 // each stepped 30 times on (its answer carried on, the JavaScript's), on land of made-up heights with a river now and then, the
 // gnome near or far, riding or not, six random numbers a step as the page gives them; each step's answer compared
-const usrc = app.slice(app.indexOf("  const bunnyJS = (b, g, w, r) => {"), app.indexOf("  const NO_HOP = {"));
+const usrc = app.slice(app.indexOf("  const bunnyJS = (b, g, w, r) => {"), app.indexOf("  // (what a wild bunny's mind is given:"));   // (0.0.386: NO_HOP, unused, deleted; ^ticket(937))
 const bunnyJS = new Function(usrc + "; return bunnyJS;")(), bunnyH = built.value.bunny;
 const ucanon = a => JSON.stringify([a.x, a.home, a.face, a.wait, a.nib, a.ear, a.flee, a.hop.on, a.hop.x0, a.hop.x1, a.hop.y0, a.hop.y1, a.hop.t, a.hop.dur, a.hop.h]);
 const UWW = 120, uland = Array.from({ length: UWW }, (_, c) => 40 + Math.round(3 * Math.sin(c / 5)) + (rnd() < 0.15 ? 0.5 : 0) + (rnd() < 0.04 ? 2 : 0));

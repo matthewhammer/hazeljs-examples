@@ -22,7 +22,7 @@ const SRC = grab(/  const SHARE_CATS = [\s\S]*?\]\];[^\n]*\n/) + HOLD + fn("haze
   + grab(/  const PFT = [\s\S]*?get holders\(\) [^\n]*\n/) + fn("drawPerf");
 const BODY = `const log = W0.log, HDH = Object.assign(W0.HOLD.HDH, { fn: W0.HN }), hudHz = () => !!HDH.fn, PERF = W0.PERF, HUDB = W0.HUDB, BOT = W0.BOT, S = W0.S, SHARE = W0.SHARE, cv = W0.cv, ctx = W0.ctx;
   const perfBox = (c, ls, x, y, w, lh, bh, fps) => log.push(["perfBox", Array.from(ls), x, y, w, lh, bh, fps]), shareBubble = (c, x, foot, lh) => log.push(["bubble", x, foot, lh]);
-  const WATER = W0.WATER, RIVERS = W0.RIVERS, PLAN = W0.PLAN, WAY = W0.WAY, FOLK = W0.FOLK, KEYH = W0.KEYH, ridesHz = () => W0.rides; const { ${NAMES.filter(n => n !== "HDH").join(", ")} } = W0.HOLD;
+  const WATER = W0.WATER, RIVERS = W0.RIVERS, PLAN = W0.PLAN, WAY = W0.WAY, FOLK = W0.FOLK, KEYH = W0.KEYH, ridesHz = () => W0.rides, menusHz = () => W0.menus; const { ${NAMES.filter(n => n !== "HDH").join(", ")} } = W0.HOLD;
   ${SRC}
   return { drawPerf, hazelShareBy };`;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/HudPerf.hz", ROOT), "utf8");
@@ -39,7 +39,7 @@ const run = HN => { q = 23; const log = [], out = [];
     BOT: { on: false }, S: { frame: 0, rules: "hazel" }, SHARE: { d: null, at: -1, pct: null }, WATER: {}, RIVERS: {}, PLAN: {}, WAY: {}, FOLK: {}, KEYH: {}, rides: false,
     HOLD: Object.fromEntries(NAMES.map(n => [n, { mode: "js" }])) };
   const P = new Function("W0", BODY)(W), names = ["sky", "ground", "trees", "water", "gnome", "hud", "walls", "rooms"];
-  const KEYS = ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk", "draw:types", "step:types", "make:types", "input", "toggles", ...NAMES.map(n => n.toLowerCase()),
+  const KEYS = ["rules", "water:act", "water:hazel", "water", "rivers", "plan", "way", "folk", "draw:types", "step:types", "make:types", "input", "toggles", "menus", ...NAMES.map(n => n.toLowerCase()),
     "pebbles", "boulders", "cavelife", "beavers", "make", "misc", "runbot", "odds", "hud", "sky", "gnome"], CATS = ["rules", "update", "drawing", "hud", "making", "glue", "nowhere", "state", "page"];
   for (let f = 0; f < 2000; f++) {
     const Pf = W.PERF; Pf.on = rnd() < 0.93; if (f > 3) for (const k of ["frames", "ticks", "draws", "bots"]) { Pf[k].push(+(rnd() * 40 + (k === "frames" ? 8 : 0)).toFixed(pick(4))); if (Pf[k].length > 60) Pf[k].shift(); }
@@ -47,7 +47,7 @@ const run = HN => { q = 23; const log = [], out = [];
     Pf.parts = {}; for (const k of names) if (rnd() < 0.7) Pf.parts[k] = pick(3) ? rnd() * 9 : 2.5;
     W.BOT.on = rnd() < 0.3; W.S.frame += 1 + pick(40); if (f % 97 === 0) W.cv.height = [600, 900, 1440, 2160][pick(4)];
     for (const n of NAMES) W.HOLD[n].mode = ["js", "act", "hazel", "js"][pick(4)];
-    W.KEYH.installed = rnd() < 0.5; W.rides = rnd() < 0.5; W.S.rules = rnd() < 0.5 ? "hazel" : "plain"; W.WATER.act = rnd() < 0.3; W.WATER.hazel = rnd() < 0.5;
+    W.KEYH.installed = rnd() < 0.5; W.rides = rnd() < 0.5; W.menus = rnd() < 0.5; W.S.rules = rnd() < 0.5 ? "hazel" : "plain"; W.WATER.act = rnd() < 0.3; W.WATER.hazel = rnd() < 0.5;
     for (const o of [W.RIVERS, W.PLAN, W.FOLK]) o.hazel = rnd() < 0.5; W.WAY.hazelOn = rnd() < 0.5;
     if (f % 25 === 0) { const sk = pick(8); W.SHARE.d = sk === 0 ? null : sk === 1 ? { version: "x" } : { version: "0.0.383", parts: Object.fromEntries(KEYS.filter(() => rnd() < 0.85).map(k => [k, { cat: CATS[pick(CATS.length)], hazel: pick(90000), js: pick(30000) }])),
       baseBy: rnd() < 0.9 ? Object.fromEntries(CATS.filter(() => rnd() < 0.8).map(k => [k, pick(20000)])) : undefined }; }

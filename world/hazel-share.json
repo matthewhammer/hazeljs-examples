@@ -1,19 +1,19 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.385",
- "base": 333843,
+ "version": "0.0.386",
+ "base": 333761,
  "baseBy": {
-  "glue": 161472,
-  "checks": 38341,
-  "machinery": 13521,
-  "data": 10113,
+  "glue": 161618,
+  "checks": 38496,
+  "machinery": 14543,
   "input": 9586,
-  "state": 6618,
+  "state": 7933,
   "files": 9823,
   "switches": 43424,
   "sound": 6241,
   "helpers": 3380,
   "making": 165,
+  "data": 7393,
   "menus": 7433,
   "tour": 15687,
   "rides": 5401,
@@ -23,7 +23,7 @@
   "rules": {
    "label": "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds",
    "hazel": 76742,
-   "js": 12353,
+   "js": 12356,
    "cat": "rules"
   },
   "water:act": {
