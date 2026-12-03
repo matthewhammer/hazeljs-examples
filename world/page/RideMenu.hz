@@ -1,0 +1,85 @@
+# The rides' menu, in Hazel (^ticket(942) rides batch 3; its own module, built with page/Input.hz and page/Toggles.hz: one module past ~45 top-level lets overflows the browser's stack as it is built). The page's ridePop, which stays as the twin; the same table as Toggles.hz (ridesOf), with the menu's state (ridepop), the rides' icons, names and ways (rides), ridePick and ridePopOpen #
+# ---- the table's objects read and written by name #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let setNum : (Obj(RdOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(RdOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let truthOf : (Obj(RdOpq), String, String) -> Act(Bool) = fun (d, f, k) -> let v <- call(d, f, k) in truthy(v);
+# ---- the rides' menu (the page's ridePop): on, built once (a dialog of the four rides, each its icon, name and way, its note; ✕ none; how to choose), each ride's note from what can be taken, the keys let go, shown; off, closed. A press counts when let go on the same button a quarter second after the menu opened, a click from the keyboard at once; ◀ ▶ ▲ ▼ (or WASD) choose, R or E closes. Its state (the page's RIDEPOP: the dialog, when opened, the button pressed, the buttons) is the page's, which its gamepad and ridePick read too #
+let nullOf : () -> Act(Obj(RdOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let setNull : (Obj(RdOpq), String) -> Act(()) = fun (o, k) -> let n <- nullOf(()) in let r <- host("Reflect") in let _ <- call(r, "set", (o, k, n)) in pure(());
+let setObj : (Obj(RdOpq), String, Obj(RdOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(RdOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let strAt : (Obj(RdOpq), Float) -> Act(String) = fun (a, i) -> call(a, "at", i);
+let nowMs : () -> Act(Float) = fun () -> let p <- host("performance") in call(p, "now", ());
+let mk : (Obj(RdOpq), String, String) -> Act(Obj(RdOpq)) = fun (doc, tag, cls) -> let e <- call(doc, "createElement", tag) in let _ <- (if cls == "" then pure(()) else setStr(e, "className", cls)) in pure(e);
+let mkText : (Obj(RdOpq), String, String, String) -> Act(Obj(RdOpq)) = fun (doc, tag, cls, t) -> let e <- mk(doc, tag, cls) in let _ <- call(e, "append", t) in pure(e);
+let listenTo : (Obj(RdOpq), String, Obj(RdOpq) -> Act(())) -> Act(()) = fun (b, ev, f) -> let _ <- call(b, "addEventListener", (ev, callback(f))) in pure(());
+let prevent : Obj(RdOpq) -> Act(()) = fun e -> let _ <- call(e, "preventDefault", ()) in pure(());
+let tapUp : (Obj(RdOpq), Obj(RdOpq), () -> Act(()), Obj(RdOpq)) -> Act(()) = fun (rp, b, act, e) ->
+  let _ <- prevent(e) in let dn <- objOf(rp, "down") in let ob <- host("Object") in let mine <- call(ob, "is", (dn, b)) in let _ <- setNull(rp, "down") in
+  if mine then (let t <- nowMs(()) in let at <- numOr(rp, "at", 0.) in let late = (use Float in t - at > 250) in if late then act(()) else pure(())) else pure(());
+let tap : (Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (rp, b, act) ->
+  let _ <- listenTo(b, "pointerdown", fun e -> (let _ <- prevent(e) in setObj(rp, "down", b))) in
+  let _ <- listenTo(b, "pointerup", fun e -> tapUp(rp, b, act, e)) in
+  listenTo(b, "click", fun e -> (let _ <- prevent(e) in let det <- numOr(e, "detail", 1.) in let kb = (use Float in det == 0) in if kb then act(()) else pure(())));
+let pickOf : String -> String = fun k ->
+  if k == "ArrowLeft" || k == "a" || k == "A" then "clover" else if k == "ArrowRight" || k == "d" || k == "D" then "carpet"
+  else if k == "ArrowUp" || k == "w" || k == "W" then "tail" else if k == "ArrowDown" || k == "s" || k == "S" then "jelly" else "";
+let ridePopKey : (Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (d, e, close) ->
+  let _ <- call(e, "stopPropagation", ()) in let k <- field_or(e, "key", "") in let pick = pickOf(k) in
+  if !(pick == "") then (let _ <- prevent(e) in let _ <- call(d, "ridePick", pick) in pure(()))
+  else if k == "r" || k == "R" || k == "e" || k == "E" then (let _ <- prevent(e) in close(()))
+  else pure(());
+let ridePopButtons : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [String]) -> Act(()) = fun (d, rp, doc, grid, rides, btns, ids) ->
+  case ids
+  | [] => pure(())
+  | id :: rest => (let r3 <- objOf(rides, id) in let icon <- strAt(r3, 0.) in let name <- strAt(r3, 1.) in let way <- strAt(r3, 2.) in
+      let note <- mk(doc, "span", "gw-rides-note") in
+      let a <- mkText(doc, "span", "gw-rides-icon", icon) in let nm <- mkText(doc, "span", "gw-rides-name", name) in let w <- mkText(doc, "span", "gw-rides-way", way) in
+      let b <- mk(doc, "button", "gw-rides-pick gw-rides-" ++ id) in let _ <- call(b, "append", a) in let _ <- call(b, "append", nm) in let _ <- call(b, "append", w) in let _ <- call(b, "append", note) in
+      let _ <- setStr(b, "type", "button") in let _ <- tap(rp, b, fun () -> (let _ <- call(d, "ridePick", id) in pure(()))) in let _ <- call(grid, "append", b) in
+      let e <- fresh(()) in let _ <- setObj(e, "b", b) in let _ <- setObj(e, "note", note) in let _ <- setObj(btns, id, e) in
+      ridePopButtons(d, rp, doc, grid, rides, btns, rest))
+  end;
+let ridePopBuild : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), () -> Act(())) -> Act(()) = fun (d, s, rp, doc, close) ->
+  let dlg <- mk(doc, "dialog", "gw-ask gw-rides") in let _ <- call(dlg, "setAttribute", ("aria-label", "Which one to ride")) in
+  let grid <- mk(doc, "div", "gw-rides-grid") in let rides <- objOf(d, "rides") in let btns <- objOf(rp, "btns") in
+  let _ <- ridePopButtons(d, rp, doc, grid, rides, btns, ["clover", "carpet", "tail", "jelly"]) in
+  let none <- mkText(doc, "button", "gw-rides-none", "✕ none") in let _ <- setStr(none, "type", "button") in let _ <- tap(rp, none, close) in
+  let p1 <- mkText(doc, "p", "gw-ask-q", "Which one?") in let p2 <- mkText(doc, "p", "muted gw-rides-how", "Tap one, or press its way: ◀ ▶ ▲ ▼. Next time: hold that way and press the ride button.") in
+  let _ <- call(dlg, "append", (p1, grid, p2, none)) in
+  let _ <- listenTo(dlg, "keydown", fun e -> ridePopKey(d, e, close)) in
+  let after = fun _ -> (let _ <- setBool(s, "asking", false) in setNull(rp, "down")) in
+  let _ <- listenTo(dlg, "cancel", after) in let _ <- listenTo(dlg, "close", after) in
+  let body <- objOf(doc, "body") in let _ <- call(body, "append", dlg) in setObj(rp, "dlg", dlg);
+let rideNote : (Obj(RdOpq), Obj(RdOpq), String, Bool) -> Act(String) = fun (d, s, id, c) ->
+  if c then (if id == "clover" then (let m <- objOf(s, "mount") in let t <- has(m, "tame") in pure(if t then "" else "her carrot first 🥕")) else pure(""))
+  else if id == "carpet" || id == "tail" || id == "jelly" then pure("not found yet")
+  else (let h <- truthOf(d, "rideHave", "clover") in pure(if h then "not near" else "find her a carrot 🥕"));
+let ridePopNotes : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [String]) -> Act(()) = fun (d, s, can, btns, ids) ->
+  case ids
+  | [] => pure(())
+  | id :: rest => (let e <- objOf(btns, id) in let b <- objOf(e, "b") in let note <- objOf(e, "note") in let _ <- setBool(b, "disabled", false) in
+      let cv <- objOf(can, id) in let c <- truthy(cv) in let cl <- objOf(b, "classList") in let _ <- call(cl, "toggle", ("off", !c)) in
+      let t <- rideNote(d, s, id, c) in let _ <- setStr(note, "textContent", t) in ridePopNotes(d, s, can, btns, rest))
+  end;
+let keysOff : Obj(RdOpq) -> Act(()) = fun s ->
+  let ks <- objOf(s, "keys") in let ob <- host("Object") in let names <- call(ob, "keys", ks) in let n <- numOr(names, "length", 0.) in
+  each(0, int_of_float(n), fun i -> (let k <- strAt(names, float_of_int(i)) in setBool(ks, k, false)));
+let ridePop : (Obj(RdOpq), Bool) -> Act(()) = fun (d, on) ->
+  let s <- objOf(d, "world") in let rp <- objOf(d, "ridepop") in
+  if !on then
+    (let op <- call(d, "ridePopOpen", ()) in let ob <- truthy(op) in
+     let _ <- (if ob then (let dl <- objOf(rp, "dlg") in let _ <- call(dl, "close", ()) in pure(())) else pure(())) in
+     let _ <- setBool(s, "asking", false) in setNull(rp, "down"))
+  else
+    (let built <- has(rp, "dlg") in
+     let _ <- (if built then pure(()) else (let doc <- host("document") in ridePopBuild(d, s, rp, doc, fun () -> ridePop(d, false)))) in
+     let can <- call(d, "ridesCan", ()) in let btns <- objOf(rp, "btns") in
+     let _ <- ridePopNotes(d, s, can, btns, ["clover", "carpet", "tail", "jelly"]) in
+     let _ <- keysOff(s) in let _ <- setBool(s, "asking", true) in let t <- nowMs(()) in let _ <- setNum(rp, "at", t) in let _ <- setNull(rp, "down") in
+     let dl <- objOf(rp, "dlg") in let _ <- call(dl, "showModal", ()) in pure(()))

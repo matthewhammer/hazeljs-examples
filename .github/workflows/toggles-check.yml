@@ -1,10 +1,10 @@
-# Gnome world's rides' toggles: the page's carpetToggle, jellyToggle, rideOnto and mountToggle against world/page/Toggles.hz, every world and call the same. Node only.
+# Gnome world's rides' toggles: the page's carpetToggle, jellyToggle, rideOnto and mountToggle and ridePop against world/page/Toggles.hz and RideMenu.hz, every world, dialog and call the same. Node only.
 name: toggles check
 on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/page/Toggles.hz", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
+    paths: ["world/page/Toggles.hz", "world/page/RideMenu.hz", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
 jobs:
   toggles:
     runs-on: ubuntu-latest

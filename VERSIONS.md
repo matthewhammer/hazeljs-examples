@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.370 (2026-12-03)
+
+- **Gnome world: the rides' menu by Hazel** (^ticket(942), rides batch 3). New world/page/RideMenu.hz, built with Input.hz and Toggles.hz when the input is Hazel's (a module of its own: past ~45 top-level lets one module overflows the browser's stack as it is built): the menu that asks "Which one?" when two or more rides can be taken, built once through the page's document (the four rides, each its icon, name, way and note; ✕ none; how to choose), each ride's note from what can be taken, the keys let go; a press counting when let go on the same button a quarter second after it opened, a keyboard click at once; ◀ ▶ ▲ ▼ or WASD choosing, R or E closing. The page's ridePop stays as the twin. node/toggles-check.mjs adds the menu on a stand-in document: 400 actions, the whole dialog, the world and the menu's state the same after each, 28 rides chosen through it.
+
 ## 0.0.369 (2026-12-03)
 
 - **Gnome world: Clover ridden or not, by Hazel** (^ticket(942), rides batch 2). world/page/Toggles.hz also does the page's rideToggle: off Clover only on the ground, swimming, under water or on a ladder ("Wait till she lands" else), she staying where she is left and the gnome stepping aside if there is room; on, when she is near and not hopping, her carrot first if she is not tame yet. The page's rideToggle stays as the twin. The page copies the raw values Hazel hands over (a missing one would come back from Hazel as (), an empty array) and reads the gnome's facing as JavaScript does. node/toggles-check.mjs: 1000 actions and the two short ways by hand, 313 calls of the page, 15 kinds of banner, the same both ways.

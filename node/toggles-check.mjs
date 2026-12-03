@@ -17,23 +17,23 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const line = n => grab(new RegExp("  const " + n + " = [^\\n]*\\n"));
 const SRC = ["rideOn", "RIDE_TOGGLE", "rideHave", "ridesCan", "rideWanted", "nearClover", "ridesHz"].map(line).join("")
-  + grab(/  let RIDETBL = null;\n[\s\S]*?copy: \(a, k, b, k2\) => \{ b\[k2\] = a\[k\]; \} \}\);[^\n]*\n/)
+  + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/)
   + ["carpetToggle", "jellyToggle", "rideOnto", "mountToggle", "rideToggle"].map(fn).join("");   // (each its dispatcher, then its JS twin)
 const BODY = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
   const carpetHits = (x, y) => (log.push(["carpetHits", x, y]), W0.blocked()), jellyHits = (x, y) => (log.push(["jellyHits", x, y]), W0.blocked());
   function jellyPoof(g) { log.push(["poof", g.x, g.y, g.vx, g.ground]); }
   function useRide(which) { S.use = which; log.push(["use", which]); }
-  const ridePop = b => log.push(["ridePop", b]), nextRide = () => W0.next();
+  const ridePop = b => log.push(["ridePop", b]), nextRide = () => W0.next(), RIDEPOP = {}, RIDES = {}, ridePick = k => log.push(["ridePick", k]), ridePopOpen = () => false;   // (the menu: tried on its own below)
   const WW = 40, WH = 30, AIR = 0, mat = W0.mat, at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const floorAt = (c, r) => (log.push(["floorAt", c, r]), W0.floor()), SND = { gem: () => log.push(["gem"]) };
   const tailToggle = () => { log.push(["tailToggle"]); if (S.tail) S.tail.on = !S.tail.on; };
   ${SRC}
   return { carpetToggle, jellyToggle, rideOnto, mountToggle, rideToggle };`;
-const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8");
+const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8");
 const t0 = Date.now();
-const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle)" });
+const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop)" });
 if (!K || !K.ok || !K.compiled) { console.log("not compiled:", JSON.stringify(K && (K.errors || K.reason)).slice(0, 3000)); process.exit(1); }
-console.log("compiled Input and Toggles in", Date.now() - t0, "ms");
+console.log("compiled Input, Toggles and RideMenu in", Date.now() - t0, "ms");
 const run = HN => {
   CLK = 1000; const log = [], out = []; let q = 11; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; let kb = 0, kn = 0, ks = 0;
   const S = { g: { x: 5200, y: 8000, vx: 3, vy: -2, face: 1, ground: true, climb: false, swim: false, under: false, dc: 4, dr: 7, dt: 2 }, carpet: { have: false, on: false }, jelly: { have: false, on: false },
@@ -69,4 +69,44 @@ for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[
 const banners = new Set(A.out.split("\n").map(l => (l.match(/"banner":\{"text":"([^"]*)"/) || [])[1]).filter(Boolean));
 console.log("1000 actions:", JSON.parse(A.log).length, "calls of the page,", banners.size, "kinds of banner:", bad ? "DIFFER" : "all the same");
 console.log("banners:", [...banners].map(b => b.slice(0, 34)).join(" | "));
-process.exitCode = bad ? 1 : 0;
+
+// (batch 3) the rides' menu: the page's ridePop (and its ridePick, ridesCan, rideHave, nearClover, RIDES, RIDEPOP) against page/RideMenu.hz,
+// on a stand-in document: the menu opened and closed, its buttons pressed and let go (too soon, and after a quarter second), clicked from the
+// keyboard, its keys (◀ ▶ ▲ ▼, WASD, R or E, others) and cancel; the rides had or not. After each, the whole dialog (every element, its class,
+// type, disabled, text, attributes, classes, listeners and children), the world, the menu's state and every call of the page, the same
+class E { constructor(tag) { this.tagName = tag; this.className = ""; this.kids = []; this.on = {}; this.attrs = {}; this.open = false; const set = new Set();
+    this.classList = { toggle: (c, f) => { if (f === undefined ? !set.has(c) : f) set.add(c); else set.delete(c); }, add: c => set.add(c), remove: c => set.delete(c), list: () => [...set].join(" ") }; }
+  append(...xs) { for (const x of xs) this.kids.push(x); } setAttribute(k, v) { this.attrs[k] = v; } addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
+  showModal() { this.open = true; } close() { if (!this.open) return; this.open = false; this.fire("close", {}); } fire(t, e) { for (const f of this.on[t] || []) f(e); }
+  toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.kids]; } }
+const SRC2 = ["RIDES", "RIDEPOP", "ridePopOpen", "rideHave", "ridesCan", "nearClover", "ridesHz", "rideOn", "RIDE_TOGGLE"].map(line).join("")
+  + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/) + ["ridePick", "ridePop"].map(fn).join("");
+const BODY2 = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
+  const rideOnto = which => log.push(["rideOnto", which]), useRide = k => log.push(["use", k]);
+  ${SRC2}
+  return { ridePop, RIDEPOP };`;
+const runMenu = HN => {
+  CLK = 5000; const log = [], out = []; let q = 5; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  const D = { body: new E("body"), createElement: tag => new E(tag) }; globalThis.document = D;
+  const S = { g: { x: 5000, y: 8000, face: 1 }, mount: { x: 5600, y: 8000, face: 1, tame: false }, ride: { on: false }, carpet: { have: true, on: false }, tail: { have: false, on: false },
+    jelly: { have: true, on: false }, carrots: 1, keys: { left: true, right: false, up: true, down: false }, asking: false };
+  const W0 = { log, HN, S, BOT: { on: false } }; const P = new Function("W0", BODY2)(W0);
+  const keys = ["ArrowLeft", "a", "ArrowRight", "D", "ArrowUp", "w", "ArrowDown", "s", "r", "E", "x", "Enter"];
+  for (let i = 0; i < 400; i++) {
+    const r = rnd(); CLK += Math.floor(rnd() * 400); const dlg = P.RIDEPOP.dlg; let ev = null;
+    if (r < 0.14) P.ridePop(true); else if (r < 0.18) P.ridePop(false);
+    else if (r < 0.7 && dlg) { const ids = ["clover", "carpet", "tail", "jelly", "none"], id = ids[Math.floor(rnd() * 5)], b = id === "none" ? dlg.kids[3] : P.RIDEPOP.btns[id].b;
+      const t = ["pointerdown", "pointerup", "pointerup", "click"][Math.floor(rnd() * 4)]; ev = { detail: rnd() < 0.5 ? 0 : 1, stopped: 0, preventDefault() { this.stopped++; } }; b.fire(t, ev); }
+    else if (r < 0.86 && dlg) { ev = { key: keys[Math.floor(rnd() * keys.length)], stopped: 0, halted: 0, preventDefault() { this.stopped++; }, stopPropagation() { this.halted++; } }; dlg.fire("keydown", ev); }
+    else if (r < 0.9 && dlg) dlg.fire("cancel", {});
+    else if (r < 0.94) S.tail.have = !S.tail.have; else if (r < 0.97) S.mount.tame = !S.mount.tame; else S.mount.x = S.g.x + (rnd() < 0.5 ? 600 : 5000);
+    if (rnd() < 0.1) S.keys.left = true;
+    out.push(i + " " + JSON.stringify(D.body) + " " + JSON.stringify(S) + " " + JSON.stringify([P.RIDEPOP.at, P.RIDEPOP.down ? P.RIDEPOP.down.className : null, Object.keys(P.RIDEPOP.btns)]) + " " + JSON.stringify(ev) + " " + log.length);
+  }
+  return { log: JSON.stringify(log), out: out.join("\n") };
+};
+const MA = runMenu(null), MB = runMenu(K.value); let badM = 0;
+for (const k of ["log", "out"]) if (MA[k] !== MB[k]) { badM++; let i = 0; while (MA[k][i] === MB[k][i]) i++; console.log("menu:", k, "differs at", i, "\n JS " + MA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + MB[k].slice(Math.max(0, i - 500), i + 300)); }
+const picks = JSON.parse(MA.log).filter(c => c[0] === "rideOnto").length, opens = MA.out.split("\n").filter(l => l.includes('"dialog","gw-ask gw-rides"')).length;
+console.log("the rides' menu: 400 actions,", JSON.parse(MA.log).length, "calls of the page,", picks, "rides chosen:", badM ? "DIFFER" : "all the same");
+process.exitCode = bad || badM ? 1 : 0;
