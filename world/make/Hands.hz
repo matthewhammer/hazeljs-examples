@@ -1,0 +1,68 @@
+# The making's hand-overs to Hazel's making, by Hazel (2026-12-02; Matthew: "world build next"): the page's makeLandJS, makeUnderJS, makeRiversJS, makeGemsJS, makeBouldersJS and makeWetJS. Each packs the plan's rows into the typed arrays Hazel's making reads (Ground.hz's land, under, rivers, gems, boulders, wet), hands them over with the page's tiles, and unpacks what it gives back (the rivers' beds and banks, the boulders laid, the page's random numbers on). The making's functions the page's table's (mk); a list of the plan's rows comes boxed ({a}: a page's array handed to Hazel as it is would be made Hazel's own list) #
+let objOf : (Obj(GtOpq), String) -> Act(Obj(GtOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(GtOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let numAt : (Obj(GtOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setAt : (Obj(GtOpq), Float, Float) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let lenOf : Obj(GtOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(GtOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let typed : (String, Float) -> Act(Obj(GtOpq)) = fun (k, n) -> let t <- host(k) in construct(t, n);
+let call1 : (Obj(GtOpq), String, Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (o, m, x) ->
+  let a <- host("Array") in let box <- construct(a, (x, 0.)) in let _ <- call(box, "pop", ()) in let f <- objOf(o, m) in let r <- host("Reflect") in call(r, "apply", (f, o, box));
+let eachOf : (Obj(GtOpq), Float -> Obj(GtOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let x <- call(a, "at", float_of_int(k)) in f(float_of_int(k))(x));
+# a row of the plan's numbers packed into a typed array from i #
+let packFrom : (Obj(GtOpq), Float, Obj(GtOpq), [String]) -> Act(()) = fun (r, i, q, ks) ->
+  case ks | [] => pure(()) | k :: rest => (let v <- numOr(q, k, 0.) in let _ <- setAt(r, i, v) in packFrom(r, (use Float in i + 1), q, rest)) end;
+let rows : (Obj(GtOpq), String, [String]) -> Act(Obj(GtOpq)) = fun (qs, kind, ks) ->
+  let n <- lenOf(qs) in let w = float_of_int(length(ks)) in let r <- typed(kind, (use Float in n * w)) in let _ <- eachOf(qs, fun k -> fun q -> packFrom(r, (use Float in k * w), q, ks)) in pure(r);
+let mk : Obj(GtOpq) -> Act(Obj(GtOpq)) = fun d -> objOf(d, "mk");
+# ---- the land: each layer's kind, its thicknesses (all of them one after another, and where each layer's begin, and how many), the surface #
+let land : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, p) ->
+  let ls <- objOf(p, "layers") in let nl <- lenOf(ls) in let kinds <- typed("Int32Array", nl) in let lens <- typed("Int32Array", nl) in let offs <- typed("Int32Array", nl) in let acc = obj((n = 0.)) in
+  let _ <- eachOf(ls, fun k -> fun l -> let kd <- numOr(l, "kind", 0.) in let _ <- setAt(kinds, k, kd) in let th <- objOf(l, "thick") in let tn <- lenOf(th) in let _ <- setAt(lens, k, tn) in
+      let n <- get(field(acc, "n")) in let _ <- setAt(offs, k, n) in field(acc, "n") := (use Float in n + tn)) in
+  let n <- get(field(acc, "n")) in let thick <- typed("Float32Array", n) in
+  let _ <- eachOf(ls, fun k -> fun l -> let th <- objOf(l, "thick") in let o <- numAt(offs, k) in let _ <- call(thick, "set", (th, o)) in pure(())) in
+  let sf <- objOf(p, "surface") in let sl <- lenOf(sf) in let f32 <- host("Float32Array") in let surf <- call1(f32, "from", sf) in
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "land", (obj((ww = ww, wh = wh, sl = sl, nl = nl)), surf, kinds, offs, lens, thick, mat, s0)) in pure(());
+# ---- under the ground: each row's kind, place, size and look; the page's random numbers on #
+let under : (Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, box, hand) ->
+  let qs <- objOf(box, "a") in
+  let r <- rows(qs, "Float32Array", ["kind", "x", "y", "w", "h", "v"]) in let n <- lenOf(qs) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let wat <- objOf(d, "wat") in let s0 <- objOf(d, "surf0") in let sr <- numOr(d, "seedRand", 0.) in let m <- mk(d) in
+  let s2 <- call(m, "under", (obj((ww = ww, wh = wh, hand = hand, n = n)), r, mat, bg, wat, s0, sr)) in setAny(d, "seedRand", s2);
+# ---- the rivers: each made, its bed (a depth for each column) and its bank given back; each river's record, named #
+let river : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Float -> Obj(GtOpq) -> Act(()) = fun (d, beds, banks, acc, out) -> fun k -> fun q ->
+  let w <- numOr(q, "w", 0.) in let off <- numOr(acc, "off", 0.) in let sub <- call(beds, "subarray", (off, (use Float in off + w))) in let ar <- host("Array") in let bed <- call1(ar, "from", sub) in
+  let _ <- setAny(acc, "off", (use Float in off + w)) in let bk <- numAt(banks, k) in let nm <- call(d, "riverName", q) in let n <- (let j <- host("JSON") in call(j, "parse", "null")) in
+  let kd <- objOf(q, "kind") in let x <- objOf(q, "x") in let wv <- objOf(q, "w") in let y <- objOf(q, "y") in let h <- objOf(q, "h") in
+  let _ <- call(out, "push", obj((kind = kd, x = x, w = wv, natural = y, level = y, depth = h, bed = bed, bank = bk, dam = n, name = nm))) in pure(());
+let rivers : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, box) ->
+  let qs <- objOf(box, "a") in
+  let n <- lenOf(qs) in let r <- rows(qs, "Float32Array", ["x", "y", "w", "h"]) in let acc = obj((n = 0.)) in
+  let _ <- eachOf(qs, fun k -> fun q -> let w <- numOr(q, "w", 0.) in let t <- get(field(acc, "n")) in field(acc, "n") := (use Float in t + w)) in
+  let tw <- get(field(acc, "n")) in let beds <- typed("Int32Array", tw) in let banks <- typed("Int32Array", n) in
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let gem <- objOf(d, "gem") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "rivers", (ww, wh, n, r, mat, bg, gem, s0, beds, banks)) in
+  let out <- list(()) in let ob <- host("Object") in let accO <- construct(ob, ()) in let _ <- setAny(accO, "off", 0.) in
+  let _ <- eachOf(qs, river(d, beds, banks, accO, out)) in setAny(d, "out", out);
+# ---- the gems in veins (the page's random numbers on); the boulders laid (those Hazel's making placed, each where its row is) #
+let gems : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, box) ->
+  let qs <- objOf(box, "a") in
+  let n <- lenOf(qs) in let r <- rows(qs, "Float32Array", ["x", "y", "w", "h", "v"]) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let sr <- numOr(d, "seedRand", 0.) in
+  let mat <- objOf(d, "mat") in let gem <- objOf(d, "gem") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let s2 <- call(m, "gems", (ww, wh, n, r, sr, mat, gem, s0)) in setAny(d, "seedRand", s2);
+let boulders : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, box) ->
+  let qs <- objOf(box, "a") in
+  let n <- lenOf(qs) in let r <- rows(qs, "Float32Array", ["x", "y"]) in let o <- typed("Int32Array", (use Float in n + 1)) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let gem <- objOf(d, "gem") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let cnt <- call(m, "boulders", (ww, wh, n, r, mat, bg, gem, s0, o)) in let out <- list(()) in
+  let _ <- each(1, int_of_float(use Float in cnt + 1), fun i -> let j <- numAt(o, float_of_int(i)) in let q <- call(qs, "at", j) in let x <- objOf(q, "x") in let y <- objOf(q, "y") in
+      let _ <- call(out, "push", obj((c = x, r = y, oy = 0., wob = (use Float in 0 - 1), falling = false))) in pure(())) in setAny(d, "out", out);
+# ---- the water: the plan's water table, each river's place, width and level #
+let wet : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, p, table) ->
+  let s <- objOf(d, "world") in let rvs <- objOf(s, "rivers") in let nr <- lenOf(rvs) in let r <- rows(rvs, "Float32Array", ["x", "w", "level"]) in
+  let tb <- objOf(p, "table") in let tl <- lenOf(tb) in let f32 <- host("Float32Array") in let tf <- call1(f32, "from", tb) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let pores <- objOf(d, "pores") in let mat <- objOf(d, "mat") in let wat <- objOf(d, "wat") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "wet", (obj((ww = ww, wh = wh, tl = tl, table = table, nr = nr)), tf, r, pores, mat, wat, s0)) in pure(())
