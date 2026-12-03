@@ -18,6 +18,7 @@ const HANDS_SRC = ["makeLand", "makeUnder", "makeRivers", "makeGems", "makeBould
 const ONE = n => grab(new RegExp("  function " + n + "\\(\\) [^\\n]*\\n")) + grab(new RegExp("  function " + n + "JS\\(\\) [^\\n]*\\n"));
 const HANDS2 = ONE("makeFinder") + ONE("makeDry") + grab(/  function makeCaverns\(\) [^\n]*\n/) + fn("makeCavernsJS") + grab(/  function makePonds\(\) [^\n]*\n/) + fn("makePondsJS");
 const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, mat = "mat", bg = "bg", wat = "wat", gem = "gem", surf0 = "surf0", PORES = "pores";
+  const root = "root", stone = "stone", shape = "shape", fix = "fix", top = "top", topOf = c => c, H = () => null, rootSet = () => 0;   // (the making's last hand-overs' fields, not used here)
   const show = v => ArrayBuffer.isView(v) ? v.constructor.name + "[" + Array.from(v).join(",") + "]" : v;
   const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a.map(show))]); return f(...a); };
   const MKH = { fn: { land: rec("land", () => 0), under: rec("under", (o, R, a, b, c, d, s) => (s * 3 + R.length) % 9973),
@@ -53,7 +54,7 @@ const run = HN => {
 // (2026-12-02; Matthew: "and making the world") the making's last: a level made by hand (makeHandJS), the land's slopes (shapeSurfaceAllJS),
 // the river at a column (riverAtJS), a river's level (setLevelJS), a villager away in the water (villagerAwayJS), the roots grown as the gnome
 // goes (ensureRootsJS), the page's own against Hazel's, on worlds made up here
-const two = (a, b) => grab(new RegExp("  " + a + "[^\\n]*\\n")) + (b.startsWith("function") ? fn(b.slice(9)) : grab(new RegExp("  " + b + "[^\\n]*\\n")));
+const two = (a, b) => grab(new RegExp("  " + a + "[^\\n]*\\n")) + (b.startsWith("function") && !b.endsWith("(") ? fn(b.slice(9)) : grab(new RegExp("  " + b + "[^\\n]*\\n")));
 const LAST = two("function makeHand\\(LV\\)", "function makeHandJS") + two("function shapeSurface\\(\\)", "function shapeSurfaceAllJS") + two("const riverAt = ", "const riverAtJS = ") +
   two("function setLevel\\(", "function setLevelJS\\(") + two("const villagerAway = ", "const villagerAwayJS = ") + two("function ensureRoots\\(", "function ensureRootsJS");
 const BODY2 = `const log = W0.log, S = W0.S, WW = 24, WH = 16, NN = WW * WH, mat = "mat", bg = "bg", gem = "gem", root = "root", stone = "stone", fix = "fix", CAVE = "cave", surf0 = "surf0", PORES = "pores";
@@ -87,8 +88,8 @@ const run2 = HN => {
   // the river at a column; a river's level
   S.rivers = [{ x: 3, w: 2, natural: 9, bank: 4 }, { x: 8, w: 5, natural: 11.5, bank: 6 }, { x: 8.5, w: 1, natural: 3, bank: 1 }];
   S.rivers[1].dam = { logs: 3, river: S.rivers[1] };
-  for (let x = -2; x <= WW + 2; x += 0.25) out.push(x + ":" + S.rivers.indexOf(P.riverAt(x)) + ":" + P.riverAt(x));
-  const h = { water_row: rec("water_row", (a, b, c) => a * 2 + b - c / 4) };
+  for (let x = -2; x <= 24 + 2; x += 0.25) out.push(x + ":" + S.rivers.indexOf(P.riverAt(x)) + ":" + P.riverAt(x));
+  const h = { water_row: (...a) => { log.push(["water_row", JSON.stringify(a)]); return a[0] * 2 + a[1] - a[2] / 4; } };
   for (const R of S.rivers) { P.setLevel(h, R); out.push("level " + R.level); }
   // a villager away in the water
   for (let k = 0; k < 60; k++) { const v = { x: -1.5 + k * 0.45, y: -0.7 + (k * 0.37) % 18, name: "v" + k }; out.push("away " + P.villagerAway(v)); }

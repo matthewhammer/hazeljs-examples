@@ -101,48 +101,68 @@ let finder : Obj(GtOpq) -> Act(()) = fun d ->
 let dry : Obj(GtOpq) -> Act(()) = fun d ->
   let nn <- numOr(d, "nn", 0.) in let out <- typed("Int32Array", (use Float in nn + 1)) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let m <- mk(d) in
   let n <- call(m, "dryTiles", (nn, mat, bg, out)) in let sub <- call(out, "subarray", (0., n)) in let ar <- host("Array") in let l <- call1(ar, "from", sub) in setAny(d, "out", l);
-# ---- (2026-12-02) a level made by hand (the page's makeHandJS): its caves (place, size, depth, pond), shafts (column, cave) and passages (cave to cave) packed for Hazel's making (Village.hz hand), each cave's row, tiles, lowest row, pond's top and floor unpacked into the world's caves; the caves made handed back #
+# ---- (2026-12-02) a level made by hand (the page's makeHandJS): its caves (place, size, depth, pond), shafts (column, cave) and passages (cave to cave) packed for Hazel's making (Village.hz hand), each cave's row, tiles, lowest row, pond's top and floor unpacked into the world's caves; the caves made handed back. The making's arguments put in a list one by one and applied (a chain of binds past ~20 overflows the compile's stack) #
 let truthy : Obj(GtOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
 let has : (Obj(GtOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
 let arrOf : (Obj(GtOpq), String) -> Act(Obj(GtOpq)) = fun (o, k) -> let h <- has(o, k) in if h then objOf(o, k) else list(());
 let setNum : (Obj(GtOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
-let handCave : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Float -> Act(()) = fun (ks, out, cells, acc, caves) -> fun id ->
-  let k <- call(ks, "at", id) in let x <- numOr(k, "x", 0.) in let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let pd <- has(k, "pond") in
-  let b = (use Float in id * 5) in let y <- numAt(out, b) in let n <- numAt(out, (use Float in b + 1)) in let low <- numAt(out, (use Float in b + 2)) in let pt <- numAt(out, (use Float in b + 3)) in let fl <- numAt(out, (use Float in b + 4)) in
-  let off <- numOr(acc, "off", 0.) in let sub <- call(cells, "subarray", (off, (use Float in off + n))) in let ar <- host("Array") in let cs <- call1(ar, "from", sub) in let _ <- setAny(acc, "off", (use Float in off + n)) in
-  let _ <- call(caves, "push", obj((x = x, y = y, w = w, h = h, n = n, pond = pd, id = id, cells = cs, low = low, pondTop = pt, floor = fl))) in pure(());
+let fresh : () -> Act(Obj(GtOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let put : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let putAll : (Obj(GtOpq), Obj(GtOpq), [String], Float) -> Act(()) = fun (a, o, ks, i) ->
+  case ks | [] => pure(()) | k :: rest => (let v <- objOf(o, k) in let _ <- put(a, i, v) in putAll(a, o, rest, (use Float in i + 1))) end;
+let apply : (Obj(GtOpq), String, Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (m, k, args) -> let f <- objOf(m, k) in let r <- host("Reflect") in call(r, "apply", (f, m, args));
 let handPack : (Obj(GtOpq), Obj(GtOpq)) -> Float -> Obj(GtOpq) -> Act(()) = fun (kc, cn) -> fun j -> fun k ->
   let _ <- packFrom(kc, (use Float in j * 5), k, ["x", "w", "h", "deep"]) in let pd <- has(k, "pond") in let _ <- setAt(kc, (use Float in j * 5 + 4), (if pd then 1. else 0.)) in
-  let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let t <- numOr(cn, "t", 0.) in setAny(cn, "t", (use Float in t + w * h));
+  let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let t <- numOr(cn, "t", 0.) in setNum(cn, "t", (use Float in t + w * h));
+let packCaves : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (pk, ks) ->
+  let nk <- lenOf(ks) in let kc <- typed("Float32Array", (use Float in nk * 5)) in let cn <- fresh(()) in let _ <- setNum(cn, "t", 0.) in let _ <- eachOf(ks, handPack(kc, cn)) in
+  let tot <- numOr(cn, "t", 0.) in let out <- typed("Int32Array", (use Float in nk * 5)) in let cells <- typed("Int32Array", (use Float in tot + 1)) in
+  let _ <- setAny(pk, "ks", ks) in let _ <- setAny(pk, "kc", kc) in let _ <- setNum(pk, "nk", nk) in let _ <- setAny(pk, "out", out) in setAny(pk, "cells", cells);
+let packTunnels : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (pk, lv) ->
+  let ht <- has(lv, "tunnels") in let none <- fresh(()) in let t <- (if ht then objOf(lv, "tunnels") else pure(none)) in
+  let sh <- arrOf(t, "shafts") in let ps <- arrOf(t, "passages") in let ns <- lenOf(sh) in let np <- lenOf(ps) in
+  let sr <- rows(sh, "Float32Array", ["x", "to"]) in let pr <- rows(ps, "Float32Array", ["from", "to"]) in let st <- typed("Int32Array", 3.) in
+  let _ <- setAny(pk, "sr", sr) in let _ <- setNum(pk, "ns", ns) in let _ <- setAny(pk, "pr", pr) in let _ <- setNum(pk, "np", np) in setAny(pk, "st", st);
+let handArgs : (Obj(GtOpq), Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (d, pk) ->
+  let a <- list(()) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let _ <- setAt(a, 0., ww) in let _ <- setAt(a, 1., wh) in
+  let _ <- putAll(a, d, ["mat", "bg", "wat", "gem", "root", "stone", "shape", "fix", "cave", "surf0"], 2.) in
+  let nk <- numOr(pk, "nk", 0.) in let ns <- numOr(pk, "ns", 0.) in let np <- numOr(pk, "np", 0.) in
+  let _ <- putAll(a, pk, ["kc"], 12.) in let _ <- setAt(a, 13., nk) in let _ <- putAll(a, pk, ["sr"], 14.) in let _ <- setAt(a, 15., ns) in
+  let _ <- putAll(a, pk, ["pr"], 16.) in let _ <- setAt(a, 17., np) in let _ <- putAll(a, pk, ["out", "cells", "st"], 18.) in pure(a);
+let cellsOf : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(Obj(GtOpq)) = fun (pk, acc, n) ->
+  let cells <- objOf(pk, "cells") in let off <- numOr(acc, "off", 0.) in let sub <- call(cells, "subarray", (off, (use Float in off + n))) in let ar <- host("Array") in
+  let cs <- call1(ar, "from", sub) in let _ <- setNum(acc, "off", (use Float in off + n)) in pure(cs);
+let handCave : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Float -> Act(()) = fun (pk, acc, caves, ks) -> fun id ->
+  let k <- call(ks, "at", id) in let x <- numOr(k, "x", 0.) in let w <- numOr(k, "w", 0.) in let h <- numOr(k, "h", 0.) in let pd <- has(k, "pond") in
+  let out <- objOf(pk, "out") in let b = (use Float in id * 5) in let y <- numAt(out, b) in let n <- numAt(out, (use Float in b + 1)) in let low <- numAt(out, (use Float in b + 2)) in
+  let pt <- numAt(out, (use Float in b + 3)) in let fl <- numAt(out, (use Float in b + 4)) in let cs <- cellsOf(pk, acc, n) in
+  let _ <- call(caves, "push", obj((x = x, y = y, w = w, h = h, n = n, pond = pd, id = id, cells = cs, low = low, pondTop = pt, floor = fl))) in pure(());
 let hand : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, lv) ->
-  let ks <- arrOf(lv, "caves") in let ht <- has(lv, "tunnels") in let ob <- host("Object") in let none <- construct(ob, ()) in let t <- (if ht then objOf(lv, "tunnels") else pure(none)) in
-  let sh <- arrOf(t, "shafts") in let ps <- arrOf(t, "passages") in let nk <- lenOf(ks) in let ns <- lenOf(sh) in let np <- lenOf(ps) in
-  let kc <- typed("Float32Array", (use Float in nk * 5)) in let cn <- construct(ob, ()) in let _ <- setAny(cn, "t", 0.) in let _ <- eachOf(ks, handPack(kc, cn)) in
-  let sr <- rows(sh, "Float32Array", ["x", "to"]) in let pr <- rows(ps, "Float32Array", ["from", "to"]) in let tot <- numOr(cn, "t", 0.) in
-  let out <- typed("Int32Array", (use Float in nk * 5)) in let cells <- typed("Int32Array", (use Float in tot + 1)) in let st <- typed("Int32Array", 3.) in
-  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let wat <- objOf(d, "wat") in let gem <- objOf(d, "gem") in
-  let root <- objOf(d, "root") in let stone <- objOf(d, "stone") in let shape <- objOf(d, "shape") in let fx <- objOf(d, "fix") in let cv <- objOf(d, "cave") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
-  let _ <- call(m, "hand", (ww, wh, mat, bg, wat, gem, root, stone, shape, fx, cv, s0, kc, nk, sr, ns, pr, np, out, cells, st)) in
-  let s <- objOf(d, "world") in let caves <- objOf(s, "caves") in let c0 <- lenOf(caves) in let acc <- construct(ob, ()) in let _ <- setAny(acc, "off", 0.) in
-  let _ <- each(0, int_of_float(nk), fun j -> handCave(ks, out, cells, acc, caves)(float_of_int(j))) in let made <- call(caves, "slice", c0) in setAny(d, "out", made);
+  let ks <- arrOf(lv, "caves") in let pk <- fresh(()) in let _ <- packCaves(pk, ks) in let _ <- packTunnels(pk, lv) in let args <- handArgs(d, pk) in
+  let m <- mk(d) in let _ <- apply(m, "hand", args) in let nk <- numOr(pk, "nk", 0.) in
+  let s <- objOf(d, "world") in let caves <- objOf(s, "caves") in let c0 <- lenOf(caves) in let acc <- fresh(()) in let _ <- setNum(acc, "off", 0.) in
+  let _ <- each(0, int_of_float(nk), fun j -> handCave(pk, acc, caves, ks)(float_of_int(j))) in let made <- call(caves, "slice", c0) in setAny(d, "out", made);
 # ---- the land's slopes (the page's shapeSurfaceAllJS): the columns kept level (under a tall tree, a great tree, a village's door, a lodge, a thing to be found, the start, a dam) marked, Hazel's making (Ground.hz shapeSurface) slopes the rest, and the columns it levelled get their tops again #
 let mark : (Obj(GtOpq), Float, Float, Float) -> Act(()) = fun (busy, ww, x, dd) ->
   let c0 = (use Float in floor(x)) in each(int_of_float(use Float in c0 - dd), int_of_float(use Float in c0 + dd + 1), fun c -> let cf = float_of_int(c) in if (use Float in cf >= 0) && (use Float in cf < ww) then setAt(busy, cf, 1.) else pure(()));
-let marks : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(()) = fun (busy, ww, s) ->
+let marksA : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(()) = fun (busy, ww, s) ->
   let ts <- objOf(s, "trees") in let _ <- eachOf(ts, fun _ -> fun t -> let tl <- has(t, "tall") in if tl then (let x <- numOr(t, "x", 0.) in mark(busy, ww, x, 2.)) else pure(())) in
   let gs <- objOf(s, "greats") in let _ <- eachOf(gs, fun _ -> fun g -> let x <- numOr(g, "x", 0.) in let hf <- numOr(g, "half", 0.) in mark(busy, ww, x, (use Float in hf + 3))) in
-  let vs <- objOf(s, "villages") in let _ <- eachOf(vs, fun _ -> fun v -> let x <- numOr(v, "x0", 0.) in mark(busy, ww, (use Float in x + 1), 3.)) in
+  let vs <- objOf(s, "villages") in eachOf(vs, fun _ -> fun v -> let x <- numOr(v, "x0", 0.) in mark(busy, ww, (use Float in x + 1), 3.));
+let marksB : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(()) = fun (busy, ww, s) ->
   let ls <- objOf(s, "lodges") in let _ <- eachOf(ls, fun _ -> fun l -> let x <- numOr(l, "x", 0.) in let w <- numOr(l, "w", 0.) in mark(busy, ww, (use Float in x + w / 2), (use Float in (0 - floor(0 - w / 2)) + 1))) in
   let its <- objOf(s, "items") in let _ <- eachOf(its, fun _ -> fun it -> let x <- numOr(it, "x", 0.) in mark(busy, ww, x, 0.)) in
   let st <- objOf(s, "start") in let sx <- numOr(st, "x", 0.) in let _ <- mark(busy, ww, (use Float in sx / 1000), 1.) in
   let ds <- objOf(s, "dams") in eachOf(ds, fun _ -> fun dm -> let x <- numOr(dm, "at", 0.) in mark(busy, ww, x, 1.));
-let surface : Obj(GtOpq) -> Act(()) = fun d ->
-  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let shape <- objOf(d, "shape") in let _ <- call(shape, "fill", (0., 0.)) in
-  let busy <- typed("Uint8Array", ww) in let s <- objOf(d, "world") in let _ <- marks(busy, ww, s) in let out <- typed("Int32Array", (use Float in ww + 1)) in
-  let mat <- objOf(d, "mat") in let fx <- objOf(d, "fix") in let bg <- objOf(d, "bg") in let gem <- objOf(d, "gem") in let stone <- objOf(d, "stone") in let root <- objOf(d, "root") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
-  let _ <- call(m, "shapeSurface", (ww, wh, busy, mat, fx, bg, gem, stone, root, shape, s0, out)) in
+let tops : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, out) ->
   let n <- numAt(out, 0.) in let top <- objOf(d, "top") in
   each(1, int_of_float(use Float in n + 1), fun k -> let c <- numAt(out, float_of_int(k)) in let t <- call(d, "topOf", c) in setAt(top, c, t));
+let surface : Obj(GtOpq) -> Act(()) = fun d ->
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let shape <- objOf(d, "shape") in let _ <- call(shape, "fill", (0., 0.)) in
+  let busy <- typed("Uint8Array", ww) in let s <- objOf(d, "world") in let _ <- marksA(busy, ww, s) in let _ <- marksB(busy, ww, s) in
+  let out <- typed("Int32Array", (use Float in ww + 1)) in let a <- list(()) in let _ <- setAt(a, 0., ww) in let _ <- setAt(a, 1., wh) in let _ <- put(a, 2., busy) in
+  let _ <- putAll(a, d, ["mat", "fix", "bg", "gem", "stone", "root", "shape", "surf0"], 3.) in let _ <- put(a, 11., out) in
+  let m <- mk(d) in let _ <- apply(m, "shapeSurface", a) in tops(d, out);
 # ---- the river at a column (the page's riverAtJS): the first whose bed, half a tile wider each side, holds x; its index, or -1 #
 let riverFrom : (Obj(GtOpq), Float, Float, Float) -> Act(Float) = fun (rs, n, k, x) ->
   if (use Float in k >= n) then pure(-1.) else

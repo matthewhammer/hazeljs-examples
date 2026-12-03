@@ -1,13 +1,12 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.353",
- "base": 371333,
+ "version": "0.0.354",
+ "base": 369820,
  "baseBy": {
-  "helpers": 134161,
+  "helpers": 134302,
   "checks": 30539,
   "page": 77268,
-  "glue": 111298,
-  "making": 2620,
+  "glue": 112264,
   "bot": 15447
  },
  "parts": {
@@ -92,7 +91,7 @@
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
    "hazel": 101909,
-   "js": 48963,
+   "js": 49148,
    "cat": "making"
   },
   "frogs": {
@@ -218,19 +217,19 @@
   "odds": {
    "label": "the update's small ones: the water's step and surface, the carpet's ripple, the beavers placed, the birds' rivers, a frog's lean, the jellyfish's glow and rings, digging's steps, a boulder there, the land's height, digging here",
    "hazel": 9439,
-   "js": 2764,
+   "js": 2767,
    "cat": "update"
   },
   "build": {
    "label": "the world's making in its order: the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh",
    "hazel": 4588,
-   "js": 6554,
+   "js": 6557,
    "cat": "making"
   },
   "hands": {
-   "label": "the making's hand-overs: the plan's rows packed for Hazel's making, its answers unpacked",
-   "hazel": 12029,
-   "js": 3602,
+   "label": "the making's hand-overs: the plan's rows packed for Hazel's making, its answers unpacked; a level made by hand, the land's slopes, the river at a column, a river's level, a villager in the water, the roots grown as the gnome goes",
+   "hazel": 22332,
+   "js": 6055,
    "cat": "making"
   },
   "cache": {
@@ -362,7 +361,7 @@
   "bits": {
    "label": "boulders, hearts, bits",
    "hazel": 23531,
-   "js": 16611,
+   "js": 16614,
    "cat": "drawing"
   },
   "magic": {
