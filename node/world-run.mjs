@@ -57,6 +57,27 @@ const RIDE = (ride, keys, n, opts = {}) => `(() => { const T = WorldTest, S = T.
   for (let i = 0; i < ${n}; i++) { ${opts.each || ""} T.steps(1, true); }
   S.keys = { left: false, right: false, up: false, down: false, dig: false, dash: false };
   return { ride: ${JSON.stringify(ride)}, on, dx: (S.g.x - x0) / 1000, up: (y0 - S.g.y) / 1000 }; })()`;
+// (2026-12-03, ^ticket(934); Matthew: "yes, she digs when pushed into diggable ground") digging measured, on foot and on Clover: a pocket
+// carved four tiles down (the gnome's tile and the one over it open, ground under it and around), the keys held 300 steps, the tiles dug counted
+// (the ground within six columns and nine rows that is open after and was not before). Each case at its own column, so none digs into another's
+const DIG = (col, onClover, keys, n) => `(() => { const T = WorldTest, S = T.S, c = ${col}, OFF = { left: false, right: false, up: false, down: false, dig: false, dash: false };
+  T.bot(false); for (const r of ["carpet", "jelly", "tail"]) if (S[r] && S[r].on) S[r].on = false; if (S.ride && S.ride.on) S.ride.on = false;
+  const rr = T.surf0[c] + 4; for (const r of [rr - 1, rr]) { const i = T.at(c, r); T.mat[i] = 0; T.bg[i] = 1; }
+  S.g = { ...S.g, x: (c + 0.5) * 1000, y: (rr + 1) * 1000, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
+  S.faintAt = 0; S.keys = { ...OFF };
+  ${onClover ? "const M = S.mount; M.tame = true; M.hop = false; M.x = S.g.x; M.y = S.g.y; T.rideToggle();" : ""}
+  const open = () => { let n = 0; for (let cc = c - 6; cc <= c + 6; cc++) for (let r = rr - 3; r <= rr + 6; r++) if (T.mat[T.at(cc, r)] === 0) n++; return n; };
+  const n0 = open(), x0 = S.g.x, y0 = S.g.y, on0 = !!(S.ride && S.ride.on); Object.assign(S.keys, ${JSON.stringify(keys)});
+  let air = 0; for (let i = 0; i < ${n}; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; }
+  S.keys = { ...OFF }; const on = !!(S.ride && S.ride.on); if (S.ride && S.ride.on) S.ride.on = false;
+  return { on0, on, dug: open() - n0, air, dx: (S.g.x - x0) / 1000, down: (S.g.y - y0) / 1000 }; })()`;
+const DIGS = [
+  { name: "digging on foot, X and →", expr: DIG(60, false, { dig: true, right: true }, 300) },
+  { name: "digging on Clover, X and →", expr: DIG(80, true, { dig: true, right: true }, 300) },
+  { name: "pushing on Clover, → only", expr: DIG(100, true, { right: true }, 300) },
+  { name: "digging down on foot, X and ↓", expr: DIG(120, false, { dig: true, down: true }, 300) },
+  { name: "digging down on Clover, X and ↓", expr: DIG(140, true, { dig: true, down: true }, 300) },
+];
 const MEMO = {};
 const RIDES = [
   { name: "the carpet, up", expr: RIDE("carpet", { up: true }, 60, { before: "S.carpet.have = true; T.carpetToggle();", on: "S.carpet.on" }), ok: r => r.on && r.up >= 3 },
@@ -103,6 +124,8 @@ try {
       rides.push({ name: R.name, ...r }); const ok = !r.err && R.ok(r);
       log(`  ${ok ? "ok  " : "FAIL"} ${R.name}: ${r.err || `on ${r.on}, across ${r.dx.toFixed(2)} tiles, up ${r.up.toFixed(2)} tiles`}`);
       if (!ok) FAIL(way, `${R.name}: ${r.err || JSON.stringify(r)}`); }
+    for (const R of DIGS) { let r; try { r = await p.eval(R.expr); } catch (e) { r = { err: e.message }; }
+      rides.push({ name: R.name, ...r }); log(`  dig  ${R.name}: ${r.err || `rode ${r.on0}, dug ${r.dug} tiles, in the air ${r.air} of 300 steps, across ${r.dx.toFixed(2)}, down ${r.down.toFixed(2)}`}`); }   // (a measurement: it fails nothing)
     const errs = (await p.eval("WorldTest.errors()")).map(e => (e.msg || "") + " " + (e.where || ""));
     for (const e of [...errs, ...p.console.filter(c => /exception|error/.test(c))].slice(0, 10)) FAIL(way, "page error: " + e);
     result.ways[way] = { setup, prints, rides, errors: errs, console: p.console.slice(0, 40) };
