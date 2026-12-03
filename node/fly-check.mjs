@@ -167,7 +167,7 @@ console.log(`a step of picking up, as in a world: the page's JavaScript ${pjs.to
 result.pickup = { steps: N, same: pSame, realSame: pRealSame, first: pFirst, seen: pseen, jsUs: pjs, hazelUs: phz };
 // (0.0.137) the wind, piece 5: Hazel's Wind.step against the page's windJS, on a wind blowing 20,000 steps from the page's first
 // wind, five random numbers a step as the page gives them; each step's answer compared, the JavaScript's carried on
-const wsrc = app.slice(app.indexOf("  const windJS = (w, frame, r) => {"), app.indexOf("  function windStep(h) {"));
+const wsrc = app.slice(app.indexOf("  const windJS = (w, frame, r) => {"), app.indexOf("  const STH = { mode: modeOf(\"steps\")"));   // (2026-12-02: up to the steps' part, Steps.hz, before windStep)
 const windJS = new Function(wsrc + "; return windJS;")(), windH = built.value.wind;
 const wcanon = a => JSON.stringify([a.wind.v, a.wind.aim, a.wind.next, a.wind.gust, a.now]);
 let wind = { v: 0.25, aim: 0.3, next: 0, gust: 0 }, wSame = 0, wFirst = null; const win = [], wseen = { turns: 0, strong: 0, gusts: 0, top: 0 };

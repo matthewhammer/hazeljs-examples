@@ -1,0 +1,166 @@
+# The world's making, in its order, by Hazel (2026-12-02; Matthew: "let's do the world update, and world build next"): the page's buildJS. The level (the first, or one placed by hand from levels.json) and its plan (lowered by the level's own depth); the ground's kinds, their pores, flow, cling, digging, colour and name, and the steps each takes to dig at each depth with each tool; the land; under the ground; the rivers, the beavers' lodges, dams and beavers; the villages (or a hand-made level's one gnome house); the things; the great trees, the trees, the small plants; the surface shaped, the squirrels, the trees' mask, the villagers, the wild ones, the bunnies, the roots' plan and (rules not compiled) the roots; the caverns, the gems, the stones, the boulders, the water, the ponds; the super digger, the rides, the gear, the gem finder; a hand-made level's own things; the rivers held, the land's top, the vortex, the water woken and its way set; the drying tiles; where things are named; the gnome at the start; the gems counted; the hearts; and the world's state fresh. Each part made by Hazel's own making where the page builds it (the page's choice), the rest the page's; the page's objects written by Reflect #
+let objOf : (Obj(GtOpq), String) -> Act(Obj(GtOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(GtOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let numAt : (Obj(GtOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let truthy : Obj(GtOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(GtOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setAt : (Obj(GtOpq), Float, Float) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let lenOf : Obj(GtOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(GtOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let nul : () -> Act(Obj(GtOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let call1 : (Obj(GtOpq), String, Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (o, m, x) ->
+  let a <- host("Array") in let box <- construct(a, (x, 0.)) in let _ <- call(box, "pop", ()) in let f <- objOf(o, m) in let r <- host("Reflect") in call(r, "apply", (f, o, box));
+let eachOf : (Obj(GtOpq), Obj(GtOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let x <- call(a, "at", float_of_int(k)) in f(x));
+let fresh : (Obj(GtOpq), String) -> Act(()) = fun (s, k) -> let l <- list(()) in setAny(s, k, l);
+let page : (Obj(GtOpq), String) -> Act(()) = fun (d, k) -> let _ <- call(d, k, ()) in pure(());
+# the plan's places of a kind, in order; several kinds one after another #
+let byKind : (Obj(GtOpq), Float, Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (p, k, out) ->
+  let ps <- objOf(p, "places") in let _ <- eachOf(ps, fun q -> let kq <- numOr(q, "kind", 0.) in if (use Float in kq == k) then (let _ <- call(out, "push", q) in pure(())) else pure(())) in pure(out);
+let kindsInto : (Obj(GtOpq), [Float], Obj(GtOpq)) -> Act(()) = fun (p, ks, out) -> case ks | [] => pure(()) | k :: rest => (let _ <- byKind(p, k, out) in kindsInto(p, rest, out)) end;
+let kinds : (Obj(GtOpq), [Float]) -> Act(Obj(GtOpq)) = fun (p, ks) -> let out <- list(()) in let _ <- kindsInto(p, ks, out) in pure(out);
+# ---- the ground's kinds #
+let digAt : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Float, Float, Float, Float) -> Act(()) = fun (d, h, gr, k, t, b, r) ->
+  let digt <- objOf(d, "digt") in let hs <- has(h, "dig_steps") in let gd <- numOr(gr, "dig", 0.) in
+  let v <- (if hs then call(h, "dig_steps", (k, r, t)) else pure(if (use Float in t == 0) && (use Float in b < 2) && (use Float in k <= 5) then gd else 0.)) in
+  setAt(digt, (use Float in (t * 10 + k) * 3 + b), v);
+let kind2 : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, h, gr, k) ->
+  let wh <- numOr(d, "wh", 0.) in
+  let _ <- each(0, 4, fun t -> let tf = float_of_int(t) in let _ <- digAt(d, h, gr, k, tf, 0., 60.) in let _ <- digAt(d, h, gr, k, tf, 1., (use Float in wh - 3)) in digAt(d, h, gr, k, tf, 2., (use Float in wh - 1))) in
+  let col <- objOf(gr, "color") in let hx <- call(col, "toString", 16.) in let px <- call(hx, "padStart", (6., "0")) in let colors <- objOf(d, "colors") in let _ <- setAny(colors, k, "#" ++ px) in
+  let nm <- objOf(gr, "name") in let names <- objOf(d, "names") in setAny(names, k, nm);
+# ---- the level and its plan; the ground's kinds; the world's tiles cleared #
+let kind : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, h, k) ->
+  let gr <- call(h, "ground", k) in let po <- numOr(gr, "pores", 0.) in let fl <- numOr(gr, "flow", 0.) in let cl <- numOr(gr, "cling", 0.) in let dg <- numOr(gr, "dig", 0.) in
+  let pores <- objOf(d, "pores") in let flow <- objOf(d, "flow") in let cling <- objOf(d, "cling") in let dig <- objOf(d, "dig") in
+  let _ <- setAt(pores, k, (use Float in po / 100)) in let _ <- setAt(flow, k, (use Float in fl / 1000)) in let _ <- setAt(cling, k, (use Float in cl / 100)) in let _ <- setAt(dig, k, dg) in
+  kind2(d, h, gr, k);
+let level : (Obj(GtOpq), Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (d, s) ->
+  let lv <- field_or(s, "level", "") in let a <- call(d, "levelOf", lv) in let ha <- truthy(a) in
+  if ha then pure(a) else (let b <- call(d, "levelOf", "1") in let hb <- truthy(b) in if hb then pure(b) else (let ob <- host("Object") in construct(ob, ())));
+let begin : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Float, Obj(GtOpq), Bool) -> Act(Obj(GtOpq)) = fun (d, h, s, seed, lv, hand) ->
+  let pl <- call(h, "plan", seed) in let lo <- numOr(lv, "lower", 0.) in let mt <- host("Math") in let low <- call(mt, "trunc", lo) in
+  let p <- call(d, "lowered", (pl, (if hand then low else 0.))) in let _ <- setAny(s, "plan", p) in let _ <- setAny(d, "seedRand", (use Float in seed * 7 + 3)) in
+  let _ <- each(0, 10, fun k -> kind(d, h, float_of_int(k))) in let st <- objOf(h, "styles") in let _ <- setAny(s, "styles", st) in
+  let tiles <- objOf(d, "tiles") in let _ <- eachOf(tiles, fun a -> let _ <- call(a, "fill", 0.) in pure(())) in pure(p);
+# ---- the rivers, the beavers' lodges, dams and the beavers #
+let riverNear : (Obj(GtOpq), Float, Float) -> Act(Obj(GtOpq)) = fun (d, x, w) ->
+  let a <- call(d, "riverAt", (use Float in x + w / 2)) in let ha <- truthy(a) in
+  if ha then pure(a) else (let b <- call(d, "riverAt", (use Float in x + w + 3)) in let hb <- truthy(b) in if hb then pure(b) else call(d, "riverAt", (use Float in x - 3)));
+let waters : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, h, s, p, hand) ->
+  let rows <- kinds(p, [41., 42., 43., 40.]) in let _ <- call(d, "under", (rows, hand)) in
+  let qs <- list(()) in let ps <- objOf(p, "places") in let _ <- eachOf(ps, fun q -> let k <- numOr(q, "kind", 0.) in if (use Float in k >= 10) && (use Float in k <= 12) then (let _ <- call(qs, "push", q) in pure(())) else pure(())) in
+  let rv <- call1(d, "rivers", qs) in let _ <- setAny(s, "rivers", rv) in
+  let lq <- kinds(p, [13.]) in let lodges <- list(()) in
+  let _ <- eachOf(lq, fun q -> let x <- numOr(q, "x", 0.) in let w <- numOr(q, "w", 0.) in let r <- riverNear(d, x, w) in let _ <- call(lodges, "push", obj((x = x, w = w, river = r))) in pure(())) in
+  setAny(s, "lodges", lodges);
+let dams : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, h, s, p) ->
+  let dq <- kinds(p, [14.]) in let ds <- list(()) in
+  let _ <- eachOf(dq, fun q -> let x <- numOr(q, "x", 0.) in let w <- numOr(q, "w", 0.) in let v <- objOf(q, "v") in let r <- call(d, "riverAt", (use Float in x + w / 2)) in
+      let dm = obj((x = x, w = w, logs = v, river = r, at = (use Float in x + floor(w / 2)))) in let hr <- truthy(r) in let _ <- (if hr then setAny(r, "dam", dm) else pure(())) in let _ <- call(ds, "push", dm) in pure(())) in
+  let _ <- setAny(s, "dams", ds) in
+  let _ <- eachOf(ds, fun dm -> let hr <- has(dm, "river") in if hr then (let r <- objOf(dm, "river") in let _ <- call(d, "setLevel", (h, r)) in pure(())) else pure(())) in
+  let rvs <- objOf(s, "rivers") in let _ <- eachOf(rvs, fun r -> let _ <- call(d, "plantRiver", r) in pure(())) in
+  let bq <- kinds(p, [15.]) in let bs <- list(()) in
+  let _ <- eachOf(bq, fun q -> let x <- numOr(q, "x", 0.) in let w <- numOr(q, "w", 0.) in let v <- numOr(q, "v", 0.) in
+      let _ <- call(bs, "push", obj((b = obj((x = (use Float in x * 100), face = 1., job = 0., t = (use Float in 40 + v * 35), tree = (use Float in 0 - 1), lodge = x, dam = w, felled = (use Float in 0 - 1), laid = false, cut = false)), px = x, py = 0., swing = v))) in pure(())) in
+  setAny(s, "beavers", bs);
+# ---- the villages (or a hand-made level's one gnome house), the things, the trees #
+let trees : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, h, s, p, hand) ->
+  let _ <- fresh(s, "greats") in let _ <- fresh(s, "houses") in let _ <- fresh(s, "bridges") in
+  let tq <- kinds(p, [50.]) in let ts <- list(()) in
+  let _ <- eachOf(tq, fun q -> let x <- numOr(q, "x", 0.) in let v <- objOf(q, "v") in let hg <- numOr(q, "h", 0.) in
+      let t <- call(d, "treeFields", obj((x = x, kind = v, h = hg, alive = true, grow = 1., fallAt = 0., regrow = 0., seed = (use Float in x * 13 + hg)))) in let _ <- call(ts, "push", t) in pure(())) in
+  let _ <- setAny(s, "trees", ts) in let gq <- kinds(p, [30., 31.]) in let _ <- eachOf(gq, fun q -> let _ <- call(d, "greatTree", (h, q)) in pure(())) in
+  let _ <- call(d, "planSmall", (p, hand)) in pure(());
+let villages : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, h, s, p, lv, hand) ->
+  let _ <- fresh(s, "rooms") in let _ <- fresh(s, "ducts") in let _ <- fresh(s, "lamps") in let _ <- fresh(s, "items") in let _ <- fresh(s, "villages") in let sd <- objOf(p, "seed") in
+  let _ <- (if hand then (let hh <- has(lv, "house") in if hh then (let hs <- objOf(lv, "house") in let x <- numOr(hs, "x", 0.) in let dp <- numOr(hs, "deep", 0.) in let s0 <- objOf(d, "surf0") in let sx <- numAt(s0, x) in
+        let _ <- call(d, "village", (h, obj((x = x, y = (use Float in sx + dp))), 1., sd, true)) in pure(())) else pure(()))
+    else (let vq <- kinds(p, [20., 21.]) in eachOf(vq, fun q -> let k <- numOr(q, "kind", 0.) in let _ <- call(d, "village", (h, q, (if (use Float in k == 21) then 1. else 0.), sd)) in pure(())))) in
+  let _ <- call(d, "placeGood", hand) in trees(d, h, s, p, hand);
+let living : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
+  let _ <- fresh(s, "rootSets") in let _ <- fresh(s, "threadSets") in let _ <- page(d, "shapeSurface") in let _ <- page(d, "makeSquirrels") in let _ <- page(d, "buildTreeMask") in
+  let _ <- page(d, "makeVillagers") in let _ <- page(d, "makeWild") in let _ <- page(d, "makeBunnies") in page(d, "rootPlan");
+# ---- the roots, where the rules are not compiled: under each tree, spreading and thinning down #
+let rootCol : (Obj(GtOpq), Float, Float, Float) -> Act(()) = fun (d, tx, r, spread) ->
+  let mat <- objOf(d, "mat") in let root <- objOf(d, "root") in let pores <- objOf(d, "pores") in let ww <- numOr(d, "ww", 0.) in
+  each(int_of_float(use Float in tx - spread), int_of_float(use Float in tx + spread + 1), fun ci -> let c = float_of_int(ci) in let ins <- call(d, "inside", (c, r)) in
+    if !ins then pure(())
+    else (let i = (use Float in r * ww + c) in let m <- numAt(mat, i) in let po <- numAt(pores, m) in
+      if (use Float in po > 0) then (let rt <- numAt(root, i) in let dc = (use Float in if c - tx < 0 then tx - c else c - tx) in setAt(root, i, (use Float in float_min(3, rt + (if dc <= 1 then 2 else 1))))) else pure(())));
+let rootsOf : (Obj(GtOpq), Float, Float) -> Act(()) = fun (d, tx, th) ->
+  let mt <- host("Math") in let rd <- call(mt, "round", (use Float in th * 0.3)) in let deep = (use Float in float_min(14, rd)) in let s0 <- objOf(d, "surf0") in let s <- numAt(s0, tx) in let wh <- numOr(d, "wh", 0.) in
+  let top = (use Float in float_min(s + deep, wh - 4)) in
+  each(int_of_float(s), int_of_float(top), fun ri -> let r = float_of_int(ri) in rootCol(d, tx, r, (use Float in 1 + floor((r - s) / 3))));
+let roots : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
+  let hb <- has(s, "built") in let comp <- (if hb then (let b <- objOf(s, "built") in has(b, "compiled")) else pure(false)) in
+  if comp then pure(())
+  else (let ts <- objOf(s, "trees") in let gs <- objOf(s, "greats") in
+    let _ <- eachOf(ts, fun t -> let x <- numOr(t, "x", 0.) in let hg <- numOr(t, "h", 0.) in rootsOf(d, x, hg)) in
+    eachOf(gs, fun g -> let x <- numOr(g, "x", 0.) in let hg <- numOr(g, "h", 0.) in rootsOf(d, x, (use Float in hg * 0.7))));
+# ---- under the ground: the caverns, the gems, the stones, the boulders, the water, the ponds; the super digger #
+let deep : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, p, lv, hand) ->
+  let cave <- objOf(d, "cave") in let _ <- call(cave, "fill", 0.) in let _ <- fresh(s, "caves") in
+  let _ <- (if hand then pure(()) else (let cs <- call(d, "caverns", ()) in setAny(s, "caves", cs))) in
+  let _ <- (if hand then pure(()) else (let gq <- kinds(p, [44.]) in let _ <- call1(d, "gems", gq) in pure(()))) in
+  let sd <- numOr(s, "seed", 0.) in let _ <- call(d, "stones", (use Float in sd * 31 + 5)) in
+  let _ <- (if hand then fresh(s, "boulders") else (let bq <- kinds(p, [45.]) in let bs <- call1(d, "boulders", bq) in setAny(s, "boulders", bs))) in
+  let ht <- has(lv, "table") in let tb <- (if hand && ht then numOr(lv, "table", 0.) else pure(use Float in 0 - 1)) in let _ <- call(d, "wet", (p, tb)) in
+  let _ <- page(d, "ponds") in
+  if hand then pure(())
+  else (let best <- call(d, "superSpot", ()) in let ww <- numOr(d, "ww", 0.) in let c = float_mod(best, ww) in let r = (use Float in (best - c) / ww) in
+    let items <- objOf(s, "items") in let _ <- call(items, "push", obj((kind = "super", x = (use Float in c + 0.5), y = (use Float in r + 0.45), taken = false))) in pure(()));
+# ---- the rides fresh, the gear, the gem finder #
+let rides : (Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, hand) ->
+  let n <- nul(()) in let rings <- list(()) in
+  let _ <- setAny(s, "carpet", obj((have = false, on = false, vx = 0., vy = 0., face = 1., ph = 0., wisps = n))) in
+  let _ <- setAny(s, "tail", obj((have = false, on = false, meter = 0., fly = 0., lift = 0., flut = 0., rep = 0.))) in
+  let _ <- setAny(s, "jelly", obj((have = false, on = false, vx = 0., vy = 0., beat = 0., lean = 0., face = 1., glowAt = (use Float in 0 - 1000 * 1000 * 1000), rings = rings))) in
+  let _ <- call(d, "placeGear", hand) in
+  if hand then pure(())
+  else (let best <- call(d, "finder", ()) in let hb <- truthy(best) in
+    if hb then (let c <- numOr(best, "c", 0.) in let r <- numOr(best, "r", 0.) in let items <- objOf(s, "items") in let _ <- call(items, "push", obj((kind = "finder", x = (use Float in c + 0.5), y = (use Float in r + 0.5), taken = false))) in pure(())) else pure(()));
+# ---- the level's own things, the rivers held, the land's top, the vortex, the water woken, the drying tiles #
+let settle : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, h, s, lv, hand) ->
+  let _ <- fresh(s, "rainbows") in let _ <- fresh(s, "beams") in let _ <- setAny(s, "catNeed", 0.) in let _ <- fresh(s, "coins") in let _ <- setAny(s, "coinTotal", 0.) in
+  let _ <- (if hand then (let _ <- call(d, "handMade", (lv, h)) in pure(())) else pure(())) in
+  let rvs <- objOf(s, "rivers") in let _ <- eachOf(rvs, fun r -> let _ <- call(d, "holdRiver", r) in pure(())) in
+  let ww <- numOr(d, "ww", 0.) in let top <- objOf(d, "top") in let _ <- each(0, int_of_float(ww), fun c -> let t <- call(d, "topOf", float_of_int(c)) in setAt(top, float_of_int(c), t)) in
+  let vx <- call(d, "vortexOf", lv) in let _ <- setAny(s, "vortex", vx) in let _ <- page(d, "wakeAll") in
+  let _ <- setAny(d, "sweep", 1.) in let _ <- setAny(d, "wetFrom", 0.) in let dry <- call(d, "dry", ()) in setAny(s, "dry", dry);
+# ---- where things are, by name #
+let places : Obj(GtOpq) -> Act(()) = fun s ->
+  let out <- list(()) in let rvs <- objOf(s, "rivers") in
+  let _ <- eachOf(rvs, fun r -> let x <- numOr(r, "x", 0.) in let w <- numOr(r, "w", 0.) in let nm <- objOf(r, "name") in let g <- host("globalThis") in let name <- call(g, "String", (nm, 0.)) in let hd <- has(r, "dam") in
+      let _ <- call(out, "push", obj((x0 = (use Float in x - 3), x1 = (use Float in x + w + 3), name = (if hd then name ++ " and the beavers' dam" else name)))) in pure(())) in
+  let gs <- objOf(s, "greats") in
+  let _ <- eachOf(gs, fun gt -> let x <- numOr(gt, "x", 0.) in let k <- numOr(gt, "kind", 0.) in
+      let _ <- call(out, "push", obj((x0 = (use Float in x - 9), x1 = (use Float in x + 9), name = (if (use Float in k == 31) then "the stair tree" else "a great tree, its ladders")))) in pure(())) in
+  let lv <- field_or(s, "level", "") in let vs <- objOf(s, "villages") in
+  let _ <- eachOf(vs, fun v -> let a <- numOr(v, "x0", 0.) in let b <- numOr(v, "x1", 0.) in let wh <- has(v, "which") in
+      let _ <- call(out, "push", obj((x0 = (use Float in a - 2), x1 = (use Float in b + 2), name = (if !(lv == "1") then "the gnome house" else if wh then "the hamlet" else "the gnomes' village"), under = true))) in pure(())) in
+  setAny(s, "places", out);
+# ---- the gnome at the start; the gems counted; the hearts; the world's state fresh #
+let start : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
+  let top <- objOf(d, "top") in let t12 <- numAt(top, 12.) in let y = (use Float in t12 * 1000) in let g0 = obj((x = 12500., y = y)) in let _ <- setAny(s, "start", g0) in
+  let _ <- setAny(s, "g", obj((x = 12500., y = y, vx = 0., vy = 0., face = 1., ground = true, climb = false, swim = false, under = false, air = 600., gear = false, tool = 0., kit = 0., dc = (use Float in 0 - 1), dr = (use Float in 0 - 1), dt = 0., ev = 0.))) in
+  let gt <- call(d, "gemCount", ()) in let _ <- setAny(s, "gemTotal", gt) in let _ <- setAny(s, "found", 0.) in
+  let n <- nul(()) in let _ <- setAny(s, "party", n) in let _ <- fresh(s, "confetti") in let _ <- setAny(s, "partyAt", 0.) in let _ <- fresh(s, "heartItems") in
+  let _ <- page(d, "placeHearts") in let _ <- setAny(d, "sweep", 1.) in setAny(d, "wetFrom", 0.);
+let state2 : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, lv, hand) ->
+  let _ <- page(d, "hushTalk") in let rc <- objOf(d, "rootChunks") in let _ <- call(rc, "clear", ()) in let _ <- setAny(s, "minimapAt", (use Float in 0 - 1000 * 1000 * 1000)) in
+  let _ <- setAny(s, "rain", 0.) in let fr <- numOr(s, "frame", 0.) in let _ <- setAny(s, "rainAt", (use Float in fr + 60 * 60)) in
+  let nm <- objOf(lv, "name") in let g <- host("globalThis") in let name <- call(g, "String", (nm, 0.)) in let pf <- host("performance") in let t <- call(pf, "now", ()) in
+  setAny(s, "banner", obj((text = (if hand then "🌈 " ++ name else "🌍 Gnome world"), t = t)));
+let state : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, lv, hand) ->
+  let mp <- host("Map") in let wk <- construct(mp, ()) in let _ <- setAny(s, "works", wk) in let wks <- objOf(d, "wk") in let _ <- call(wks, "fill", 0.) in
+  let _ <- setAny(s, "hearts", 5.) in let _ <- setAny(s, "hurtAt", (use Float in 0 - 1000 * 1000 * 1000)) in let _ <- setAny(s, "faintAt", 0.) in let cam <- objOf(s, "cam") in let _ <- setAny(cam, "set", false) in
+  let _ <- fresh(s, "smoke") in let _ <- fresh(s, "parts") in let _ <- fresh(s, "pebbles") in let _ <- fresh(s, "piles") in let _ <- fresh(s, "fallen") in let n <- nul(()) in let _ <- setAny(s, "talk", n) in
+  state2(d, s, lv, hand);
+# ---- the world made #
+let build : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, h, seed) ->
+  let s <- objOf(d, "world") in let lv <- level(d, s) in let l <- field_or(s, "level", "") in let hand = !(l == "1") in
+  let p <- begin(d, h, s, seed, lv, hand) in let _ <- call(d, "land", p) in let _ <- waters(d, h, s, p, hand) in let _ <- dams(d, h, s, p) in
+  let _ <- villages(d, h, s, p, lv, hand) in let _ <- living(d, s) in let _ <- roots(d, s) in let _ <- deep(d, s, p, lv, hand) in let _ <- rides(d, s, hand) in
+  let _ <- settle(d, h, s, lv, hand) in let _ <- places(s) in let _ <- start(d, s) in state(d, s, lv, hand)
