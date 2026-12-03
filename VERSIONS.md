@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.353 (2026-12-02)
+
+- **Gnome world: the caverns' and the finishing hand-overs by Hazel** (the making toward 100%). world/make/Hands.hz also does what makeCaverns, makePonds, makeFinder and makeDry did: the columns busy for caverns (by a village, a river, a great tree), Hazel's making carving them and each cavern unpacked (its place, size, cells, pond or not); the caverns packed for their ponds and each one's lowest row and pond's top put back; the gem finder's place, or none; the drying tiles. node/hands-check.mjs now makes 7 plans both ways with these too (357 hand-overs): all the same.
+
 ## 0.0.352 (2026-12-02)
 
 - **Gnome world: the making's hand-overs by Hazel** (the making toward 100%). world/make/Hands.hz does what the page's makeLand, makeUnder, makeRivers, makeGems, makeBoulders and makeWet did: the plan's rows packed into the typed arrays Hazel's making reads (the land's layers and their thicknesses, the rows under the ground, the rivers, the gems' veins, the boulders, the water table and the rivers' levels), handed over with the page's tiles, and the answers unpacked (each river's record with its bed and bank, named; the boulders laid; the page's random numbers on). A list of the plan's rows comes boxed ({a}: a page's array handed to Hazel as it is would be made Hazel's own list). node/hands-check.mjs makes 7 plans both ways (42 hand-overs, every array to the element): all the same. Also counted where they belong: the bot's planOrder and planTreesOf with the bot, planH (the choice of Hazel's plan) with the glue, placeOfGnome (the HUD's) with the page.

@@ -65,4 +65,39 @@ let wet : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, p, table) ->
   let s <- objOf(d, "world") in let rvs <- objOf(s, "rivers") in let nr <- lenOf(rvs) in let r <- rows(rvs, "Float32Array", ["x", "w", "level"]) in
   let tb <- objOf(p, "table") in let tl <- lenOf(tb) in let f32 <- host("Float32Array") in let tf <- call1(f32, "from", tb) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
   let pores <- objOf(d, "pores") in let mat <- objOf(d, "mat") in let wat <- objOf(d, "wat") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
-  let _ <- call(m, "wet", (obj((ww = ww, wh = wh, tl = tl, table = table, nr = nr)), tf, r, pores, mat, wat, s0)) in pure(())
+  let _ <- call(m, "wet", (obj((ww = ww, wh = wh, tl = tl, table = table, nr = nr)), tf, r, pores, mat, wat, s0)) in pure(());
+# ---- the caverns: where each column is busy (a village, a river, a great tree near), Hazel's making carving them; each cavern's place, size, its cells and its pond or not, in order #
+let cave : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Float -> Act(()) = fun (caves, cells, acc, out) -> fun k ->
+  let b = (use Float in k * 6) in let x <- numAt(caves, b) in let y <- numAt(caves, (use Float in b + 1)) in let w <- numAt(caves, (use Float in b + 2)) in let h <- numAt(caves, (use Float in b + 3)) in
+  let n <- numAt(caves, (use Float in b + 4)) in let pd <- numAt(caves, (use Float in b + 5)) in let off <- numOr(acc, "off", 0.) in
+  let sub <- call(cells, "subarray", (off, (use Float in off + n))) in let ar <- host("Array") in let cs <- call1(ar, "from", sub) in let _ <- setAny(acc, "off", (use Float in off + n)) in
+  let _ <- call(out, "push", obj((x = x, y = y, w = w, h = h, n = n, pond = (use Float in pd == 1), id = k, cells = cs))) in pure(());
+let caverns : Obj(GtOpq) -> Act(()) = fun d ->
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let busy <- typed("Uint8Array", (use Float in ww + 1)) in
+  let _ <- each(0, int_of_float(use Float in ww + 1), fun x -> let b <- call(d, "caveBusy", float_of_int(x)) in setAt(busy, float_of_int(x), (if b then 1. else 0.))) in
+  let caves <- typed("Int32Array", 96.) in let cells <- typed("Int32Array", (use Float in 16 * 1200)) in let st <- typed("Int32Array", 3.) in
+  let s <- objOf(d, "world") in let sd <- numOr(s, "seed", 0.) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let cv <- objOf(d, "cave") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "caverns", (ww, wh, (use Float in sd * 101 + 7), busy, mat, bg, cv, s0, caves, cells, st)) in
+  let n <- numAt(st, 0.) in let out <- list(()) in let ob <- host("Object") in let acc <- construct(ob, ()) in let _ <- setAny(acc, "off", 0.) in
+  let _ <- each(0, int_of_float(n), fun k -> cave(caves, cells, acc, out)(float_of_int(k))) in setAny(d, "out", out);
+# ---- the caverns' ponds: each cavern's place, size, cells and pond packed; its lowest row and its pond's top put back #
+let ponds : Obj(GtOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let cs <- objOf(s, "caves") in let n <- lenOf(cs) in let caves <- typed("Int32Array", (use Float in n * 6)) in let acc = obj((t = 0.)) in
+  let _ <- eachOf(cs, fun k -> fun c -> let cl <- objOf(c, "cells") in let l <- lenOf(cl) in let t <- get(field(acc, "t")) in field(acc, "t") := (use Float in t + l)) in
+  let tot <- get(field(acc, "t")) in let cells <- typed("Int32Array", tot) in let o2 = obj((off = 0.)) in
+  let _ <- eachOf(cs, fun k -> fun c -> let b = (use Float in k * 6) in let x <- numOr(c, "x", 0.) in let y <- numOr(c, "y", 0.) in let w <- numOr(c, "w", 0.) in let h <- numOr(c, "h", 0.) in
+      let cl <- objOf(c, "cells") in let l <- lenOf(cl) in let pd <- (let v <- field_or(c, "pond", false) in let g <- host("globalThis") in call(g, "Boolean", (v, 0.))) in
+      let _ <- setAt(caves, b, x) in let _ <- setAt(caves, (use Float in b + 1), y) in let _ <- setAt(caves, (use Float in b + 2), w) in let _ <- setAt(caves, (use Float in b + 3), h) in let _ <- setAt(caves, (use Float in b + 4), l) in
+      let _ <- setAt(caves, (use Float in b + 5), (if pd then 1. else 0.)) in let off <- get(field(o2, "off")) in let _ <- call(cells, "set", (cl, off)) in field(o2, "off") := (use Float in off + l)) in
+  let out <- typed("Int32Array", (use Float in n * 2)) in let ww <- numOr(d, "ww", 0.) in let wat <- objOf(d, "wat") in let m <- mk(d) in
+  let _ <- call(m, "ponds", (ww, n, caves, cells, wat, out)) in
+  eachOf(cs, fun k -> fun c -> let lo <- numAt(out, (use Float in k * 2)) in let tp <- numAt(out, (use Float in k * 2 + 1)) in let _ <- setAny(c, "low", lo) in setAny(c, "pondTop", tp));
+# ---- the gem finder's place (none if Hazel's making found none); the drying tiles #
+let finder : Obj(GtOpq) -> Act(()) = fun d ->
+  let b <- typed("Float32Array", 3.) in let st <- typed("Int32Array", 8.) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let gem <- objOf(d, "gem") in let s0 <- objOf(d, "surf0") in let m <- mk(d) in
+  let _ <- call(m, "finderSpot", (ww, wh, mat, gem, s0, b, st)) in let f <- numAt(st, 4.) in
+  if (use Float in f == 0) then (let j <- host("JSON") in let n <- call(j, "parse", "null") in setAny(d, "out", n))
+  else (let c <- numAt(b, 0.) in let r <- numAt(b, 1.) in setAny(d, "out", obj((c = c, r = r))));
+let dry : Obj(GtOpq) -> Act(()) = fun d ->
+  let nn <- numOr(d, "nn", 0.) in let out <- typed("Int32Array", (use Float in nn + 1)) in let mat <- objOf(d, "mat") in let bg <- objOf(d, "bg") in let m <- mk(d) in
+  let n <- call(m, "dryTiles", (nn, mat, bg, out)) in let sub <- call(out, "subarray", (0., n)) in let ar <- host("Array") in let l <- call1(ar, "from", sub) in setAny(d, "out", l)

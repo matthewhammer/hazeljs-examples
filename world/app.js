@@ -1141,7 +1141,8 @@
       if (C.n >= 24) caves.push(C); }
     return caves;
   }
-  function makeCaverns() {
+  function makeCaverns() { if (!handsHz()) return makeCavernsJS(); const d = handsOf(); HNH.fn.caverns(d); return d.out; }
+  function makeCavernsJS() {
     const busy = new Uint8Array(WW + 1); for (let x = 0; x <= WW; x++) busy[x] = caveBusy(x) ? 1 : 0;
     const caves = new Int32Array(16 * 6), cells = new Int32Array(16 * 1200), st = new Int32Array(3);
     MKH.fn.caverns(WW, WH, S.seed * 101 + 7, busy, mat, bg, CAVE, surf0, caves, cells, st);
@@ -1153,7 +1154,8 @@
       C.low = low; C.pondTop = C.pond ? low : low + 1;   // (a pond in its lowest row: its banks dry, for stalagmites and mushrooms)
       for (const i of C.cells) wat[i] = ((i / WW) | 0) >= C.pondTop ? 1 : 0; }
   }
-  function makePonds() {
+  function makePonds() { if (handsHz()) { HNH.fn.ponds(handsOf()); return; } makePondsJS(); }
+  function makePondsJS() {
     const n = S.caves.length, caves = new Int32Array(n * 6), cells = new Int32Array(S.caves.reduce((k, C) => k + C.cells.length, 0)), out = new Int32Array(n * 2); let off = 0;
     S.caves.forEach((C, k) => { caves.set([C.x, C.y, C.w, C.h, C.cells.length, C.pond ? 1 : 0], k * 6); cells.set(C.cells, off); off += C.cells.length; });
     MKH.fn.ponds(WW, n, caves, cells, wat, out);
@@ -1176,9 +1178,11 @@
       const score = n * 4 - (r - surf0[c]) - c / 30; if (n > 0 && (!best || score > best.score)) best = { c, r, score }; }   // (nearer home, the better: found early)
     return best;
   }
-  function makeFinder() { const b = new Float32Array(3), st = new Int32Array(8); MKH.fn.finderSpot(WW, WH, mat, gem, surf0, b, st); return st[4] ? { c: b[0], r: b[1] } : null; }
+  function makeFinder() { if (!handsHz()) return makeFinderJS(); const d = handsOf(); HNH.fn.finder(d); return d.out; }
+  function makeFinderJS() { const b = new Float32Array(3), st = new Int32Array(8); MKH.fn.finderSpot(WW, WH, mat, gem, surf0, b, st); return st[4] ? { c: b[0], r: b[1] } : null; }
   function dryJS() { const out = []; for (let i = 0; i < NN; i++) if (mat[i] === AIR && (bg[i] === B_PLASTER || bg[i] === B_WOOD || bg[i] === B_STAIR)) out.push(i); return out; }
-  function makeDry() { const out = new Int32Array(NN + 1), n = MKH.fn.dryTiles(NN, mat, bg, out); return Array.from(out.subarray(0, n)); }
+  function makeDry() { if (!handsHz()) return makeDryJS(); const d = handsOf(); HNH.fn.dry(d); return d.out; }
+  function makeDryJS() { const out = new Int32Array(NN + 1), n = MKH.fn.dryTiles(NN, mat, bg, out); return Array.from(out.subarray(0, n)); }
   function gemCountJS() { let n = 0; for (let i = 0; i < NN; i++) if (gem[i]) n++; return n; }
   function makeUnder(rows, hand) { if (handsHz()) { HNH.fn.under(handsOf(), { a: rows }, hand); return; } makeUnderJS(rows, hand); }
   function makeUnderJS(rows, hand) {
@@ -1190,10 +1194,10 @@
   // packed into the typed arrays the making reads, and its answers unpacked; makeLandJS, makeUnderJS, makeRiversJS, makeGemsJS,
   // makeBouldersJS and makeWetJS as they were. node/hands-check.mjs
   const HNH = { mode: modeOf("hands"), fn: null, ms: 0, err: "", src: null };
-  function handsBuild() { return partBuild(HNH, "make/preamble.hz", "make/Hands.hz", "Hands", "(land = Hands.land, under = Hands.under, rivers = Hands.rivers, gems = Hands.gems, boulders = Hands.boulders, wet = Hands.wet)", true, ["land", "under", "rivers", "gems", "boulders", "wet"]); }
+  function handsBuild() { return partBuild(HNH, "make/preamble.hz", "make/Hands.hz", "Hands", "(land = Hands.land, under = Hands.under, rivers = Hands.rivers, gems = Hands.gems, boulders = Hands.boulders, wet = Hands.wet, caverns = Hands.caverns, ponds = Hands.ponds, finder = Hands.finder, dry = Hands.dry)", true, ["land", "under", "rivers", "gems", "boulders", "wet", "caverns", "ponds", "finder", "dry"]); }
   const handsHz = () => HNH.mode !== "js" && !!HNH.fn && !!MKH.fn;
   let HANDS = null;
-  const handsOf = () => HANDS || (HANDS = { world: S, ww: WW, wh: WH, mat, bg, wat, gem, surf0, pores: PORES, get mk() { return MKH.fn; }, get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; }, riverName: q => riverName(q), out: null });
+  const handsOf = () => HANDS || (HANDS = { world: S, ww: WW, wh: WH, mat, bg, wat, gem, surf0, pores: PORES, get mk() { return MKH.fn; }, get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; }, riverName: q => riverName(q), caveBusy: x => !!caveBusy(x), cave: CAVE, nn: NN, out: null });
   function makeLand(p) { if (handsHz()) { HNH.fn.land(handsOf(), p); return; } makeLandJS(p); }
   function makeLandJS(p) {
     const L = p.layers, kinds = Int32Array.from(L, l => l.kind), lens = Int32Array.from(L, l => l.thick.length), offs = new Int32Array(L.length); let n = 0;
