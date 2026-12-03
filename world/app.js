@@ -4632,7 +4632,7 @@
   const rideJS = {
     pre(g, k, c) {
       const wet = g.swim || g.under, want = k.jump ? 40 : c.want > 0 ? c.want - 1 : 0;
-      const leap = (want > 0 || (k.up && c.leapt)) && g.ground && !g.climb && !wet, hop = !leap && g.ground && k.dx !== 0 && !k.dig && !k.down && !g.climb && !wet;
+      const leap = (want > 0 || (k.up && c.leapt)) && g.ground && !g.climb && !wet, hop = !leap && g.ground && k.dx !== 0 && !k.dig && !k.down && !g.climb && !wet && !c.wall;
       return { pad: { dx: k.dig ? k.dx : k.dash ? k.dx * 6 : k.dx * 2, up: k.up || ((c.hop || c.leap) && !g.ground && g.vy < 0), down: k.down, jump: leap || hop || (k.jump && (g.climb || wet)), dig: k.dig, dash: false },
         leap, clover: { want: leap ? 0 : want, leapt: c.leapt, hop: c.hop, leap: c.leap, safe: c.safe, sx: c.sx, sy: c.sy } };
     },
@@ -4645,9 +4645,14 @@
         safe: dry || safe, sx: dry ? h.x : c.sx, sy: dry ? h.y : c.sy }, back };
     },
   };
+  // (2026-12-03, ^ticket(934); Matthew: "yes, she digs when pushed into diggable ground") ground she could dig just ahead of her, at her
+  // feet or her head (the rules' own test: dig_steps of the tile's kind there, with the gnome's digger). Then she does not hop: on the
+  // ground, the gnome's step digs what she is pushed into, as it does on foot (World.step's side dig), and her tunnel is continuous
+  const rideWall = (g, dx) => { if (!dx) return false; const c = Math.floor(g.x / 1000) + dx, digs = r => digSteps(code(c, r) % 16, r, g.tool) > 0;
+    return digs(Math.floor((g.y - 1) / 1000)) || digs(Math.floor((g.y - 880) / 1000)); };
   function rideStep(h) {
     const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: !!k.dash };   // (2026-12-01: ⇧ dash, Clover three times as fast, hopping higher)
-    const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0 };
+    const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0, wall: rideWall(g0, keys.dx) };
     const byHazel = !!(h && h.ride_pre) && !Q.has("jsride"), t0 = performance.now();
     const a = byHazel ? h.ride_pre(g0, keys, c0) : rideJS.pre(g0, keys, c0);
     S.jumpQueued = false;
@@ -8030,14 +8035,14 @@
   // (the bubble: to the right of the frame times, its foot level with theirs; a row a category, its share of Hazel in the code
   // running now, a bar as the HUD's, and the characters each way)
   function shareBubble(c, x, foot, lh) {
-    const by = hazelShareBy(); if (!by) return; const K = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
+    const by = hazelShareBy(); if (!by) return; const K = n => (n / 1e6).toFixed(3) + "M";   // (Matthew, 2026-12-03: "let's switch to M for mega chars, and use a decimal with multiple places", as on the dashboard)
     const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), gl = SHARE_CATS.findIndex(([k]) => k === "glue");   // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed; 🔌 last)
     const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]).map((r, i) => [r, i]).filter(([, i]) => i !== gl).sort((a, b) => pctOf(b[0]) - pctOf(a[0]) || a[1] - b[1]).map(([r]) => r).concat([[SHARE_CATS[gl][1], by.glue.hz, by.glue.js]]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
     // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
-    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k JS of all · goal 0").width;
+    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = Math.max(c.measureText("0.000M Hazel · 0.000M JS").width, c.measureText("0.000M JS of all · goal 0").width);
     const mw = Math.max(120, lh * 11), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
@@ -8063,7 +8068,7 @@
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32), fw = Math.max(1, Math.round(bw * p));
       c.fillStyle = "#3d4a55"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#5ad8ff"; c.fillRect(bx + bw - fw, byy, fw, bt);
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(b)} JS of all · goal 0`, bx + bw + 12, ty); };
-    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); row(glue, "all the code running", hz, js, true); inv(glue + 1, rows[glue][0], rows[glue][2]);
+    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); inv(glue, rows[glue][0], rows[glue][2]); row(glue + 1, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, under calling Hazel, as on the dashboard)
   }
   function drawPerf() {
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
@@ -8729,7 +8734,8 @@
     addEventListener("pagehide", keepWorldNow);
     // (^ticket(945), 0.0.376) the 🆕 offer waits until the parts compiled ahead of time are for that version (the parts aot job writes
     // world/parts-aot-version.json each run); no such file, or no network, and it does not wait
-    window.HazelReadyFor = async n => { try { const r = await fetch("parts-aot-version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return true; const a = await r.json(); return !a || !a.version || a.version === n; } catch (e) { return true; } };
+    const aotFor = async (f, n) => { try { const r = await fetch(f + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return true; const a = await r.json(); return !a || !a.version || a.version === n; } catch (e) { return true; } };
+    window.HazelReadyFor = async n => (await aotFor("parts-aot-version.json", n)) && (await aotFor("rules-aot-version.json", n));   // (0.0.377: and the rules compiled ahead of time, world aot's job)
     window.HazelBeforeSwitch = () => keepWorld();   // (shared/offline.js waits for it, two seconds at most, before the 🆕 chip's switch)
   }
   function askRestart() {
@@ -9422,7 +9428,8 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { listen, voiceOf, spoken, hushTalk });
   if (Q.has("test")) Object.assign(window.WorldTest, { PAD, padPoll, padTaught, PAD_USUAL, mountToggle, rideOn, nextRide, tailJS, tailToggle, ridePop, ridePopOpen, ridePick, RIDEPOP });
   if (Q.has("test")) Object.assign(window.WorldTest, { CANVAS, newCanvas, dropCanvas, purgePictures, WATCH, bugReport, IOS });
-  if (Q.has("test")) Object.assign(window.WorldTest, { SKYC, skyClouds, cloudArt, storminess });   // (0.0.125: the sky)
+  if (Q.has("test")) Object.assign(window.WorldTest, { SKYC, skyClouds, cloudArt, storminess });
+  if (Q.has("test")) Object.assign(window.WorldTest, { rideNear });   // (^ticket(934): what Clover's step sees, beside near's)   // (0.0.125: the sky)
   if (Q.has("test")) Object.assign(window.WorldTest, { GEMAIM, gemAim, hasFinder, gemCompass, HEADTOP, draw, keepWorldNow, mergeText, saveText, snapshot });   // (0.0.126: the gem finder)
   if (Q.has("test")) Object.assign(window.WorldTest, { CAVE, CAVEFX, caveLife });
   if (Q.has("test")) Object.assign(window.WorldTest, { rideToggle, nearClover, errors: () => WATCH.errors.slice(), ALL });   // (2026-12-01: node/world-run.mjs)

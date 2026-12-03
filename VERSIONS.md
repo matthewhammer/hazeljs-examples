@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.377 (2026-12-03)
+
+- **Gnome world: Clover digs when pushed into the ground** (^ticket(934); Matthew: "yes, she digs when pushed into diggable ground"). On foot, pushing into diggable ground digs it as the gnome goes (the step's side dig, which needs the gnome on the ground); Clover hopped whenever she moved on the ground, so she met every wall in the air and never dug. Now she does not hop when ground she could dig is just ahead (at her feet or her head, the rules' own dig test: the page's rideWall, a new wall flag in Ride.pre's Clover): pushing → alone, she digs a continuous tunnel. And dashing, she skipped tiles: in her dug tunnel she climbs, and the climbing speed was the pad's dx times 210, which her dash makes 6 (1260, more than a tile a step); climbing across now goes at climbing speed whatever the dx (World.hz and plain.js; on foot dx is ±1, so nothing changes there). The world run measures it: pushing → on Clover, 6 of 6 tiles dug (0 before), dashing every tile in turn. fly-check: Ride.pre the same both ways at 20,000 steps, the wall included.
+- **The 🆕 offer also waits for the rules compiled ahead of time** (world aot's job now writes world/rules-aot-version.json, as the parts' job does).
+- **The HUD's 🌰 bubble in M, three places, the whole last** (Matthew: "let's switch to M for mega chars"; "let's put this highlighted row last"), as on the dashboard.
+
 ## 0.0.376 (2026-12-03)
 
 - **Gnome world: the 🆕 offer waits for the precompiled parts** (^ticket(945); Matthew: "yes, hold it"). A release went live about two minutes before the parts aot job's commit of its parts compiled ahead of time, so a switch to it at once compiled the changed parts in the page (10.8 s, 40 fps at 0.0.367). The job now writes world/parts-aot-version.json each run (the version its parts are for), and shared/offline.js asks the app (window.HazelReadyFor) before offering a newer version: Gnome world says yes once that file names it; the offer waits five minutes at most. Other apps, with no such question, are offered at once as before.

@@ -96,7 +96,7 @@
     const run = p.dig ? 0 : p.dash && p.dx !== 0 && g.vx * p.dx >= 80 ? (g.ground ? p.dx * Math.min(absi(g.vx) + (md(g.kit, 2) === 1 ? 16 : 5), 276) : g.vx) : g.vx + q(p.dx * 92 - g.vx, 4);
     const snap = q(cx * 1000 + 500 - g.x, 3);
     const sv = slide_vx(n, g, p, climbing, midw);
-    const vx = sv > -100000 ? sv : climbing ? (p.dx === 0 || p.dig ? snap : p.dx * climbSp) : midw ? p.dx * (g.gear ? 55 : 58) * kit2
+    const vx = sv > -100000 ? sv : climbing ? (p.dx === 0 || p.dig ? snap : (p.dx > 0 ? 1 : -1) * climbSp) : midw ? p.dx * (g.gear ? 55 : 58) * kit2
       : p.dx === 0 && p.down && g.ground ? snap : p.dx === 0 && absi(run) < 8 ? 0 : run;
     const jumped = g.ground && p.jump && !dig_up && !midw && !climbing;
     let vy;

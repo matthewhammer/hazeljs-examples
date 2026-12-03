@@ -34,12 +34,17 @@ jobs:
         run: |
           curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "$LIB" -o "$RUNNER_TEMP/hazel-lib.js"
           node --stack-size=8000 node/world-aot.mjs "$RUNNER_TEMP/hazel-lib.js" world/rules-aot.json "$LIB"
+      # (2026-12-03, ^ticket(945)) the version these rules are for, every run: the page's 🆕 offer waits until it is the new one
+      - name: Note the version these rules are for
+        run: |
+          python3 -c "import json; v = json.load(open('version.json'))['number']; json.dump({'version': v, 'for': '${GITHUB_SHA::7}'}, open('world/rules-aot-version.json', 'w'))"
+          cat world/rules-aot-version.json
       - name: Commit it, if it changed
         run: |
-          git add world/rules-aot.json
+          git add world/rules-aot.json world/rules-aot-version.json
           if git diff --cached --quiet; then echo "rules-aot.json unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "world/rules-aot.json: Gnome world's rules compiled ahead of time, for ${GITHUB_SHA::7}"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; git rebase --abort 2>/dev/null; sleep 5; done   # (this run's own files win, as in the parts aot job)
           exit 1
