@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.366 (2026-12-02)
+
+- **Gnome world: the picture strips by Hazel** (^ticket(936)). A picture too big for one canvas is kept in strips: world/draw/Cache.hz (the picture cache part) now hands back a strip kept (moved to the newest), puts one off past the frame's painting budget, paints a new one into a canvas of its own and lets the oldest go while the strips hold too many pixels; and draws a picture's rows at a place and a scale, from its canvas or its strips. The page's stripOf and blitRows stay as the twins. node/cache-check.mjs adds 400 rows of big pictures drawn: 90 strips painted and 54 let go, the same both ways.
+- **Fixed: 🌰 Most Hazel stopped at a great tree's ladder** (0.0.365's world run). With the small helpers in Hazel, a gnome climbing where no great tree's ladder was made Hazel ask for a missing tree's lean: the page answered undefined, which reaches Hazel as (), and () counts as true. The helpers' hand-over now answers null; node/misc-check.mjs's stand-in answers undefined, as the page's own does.
+
 ## 0.0.365 (2026-12-02)
 
 - **Gnome world: more small game helpers by Hazel** (^ticket(936)). The part 🧩 the small game helpers (world/draw/Misc.hz, world/step/Misc.hz) also does the cat tail's wag, the storm's strength from the rain, a great tree's lean at a height and the ladder's with it, whether the gnome is in a house's door, how far a tree's picture reaches, the tile size for a screen, and where a bird sits on its perch and the perch's index. Their JavaScript stays as the twins. And the speed run's way (world/step/RunWay.hz) now has its own tile codes, the boulders' tiles and the search's windows (the page's wayCode, rockSet and wayWindow, now their twins): a way's search no longer calls back to the page for each tile. And the share's 🧩 small game helpers now hold only the game's own small code: the painters' callers and the views handed to Hazel's parts count as 🔌 calling Hazel, the rides' toggles with 🐇 the rides, the loader's with ⚙️ starting Hazel. node/misc-check.mjs: 47 more answers the same; node/runbot-check.mjs with the page's own tile codes, on made-up tiles with water, ladders, platforms and trees.

@@ -24,12 +24,14 @@ const BODY = `const log = W0.log; const LINE = false, IOS = false; const TREE_LO
   ${grab(/  const STRIP_T = [^\n]*\n/)}${grab(/  const spriteCache = new Map\(\), SPRITES = [^\n]*\n/)}${grab(/  function forget\(sp\) [^\n]*\n/)}
   ${fn("spriteJS")}
   const CCH = { fn: CH, mode: CH ? "act" : "js" }; const cacheHz = () => !!CCH.fn;
-  ${grab(/  let CACHES = null, PAINTER = null;\n  const cachesOf = [\s\S]*?\}\) \}\);\n/)}${fn("sprite")}
-  return { sprite, setT, spriteCache, PAINT, SPRITES, whole: () => wholePx };`;
+  let ctx = W0.ctx || null; const lineCtx = g => g;
+  ${grab(/  let CACHES = null, PAINTER = null;\n  const cachesOf = [\s\S]*?out: null \}\);\n/)}${fn("sprite")}
+  ${grab(/  function stripOf\(sp, i\) [^\n]*\n/)}${fn("stripOfJS")}${grab(/  function blitRows\(sp, sy, sh, dx, dy, f\) [^\n]*\n/)}${fn("blitRowsJS")}
+  return { sprite, setT, spriteCache, PAINT, SPRITES, whole: () => wholePx, blitRows, strips, stripPx: () => stripPx };`;
 const page = (CH, W0) => new Function("CH", "W0", BODY)(CH, W0);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Cache.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Cache", text: mod }], tail: "(sprite = Cache.sprite, treeBox = Cache.treeBox)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Cache", text: mod }], tail: "(sprite = Cache.sprite, treeBox = Cache.treeBox, strip = Cache.strip, blit = Cache.blit)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 // the script: each step a picture asked for (its key, size in tiles, anchor), now and then the tile size changed or the painting budget run out
@@ -66,7 +68,8 @@ const BODY2 = `const log = W0.log; const LINE = false; let T = 40, hzOn = W0.hz;
   ${grab(/  const TREE_LOOK = [^\n]*\n[^\n]*\n/)}
   const spriteCache = new Map(), PAINT = {}, SPRITES = {}, DEFERRED = {}, forget = () => 0, newCanvas = () => 0, STRIP_T = 8; let wholePx = 0;
   const CCH = { fn: CH, mode: CH ? "act" : "js" }; const cacheHz = () => !!CCH.fn;
-  ${grab(/  let CACHES = null, PAINTER = null;\n  const cachesOf = [\s\S]*?\}\) \}\);\n/)}
+  const strips = new Map(), STRIP_BUDGET = 0; let stripPx = 0, ctx = null;   // (the strips' names the table hands over; not used here)
+  ${grab(/  let CACHES = null, PAINTER = null;\n  const cachesOf = [\s\S]*?out: null \}\);\n/)}
   ${fn("paintTreeJS")}${fn("treePainter")}${fn("treeSprite")}${fn("treeSpriteJS")}
   return { treeSprite };`;
 const page2 = (CH, W0) => new Function("CH", "W0", BODY2)(CH, W0);
@@ -79,4 +82,16 @@ for (const hz of [false, true]) for (let j = 0; j < 60; j++) {
     if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 6) console.log("tree", j, part, "hz", hz, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 200), i + 200) + "\n HZ " + lb.slice(Math.max(0, i - 200), i + 200)); } } }
 console.log(trees, "trees' pictures asked for:", bad ? "some differ" : "all the same");
 console.log(steps.length, "steps,", A.paints, "paintings,", A.drops, "canvases let go,", A.counts, ":", bad ? bad + " differ" : "all the same");
-process.exit(bad || !A.drops ? 1 : 0);
+process.exitCode = bad || !A.drops ? 1 : 0;
+// (2026-12-02, ^ticket(936)) the strips: pictures too big for one canvas drawn row by row (the page's stripOfJS, blitRowsJS against Cache.hz's strip
+// and blit), scaled or not, past the frame's painting budget now and then, enough of them to let the oldest strips go by their pixels
+{ const runStrips = CH => { const log = [], ctx = { drawImage: (...a) => log.push({ op: "draw", a: a.map(x => (x && x.id) || x) }) }, P = page(CH, { log, ctx });
+    const sps = Array.from({ length: 6 }, (_, j) => ({ key: "big" + j, strips: [], sh: 8 * 40, w: 3000 + 200 * j, h: 1900 + 300 * j, ox: 1.5, oy: 2, res: 40, T: 40, line: false, paint: (g, u) => log.push({ op: "paint", key: "big" + j, u }) }));
+    sps.push({ key: "small", cv: { id: "cvSmall" }, w: 300, h: 200, ox: 0, oy: 0, res: 40, T: 40 }, { key: "later", deferred: true, w: 10, h: 10 });
+    let q = 9; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 400; k++) { if (k % 50 === 20) { P.PAINT.on = true; P.PAINT.ms = 99; } if (k % 50 === 30) P.PAINT.ms = 0; const sp = sps[Math.floor(r() * sps.length)], sy = Math.floor(r() * 1500), sh = 100 + Math.floor(r() * 900);
+      P.blitRows(sp, sy, sh, Math.floor(r() * 500), Math.floor(r() * 300), [1, 1, 0.5, 1.25][Math.floor(r() * 4)]); log.push({ op: "after", px: P.stripPx(), keys: [...P.strips.keys()].join(","), put: P.PAINT.put }); }
+    return JSON.stringify(log); };
+  const SA = runStrips(null), SB = runStrips(J.value);
+  if (SA !== SB) { let i = 0; while (SA[i] === SB[i]) i++; console.log("STRIPS differ at", i, "\n JS " + SA.slice(Math.max(0, i - 300), i + 300) + "\n HZ " + SB.slice(Math.max(0, i - 300), i + 300)); process.exitCode = 1; }
+  else console.log("400 rows of big pictures drawn:", (SA.match(/"op":"paint"/g) || []).length, "strips painted,", (SA.match(/"op":"dropCanvas"/g) || []).length, "let go: all the same"); }

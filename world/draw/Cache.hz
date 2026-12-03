@@ -49,4 +49,56 @@ let treeBox : (Obj(CaFns), Obj(CaTree), String, Bool) -> Act(CaBox) = fun (d, t,
   else
     (let wide <- call(d, "wide", kind) in
       let half = (use Float in (if kind == 1 then 0.36 else if kind == 4 then 0.68 else 0.58 * wide) * hT + 1.5) in let up = (use Float in (if kind == 1 then 1.2 else 1.08) * hT + 1.5) in
-      pure((key = stem ++ ":0:" ++ part ++ (if hz then ":hz" else ""), w = (use Float in half * 2), h = (use Float in up + 1), ox = half, oy = up, hT = hT, tall = false, hz = hz)))
+      pure((key = stem ++ ":0:" ++ part ++ (if hz then ":hz" else ""), w = (use Float in half * 2), h = (use Float in up + 1), ox = half, oy = up, hT = hT, tall = false, hz = hz)));
+# ---- (2026-12-02, ^ticket(936)) a picture too big for one canvas, in strips (the page's stripOfJS, blitRowsJS): a strip kept moved to the newest and handed back; past the frame's painting budget, none (one more put off); else painted into a canvas of its own (its slice of the picture, the painter run with the strip's offset), kept, and the oldest strips let go while they hold too many pixels. A picture's rows drawn at a place and a scale: from its one canvas, or from the strips they fall in. The strips' map, their pixels and budget, the canvas and the painters are the page's (d) #
+let gO : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let gN : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let sAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let sNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let yes : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let isOn : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- gO(o, k) in yes(v)) else pure(false);
+let nullAt : (Obj(FmOpq), String) -> Act(()) = fun (o, k) -> let ob <- host("Object") in let p <- construct(ob, ()) in let j <- host("JSON") in let n <- call(j, "parse", "null") in let _ <- sAny(p, k, n) in let _ <- call(ob, "assign", (o, p)) in pure(());
+let addN : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, x) -> let v <- gN(o, k, 0.) in sNum(o, k, (use Float in v + x));
+let stripEvict : Obj(FmOpq) -> Act(()) = fun d ->
+  let px <- gN(d, "stripPx", 0.) in let bu <- gN(d, "budget", 0.) in let st <- gO(d, "strips") in let n <- gN(st, "size", 0.) in
+  if (use Float in px > bu) && (use Float in n > 1) then
+    (let it <- call(st, "entries", ()) in let nx <- call(it, "next", ()) in let kv <- gO(nx, "value") in let r <- host("Reflect") in let k0 <- call(r, "get", (kv, 0.)) in let e <- call(r, "get", (kv, 1.)) in
+      let _ <- call(st, "delete", k0) in let sp <- gO(e, "sp") in let ss <- gO(sp, "strips") in let i <- gN(e, "i", 0.) in let cv <- gO(ss, js_string(i)) in
+      let _ <- call(d, "dropCanvas", cv) in let _ <- nullAt(ss, js_string(i)) in let ep <- gN(e, "px", 0.) in let _ <- addN(d, "stripPx", (use Float in 0 - ep)) in stripEvict(d))
+  else pure(());
+let stripPaint : (Obj(FmOpq), Obj(FmOpq), Float) -> Act(Obj(FmOpq)) = fun (d, sp, i) ->
+  let sh <- gN(sp, "sh", 0.) in let hh <- gN(sp, "h", 0.) in let w <- gN(sp, "w", 0.) in let h = (use Float in float_min(sh, hh - i * sh)) in let cv <- call(d, "newCanvas", (w, h)) in
+  let g0 <- call(cv, "getContext", "2d") in let ln <- isOn(sp, "line") in let g <- (if ln then call(d, "lineCtx", g0) else pure(g0)) in
+  let ox <- gN(sp, "ox", 0.) in let oy <- gN(sp, "oy", 0.) in let res <- gN(sp, "res", 0.) in let _ <- call(g0, "translate", ((use Float in ox * res), (use Float in oy * res - i * sh))) in
+  let _ <- call(sp, "paint", (g, res)) in pure(cv);
+let stripKeep : (Obj(FmOpq), Obj(FmOpq), Float, String, Obj(FmOpq)) -> Act(()) = fun (d, sp, i, k, cv) ->
+  let ss <- gO(sp, "strips") in let r <- host("Reflect") in let _ <- call(r, "set", (ss, i, cv)) in let w <- gN(sp, "w", 0.) in let sh <- gN(sp, "sh", 0.) in let hh <- gN(sp, "h", 0.) in
+  let px = (use Float in w * float_min(sh, hh - i * sh)) in let ob <- host("Object") in let e <- construct(ob, ()) in let _ <- sAny(e, "sp", sp) in let _ <- sNum(e, "i", i) in let _ <- sNum(e, "px", px) in
+  let st <- gO(d, "strips") in let _ <- call(st, "set", (k, e)) in let _ <- addN(d, "stripPx", px) in stripEvict(d);
+let stripNew : (Obj(FmOpq), Obj(FmOpq), Float, String) -> Act(()) = fun (d, sp, i, k) ->
+  let pa <- gO(d, "paint") in let t0 <- call(d, "perfNow", ()) in let ss0 <- gO(d, "sprites") in let _ <- addN(ss0, "painted", 1.) in let _ <- addN(ss0, "strips", 1.) in
+  let cv <- stripPaint(d, sp, i) in let _ <- stripKeep(d, sp, i, k, cv) in
+  let t1 <- call(d, "perfNow", ()) in let _ <- addN(pa, "ms", (use Float in t1 - t0)) in sAny(d, "out", cv);
+let strip : (Obj(FmOpq), Obj(FmOpq), Float) -> Act(()) = fun (d, sp, i) ->
+  let key <- gO(sp, "key") in let sc <- host("String") in let hash <- call(sc, "fromCharCode", 35.) in
+  let k1 <- call(key, "concat", (hash, js_string(i))) in let ss <- gO(sp, "strips") in let there <- isOn(ss, js_string(i)) in
+  if there then (let cv <- gO(ss, js_string(i)) in let st <- gO(d, "strips") in let e <- call(st, "get", k1) in let _ <- call(st, "delete", k1) in let _ <- call(st, "set", (k1, e)) in sAny(d, "out", cv))
+  else (let ok <- call(d, "paintOK", ()) in
+    if ok then stripNew(d, sp, i, k1) else (let pa <- gO(d, "paint") in let _ <- addN(pa, "put", 1.) in nullAt(d, "out")));
+let blitStrips : (Obj(FmOpq), Obj(FmOpq), Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (d, sp, i, sy, e, dx, dy, f, sh) ->
+  if (use Float in i * sh < e) then
+    (let hh <- gN(sp, "h", 0.) in let w <- gN(sp, "w", 0.) in let a = (use Float in float_max(sy, i * sh)) in let b = (use Float in float_min(float_min(e, (i + 1) * sh), hh)) in
+      let _ <- (if (use Float in b <= a) then pure(()) else
+        (let _ <- strip(d, sp, i) in let cv <- gO(d, "out") in let there <- yes(cv) in
+          if !there then pure(()) else (let c <- gO(d, "ctx") in
+            let _ <- (if (use Float in f == 1) then call(c, "drawImage", (cv, 0., (use Float in a - i * sh), w, (use Float in b - a), dx, (use Float in dy + (a - sy)), w, (use Float in b - a)))
+              else call(c, "drawImage", (cv, 0., (use Float in a - i * sh), w, (use Float in b - a), dx, (use Float in dy + (a - sy) * f), (use Float in w * f), (use Float in (b - a) * f)))) in pure(())))) in
+      blitStrips(d, sp, (use Float in i + 1), sy, e, dx, dy, f, sh))
+  else pure(());
+let blit : (Obj(FmOpq), Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (d, sp, sy, sh, dx, dy, f) ->
+  let df <- isOn(sp, "deferred") in
+  if df then pure(()) else
+    (let hs <- isOn(sp, "strips") in
+      if !hs then (let c <- gO(d, "ctx") in let cv <- gO(sp, "cv") in let w <- gN(sp, "w", 0.) in
+          let _ <- (if (use Float in f == 1) then call(c, "drawImage", (cv, 0., sy, w, sh, dx, dy, w, sh)) else call(c, "drawImage", (cv, 0., sy, w, sh, dx, dy, (use Float in w * f), (use Float in sh * f)))) in pure(()))
+      else (let ssh <- gN(sp, "sh", 0.) in blitStrips(d, sp, (use Float in floor(sy / ssh)), sy, (use Float in sy + sh), dx, dy, f, ssh)))

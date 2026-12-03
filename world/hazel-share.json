@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.365",
- "base": 358547,
+ "version": "0.0.366",
+ "base": 357452,
  "baseBy": {
-  "glue": 146086,
+  "glue": 146526,
   "checks": 27512,
   "data": 14066,
   "machinery": 12759,
@@ -13,7 +13,7 @@
   "menus": 20405,
   "switches": 41005,
   "sound": 5522,
-  "helpers": 5895,
+  "helpers": 4360,
   "making": 165,
   "tour": 15657,
   "rides": 12329,
@@ -268,8 +268,8 @@
   },
   "cache": {
    "label": "the picture cache: which pictures are kept, painted afresh or let go; a tree's picture's key, size and anchor",
-   "hazel": 4702,
-   "js": 2390,
+   "hazel": 10711,
+   "js": 3929,
    "cat": "drawing"
   },
   "canvas": {

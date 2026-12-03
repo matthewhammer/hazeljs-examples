@@ -75,9 +75,9 @@ const line = n => grab(new RegExp("  (const|function) " + n + "\\b[^\\n]*\\n"));
 const SRC2 = ["tailWag", "tailWagJS"].map(line).join("") + app.slice(app.indexOf("  const tailWagJS = ") + line("tailWagJS").length).split("\n")[0] + "\n"
   + ["storminess", "storminessJS", "treePush", "treePushJS", "ladderPush", "ladderPushJS", "insideHouse", "insideHouseJS", "treeReach", "treeReachJS", "tileFor", "tileForJS", "perchAt", "perchIndex", "perchIndexJS"].map(line).join("") + fn("perchAtJS");
 const BODY2 = `const log = W0.log, S = W0.S, WW = 30, surf0 = Int32Array.from({ length: 30 }, (_, c) => 12 + (c % 5)), MSH = { fn: W0.HN, mode: W0.HN ? "act" : "js" }, miscHz = () => !!MSH.fn;
-  const greatBox = G => (log.push(["greatBox", G.x]), { oy: G.foot - 1, h: G.h + 3 }), sway = (sd, k) => Math.sin(sd * 1.7 + W0.t) * k, ladderTree = (c, r) => (log.push(["ladderTree", c, r]), W0.greats.find(G => Math.abs(G.x - c) < 2 && r < G.foot) || null);
+  const greatBox = G => (log.push(["greatBox", G.x]), { oy: G.foot - 1, h: G.h + 3 }), sway = (sd, k) => Math.sin(sd * 1.7 + W0.t) * k, ladderTree = (c, r) => (log.push(["ladderTree", c, r]), W0.greats.find(G => Math.abs(G.x - c) < 2 && r < G.foot));   // (undefined when none, as the page's)
   const tallBox = t => ({ ox: t.h * 0.3 + 1 }); let perchIxOf = null, perchIx = null;
-  const miscOf = () => ({ world: S, greatBox, sway, ladderTree, tallBox, surf0, out: null });
+  const miscOf = () => ({ world: S, greatBox, sway, ladderTree: (c, r) => ladderTree(c, r) || null, tallBox, surf0, out: null });   // (as the page's table)
   ${SRC2}
   return { tailWag, storminess, treePush, ladderPush, insideHouse, treeReach, tileFor, perchAt, perchIndex };`;
 const run2 = HN => { const log = [], out = []; const W0 = { log, HN, t: 0, S: { tail: null, rain: 0, g: null, perches: [] },

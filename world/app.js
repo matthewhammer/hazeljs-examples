@@ -1469,7 +1469,7 @@
   let MISC = null;
   const miscOf = () => MISC || (MISC = { world: S, bot: BOT, lerp: LERP, skyc: SKYC, depths: CLOUD_DEPTHS, mat, bg, wat, ww: WW, wh: WH, nn: NN, get vw() { return VW; }, get vh() { return VH; }, get ctx() { return ctx; },
     caveHash: (i, k) => caveHash(i, k), wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
-    greatBox: G => greatBox(G), sway: (sd, k) => sway(sd, k), ladderTree: (c, r) => ladderTree(c, r), tallBox: t => tallBox(t), surf0,
+    greatBox: G => greatBox(G), sway: (sd, k) => sway(sd, k), ladderTree: (c, r) => ladderTree(c, r) || null,   /* (none answers null: undefined would reach Hazel as (), which counts as true) */ tallBox: t => tallBox(t), surf0,
     now: () => performance.now(), out: null });
   function caveLife(C) { if (!miscHz()) return caveLifeJS(C); const d = miscOf(); MSH.fn.caveLife(d, C); return d.out; }
   function holdRiver(R) { if (miscHz()) { MSH.fn.holdRiver(miscOf(), R); return; } holdRiverJS(R); }
@@ -3275,17 +3275,20 @@
   // new canvas (or, too big for one, kept to be painted in strips), and the oldest let go while too many are kept or too many pixels.
   // The cache, its counts and the canvases the page's (CACHES); the booklet's line pictures, spriteJS. node/cache-check.mjs
   const CCH = { mode: modeOf("cache"), fn: null, ms: 0, err: "", src: null };
-  function cacheBuild() { return partBuild(CCH, "draw/preamble.hz", "draw/Cache.hz", "Cache", "(sprite = Cache.sprite, treeBox = Cache.treeBox)", true, ["sprite", "treeBox"]); }
+  function cacheBuild() { return partBuild(CCH, "draw/preamble.hz", "draw/Cache.hz", "Cache", "(sprite = Cache.sprite, treeBox = Cache.treeBox, strip = Cache.strip, blit = Cache.blit)", true, ["sprite", "treeBox", "strip", "blit"]); }
   const cacheHz = () => CCH.mode !== "js" && !!CCH.fn && !LINE;
   let CACHES = null, PAINTER = null;
   const cachesOf = () => CACHES || (CACHES = { map: spriteCache, paint: PAINT, sprites: SPRITES, deferred: () => DEFERRED, forget, newCanvas, perfNow: () => performance.now(),
     run: (g, u) => PAINTER(g, u), tOf: sp => sp.T, count: () => spriteCache.size, isTall: t => !!t.tall, wide: k => (TREE_LOOK[k] || TREE_LOOK[0]).wide, str: x => String(x), tallBox, oldest: () => spriteCache.keys().next().value, whole: () => wholePx, addWhole: n => { wholePx += n; },
-    big: (W, Hp, ox, oy, res, key) => ({ strips: [], sh: STRIP_T * res, w: W, h: Hp, ox, oy, res, T, key, paint: PAINTER, line: LINE }), kept: (c, ox, oy, res, W, Hp) => ({ cv: c, ox, oy, res, T, w: W, h: Hp }) });
+    big: (W, Hp, ox, oy, res, key) => ({ strips: [], sh: STRIP_T * res, w: W, h: Hp, ox, oy, res, T, key, paint: PAINTER, line: LINE }), kept: (c, ox, oy, res, W, Hp) => ({ cv: c, ox, oy, res, T, w: W, h: Hp }),
+    strips, get stripPx() { return stripPx; }, set stripPx(v) { stripPx = v; }, budget: STRIP_BUDGET, get ctx() { return ctx; }, paintOK: () => paintOK(), lineCtx: g => lineCtx(g), dropCanvas: c => dropCanvas(c), out: null });
   function sprite(key, wT, hT, ox, oy, paint) {
     if (cacheHz()) { PAINTER = paint; CCH.fn.sprite(cachesOf(), { t: T, tcap: TCAP, bigPx: BIG_PX, kept: SPRITES_KEPT, budget: WHOLE_BUDGET }, key, wT, hT, ox, oy); PAINTER = null; return spriteCache.get(key) || DEFERRED; }
     return spriteJS(key, wT, hT, ox, oy, paint);
   }
-  function stripOf(sp, i) {
+  // (2026-12-02, ^ticket(936): the strips by Hazel when the picture cache is, draw/Cache.hz strip and blit)
+  function stripOf(sp, i) { if (!cacheHz()) return stripOfJS(sp, i); const d = cachesOf(); CCH.fn.strip(d, sp, i); return d.out; }
+  function stripOfJS(sp, i) {
     const k = sp.key + "#" + i; let cv = sp.strips[i];
     if (cv) { const e = strips.get(k); strips.delete(k); strips.set(k, e); return cv; }
     if (!paintOK()) { PAINT.put++; return null; }   // (^ticket(902): painted in a later frame)
@@ -3299,7 +3302,8 @@
     return cv;
   }
   // (a picture's rows sy to sy + sh drawn at dx, dy, scaled by f: from its canvas, or from the strips they fall in)
-  function blitRows(sp, sy, sh, dx, dy, f) {
+  function blitRows(sp, sy, sh, dx, dy, f) { if (cacheHz()) { CCH.fn.blit(cachesOf(), sp, sy, sh, dx, dy, f); return; } blitRowsJS(sp, sy, sh, dx, dy, f); }
+  function blitRowsJS(sp, sy, sh, dx, dy, f) {
     if (sp.deferred) return;
     if (!sp.strips) { if (f === 1) ctx.drawImage(sp.cv, 0, sy, sp.w, sh, dx, dy, sp.w, sh); else ctx.drawImage(sp.cv, 0, sy, sp.w, sh, dx, dy, sp.w * f, sh * f); return; }
     for (let i = Math.floor(sy / sp.sh), e = sy + sh; i * sp.sh < e; i++) { const a = Math.max(sy, i * sp.sh), b = Math.min(e, (i + 1) * sp.sh, sp.h); if (b <= a) continue;
