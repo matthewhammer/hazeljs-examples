@@ -8304,6 +8304,20 @@
     const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
     padLetGo(); if (hit("pause")) PZ.set(false); else if (hit("listen") && S.note) readNote();
   }
+  // (^ticket(942), 0.0.375) the controller in play, as padPoll had it: the arrows and the stick hold the keys (a fresh up queues a jump), its
+  // buttons build, ride, listen, open the map or pause. The twin of page/Input.hz's padPlay, which does it when the input is Hazel's
+  function padPlayJS(g, now, fresh, std, PZ) {
+    const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
+    const stick = v => (Math.abs(v || 0) > 0.5 ? Math.sign(v) : 0), sx = stick(g.axes[0]), sy = stick(g.axes[1]);
+    const want = { left: (std && now.has(14)) || sx < 0, right: (std && now.has(15)) || sx > 0, up: (std && now.has(12)) || sy < 0 || now.has(btn("jump")),
+                   down: (std && now.has(13)) || sy > 0, dig: now.has(btn("dig")), dash: now.has(btn("dash")) };
+    for (const k in want) if (want[k] !== !!PAD.held[k]) { PAD.held[k] = want[k]; if (want[k] && k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = want[k]; }
+    if (hit("build")) buildHere();
+    if (hit("ride")) mountToggle();
+    if (hit("listen")) listen();
+    if (hit("map")) toggleMap();
+    if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }
+  }
   const padModesHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.padLearn;
   let PADTBL = null;
   const padsOf = () => PADTBL || (PADTBL = { pad: PAD, actions: PAD_ACTIONS, asks: PAD_TEACH, fromTeach: PAD_FROM_TEACH, world: S, padKeepLayout: () => padKeepLayout(), padSync: () => padSync(), padTaught: () => padTaught(),
@@ -8333,20 +8347,9 @@
     else if (ridePopOpen()) { if (PM) PM.padRide(padsOf(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0 }); else padRideJS(std, now, fresh, g); }
     else if (padOpen() || S.asking || S.menu || BOT.on) { padLetGo(); if (lit) padSync(); }
     else {
-      const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
       if (PZ && PZ.paused()) { if (PM) PM.padPaused(padsOf(), { fresh, pz: PZ }); else padPausedJS(fresh, PZ); }
       else if (KEYH.installed && KEYH.fn) KEYH.fn.padPlay(S.keys, S, keysHost(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0, buttons: PAD.buttons, held: PAD.held });   // (2026-12-02, ^ticket(942): page/Input.hz's padPlay: the controller's state turned into Inputs, routed)
-      else {
-        const stick = v => (Math.abs(v || 0) > 0.5 ? Math.sign(v) : 0), sx = stick(g.axes[0]), sy = stick(g.axes[1]);
-        const want = { left: (std && now.has(14)) || sx < 0, right: (std && now.has(15)) || sx > 0, up: (std && now.has(12)) || sy < 0 || now.has(btn("jump")),
-                       down: (std && now.has(13)) || sy > 0, dig: now.has(btn("dig")), dash: now.has(btn("dash")) };
-        for (const k in want) if (want[k] !== !!PAD.held[k]) { PAD.held[k] = want[k]; if (want[k] && k === "up" && !S.keys.up) S.jumpQueued = true; S.keys[k] = want[k]; }
-        if (hit("build")) buildHere();
-        if (hit("ride")) mountToggle();
-        if (hit("listen")) listen();
-        if (hit("map")) toggleMap();
-        if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }
-      }
+      else padPlayJS(g, now, fresh, std, PZ);
     }
     PAD.loop = requestAnimationFrame(padPoll);
   }

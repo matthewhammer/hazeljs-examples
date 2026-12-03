@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.375 (2026-12-03)
+
+- **Gnome world: the controller in play, a twin of its own** (^ticket(942)). padPoll's last branch, the controller in play (the arrows and the stick holding the keys, its buttons building, riding, listening, opening the map, pausing), is now its own function, padPlayJS: the twin of page/Input.hz's padPlay (Hazel's since 0.0.360), as the other modes' are. node/keys-check.mjs reads it there: 500 frames, the same.
+
 ## 0.0.374 (2026-12-03)
 
 - **Gnome world: 🎓 taught, by Hazel** (^ticket(942)). world/page/PadModes.hz also does the page's padTaught, the end of teaching the controller: each action's button from the one pressed when it was asked for (none: -1), the map's button let go if another action has it, the line to copy (the controller's name, its numbering, each asked button), the layout kept. The page's padTaught stays as the twin. node/toggles-check.mjs's controller run now teaches to the end with the real one both ways (a pressed number that is not whole kept as none): 600 frames, the same.

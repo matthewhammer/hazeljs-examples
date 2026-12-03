@@ -57,9 +57,9 @@ const PH = runPad((D, S, calls) => K2.value.pad(D, S.keys, S, { hz: true, typing
 let padBad = 0; for (let i = 0; i < padSeq.length; i++) if (PJ.log[i] !== PH.log[i]) { if (++padBad <= 3) console.log("PAD DIFFER at", i, JSON.stringify(padSeq[i]), "\n js:", PJ.log[i], "\n hz:", PH.log[i]); }
 const padSame = JSON.stringify(PJ.calls) === JSON.stringify(PH.calls);
 console.log(`${padSeq.length} pointer events on the pad and the buttons; the page's functions called ${PJ.calls.length} times (${padSame ? "the same calls in order" : "DIFFERENT calls"}): ${padBad || !padSame ? padBad + " DIFFER" : "all the same"}`);
-// (2026-12-02, ^ticket(942)) a game controller in play: padPoll's last branch, as app.js has it, against page/Input.hz's padPlay, frame by frame on
+// (2026-12-02, ^ticket(942)) a game controller in play: padPoll's last branch (0.0.375: its own padPlayJS), as app.js has it, against page/Input.hz's padPlay, frame by frame on
 // controllers made up here (a standard layout or not, the stick anywhere, any buttons down, each action's button chosen or none)
-const PLAY = app.slice(app.indexOf("        const stick = v => (Math.abs(v || 0) > 0.5"), app.indexOf('        if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }') + '        if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }'.length);
+const PLAY = app.slice(app.indexOf("    const stick = v => (Math.abs(v || 0) > 0.5"), app.indexOf('    if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }') + '    if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }'.length);   // (0.0.375: padPlayJS's body)
 const playJS = new Function("S", "PAD", "listen", "buildHere", "mountToggle", "toggleMap", "padLetGo", "PZ", "g", "now", "fresh", "std", "const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));\n" + PLAY);
 const frames = []; { let prev = new Set(); for (let i = 0; i < 500; i++) { const now = new Set(); for (let b = 0; b < 16; b++) if (rnd() < 0.12) now.add(b); const std = rnd() < 0.7, arrows = std ? [12, 13, 14, 15] : [];
   const fresh = [...now].filter(b => !prev.has(b) && !arrows.includes(b)); const ax = [-1, -0.3, 0, 0.6, 1][Math.floor(rnd() * 5)], ay = [-1, -0.7, 0, 0.2, 1][Math.floor(rnd() * 5)];
