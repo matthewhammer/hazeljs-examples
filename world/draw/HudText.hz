@@ -1,0 +1,50 @@
+# The HUD's words, in Hazel (^ticket(947); Matthew, 2026-12-03: "let's focus on HUD first"): a program of its own beside draw/Hud.hz (which draws them), so neither grows past what a browser's stack builds. First, the cell's words (the page's cellWords, which stays as the twin): the tile the gnome is digging, or the one under its feet, or where it stands: what it is (the world's own words for each ground, bedrock at the bottom), how long it takes to dig with the gnome's digger (or which digger it needs), and how wet it is. The page hands a table (hudTextOf: the tile arrays and the world's size, the grounds' words, names and pores, whether a boulder is there, the digging's steps for the gnome's digger, a number with one place) #
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let nan = (use Float in 0 / 0);
+let inside : (Obj(FmOpq), Float, Float) -> Act(Bool) = fun (d, c, r) ->
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in pure((use Float in c >= 0) && (use Float in c < ww) && (use Float in r >= 0) && (use Float in r < wh));
+let cellOf : (Obj(FmOpq), String, Float, Float) -> Act(Float) = fun (d, k, c, r) ->
+  let a <- objOf(d, k) in let ww <- numOr(d, "ww", 0.) in let rf <- host("Reflect") in call(rf, "get", (a, (use Float in r * ww + c)));
+let boulder : (Obj(FmOpq), Float, Float) -> Act(Bool) = fun (d, c, r) -> let v <- call(d, "boulderAt", (c, r)) in let g <- host("globalThis") in call(g, "Boolean", (v, 0.));
+let entry : (Obj(FmOpq), String, Float) -> Act(String) = fun (d, k, i) -> let a <- objOf(d, k) in let rf <- host("Reflect") in call(rf, "get", (a, i));
+# ---- which tile: the one being dug, else the one underfoot, else (underfoot open, or a boulder) where the gnome stands; as (column, row, how) #
+let placeOf : (Obj(FmOpq), Obj(FmOpq)) -> Act((Float, Float, String)) = fun (d, g) ->
+  let m <- host("Math") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in
+  let gc <- call(m, "floor", (use Float in gx / 1000)) in let feet <- call(m, "floor", (use Float in (gy - 1) / 1000)) in
+  let dc <- numOr(g, "dc", (use Float in 0 - 1)) in let dr <- numOr(g, "dr", (use Float in 0 - 1)) in
+  let din <- (if (use Float in dc >= 0) then inside(d, dc, dr) else pure(false)) in let dm <- (if din then cellOf(d, "mat", dc, dr) else pure(0.)) in
+  if din && !(use Float in dm == 0) then pure((dc, dr, "⛏️ digging")) else
+  (let r1 = (use Float in feet + 1) in let uin <- inside(d, gc, r1) in let um <- (if uin then cellOf(d, "mat", gc, r1) else pure(0.)) in
+   let ub <- (if uin && !(use Float in um == 0) then boulder(d, gc, r1) else pure(false)) in
+   pure(if !uin || (use Float in um == 0) || ub then (gc, feet, "here") else (gc, r1, "👣 underfoot")));
+# ---- the words for open air, and for ground: what it is, its digging, its water #
+let airWords : (Obj(FmOpq), Float, Float, String, Float) -> Act(String) = fun (d, c, r, how, w) ->
+  let b <- boulder(d, c, r) in
+  pure(if b then how ++ ": a boulder" else if (use Float in w >= 0.5) then how ++ ": 🌊 water" else how ++ ": open air" ++ (if (use Float in w > 0.05) then ", 💧 a trickle of water" else ""));
+let aboutOf : (Obj(FmOpq), Float, Float, Bool) -> Act(String) = fun (d, m, r, bed) ->
+  let wh <- numOr(d, "wh", 0.) in
+  if bed then pure(if (use Float in r >= wh - 1) then "bedrock: the floor of the world" else "bedrock: the granite under the world")
+  else (let a <- entry(d, "about", m) in if a == "" then entry(d, "names", m) else pure(a));
+let needOf : (Obj(FmOpq), Obj(FmOpq), Float, Float, Bool) -> Act(String) = fun (d, g, m, r, bed) ->
+  let st <- call(d, "digStepsOf", (m, r, g)) in let wh <- numOr(d, "wh", 0.) in let tool <- numOr(g, "tool", nan) in
+  if (use Float in st > 0) then (let s <- call(d, "fixed1", (use Float in st / 60)) in
+    pure("⛏️ " ++ (if (use Float in st <= 8) then "easy" else if (use Float in st <= 20) then "steady" else if (use Float in st <= 40) then "hard" else "slow going") ++ ", " ++ s ++ " s"))
+  else (let mason <- numOr(d, "mason", 0.) in let timber <- numOr(d, "timber", 0.) in
+    pure(if (use Float in m == mason) || (use Float in m == timber) || (use Float in r >= wh - 1) then "⛏️ never dug"
+         else if (if bed then !(use Float in tool >= 2) else !(use Float in tool >= 1)) then "⛏️ needs the " ++ (if bed then "super" else "good") ++ " digger" else "⛏️ never dug"));
+let wetOf : (Obj(FmOpq), Float, Float) -> Act(String) = fun (d, m, w) ->
+  let p <- cellOf(d, "pores", m, 0.) in let mth <- host("Math") in let pct <- call(mth, "round", (use Float in w * 100)) in
+  pure(if (use Float in p == 0) then "💧 none: water cannot soak in"
+       else "💧 " ++ (if (use Float in w < 0.05) then "dry" else if (use Float in w < 0.25) then "damp" else if (use Float in w < 0.5) then "moist" else if (use Float in w < 0.85) then "wet" else "soaked") ++ ", " ++ js_string(pct) ++ "% full");
+let groundWords : (Obj(FmOpq), Obj(FmOpq), Float, Float, String, Float, Float) -> Act(String) = fun (d, g, c, r, how, m, w) ->
+  let granite <- numOr(d, "granite", 0.) in let wh <- numOr(d, "wh", 0.) in let bed = (use Float in m == granite) && (use Float in r >= wh - 4) in
+  let about <- aboutOf(d, m, r, bed) in let need <- needOf(d, g, m, r, bed) in let wet <- wetOf(d, m, w) in
+  pure(how ++ ": " ++ about ++ "  ·  " ++ need ++ "  ·  " ++ wet);
+# ---- the cell's words (the page's cellWords) #
+let cellWords : (Obj(FmOpq), Obj(FmOpq)) -> Act(String) = fun (d, g) ->
+  let place <- placeOf(d, g) in
+  case place
+  | (c, r, how) => (let ok <- inside(d, c, r) in
+      if !ok then pure("") else (let m <- cellOf(d, "mat", c, r) in let w <- cellOf(d, "wat", c, r) in if (use Float in m == 0) then airWords(d, c, r, how, w) else groundWords(d, g, c, r, how, m, w)))
+  end

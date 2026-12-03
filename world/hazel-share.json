@@ -1,28 +1,28 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.376",
- "base": 346430,
+ "version": "0.0.378",
+ "base": 346239,
  "baseBy": {
-  "glue": 152336,
-  "checks": 27782,
+  "glue": 152812,
+  "checks": 27894,
   "data": 14075,
   "machinery": 12759,
   "input": 9586,
   "files": 9823,
-  "hud": 28470,
+  "hud": 27327,
   "menus": 20420,
-  "switches": 41005,
+  "switches": 41073,
   "sound": 5522,
   "helpers": 3380,
   "making": 165,
-  "tour": 15657,
-  "rides": 5135,
+  "tour": 15687,
+  "rides": 5401,
   "page": 315
  },
  "parts": {
   "rules": {
    "label": "the gnome's step, the world's plan, the cat tail, jellyfish, boulders, picking up, the wind, the creatures' minds",
-   "hazel": 76691,
+   "hazel": 76742,
    "js": 12353,
    "cat": "rules"
   },
@@ -153,9 +153,9 @@
    "cat": "drawing"
   },
   "hud": {
-   "label": "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box",
-   "hazel": 8819,
-   "js": 7389,
+   "label": "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box; the cell's words",
+   "hazel": 13696,
+   "js": 8779,
    "cat": "hud"
   },
   "pick": {

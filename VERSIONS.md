@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.378 (2026-12-03)
+
+- **Gnome world: the HUD's words begin in Hazel** (^ticket(947); Matthew: "let's focus on HUD first"). New world/draw/HudText.hz, a second program of the part 🖼️ the HUD (beside draw/Hud.hz, which draws them; its own program so neither grows past what a browser's stack builds): the cell's words under the HUD, the tile being dug or underfoot or where the gnome stands, what it is, its digging with the gnome's digger (or the digger it needs), and how wet it is. The page's cellWords stays as the twin. New node/hudtext-check.mjs and its job: 3,000 gnomes on a made-up world, 23 kinds of line, every line the same.
+
 ## 0.0.377 (2026-12-03)
 
 - **Gnome world: Clover digs when pushed into the ground** (^ticket(934); Matthew: "yes, she digs when pushed into diggable ground"). On foot, pushing into diggable ground digs it as the gnome goes (the step's side dig, which needs the gnome on the ground); Clover hopped whenever she moved on the ground, so she met every wall in the air and never dug. Now she does not hop when ground she could dig is just ahead (at her feet or her head, the rules' own dig test: the page's rideWall, a new wall flag in Ride.pre's Clover): pushing → alone, she digs a continuous tunnel. And dashing, she skipped tiles: in her dug tunnel she climbs, and the climbing speed was the pad's dx times 210, which her dash makes 6 (1260, more than a tile a step); climbing across now goes at climbing speed whatever the dx (World.hz and plain.js; on foot dx is ±1, so nothing changes there). The world run measures it: pushing → on Clover, 6 of 6 tiles dug (0 before), dashing every tile in turn. fly-check: Ride.pre the same both ways at 20,000 steps, the wall included.

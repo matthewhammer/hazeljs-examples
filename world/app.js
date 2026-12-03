@@ -7594,7 +7594,10 @@
     perfBoxJS(c, lines, x, y1, w, lh, bh, fps);
   }
   const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
-  function hudBuild() { return partBuild(HDH, "draw/preamble.hz", "draw/Hud.hz", "Hud", "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", true, ["map", "banner", "status", "cell", "air", "notes", "perfBox"]); }
+  function hudBuild() {   // (0.0.378, ^ticket(947): and the HUD's words, draw/HudText.hz, a program of its own)
+    return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
+      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords)", trim: true, needs: ["cellWords"] }]);
+  }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
   // (how far round a tree its picture reaches, in tiles, for whether it is in view)
@@ -7927,7 +7930,14 @@
   // with the digger in hand, and how wet it is (its pores, how full of water)
   const ABOUT = ["", "soil: soft and dark, full of roots", "clay: sticky and tight; water stands on it", "sand and gravel: loose; water runs through", "sandstone: gritty and firm",
     "shale: hard, in thin sheets", "limestone: cracked; water seeps down through it", "granite: the hardest stone", "masonry: the gnomes' own walls", "timber: the gnomes' own beams"];
-  function cellWords(g) {
+  // (^ticket(947), 0.0.378) the cell's words by draw/HudText.hz when the HUD is Hazel's (cellWordsJS the twin); its table: the tile arrays
+  // and the world's size (getters: a new world makes new arrays), the grounds' words, names and pores, a boulder there, the digging's steps for
+  // the gnome's digger (read by the page: the digger may be undefined), a number with one place
+  let HUDTXT = null;
+  const hudTextOf = () => HUDTXT || (HUDTXT = { get mat() { return mat; }, get wat() { return wat; }, get ww() { return WW; }, get wh() { return WH; }, about: ABOUT, names: NAME, pores: PORES,
+    boulderAt: (c, r) => boulderAt(c, r), digStepsOf: (m, r, g) => digSteps(m, r, g.tool), fixed1: x => x.toFixed(1), granite: GRANITE, mason: MASON, timber: TIMBER });
+  function cellWords(g) { return hudHz() && HDH.fn.cellWords ? HDH.fn.cellWords(hudTextOf(), g) : cellWordsJS(g); }
+  function cellWordsJS(g) {
     const gc = Math.floor(g.x / 1000), feet = Math.floor((g.y - 1) / 1000);
     let c = gc, r = feet + 1, how = "👣 underfoot";
     if (g.dc >= 0 && inside(g.dc, g.dr) && mat[at(g.dc, g.dr)] !== AIR) { c = g.dc; r = g.dr; how = "⛏️ digging"; }
