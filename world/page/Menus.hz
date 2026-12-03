@@ -1,0 +1,32 @@
+# The ⚙️ menu, in Hazel (^ticket(947), 0.0.385; Matthew, 2026-12-03: "not sure about the menu system yet, but if it seems doable, let's do it. It'll be something we want as livelits, eventually, too"): a program of the input part, beside PadDialog.hz. Its panels, one shown and its tab selected (the page's menuPanelJS); opening it (the keys let go, the panel last shown, its tab focused) and closing it (menuOpenJS). The page hands over S (s), the menu (menu), the panel last shown (last, kept by the page), keep, padLetGo and its elements (el) #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+# (a field as JavaScript reads it true; one not there is false) #
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let setBool : (Obj(RdOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(RdOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let attr : (Obj(RdOpq), String, String) -> Act(()) = fun (e, a, v) -> let _ <- call(e, "setAttribute", (a, v)) in pure(());
+let panelOf : Obj(RdOpq) -> Act(String) = fun x -> let ds <- objOf(x, "dataset") in field_or(ds, "panel", "");
+let eachOf : (Obj(RdOpq), Obj(RdOpq) -> Act(())) -> Act(()) = fun (l, f) -> let n <- field_or(l, "length", 0.) in each(0, int_of_float(n), fun i -> (let x <- call(l, "item", float_of_int(i)) in f(x)));
+# ---- a panel shown (one there is; else ▶ play), its tab selected, the others hidden; the panel kept for next time; ⚙️ Advanced's details open #
+let menuPanel : (Obj(RdOpq), String) -> Act(()) = fun (d, name0) ->
+  let menu <- objOf(d, "menu") in let found <- call(menu, "querySelector", ".gw-panel[data-panel='" ++ name0 ++ "']") in let hf <- truthy(found) in let name = (if hf then name0 else "play") in
+  let _ <- setStr(d, "last", name) in let _ <- call(d, "keep", ("menu-panel", name)) in
+  let tabs <- call(menu, "querySelectorAll", ".gw-menu-tabs [data-panel]") in let _ <- eachOf(tabs, fun t -> (let p <- panelOf(t) in attr(t, "aria-selected", (if p == name then "true" else "false")))) in
+  let ps <- call(menu, "querySelectorAll", ".gw-panel") in let _ <- eachOf(ps, fun x -> (let p <- panelOf(x) in setBool(x, "hidden", !(p == name)))) in
+  if name == "advanced" then (let doc <- host("document") in let dt <- call(doc, "querySelector", "#advanced > details") in let hd <- truthy(dt) in if hd then setBool(dt, "open", true) else pure(())) else pure(());
+# ---- opened: every key let go (the pad's too), the panel asked for or the last one, its tab focused without scrolling #
+let openIt : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), String) -> Act(()) = fun (d, menu, s, panel) ->
+  let keys <- objOf(s, "keys") in let ob <- host("Object") in let ks <- call(ob, "keys", keys) in let n <- field_or(ks, "length", 0.) in
+  let _ <- each(0, int_of_float(n), fun i -> (let k <- call(ks, "at", float_of_int(i)) in setBool(keys, k, false))) in
+  let _ <- call(d, "padLetGo", ()) in let _ <- setBool(s, "menu", true) in let _ <- setBool(menu, "hidden", false) in
+  let last <- field_or(d, "last", "play") in let _ <- menuPanel(d, (if panel == "" then last else panel)) in
+  let t <- call(menu, "querySelector", ".gw-menu-tabs [aria-selected='true']") in let ht <- truthy(t) in
+  if ht then (let o <- (let oc <- host("Object") in construct(oc, ())) in let _ <- setBool(o, "preventScroll", true) in let _ <- call(t, "focus", o) in pure(())) else pure(());
+# ---- the menu opened or closed (none on the page: nothing); the ☰ button says which #
+let menuOpen : (Obj(RdOpq), Bool, String) -> Act(()) = fun (d, on, panel) ->
+  let hm <- has(d, "menu") in
+  if !hm then pure(()) else
+  (let menu <- objOf(d, "menu") in let s <- objOf(d, "s") in
+   let _ <- (if on then openIt(d, menu, s, panel) else (let _ <- setBool(menu, "hidden", true) in setBool(s, "menu", false))) in
+   let btn <- call(d, "el", "menu-btn") in attr(btn, "aria-expanded", (if on then "true" else "false")))

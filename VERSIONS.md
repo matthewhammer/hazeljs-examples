@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.385 (2026-12-03)
+
+- **Gnome world: the ⚙️ menu begins in Hazel** (^ticket(947); Matthew: "if it seems doable, let's do it. It'll be something we want as livelits, eventually, too"). New world/page/Menus.hz, a third program of the input part (built by jitPart, so compiled ahead of time once the parts job has it): the menu's panels (one shown, its tab selected, the panel kept for next time, ⚙️ Advanced's details opened) and opening it (every key let go, the pad's too, the last panel or the one asked for, its tab focused) and closing it, the ☰ button saying which. The page's menuPanelJS and menuOpenJS the twins; a row of its own in the 🌰 bubble's count (the menu). New node/menus-check.mjs (in the toggles check's job): 3,000 steps on a made-up menu (and none), every change the same.
+
 ## 0.0.384 (2026-12-03)
 
 - **Gnome world: the HUD each frame in Hazel** (^ticket(947)). New world/draw/HudMain.hz, a fifth program of the part 🖼️ the HUD: the words, the mount button (its picture, title, pressed and shown), the status lines and where they are for the save check, the cell's words, the air bar under the water, the notes with what is busy in the background, the banner while it is new, the overview map (drawn again every 0.75 s on the clock, sooner after a dig), and the corner's words every 15 frames; each drawn by the page's dispatcher (Hazel's when the HUD is). The page's hudJS the twin. And its small pieces: a word popping up where something happened, the overview map on or off, an item's note (in the pause's box, or as the banner); popWordJS, toggleMapJS and powerNoteJS the twins. New node/hudmain-check.mjs (in the hudtext check's job): 3,000 made-up frames and their small pieces, 47,392 calls and changes, all the same.

@@ -8053,7 +8053,7 @@
   const shareHolders = () => SHARE_H || (SHARE_H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
       houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH,
-      input: { get mode() { return KEYH.installed ? "act" : "js"; } }, toggles: { get mode() { return ridesHz() ? "act" : "js"; } } });   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
+      input: { get mode() { return KEYH.installed ? "act" : "js"; } }, toggles: { get mode() { return ridesHz() ? "act" : "js"; } }, menus: { get mode() { return menusHz() ? "act" : "js"; } } });   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
   function hazelShareBy() { if (hudHz() && HDH.fn.shareBy) { HDH.fn.shareBy(PFT); return PFT.out; } return hazelShareByJS(); }
   function hazelShareByJS() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
@@ -8264,6 +8264,9 @@
     // as it is built; two keep ~130 each. If it is not built, the page's padDialog (its twin) stays
     try { const J2 = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "PadDialog", text: dialog }], tail: "(padDialog = PadDialog.padDialog)" });
       if (J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.padDialog === "function") KEYH.fn = { ...J.value, padDialog: J2.value.padDialog }; } catch (e) { console.warn("Gnome world: the controller's dialog in Hazel:", e && e.message || e); }
+    // (0.0.385) the ⚙️ menu, page/Menus.hz, a third program, by jitPart (so compiled ahead of time once the parts job has it); not built: the page's twins stay
+    try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel)" });
+      if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
     J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
@@ -9532,14 +9535,20 @@
   const ROOT = document.documentElement, MENU = $("gw-menu");
   S.menu = false;
   let menuLast = kept("menu-panel", "play");
-  function menuPanel(name) {
+  // (^ticket(947), 0.0.385; Matthew: "if it seems doable, let's do it. It'll be something we want as livelits, eventually, too") the menu's
+  // panels and its opening by page/Menus.hz, a program of the input part, when the input is Hazel's (menuPanelJS and menuOpenJS the twins)
+  const MNT = { s: S, get menu() { return MENU; }, get last() { return menuLast; }, set last(v) { menuLast = v; }, keep: (k, v) => keep(k, v), padLetGo: () => padLetGo(), el: id => $(id) };
+  const menusHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.menuOpen;
+  function menuPanel(name) { if (menusHz()) KEYH.fn.menuPanel(MNT, String(name)); else menuPanelJS(name); }
+  function menuOpen(on, panel) { if (menusHz()) KEYH.fn.menuOpen(MNT, !!on, panel || ""); else menuOpenJS(on, panel); }
+  function menuPanelJS(name) {
     if (!MENU.querySelector(`.gw-panel[data-panel="${name}"]`)) name = "play";
     menuLast = name; keep("menu-panel", name);
     for (const t of MENU.querySelectorAll(".gw-menu-tabs [data-panel]")) t.setAttribute("aria-selected", String(t.dataset.panel === name));
     for (const x of MENU.querySelectorAll(".gw-panel")) x.hidden = x.dataset.panel !== name;
     if (name === "advanced") { const d = document.querySelector("#advanced > details"); if (d) d.open = true; }   // (a panel of its own: open)
   }
-  function menuOpen(on, panel) {
+  function menuOpenJS(on, panel) {
     if (!MENU) return;
     if (on) { for (const k in S.keys) S.keys[k] = false; padLetGo(); S.menu = true; MENU.hidden = false; menuPanel(panel || menuLast);
       const t = MENU.querySelector('.gw-menu-tabs [aria-selected="true"]'); if (t) t.focus({ preventScroll: true }); }
