@@ -1,0 +1,79 @@
+# The world's steps around their parts, by Hazel (2026-12-02; Matthew: "let's do the world update"): the page's windStepJS, wildDriveJS, beaversDriveJS and cavesDriveJS. The wind: five random numbers, the wind's rule (Hazel's Wind.step, or windJS where ?jswind asks), the wind put back and blown now, the leaves let go and blown (the drift's part, or its twins), those spent or fallen out of the world dropped. The wild ones: the frogs, the insects (by the folk's rules or the page's), the birds. The beavers: each tree's pieces counted once a world, the dams on rivers found again when the dams change, the beavers' rule run (or its twin), the trees felled in view. The caverns: the clock (a twentieth of a second at most), each cavern in view brought to life, their bats and fish together to the caverns' part (or its twin), its random numbers filled again; the lives left in the page's table #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setF : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let put : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (to, from, k) -> let v <- objOf(from, k) in setO(to, k, v);
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let trunc : Float -> Float = fun x -> use Float in if x < 0 then 0 - floor(0 - x) else floor(x);
+let counted : (Obj(TkOpq), String) -> Act(()) = fun (d, k) -> let o <- objOf(d, k) in let n <- numOr(o, "calls", 0.) in setF(o, "calls", (use Float in n + 1));
+let rand : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "rand", ());
+# ---- the wind #
+let windState : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun s ->
+  let hw <- has(s, "wind") in
+  let _ <- (if hw then pure(()) else (let r <- host("Reflect") in let _ <- call(r, "set", (s, "wind", obj((v = 0.25, aim = 0.3, next = 0., gust = 0.)))) in pure(()))) in objOf(s, "wind");
+let leavesKept : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s) ->
+  let ls <- objOf(s, "leaves") in let n <- lenOf(ls) in let wh <- numOr(d, "wh", 0.) in let kept <- list(()) in
+  let _ <- each(0, int_of_float(n), fun k -> let l <- call(ls, "at", float_of_int(k)) in let life <- numOr(l, "life", 0.) in let y <- numOr(l, "y", 0.) in
+      if (use Float in life < 400) && (use Float in y < wh) then (let _ <- call(kept, "push", l) in pure(())) else pure(())) in setO(s, "leaves", kept);
+let wind : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let w0 <- windState(s) in
+  let a <- rand(d) in let b <- rand(d) in let c <- rand(d) in let dd <- rand(d) in let e <- rand(d) in let r = obj((a = a, b = b, c = c, d = dd, e = e)) in
+  let hh <- truthy(h) in let hw <- (if hh then has(h, "wind") else pure(false)) in let no <- has(d, "noWind") in let fr <- objOf(s, "frame") in
+  let ans <- (if hw && !no then (let v <- objOf(w0, "v") in let aim <- objOf(w0, "aim") in let nx <- numOr(w0, "next", 0.) in let gu <- objOf(w0, "gust") in
+      call(h, "wind", (obj((v = v, aim = aim, next = trunc(nx), gust = gu)), fr, r))) else call(d, "windJS", (w0, fr, r))) in
+  let aw <- objOf(ans, "wind") in let _ <- put(w0, aw, "v") in let _ <- put(w0, aw, "aim") in let _ <- put(w0, aw, "next") in let _ <- put(w0, aw, "gust") in
+  let nw <- objOf(ans, "now") in let _ <- setO(s, "windNow", nw) in
+  let _ <- call(d, "leafGo", ()) in let _ <- call(d, "blow", ()) in leavesKept(d, s);
+# ---- the wild ones: frogs, insects, birds #
+let wild : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let hb <- has(s, "birds") in
+  if !hg || !hb then pure(())
+  else (let g <- objOf(s, "g") in let x <- numOr(g, "x", 0.) in let y <- numOr(g, "y", 0.) in let gx = (use Float in x / 1000) in let gy = (use Float in y / 1000 - 0.5) in
+    let sw <- has(g, "swim") in let wet <- (if sw then field_or(g, "swim", false) else field_or(g, "under", false)) in
+    let _ <- call(d, "frogsStep", (h, gx, gy, wet)) in let fh <- call(d, "folkH", ()) in let hf <- truthy(fh) in
+    let _ <- (if hf then call(d, "bugsHazel", (fh, gx, gy)) else call(d, "bugsJS", (gx, gy))) in
+    let _ <- call(d, "birdsStep", (h, gx, gy, wet)) in pure(()));
+# ---- the beavers #
+let damsOnRivers : Obj(TkOpq) -> Act(()) = fun s ->
+  let dams <- objOf(s, "dams") in let hw <- has(s, "damsWet") in let src <- (if hw then (let dw <- objOf(s, "damsWet") in objOf(dw, "src")) else pure(dams)) in
+  let ob <- host("Object") in let same <- call(ob, "is", (src, dams)) in
+  if hw && same then pure(())
+  else (let n <- lenOf(dams) in let kept <- list(()) in
+    let _ <- each(0, int_of_float(n), fun k -> let dm <- call(dams, "at", float_of_int(k)) in let rv <- has(dm, "river") in if rv then (let _ <- call(kept, "push", dm) in pure(())) else pure(())) in
+    let _ <- setO(kept, "src", dams) in setO(s, "damsWet", kept));
+let beavers : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (d, h, mode) ->
+  let s <- objOf(d, "world") in let ts <- objOf(s, "trees") in let pc <- has(ts, "pieced") in
+  let _ <- (if pc then pure(()) else (let _ <- call(d, "treePieces", ()) in setB(ts, "pieced", true))) in
+  let _ <- damsOnRivers(s) in let hh <- truthy(h) in let hb <- (if hh then has(h, "beavers_step") else pure(false)) in
+  let _ <- (if (mode == "act") && hb then (let dw <- objOf(s, "damsWet") in let bv <- objOf(s, "beavers") in let _ <- call(h, "beavers_step", (s, ts, dw, bv)) in counted(d, "bvh"))
+    else (let _ <- call(d, "beaversStepJS", h) in pure(()))) in
+  let _ <- call(d, "fellView", ()) in pure(());
+# ---- the caverns #
+let gather : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (lives, k, out) ->
+  let n <- lenOf(lives) in
+  let _ <- each(0, int_of_float(n), fun i -> let l <- call(lives, "at", float_of_int(i)) in let xs <- objOf(l, k) in let m <- lenOf(xs) in
+      each(0, int_of_float(m), fun j -> let x <- call(xs, "at", float_of_int(j)) in let _ <- call(out, "push", x) in pure(()))) in pure(out);
+let inView : (Obj(TkOpq), Float, Float, Float, Float) -> Act(Bool) = fun (c, c0, c1, r0, r1) ->
+  let x <- numOr(c, "x", 0.) in let w <- numOr(c, "w", 0.) in let y <- numOr(c, "y", 0.) in let h <- numOr(c, "h", 0.) in
+  pure(!((use Float in x + w + 12 < c0 - 4) || (use Float in x - 12 > c1 + 4) || (use Float in y + h + 6 < r0 - 4) || (use Float in y - 3 > r1 + 4)));
+let cavesRun : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float, Float, String) -> Act(()) = fun (d, s, lives, dt, now, gy, mode) ->
+  let g <- objOf(s, "g") in let x <- numOr(g, "x", 0.) in let gx = (use Float in x / 1000) in
+  let b0 <- list(()) in let bats <- gather(lives, "bats", b0) in let f0 <- list(()) in let fish <- gather(lives, "fish", f0) in
+  let on <- call(d, "cavesOn", ()) in
+  let _ <- (if (mode == "act") && on then (let _ <- call(d, "cavesHz", (bats, fish, gx, gy, dt, now)) in counted(d, "csh")) else (let _ <- call(d, "cavesStepJS", (bats, fish, gx, gy, dt, now)) in pure(()))) in
+  let _ <- call(d, "diceRefill", ()) in pure(());
+let caves : (Obj(TkOpq), Float, Float, Float, Float, Float, String) -> Act(()) = fun (d, c0, c1, r0, r1, now, mode) ->
+  let fx <- objOf(d, "cavefx") in let at <- numOr(fx, "at", 0.) in let a = (use Float in if at == 0 then now else at) in
+  let dt = (use Float in float_min(0.05, float_max(0, (now - a) / 1000))) in let _ <- setF(fx, "at", now) in
+  let lives <- list(()) in let _ <- setO(d, "out", lives) in
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let hc <- has(s, "caves") in
+  if !hg || !hc then pure(())
+  else (let g <- objOf(s, "g") in let y <- numOr(g, "y", 0.) in let gy = (use Float in y / 1000 - 0.5) in let cs <- objOf(s, "caves") in let n <- lenOf(cs) in
+    let _ <- each(0, int_of_float(n), fun k -> let c <- call(cs, "at", float_of_int(k)) in let iv <- inView(c, c0, c1, r0, r1) in
+        if iv then (let l <- call(d, "caveLife", c) in let _ <- call(lives, "push", l) in pure(())) else pure(())) in
+    let m <- lenOf(lives) in if (use Float in m == 0) then pure(()) else cavesRun(d, s, lives, dt, now, gy, mode))

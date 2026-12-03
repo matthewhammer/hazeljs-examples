@@ -1,8 +1,8 @@
-// node/steps-check.mjs (2026-12-02; the world's update toward 100%): the vortex touched, a heart lost, the camera's step. The page's
-// own vortexStep, hurt and camStep (world/app.js, run here as they are) with their JavaScript, against the same with
-// world/step/Takes.hz's vortexGo and hurtNow and world/step/Drift.hz's camGo calling the page's effects (FX): the gnome walking by
-// the vortex, riding or not; hit again and again as the clock goes, till it faints; the camera following it: the vortex, the
-// hearts, the camera, every field and every effect in order the same.
+// node/steps-check.mjs (2026-12-02; Matthew: "let's do the world update"): the world's steps round their parts. The page's own windStepJS,
+// wildDriveJS, beaversDriveJS and cavesDriveJS (world/app.js, run here as they are) against world/step/Steps.hz: the wind's rule (Hazel's
+// and the twin), the leaves let go, blown and dropped; the frogs, insects and birds; the beavers' trees pieced once, the dams on rivers
+// found again when they change, their rule run or its twin, the felling; the caverns in view, their bats and fish together, the clock:
+// every call (here written down, each answering from what it is given), the world and the random numbers the same both ways.
 //   node --stack-size=984 node/steps-check.mjs <hazel-lib.js>
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -14,40 +14,49 @@ const ROOT = new URL("../world/", import.meta.url);
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const BODY = `const VW = 30, VH = 17; const S = { g: null, vortex: null, ride: { on: false }, hearts: 5, hurtAt: -1e9, faintAt: 0, banner: null, cam: { x: 0, y: 0, set: false }, camFix: null, parts: [] };
-  const BOT = { on: false }; const LOG = []; const workSet = (i, kind) => { S.works && S.works.set(i, kind); }; const words = { push: o => LOG.push(["word", o.t, o.x, o.y]) };  let SND = { caught: () => LOG.push(["snd caught"]), gem: () => LOG.push(["snd gem"]) };
-  const popWord = (t, x, y) => words.push({ t, x, y, at: performance.now() }),   /* (as the page's: the clock read) */ travel = to => LOG.push(["travel", to]);
-  const TKH = { fn: TK }, DFH = { fn: DF }; const takesHz = () => !!TKH.fn, driftHz = () => !!DFH.fn;
-  ${grab(/  const hyp = [^\n]*\n/)}${fn("vortexStepJS")}${fn("camStepJS")}
-  ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("vortexStep")}${fn("hurt")}${fn("camStep")}
-  return { S, LOG, vortexStep, hurt, camStep };`;
-const page = (TK, DF) => new Function("TK", "DF", BODY)(TK, DF);
-const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8");
-const build = (name, tail) => { const J = Hazel.jitProgram({ preamble: pre, modules: [{ name, text: fs.readFileSync(new URL("step/" + name + ".hz", ROOT), "utf8") }], tail });
-  if (!J || !J.ok || !J.compiled) { console.log(name, "not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 2000)); process.exit(1); } return J.value; };
-const TK = build("Takes", "(vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow)"), DF = build("Drift", "(camGo = Drift.camGo)");
-let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-let bad = 0, steps = 0; const seen = { told: 0, through: 0, hurt: 0, faint: 0 };
-for (let w = 0; w < 8 && !bad; w++) {
-  const A = page(null, null), B = page(TK, DF);
-  seed = 40 + w; const vx = 10 + rnd() * 30, vy = 10 + rnd() * 10;
-  for (const W of [A, B]) W.S.vortex = { x: vx, y: vy, to: "2", armed: false, told: false };
-  let gx = vx - 6, gy = vy + 0.5, clock = 1000;
-  for (let k = 0; k < 1500; k++) {
-    seed = 1000 * w + k + 7; gx += (rnd() - 0.5) * 0.9; gy += (rnd() - 0.5) * 0.4; if (k % 120 === 0) { gx = vx + (rnd() - 0.5) * 8; gy = vy + 0.5 + (rnd() - 0.5) * 4; }
-    clock += 16.7 + (rnd() < 0.05 ? 900 : 0); const riding = rnd() < 0.3, hit = rnd() < 0.08, face = rnd() < 0.5 ? 1 : -1, fix = rnd() < 0.02, why = rnd() < 0.5 ? "💥 a boulder" : "😵 out of breath";
-    const pn = performance.now; let tick = 0; performance.now = () => clock + (tick++) * 0.25;
-    for (const W of [A, B]) { tick = 0; W.S.g = { x: gx * 1000, y: gy * 1000, face }; W.S.ride.on = riding; W.S.camFix = fix ? {} : null;
-      if (W.S.faintAt && k % 200 === 0) { W.S.faintAt = 0; W.S.hearts = 5; }
-      W.vortexStep(); if (hit) W.hurt(why); W.camStep(); }
-    performance.now = pn; steps++;
-    const st = W => JSON.stringify([W.S.vortex, W.S.hearts, W.S.hurtAt, W.S.faintAt, W.S.banner, W.S.cam, !!W.S.camStepped, W.LOG]);
-    const a = st(A), b = st(B);
-    if (a !== b) { bad++; let i = 0; while (a[i] === b[i]) i++; console.log("world", w, "step", k, "differs at", i, "\n JS " + a.slice(Math.max(0, i - 200), i + 150) + "\n HZ " + b.slice(Math.max(0, i - 200), i + 150)); break; }
+const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0, app.indexOf("\n  }\n", k0) + 5) + "\nreturn preambleFor;")();
+const BODY = `const log = W0.log, S = W0.S, Q = W0.Q, WW = 40, WH = 30, FX = "FX", surf0 = "surf0", mat = "mat", wat = "wat";
+  let seedRand = 31; ${grab(/  const rand = [^\n]*\n/)}
+  const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a, (k, v) => typeof v === "function" ? "fn" : v)]); return f ? f(...a) : undefined; };
+  const windJS = rec("windJS", (w, f, r) => ({ wind: { v: w.v + r.a * 0.01, aim: w.aim, next: f + 7, gust: r.b }, now: w.v * 2 + r.c }));
+  const driftHz = () => W0.drift, DFH = { fn: { leafGo: rec("Hz.leafGo"), blow: rec("Hz.blow", (ls, w) => ls.forEach(l => { l.life += 30; l.y += w; })) } };
+  const leafGoJS = rec("leafGoJS", () => S.leaves.push({ life: 0, y: S.frame % 35 })), leavesStepJS = rec("leavesStepJS", (ls, w) => ls.forEach(l => { l.life += 25; l.y += w * 2; }));
+  const frogsStep = rec("frogsStep"), folkH = () => W0.folk ? { folk: 1 } : null, bugsHazel = rec("bugsHazel"), bugsJS = rec("bugsJS"), birdsStep = rec("birdsStep");
+  const treePieces = rec("treePieces", () => S.trees.forEach(t => { t.pieces = 3; })), beaversStepJS = rec("beaversStepJS"), fellView = rec("fellView"), BVH = { calls: 0 }, CSH = { calls: 0, fn: null };
+  const CAVEFX = { lights: [], at: 0 }, CDICE = { buf: "buf", cur: "cur" }, caveLife = rec("caveLife", C => ({ C: C.id, bats: [{ b: C.id }, { b: C.id + 0.5 }], fish: C.id % 2 ? [{ f: C.id }] : [] }));
+  const cavesStepJS = rec("cavesStepJS"), diceRefill = rec("diceRefill");
+  const STH = { fn: ST, mode: ST ? "act" : "js" }; const stepsHz = () => !!STH.fn;
+  ${grab(/  let STEPS = null;\n  const stepsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}
+  ${grab(/  function windStep\(h\) [^\n]*\n/)}${fn("windStepJS")}${grab(/  function wildStep\(h\) [^\n]*\n/)}${fn("wildDriveJS")}
+  ${grab(/  function beaversStep\(h, mode = BVH.mode\) [^\n]*\n/)}${fn("beaversDriveJS")}${grab(/  function cavesStep\(c0, c1, r0, r1, now, mode = CSH.mode\) [^\n]*\n/)}${fn("cavesDriveJS")}
+  return { windStep, wildStep, beaversStep, cavesStep, seed: () => seedRand, CSH, BVH, CAVEFX };`;
+const page = (ST, W0) => new Function("ST", "W0", BODY)(ST, W0);
+const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Steps.hz", ROOT), "utf8");
+const t0 = Date.now();
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Steps", text: mod }], tail: "(wind = Steps.wind, wild = Steps.wild, beavers = Steps.beavers, caves = Steps.caves)" });
+if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
+console.log("compiled in", Date.now() - t0, "ms");
+const run = ST => {
+  const log = [], rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a)]); return f ? f(...a) : undefined; };
+  const dams = [{ id: 1, river: true }, { id: 2 }, { id: 3, river: 1 }];
+  const S = { frame: 0, g: { x: 5000, y: 9000, swim: false, under: true }, birds: [], trees: [{ id: "t" }], dams, beavers: [{ b: 1 }], leaves: [], caves: [{ id: 1, x: 2, w: 5, y: 10, h: 3 }, { id: 2, x: 30, w: 4, y: 20, h: 2 }, { id: 3, x: -40, w: 3, y: 2, h: 2 }] };
+  const W = { log, S, Q: new Set(), drift: false, folk: false };
+  const P = page(ST, W), out = [];
+  const h = { wind: rec("h.wind", (w, f, r) => ({ wind: { v: w.v * 0.9 + r.a * 0.02, aim: w.aim + r.d * 0.001, next: w.next + 1, gust: r.e }, now: w.v + r.b })), beavers_step: rec("h.beavers_step") };
+  for (let i = 0; i < 400; i++) {
+    S.frame = i;
+    if (i % 40 === 0) W.drift = !W.drift; if (i % 55 === 0) W.folk = !W.folk; if (i % 90 === 45) W.Q.has("jswind") ? W.Q.clear() : W.Q.add("jswind");
+    if (i === 100) S.wind = null; if (i === 150) S.dams = [...dams, { id: 4, river: true }]; if (i === 160) S.trees.pieced = false; if (i === 200) S.g = { x: 20000, y: 12000, swim: 2 };
+    if (i % 70 === 30) P.CSH.fn = P.CSH.fn ? null : (...a) => log.push(["CSH.fn", JSON.stringify(a.slice(5))]);
+    const hh = i % 9 === 4 ? null : i % 9 === 5 ? {} : h;
+    P.windStep(hh); P.wildStep(hh); P.beaversStep(hh, i % 3 ? "act" : "js");
+    const lives = P.cavesStep(-5 + (i % 30), 15 + (i % 30), 5, 18 + (i % 10), 1000 + i * 16.6, i % 4 ? "act" : "js");
+    if (i === 300) S.caves = null;
+    out.push(JSON.stringify([S.wind, S.windNow, S.leaves.length, S.damsWet && S.damsWet.map(d => d.id), S.trees.pieced, lives, P.seed(), P.CSH.calls, P.BVH.calls, P.CAVEFX.at]));
   }
-  for (const e of A.LOG) { if (e[0] === "travel") seen.through++; if (e[0] === "snd caught") seen.hurt++; }
-  if (A.S.faintAt) seen.faint++;
-}
-console.log(steps, "steps;", JSON.stringify(seen), ":", bad ? "DIFFER" : "all the same");
+  return { log: JSON.stringify(log), out: out.join("\n"), n: log.length, kinds: [...new Set(log.map(e => e[0]))].sort().join(" ") };
+};
+const A = run(null), B = run(J.value); let bad = 0;
+for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[k][i] === B[k][i]) i++; console.log(k, "differs at", i, "\n JS " + A[k].slice(Math.max(0, i - 300), i + 300) + "\n HZ " + B[k].slice(Math.max(0, i - 300), i + 300)); }
+console.log("400 steps,", A.n, "calls (", A.kinds, "):", bad ? bad + " differ" : "all the same");
 process.exit(bad ? 1 : 0);

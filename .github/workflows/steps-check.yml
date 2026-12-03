@@ -1,10 +1,10 @@
-# Gnome world's vortex, hurt and camera steps: the page's vortexStep, hurt and camStep with their JavaScript and with world/step/Takes.hz and Drift.hz, everything the same in order. Node only.
+# Gnome world's world's steps round their parts: the page's windStepJS, wildDriveJS, beaversDriveJS and cavesDriveJS and world/step/Steps.hz, every call and count the same. Node only.
 name: steps check
 on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/step/Takes.hz", "world/step/Drift.hz", "world/step/preamble.hz", "world/app.js", "node/steps-check.mjs", ".github/workflows/steps-check.yml"]
+    paths: ["world/step/Steps.hz", "world/step/preamble.hz", "world/app.js", "node/steps-check.mjs", ".github/workflows/steps-check.yml"]
 jobs:
   steps:
     runs-on: ubuntu-latest
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 12,000 steps, both ways, in Node
+      - name: the wind, the wild ones, the beavers and the caverns each step, both ways, in Node
         run: |
           set -o pipefail
           curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"

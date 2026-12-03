@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.348",
- "base": 375737,
+ "version": "0.0.349",
+ "base": 375515,
  "baseBy": {
-  "helpers": 132959,
+  "helpers": 133366,
   "checks": 30539,
   "page": 76278,
-  "glue": 100317,
-  "update": 6970,
+  "glue": 102837,
+  "update": 3821,
   "making": 13999,
   "bot": 14675
  },
@@ -87,7 +87,7 @@
   "drift": {
    "label": "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera",
    "hazel": 5951,
-   "js": 1570,
+   "js": 1576,
    "cat": "update"
   },
   "make": {
@@ -99,7 +99,7 @@
   "frogs": {
    "label": "the frogs', wild bunnies', villagers' and water birds' minds, writing them in place",
    "hazel": 25616,
-   "js": 4665,
+   "js": 5132,
    "cat": "update"
   },
   "effects": {
@@ -208,6 +208,12 @@
    "label": "the squirrels: each step's hand-over to the folk's squirrel rule, and where each is drawn",
    "hazel": 6959,
    "js": 1715,
+   "cat": "update"
+  },
+  "steps": {
+   "label": "the world's steps round their parts: the wind and the leaves, the wild ones, the beavers, the caverns",
+   "hazel": 7799,
+   "js": 2289,
    "cat": "update"
   },
   "cache": {

@@ -22,6 +22,8 @@ const lastName = t => names(t).at(-1);
 let bad = 0;
 const build = (pre, name, text, tail) => { try { return Hazel.jitProgram({ preamble: pre, modules: [{ name, text }], tail }); } catch (e) { return { ok: false, reason: String(e.message || e).slice(0, 120) }; } };
 const okOf = r => !!(r && r.ok && r.compiled);
+// (2026-12-02: each module built as the page builds it: its preamble trimmed to the types it names where the page's partBuild trims it)
+const PAGE_TRIM = new Map([...app.matchAll(/partBuild\(\w+, "[^"]+", "([^"]+)", "[^"]+", "[^"]*", (true|false)/g)].map(m => [m[1], m[2] === "true"]));
 const sets = [["draw", "draw/preamble.hz", true], ["make", "make/preamble.hz", true], ["step", "step/preamble.hz", false]];
 // (2026-12-02: a type declared twice in one preamble: the later one wins, and a module built on the earlier breaks; 0.0.324's GreatAt broke
 // make/Finish.hz so, and with it the page's whole making in Hazel)
@@ -29,7 +31,7 @@ for (const pf of ["draw/preamble.hz", "make/preamble.hz", "step/preamble.hz", "s
   for (const m of t.matchAll(/^type ([A-Za-z_][A-Za-z0-9_]*)/gm)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
   const twice = [...seen].filter(([, n]) => n > 1).map(([k]) => k); console.log(twice.length ? "BAD" : "ok ", pf, seen.size, "types", twice.length ? "declared twice: " + twice.join(", ") : "each once"); if (twice.length) bad++; }
 for (const [dir, preFile, pf] of sets) for (const f of fs.readdirSync(new URL(dir, ROOT)).filter(f => /^[A-Z].*\.hz$/.test(f) && !/Call/.test(f))) {   // (BirdsCall*.hz need call, hazelgrove/hazel#2875)
-  const text = read(dir + "/" + f), mod = f.replace(/\.hz$/, ""), OWN = { "Fall.hz": "step/fall-preamble.hz", "Frogs.hz": "step/frog-preamble.hz", "Bunnies.hz": "step/bunny-preamble.hz", "Villagers.hz": "step/villager-preamble.hz", "Dig.hz": "step/dig-preamble.hz", "Pickups.hz": "step/dig-preamble.hz", "Bot.hz": "step/bot-preamble.hz", "Birds.hz": "step/bird-preamble.hz", "Party.hz": "step/party-preamble.hz" }, preText = dir === "step" && OWN[f] ? read(OWN[f]) : read(preFile), pre = pf ? preambleFor(preText, text) : preText;
+  const text = read(dir + "/" + f), mod = f.replace(/\.hz$/, ""), OWN = { "Fall.hz": "step/fall-preamble.hz", "Frogs.hz": "step/frog-preamble.hz", "Bunnies.hz": "step/bunny-preamble.hz", "Villagers.hz": "step/villager-preamble.hz", "Dig.hz": "step/dig-preamble.hz", "Pickups.hz": "step/dig-preamble.hz", "Bot.hz": "step/bot-preamble.hz", "Birds.hz": "step/bird-preamble.hz", "Party.hz": "step/party-preamble.hz" }, preText = dir === "step" && OWN[f] ? read(OWN[f]) : read(preFile), trim = PAGE_TRIM.has(dir + "/" + f) ? PAGE_TRIM.get(dir + "/" + f) : pf, pre = trim ? preambleFor(preText, text) : preText;
   const tail = `(${names(text).slice(-3).map(n => n + " = " + mod + "." + n).join(", ")})`;
   const A = build(pre, mod, text, tail), B = build(pre, mod, inBlocks(text, 8), tail);
   const same = okOf(A) === okOf(B) && JSON.stringify(Object.keys((A && A.value) || {})) === JSON.stringify(Object.keys((B && B.value) || {}));
