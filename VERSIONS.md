@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.376 (2026-12-03)
+
+- **Gnome world: the 🆕 offer waits for the precompiled parts** (^ticket(945); Matthew: "yes, hold it"). A release went live about two minutes before the parts aot job's commit of its parts compiled ahead of time, so a switch to it at once compiled the changed parts in the page (10.8 s, 40 fps at 0.0.367). The job now writes world/parts-aot-version.json each run (the version its parts are for), and shared/offline.js asks the app (window.HazelReadyFor) before offering a newer version: Gnome world says yes once that file names it; the offer waits five minutes at most. Other apps, with no such question, are offered at once as before.
+
 ## 0.0.375 (2026-12-03)
 
 - **Gnome world: the controller in play, a twin of its own** (^ticket(942)). padPoll's last branch, the controller in play (the arrows and the stick holding the keys, its buttons building, riding, listening, opening the map, pausing), is now its own function, padPlayJS: the twin of page/Input.hz's padPlay (Hazel's since 0.0.360), as the other modes' are. node/keys-check.mjs reads it there: 500 frames, the same.
