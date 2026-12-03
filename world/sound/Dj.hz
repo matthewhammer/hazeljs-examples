@@ -1,0 +1,43 @@
+# The music's choice, in Hazel (^ticket(944)): the page's placeOfGnomeJS and musicStepJS. Where the gnome is (riding Clover; deep in a village; under the ground; high in the trees; else on the land) picks a tune (Lantern road on the land, Root cellar under the ground, Second line in a village, Garden sun in the trees, Boardwalk riding), its dub under the water. The DJ's update is a pure function (next): the place a second and a half the same, or the gnome wet enough (a third of a second under), changes what plays, as one Cue for the page to mix in. The page keeps the DJ (its DJ object) and plays the Cues (its chip's mix) #
+let placeName : Place -> String = fun p -> case p | Land => "land" | Under => "under" | Village => "village" | Trees => "trees" | Riding => "ride" end;
+let placeOfName : String -> Place = fun n -> if n == "under" then Under else if n == "village" then Village else if n == "trees" then Trees else if n == "ride" then Riding else Land;
+let tuneOf : Place -> String = fun p -> case p | Land => "Lantern road" | Under => "Root cellar" | Village => "Second line" | Trees => "Garden sun" | Riding => "Boardwalk" end;
+# the DJ's step: the place it may go to (noted when it changes), the wetness (up 15 a step under the water to 60, down 15 out of it), the dub (on at 20, off at 0), the place (the new one after 90 steps there); a change, a Cue #
+let next : (Dj, Place, Bool, Int) -> (Dj, [Cue]) = fun (dj, p, under, frame) ->
+  let cand = p in let candAt = (if placeName(p) != placeName(dj.cand) then frame else dj.candAt) in
+  let wet = (if under then (if dj.wet + 15 < 60 then dj.wet + 15 else 60) else (if dj.wet - 15 > 0 then dj.wet - 15 else 0)) in
+  let dub = (if dj.dub then wet > 0 else wet >= 20) in let place = (if frame - candAt >= 90 then cand else dj.place) in
+  let changed = placeName(place) != placeName(dj.place) || dub != dj.dub in
+  ((place = (if changed then place else dj.place), dub = (if changed then dub else dj.dub), cand = cand, candAt = candAt, wet = wet), (if changed then [Mix(tuneOf(place), dub)] else []));
+# ---- the page's side: where the gnome is (riding; its depth under the land at its column; within a village's columns) #
+let objOf : (Obj(Chip), String) -> Act(Obj(Chip)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let truthy : Obj(Chip) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(Chip), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let inVillage : (Obj(Chip), Float) -> Act(Bool) = fun (vs, gx) ->
+  let n <- field_or(vs, "length", 0.) in let acc <- (let ob <- host("Object") in construct(ob, ())) in let r <- host("Reflect") in let _ <- call(r, "set", (acc, "in", false)) in
+  let _ <- each(0, int_of_float(n), fun i -> (let v <- call(vs, "at", float_of_int(i)) in let x0 <- field_or(v, "x0", 0.) in let x1 <- field_or(v, "x1", 0.) in
+    if (use Float in gx >= x0 - 1) && (use Float in gx <= x1 + 1) then (let _ <- call(r, "set", (acc, "in", true)) in pure(())) else pure(()))) in field_or(acc, "in", false);
+let placeOf : Obj(Chip) -> Act(Place) = fun d ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in
+  if !hg then pure(Land) else
+    (let hr <- has(s, "ride") in let on <- (if hr then (let rd <- objOf(s, "ride") in has(rd, "on")) else pure(false)) in
+      if on then pure(Riding) else
+        (let g <- objOf(s, "g") in let x <- field_or(g, "x", 0.) in let y <- field_or(g, "y", 0.) in let ww <- field_or(d, "ww", 0.) in let s0 <- objOf(d, "surf0") in
+          let gx = (use Float in x / 1000) in let c = (use Float in float_max(0, float_min(ww - 1, floor(gx)))) in let r <- host("Reflect") in let top <- call(r, "get", (s0, c)) in
+          let depth = (use Float in y / 1000 - top) in let vs <- objOf(s, "villages") in let iv <- inVillage(vs, gx) in
+          pure(if (use Float in depth > 3) && iv then Village else if (use Float in depth > 4) then Under else if (use Float in depth < 0 - 12) then Trees else Land)));
+let where : Obj(Chip) -> Act(()) = fun d -> let p <- placeOf(d) in let r <- host("Reflect") in let _ <- call(r, "set", (d, "out", placeName(p))) in pure(());
+# ---- the step: with the chip there and its music on, and no party; the DJ read, updated by next, kept; its Cues played #
+let play : (Obj(Chip), [Cue]) -> Act(()) = fun (snd, cs) ->
+  case cs | [] => pure(()) | Mix(t, dub) :: rest => (let o <- (let ob <- host("Object") in construct(ob, ())) in let r <- host("Reflect") in let _ <- call(r, "set", (o, "dub", dub)) in
+    let _ <- call(snd, "mix", (t, o)) in play(snd, rest)) end;
+let step : Obj(Chip) -> Act(()) = fun d ->
+  let snd <- objOf(d, "snd") in let on <- truthy(snd) in let mx <- (if on then has(snd, "mix") else pure(false)) in let mu <- (if on then has(snd, "musicOn") else pure(false)) in
+  let s <- objOf(d, "world") in let party <- has(s, "party") in
+  if !on || !mx || !mu || party then pure(()) else
+    (let dj <- objOf(d, "dj") in let pn <- field_or(dj, "place", "land") in let db <- field_or(dj, "dub", false) in let cn <- field_or(dj, "cand", "land") in
+      let ca <- field_or(dj, "candAt", 0.) in let wt <- field_or(dj, "wet", 0.) in let p <- placeOf(d) in let fr <- field_or(s, "frame", 0.) in
+      let hg <- has(s, "g") in let un <- (if hg then (let g <- objOf(s, "g") in has(g, "under")) else pure(false)) in
+      let (dj2, cues) = next((place = placeOfName(pn), dub = db, cand = placeOfName(cn), candAt = int_of_float(ca), wet = int_of_float(wt)), p, un, int_of_float(fr)) in
+      let r <- host("Reflect") in let _ <- call(r, "set", (dj, "cand", placeName(dj2.cand))) in let _ <- call(r, "set", (dj, "candAt", float_of_int(dj2.candAt))) in
+      let _ <- call(r, "set", (dj, "wet", float_of_int(dj2.wet))) in let _ <- call(r, "set", (dj, "place", placeName(dj2.place))) in let _ <- call(r, "set", (dj, "dub", dj2.dub)) in play(snd, cues))

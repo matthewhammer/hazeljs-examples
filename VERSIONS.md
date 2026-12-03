@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.363 (2026-12-02)
+
+- **Gnome world: which tune plays where, in Hazel** (^ticket(944)). world/sound/Dj.hz, with the music part: where the gnome is (a Place: riding, in a village, under the ground, up the trees, on the land), and the DJ as a state (Dj) updated each step by a pure function (next) that answers the Cues for the page to play (Mix of a tune, its dub or not): a place a second and a half the same, or the gnome wet enough, changes what plays. The page keeps the DJ and mixes the Cues in. node/music-check.mjs adds 3000 steps of walks made up here: the DJ, the place and the tunes mixed in the same both ways. And the page reaches the tunes through world/sound/Play.hz's functions (how many, each one's name, each played by its index), which the parts' compiling ahead of time can save: 0.0.362's parts aot job failed on a function defined in the program's tail.
+
 ## 0.0.362 (2026-12-02)
 
 - **Gnome world: the music as Hazel data** (^ticket(943); Matthew: "we have music that it would be fun to see represented with hazel data types that describe MIDI sound data"). world/sound/: the world's five tunes (Lantern road, Root cellar, Second line, Garden sun, Boardwalk) as Hazel values of a Tune type (sections, their chords and lead lines; written out from shared/chip.js by node/tunes-to-hazel.mjs), and world/sound/Music.hz playing them: every sixteenth a list of Notes (a voice: the lead, the bass, the chords, the organ's bubble, the drums; MIDI keys; how long; how loud; into the echo or not), the band in each tune's style (ska, funk, reggae, and the dub under water). A new part, 🎵 the music (⚙️ Hazel/JS Balance, ?music=act, or 🌰 Most Hazel): the chip plays Hazel's steps for these tunes and their dubs. node/music-check.mjs: the 5 tunes and their dubs, 4177 notes, the same as the chip's own.

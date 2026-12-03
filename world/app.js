@@ -1484,19 +1484,18 @@
   // the band's style; the chip (shared/chip.js) plays Hazel's steps for these tunes and their dubs in place of its own stepsOf's, and its own
   // again when the part is off. node/music-check.mjs
   const MUH = { mode: modeOf("music"), fn: null, ms: 0, err: "", src: null, orig: null };
-  const hzList = l => { if (Array.isArray(l)) return l; const out = []; for (let p = l; p; p = p.$n !== undefined ? p.$n : null) { if (p.$a) { out.push(...p.$a.slice(p.$i)); break; } out.push(p.$h); } return out; };
   function musicApply() { const C = window.HazelChip; if (!C || !MUH.fn) return; MUH.orig = MUH.orig || new Map();
-    hzList(MUH.fn.names).forEach((name, i) => { const k = C.SONGS.findIndex(x => x.name === name); if (k < 0) return; const t = MUH.fn.tuneAt(i), d = { out: null }, D = C.dub(k);
-      if (!MUH.orig.has(k)) MUH.orig.set(k, [C.SONGS[k].steps, D.steps]); MUH.fn.played(d, t, false); C.SONGS[k].steps = d.out; MUH.fn.played(d, t, true); D.steps = d.out; }); }
+    for (let i = 0, n = MUH.fn.count(0); i < n; i++) { const name = MUH.fn.nameAt(i), k = C.SONGS.findIndex(x => x.name === name); if (k < 0) continue; const d = { out: null }, D = C.dub(k);
+      if (!MUH.orig.has(k)) MUH.orig.set(k, [C.SONGS[k].steps, D.steps]); MUH.fn.playedAt(d, i, false); C.SONGS[k].steps = d.out; MUH.fn.playedAt(d, i, true); D.steps = d.out; } }
   function musicRestore() { const C = window.HazelChip; if (!C || !MUH.orig) return; for (const [k, [a, b]] of MUH.orig) { C.SONGS[k].steps = a; C.dub(k).steps = b; } }
   async function musicBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MUH.src) { const [pre, tunes, music] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music }; } }
+    try { if (!MUH.src) { const [pre, tunes, music, dj, play] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music, dj, play }; } }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }], tail: "(names = map(Tunes.tunes, fun t -> t.name), tuneAt = fun i -> nth(Tunes.tunes, i), played = Music.played)" }); }
+    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where)" }); }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
-    MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.played === "function" ? J.value : null;
+    MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.playedAt === "function" && typeof J.value.dj === "function" && typeof J.value.where === "function" ? J.value : null;
     if (!MUH.fn) { MUH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built"; return { ok: false, err: MUH.err }; }
     try { if (MUH.mode !== "js") musicApply(); } catch (e) { MUH.err = String(e && e.message || e); MUH.fn = null; return { ok: false, err: MUH.err }; }
     MUH.ms = TNOW() - t0; return { ok: true, compiled: true, ms: Math.round(MUH.ms), err: "" };
@@ -5072,10 +5071,16 @@
   // the next bar over two and a half seconds, the other going out thinned from the bottom (../shared/chip.js, mix)
   const MUSIC = { land: "Lantern road", under: "Root cellar", village: "Second line", trees: "Garden sun", ride: "Boardwalk" };
   const DJ = { place: "land", dub: false, cand: "land", candAt: 0, wet: 0 };
-  function placeOfGnome() { const g = S.g; if (!g) return "land"; if (S.ride && S.ride.on) return "ride";
+  // (2026-12-02, ^ticket(944): by Hazel when the music is, sound/Dj.hz where and step: the DJ a state its pure update keeps, its Cues mixed in)
+  let MUSICS = null;
+  const musicOf = () => MUSICS || (MUSICS = { world: S, dj: DJ, ww: WW, surf0, get snd() { return SND; }, out: null });
+  const musicHz = () => MUH.mode !== "js" && !!MUH.fn;
+  function placeOfGnome() { if (!musicHz()) return placeOfGnomeJS(); const d = musicOf(); MUH.fn.where(d); return d.out; }
+  function placeOfGnomeJS() { const g = S.g; if (!g) return "land"; if (S.ride && S.ride.on) return "ride";
     const gx = g.x / 1000, c = Math.max(0, Math.min(WW - 1, Math.floor(gx))), depth = g.y / 1000 - surf0[c];
     if (depth > 3 && S.villages.some(v => gx >= v.x0 - 1 && gx <= v.x1 + 1)) return "village"; if (depth > 4) return "under"; if (depth < -12) return "trees"; return "land"; }
-  function musicStep() {
+  function musicStep() { if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
+  function musicStepJS() {
     if (!SND || !SND.mix || !SND.musicOn || S.party) return;
     const p = placeOfGnome(); if (p !== DJ.cand) { DJ.cand = p; DJ.candAt = S.frame; }
     DJ.wet = S.g && S.g.under ? Math.min(DJ.wet + 15, 60) : Math.max(DJ.wet - 15, 0);

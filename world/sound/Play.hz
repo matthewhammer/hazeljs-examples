@@ -1,0 +1,4 @@
+# The page's way into the music (^ticket(943)): how many tunes, each one's name, and each played (or its dub) into the page's d.out, by its index; as functions of a module, so the parts' compiling ahead of time saves them #
+let count : Int -> Int = fun _ -> length(Tunes.tunes);
+let nameAt : Int -> String = fun i -> (nth(Tunes.tunes, i)).name;
+let playedAt : (Obj(Chip), Int, Bool) -> Act(()) = fun (d, i, dub) -> Music.played(d, nth(Tunes.tunes, i), dub)

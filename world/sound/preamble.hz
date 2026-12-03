@@ -5,3 +5,8 @@ type Tones = (root = Int, third = Int, ext = Int) in
 type Voice = + Lead + Bass + Chord + Bubble + Kick + Snare + Hat + OpenHat + Ghost + Rim in
 type Note = (voice = Voice, keys = [Int], len = Int, vol = Float, feel = String, echo = Bool) in
 type Chip = (opq = Bool) in
+# (^ticket(944)) where the gnome is, for the music (Place); the DJ, as a state the music's choice updates each step (Dj: the place playing, its dub or not, the place it may go to and since which step, how wet the gnome has been); and what the page is asked to play (Cue: a tune mixed in, its dub or not) #
+type Place = + Land + Under + Village + Trees + Riding in
+type Dj = (place = Place, dub = Bool, cand = Place, candAt = Int, wet = Int) in
+type Cue = + Mix(String, Bool) in
+
