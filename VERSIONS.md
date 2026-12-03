@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.360 (2026-12-02)
+
+- **Gnome world: a game controller's play as Inputs, routed in Hazel** (^ticket(942)). In play (not choosing a ride, not paused, no dialog open), each frame the page reads the controller and hands Hazel its state; world/page/Input.hz's padPlay turns it into Inputs (Press or Release of each control as the stick, the arrows and the buttons want it; Do of build, ride, listen, the map, pause as their buttons are pressed) and routes them as it does the keys. Two new commands, ListenOnly and Pause. node/keys-check.mjs adds 500 frames of made-up controllers: every control, jump and call the same both ways.
+
 ## 0.0.359 (2026-12-02)
 
 - **Gnome world: the game's input as a Hazel type, routed in Hazel** (^ticket(942); Matthew: "capture a game-specific Hazel type for input events, and have routing logic in Hazel to handle them when updating game state"). world/page/Input.hz (in place of page/Keys.hz): what the player tells the game is an Input, Press or Release of a control held (Left, Right, Up, Down, Dig, Dash), Do of a command (ToggleMap, Build, Mount, MountCarpet, Listen), or LetGoAll when the window is left; the keyboard's keys, the on-screen pad's buttons, the build and mount buttons and the window's blur are each turned into Inputs, and one router does what each means to the game. Hazel installs the listeners (?input=act, or 🌰 Most Hazel). node/keys-check.mjs: 400 key events and 300 pointer events, the same both ways.

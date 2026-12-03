@@ -8110,13 +8110,14 @@
   function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
   const KEYH = { on: Q.get("keys") === "hazel" || modeOf("input") === "act", installed: false, err: "" };   // (2026-12-02, ^ticket(942): page/Input.hz, the game's Input type and its router; ?input=act, or 🌰 Most Hazel)
   const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), buildHere: () => buildHere(),
-    mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); } });
+    mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); }, listenOnly: () => listen(),
+    pause: () => { const PZ = pauser(); if (PZ) { padLetGo(); PZ.set(true); } } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod; try { [pre, mod] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad)" });
-    if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
-    J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay)" });
+    if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
+    KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
   // (0.0.104) a tap or a click on the listen button in a villager's bubble
@@ -8233,6 +8234,7 @@
     else {
       const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
       if (PZ && PZ.paused()) { padLetGo(); if (hit("pause")) PZ.set(false); else if (hit("listen") && S.note) readNote(); }
+      else if (KEYH.installed && KEYH.fn) KEYH.fn.padPlay(S.keys, S, keysHost(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0, buttons: PAD.buttons, held: PAD.held });   // (2026-12-02, ^ticket(942): page/Input.hz's padPlay: the controller's state turned into Inputs, routed)
       else {
         const stick = v => (Math.abs(v || 0) > 0.5 ? Math.sign(v) : 0), sx = stick(g.axes[0]), sy = stick(g.axes[1]);
         const want = { left: (std && now.has(14)) || sx < 0, right: (std && now.has(15)) || sx > 0, up: (std && now.has(12)) || sy < 0 || now.has(btn("jump")),

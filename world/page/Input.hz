@@ -3,7 +3,7 @@
 let holdName : Hold -> String = fun h -> case h | Left => "left" | Right => "right" | Up => "up" | Down => "down" | Dig => "dig" | Dash => "dash" end;
 let holdOf : String -> [Hold] = fun d ->
   if d == "left" then [Left] else if d == "right" then [Right] else if d == "up" then [Up] else if d == "down" then [Down] else if d == "dig" then [Dig] else if d == "dash" then [Dash] else [];
-let commandName : Command -> String = fun c -> case c | ToggleMap => "toggleMap" | Build => "buildHere" | Mount => "mount" | MountCarpet => "mountCarpet" | Listen => "listen" end;
+let commandName : Command -> String = fun c -> case c | ToggleMap => "toggleMap" | Build => "buildHere" | Mount => "mount" | MountCarpet => "mountCarpet" | Listen => "listen" | ListenOnly => "listenOnly" | Pause => "pause" end;
 # ---- the keyboard's keys: the controls (arrows, WASD, Z for up, X to dig, Shift to dash) and the commands (M the map, B build, R or E mount, C the carpet, L listen) #
 let keyHold : String -> [Hold] = fun k ->
   if k == "ArrowLeft" || k == "a" || k == "A" then [Left]
@@ -68,4 +68,28 @@ let button : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem), String, Command) -> Ac
 let installPad : (Obj(Elem), Obj(Held), Obj(Game), Obj(Host)) -> Act(()) = fun (doc, keys, game, page) ->
   let bs <- call(doc, "querySelectorAll", ".gw-pad button[data-k]") in let n <- field_or(bs, "length", 0.) in
   let _ <- each(0, int_of_float(n), fun i -> let b <- call(bs, "item", float_of_int(i)) in padButton(keys, game, page)(b)) in
-  let _ <- button(keys, game, page, doc, "build", Build) in button(keys, game, page, doc, "mount", Mount)
+  let _ <- button(keys, game, page, doc, "build", Build) in button(keys, game, page, doc, "mount", Mount);
+# ---- a game controller in play (the page's padPoll, its last branch), each frame: the page reads the controller and hands its state over (st: the buttons down now and those just pressed, whether its layout is the standard one, the stick, the buttons chosen for each action, the controls it holds); a control wanted and not held, or held and not wanted, Pressed or Released; then each action's button just pressed, its command (build, ride, listen, the map, pause) #
+let padWants : (Obj(Elem), String) -> Act(Bool) = fun (st, k) ->
+  let std <- field_or(st, "std", false) in let now <- objOf(st, "now") in let bs <- objOf(st, "buttons") in
+  let ax <- field_or(st, "ax", 0.) in let ay <- field_or(st, "ay", 0.) in
+  let sx = (use Float in if ax > 0.5 then 1 else if ax < 0 - 0.5 then 0 - 1 else 0) in let sy = (use Float in if ay > 0.5 then 1 else if ay < 0 - 0.5 then 0 - 1 else 0) in
+  let has = fun i -> call(now, "includes", (i, 0.)) in
+  let btn = fun a -> (let b <- field_or(bs, a, (use Float in 0 - 1)) in pure(use Float in if b >= 0 then b else 0 - 2)) in
+  if k == "left" then (let h <- has(14.) in pure((std && h) || (use Float in sx < 0)))
+  else if k == "right" then (let h <- has(15.) in pure((std && h) || (use Float in sx > 0)))
+  else if k == "up" then (let h <- has(12.) in let j <- btn("jump") in let hj <- has(j) in pure((std && h) || (use Float in sy < 0) || hj))
+  else if k == "down" then (let h <- has(13.) in pure((std && h) || (use Float in sy > 0)))
+  else (let j <- btn(k) in has(j));
+let padHold : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem), Hold) -> Act(()) = fun (keys, game, page, st, h) ->
+  let k = holdName(h) in let w <- padWants(st, k) in let held <- objOf(st, "held") in let was <- field_or(held, k, false) in
+  if w == was then pure(()) else (let r <- host("Reflect") in let _ <- call(r, "set", (held, k, w)) in route(keys, game, page)(if w then Press(h) else Release(h)));
+let padHit : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem), String, Command) -> Act(()) = fun (keys, game, page, st, a, c) ->
+  let bs <- objOf(st, "buttons") in let b <- field_or(bs, a, (use Float in 0 - 1)) in let fresh <- objOf(st, "fresh") in
+  let hit <- call(fresh, "includes", ((use Float in if b >= 0 then b else 0 - 2), 0.)) in if hit then route(keys, game, page)(Do(c)) else pure(());
+let padPlay : (Obj(Held), Obj(Game), Obj(Host), Obj(Elem)) -> Act(()) = fun (keys, game, page, st) ->
+  let _ <- padHold(keys, game, page, st, Left) in let _ <- padHold(keys, game, page, st, Right) in let _ <- padHold(keys, game, page, st, Up) in
+  let _ <- padHold(keys, game, page, st, Down) in let _ <- padHold(keys, game, page, st, Dig) in let _ <- padHold(keys, game, page, st, Dash) in
+  let _ <- padHit(keys, game, page, st, "build", Build) in let _ <- padHit(keys, game, page, st, "ride", Mount) in let _ <- padHit(keys, game, page, st, "listen", ListenOnly) in
+  let _ <- padHit(keys, game, page, st, "map", ToggleMap) in padHit(keys, game, page, st, "pause", Pause)
+

@@ -27,7 +27,7 @@ const J = make(); const jsLog = [];
 for (const [ud, k, tag] of seq) { const e = new Ev(k, tag); if (ud === "blur") { for (const kk in J.S.keys) J.S.keys[kk] = false; } else (ud === "down" ? J.keyDownJS : J.keyUpJS)(e); jsLog.push(JSON.stringify([J.S.keys, J.S.jumpQueued, J.PERF.on, J.calls.length, e.stopped])); J.S.jumpQueued = false; }
 // Hazel's way
 const H = make(); const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8");
-const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad)" });
+const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay)" });
 if (!(K && K.ok && K.compiled)) { console.log("Input.hz did not build:", JSON.stringify(((K && K.errors) || []).slice(0, 4).map(e => e.message || String(e)))); process.exit(1); }
 const win = { hz: true, on: {}, addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); } };
 K.value.install(win, H.S.keys, H.S, H.keysHost());
@@ -52,9 +52,28 @@ const runPad = install => { const D = docOf(), S = { keys: { left: false, right:
     log.push(JSON.stringify([S.keys, S.jumpQueued, els.map(b => b.classList.has("held") ? 1 : 0).join(""), els.map(b => b.caps.length).join(","), e.stopped, calls.length])); S.jumpQueued = false; }
   return { log, calls }; };
 const PJ = runPad((D, S, calls) => new Function("document", "$", "KEYH", "S", "buildHere", "mountToggle", PAD)(D, id => D.getElementById(id), { installed: false }, S, () => calls.push("buildHere"), w => calls.push("mount:" + (w || ""))));
-const K2 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad)" });
+const K2 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay)" });
 const PH = runPad((D, S, calls) => K2.value.pad(D, S.keys, S, { hz: true, typing: () => false, toggleMap: () => calls.push("toggleMap"), buildHere: () => calls.push("buildHere"), mount: () => calls.push("mount:"), mountCarpet: () => calls.push("mount:carpet"), listen: () => calls.push("listen") }));
 let padBad = 0; for (let i = 0; i < padSeq.length; i++) if (PJ.log[i] !== PH.log[i]) { if (++padBad <= 3) console.log("PAD DIFFER at", i, JSON.stringify(padSeq[i]), "\n js:", PJ.log[i], "\n hz:", PH.log[i]); }
 const padSame = JSON.stringify(PJ.calls) === JSON.stringify(PH.calls);
 console.log(`${padSeq.length} pointer events on the pad and the buttons; the page's functions called ${PJ.calls.length} times (${padSame ? "the same calls in order" : "DIFFERENT calls"}): ${padBad || !padSame ? padBad + " DIFFER" : "all the same"}`);
-process.exitCode = bad || !same || padBad || !padSame ? 1 : 0;
+// (2026-12-02, ^ticket(942)) a game controller in play: padPoll's last branch, as app.js has it, against page/Input.hz's padPlay, frame by frame on
+// controllers made up here (a standard layout or not, the stick anywhere, any buttons down, each action's button chosen or none)
+const PLAY = app.slice(app.indexOf("        const stick = v => (Math.abs(v || 0) > 0.5"), app.indexOf('        if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }') + '        if (hit("pause") && PZ) { padLetGo(); PZ.set(true); }'.length);
+const playJS = new Function("S", "PAD", "listen", "buildHere", "mountToggle", "toggleMap", "padLetGo", "PZ", "g", "now", "fresh", "std", "const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));\n" + PLAY);
+const frames = []; { let prev = new Set(); for (let i = 0; i < 500; i++) { const now = new Set(); for (let b = 0; b < 16; b++) if (rnd() < 0.12) now.add(b); const std = rnd() < 0.7, arrows = std ? [12, 13, 14, 15] : [];
+  const fresh = [...now].filter(b => !prev.has(b) && !arrows.includes(b)); const ax = [-1, -0.3, 0, 0.6, 1][Math.floor(rnd() * 5)], ay = [-1, -0.7, 0, 0.2, 1][Math.floor(rnd() * 5)];
+  frames.push({ now, fresh, std, axes: [ax, ay], gone: rnd() < 0.1 ? ["jump", "dig", "map"][Math.floor(rnd() * 3)] : "" }); prev = now; } }
+const runPlay = hz => { const S = { keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, note: null }, calls = [], log = [];
+  const PAD = { held: {}, buttons: { jump: 0, dig: 2, dash: 5, build: 3, ride: 1, listen: 4, map: 8, pause: 9 } }, PZ = { set: v => calls.push("pause:" + v) }, letGo = () => calls.push("letGo");
+  const host = { hz: true, typing: () => false, toggleMap: () => calls.push("toggleMap"), buildHere: () => calls.push("buildHere"), mount: () => calls.push("mount:"), mountCarpet: () => calls.push("mount:carpet"),
+    listen: () => calls.push("readNote|listen"), listenOnly: () => calls.push("listen"), pause: () => { letGo(); PZ.set(true); } };
+  for (const f of frames) { const was = PAD.buttons[f.gone]; if (f.gone) PAD.buttons[f.gone] = -1;
+    if (hz) K2.value.padPlay(S.keys, S, host, { std: f.std, now: [...f.now], fresh: f.fresh, ax: f.axes[0], ay: f.axes[1], buttons: PAD.buttons, held: PAD.held });
+    else playJS(S, PAD, () => calls.push("listen"), () => calls.push("buildHere"), w => calls.push("mount:" + (w || "")), () => calls.push("toggleMap"), letGo, PZ, { axes: f.axes }, f.now, f.fresh, f.std);
+    if (f.gone) PAD.buttons[f.gone] = was; log.push(JSON.stringify([S.keys, S.jumpQueued, PAD.held, calls.length])); S.jumpQueued = false; }
+  return { log, calls }; };
+const GJ = runPlay(false), GH = runPlay(true); let playBad = 0; for (let i = 0; i < frames.length; i++) if (GJ.log[i] !== GH.log[i]) { if (++playBad <= 3) console.log("PLAY DIFFER at", i, "\n js:", GJ.log[i], "\n hz:", GH.log[i]); }
+const playSame = JSON.stringify(GJ.calls) === JSON.stringify(GH.calls);
+console.log(`${frames.length} frames of a game controller in play; the page's functions called ${GJ.calls.length} times (${playSame ? "the same calls in order" : "DIFFERENT calls"}): ${playBad || !playSame ? playBad + " DIFFER" : "all the same"}`);
+process.exitCode = bad || !same || padBad || !padSame || playBad || !playSame ? 1 : 0;
