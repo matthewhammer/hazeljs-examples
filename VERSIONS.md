@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.367 (2026-12-03)
+
+- **Gnome world: a fifth batch of small game helpers by Hazel** (^ticket(936)). The part 🧩 the small game helpers (world/step/Misc.hz) also fills in a tree's fields (kept or not, its fall, logs, pile, cuts and pieces, none yet as 0), lets a patch of roots' pictures go, marks the roots' patches over some columns or at a tile to paint again, builds the works' grid from the world's works and sets a work, and says whether the gem finder is had. The page's treeFields, dropChunk, dirtyRootsX, dirtyRootsAt, worksGridFrom, workSet and hasFinder stay as the twins. node/misc-check.mjs adds batch 5: 34 answers and every picture let go, the same both ways; the canvas, placed and roots checks take the twins.
+
 ## 0.0.366 (2026-12-02)
 
 - **Gnome world: the picture strips by Hazel** (^ticket(936)). A picture too big for one canvas is kept in strips: world/draw/Cache.hz (the picture cache part) now hands back a strip kept (moved to the newest), puts one off past the frame's painting budget, paints a new one into a canvas of its own and lets the oldest go while the strips hold too many pixels; and draws a picture's rows at a place and a scale, from its canvas or its strips. The page's stripOf and blitRows stay as the twins. node/cache-check.mjs adds 400 rows of big pictures drawn: 90 strips painted and 54 let go, the same both ways.

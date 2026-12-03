@@ -31,7 +31,7 @@ const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT 
   const HN = W0.HN; ${SRC}
   MSH.fn = HN; MSH.mode = HN ? "act" : "js";
   return { caveLife, holdRiver, dropStones, lerpOn, lerpOff, tailToggle, skyLightning, skyClouds };`;
-const PROGS = [["step", "Misc", "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex)"],
+const PROGS = [["step", "Misc", "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex, treeFields = Misc.treeFields, dropChunk = Misc.dropChunk, dirtyRootsX = Misc.dirtyRootsX, dirtyRootsAt = Misc.dirtyRootsAt, worksGridFrom = Misc.worksGridFrom, workSet = Misc.workSet, hasFinder = Misc.hasFinder)"],
   ["draw", "Misc", "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)"]];
 const t0 = Date.now(); const HZ = {};
 for (const [dir, name, tail] of PROGS) { const pre = fs.readFileSync(new URL(dir + "/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL(dir + "/" + name + ".hz", ROOT), "utf8");
@@ -96,7 +96,32 @@ const run2 = HN => { const log = [], out = []; const W0 = { log, HN, t: 0, S: { 
 const A2 = run2(null), B2 = run2(HZ); let bad2 = 0;
 for (const k of ["log", "out"]) if (A2[k] !== B2[k]) { bad2++; let i = 0; while (A2[k][i] === B2[k][i]) i++; console.log("batch 2:", k, "differs at", i, "\n JS " + A2[k].slice(Math.max(0, i - 300), i + 300) + "\n HZ " + B2[k].slice(Math.max(0, i - 300), i + 300)); }
 console.log("batch 2:", A2.out.split("\n").length, "answers:", bad2 ? "differ" : "all the same");
-const A = run(null), B = run(HZ); let bad = bad2;
+// (batch 5, ^ticket(936)) a tree's fields filled in, a patch of roots letting its pictures go, the roots' patches marked to paint again over
+// some columns or at a tile, the works' grid from the world's works and a work set, whether the gem finder is had: the page's twins (and
+// their dispatchers) against Misc's, on made-up works, items, trees and patches; every answer, every picture let go, the same both ways
+const SRC5 = ["workSet", "workSetJS", "worksGridFrom", "worksGridFromJS", "hasFinder", "hasFinderJS", "treeFields", "treeFieldsJS", "dirtyRootsAt", "dirtyRootsAtJS", "dirtyRootsX", "dirtyRootsXJS", "dropChunk", "dropChunkJS"].map(line).join("");
+const BODY5 = `const log = W0.log, S = W0.S, WK = W0.WK, RCH = 12, rootChunks = W0.rootChunks, MSH = { fn: W0.HN, mode: W0.HN ? "act" : "js" }, miscHz = () => !!MSH.fn;
+  const dropCanvas = cv => log.push(["drop", cv ? cv.id : null]);
+  const miscOf = () => ({ world: S, get rootChunks() { return rootChunks; }, get rch() { return RCH; }, get wk() { return WK; }, dropCanvas: cv => dropCanvas(cv), out: null });   // (as the page's table)
+  ${SRC5}
+  return { workSet, worksGridFrom, hasFinder, treeFields, dirtyRootsAt, dirtyRootsX, dropChunk };`;
+const run5 = HN => { const log = [], out = [];
+  const patch = k => ({ k, dirty: false, ground: { id: "g" + k }, back: k === "1,0" ? null : { id: "b" + k }, front: { id: "f" + k } });
+  const W0 = { log, HN, S: { works: new Map(), items: [] }, WK: new Uint8Array(64), rootChunks: new Map(["0,0", "1,0", "2,1", "-1,0", "3,3"].map(k => [k, patch(k)])) };
+  const P = new Function("W0", BODY5)(W0), dirt = () => Array.from(W0.rootChunks.values()).map(ch => ch.dirty ? 1 : 0).join(""), undirty = () => { for (const ch of W0.rootChunks.values()) ch.dirty = false; };
+  for (const [i, k] of [[3, "ladder"], [10, "stair"], [3, "stair"], [63, "ladder"], [0, "platform"]]) { P.workSet(i, k); out.push("set " + J(Array.from(W0.S.works)) + " " + W0.WK.join("")); }
+  W0.S.works = new Map([[5, "ladder"], [7, "platform"], [40, "ladder"]]); W0.WK.fill(9); P.worksGridFrom(); out.push("grid " + W0.WK.join(""));
+  W0.S.works = new Map(); P.worksGridFrom(); out.push("grid none " + W0.WK.join(""));
+  for (const items of [[], [{ kind: "finder" }], [{ kind: "finder", taken: true }], [{ kind: "gem", taken: true }, { kind: "finder", taken: 1 }], [{ kind: "finder", taken: 0 }, { kind: "gem" }], [{ taken: true }]]) { W0.S.items = items; out.push("finder " + P.hasFinder()); }
+  for (const t of [{}, { keep: 1, fallDir: -1, logs: 3, logsMax: 5, pileSeed: 7, cut: 2, pieces: 4, x: 5 }, { keep: false, fallDir: NaN, logs: undefined, cut: "", pieces: null, alive: true }, { keep: "yes", fallDir: 1, logs: 0.5 }]) { const r = P.treeFields(t); out.push("tree " + J(t) + " " + (r === t)); }
+  for (const [c, r] of [[5, 5], [13, 2], [30, 14], [-3, 4], [100, 100], [36, 36], [11.9, 0]]) { undirty(); P.dirtyRootsAt(c, r); out.push("at " + c + "," + r + " " + dirt()); }
+  for (const [x0, x1] of [[0, 5], [13, 30], [-20, -1], [40, 50], [-100, 100], [12, 12], [11, 11.5]]) { undirty(); P.dirtyRootsX(x0, x1); out.push("x " + x0 + ".." + x1 + " " + dirt()); }
+  for (const k of ["0,0", "1,0"]) { const ch = W0.rootChunks.get(k); P.dropChunk(ch); out.push("drop " + J(ch)); } P.dropChunk(null); P.dropChunk(undefined); out.push("drop none");
+  return { log: JSON.stringify(log), out: out.join("\n") }; };
+const A5 = run5(null), B5 = run5(HZ); let bad5 = 0;
+for (const k of ["log", "out"]) if (A5[k] !== B5[k]) { bad5++; let i = 0; while (A5[k][i] === B5[k][i]) i++; console.log("batch 5:", k, "differs at", i, "\n JS " + A5[k].slice(Math.max(0, i - 300), i + 300) + "\n HZ " + B5[k].slice(Math.max(0, i - 300), i + 300)); }
+console.log("batch 5:", A5.out.split("\n").length, "answers:", bad5 ? "differ" : "all the same");
+const A = run(null), B = run(HZ); let bad = bad2 + bad5;
 for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[k][i] === B[k][i]) i++; console.log(k, "differs at", i, "\n JS " + A[k].slice(Math.max(0, i - 400), i + 300) + "\n HZ " + B[k].slice(Math.max(0, i - 400), i + 300)); }
 console.log(A.k, "answers and", A.n, "calls of the page and the canvas:", bad ? bad + " differ" : "all the same");
 process.exit(bad ? 1 : 0);

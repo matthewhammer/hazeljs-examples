@@ -71,7 +71,8 @@ console.log(60, "made-up towns:", gearN, "power ups placed,", heartN, "hearts,",
     const S = { houses: W0.houses, bridges: [], trees: [], greats: [], items: [], heartItems: [], rootPlan: [], coins: [], rainbows: [], bushes: [], shrooms: [], flowers: [] };
     const riverAt = c => W0.rivers.some(([a, b]) => c >= a && c < b) ? { level: 1 } : undefined;
     const HOUSE_ROOM = Array.from({ length: 16 }, (_, i) => i % 5);
-    ${grab(/  const treeFields = [^\n]*\n/)}
+    ${grab(/  const treeFieldsJS = [^\n]*\n/)}    const treeFields = treeFieldsJS;   // (the page's JS twin, as above)
+
     const MKH = { fn: { great: (...a) => log.push({ op: "great", a: a.slice(4).map(x => ArrayBuffer.isView(x) ? Array.from(x) : x) }), great2: G2 } }; const makeHz = () => true;
     const greatFixJS = (...a) => log.push({ op: "greatFixJS" }); const ITEM = {}, words = [], ctx = null, AIR = 0;
     ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}

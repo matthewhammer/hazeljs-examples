@@ -117,4 +117,31 @@ let perchAt : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, pr) ->
           let sw <- call(d, "sway", (sd, (if (use Float in k == 1) then 0.6 else 1.))) in let s0 <- objOf(d, "surf0") in let top <- numAt(s0, tx) in
           let a <- list(()) in let _ <- pushNum(a, (use Float in tx + 0.5 + fx * hT + sw * hT * 1.2 * fy * fy)) in let _ <- pushNum(a, (use Float in top - hT * fy)) in setAny(d, "out", a)));
 let perchIndex : (Obj(TkOpq), Obj(TkOpq)) -> Act(Float) = fun (d, pr) ->
-  let ok <- truthy(pr) in if !ok then pure(use Float in 0 - 1) else (let s <- objOf(d, "world") in let ps <- objOf(s, "perches") in call(ps, "indexOf", pr))
+  let ok <- truthy(pr) in if !ok then pure(use Float in 0 - 1) else (let s <- objOf(d, "world") in let ps <- objOf(s, "perches") in call(ps, "indexOf", pr));
+# ---- (batch 5) a tree's fields filled in (kept or not, its fall, logs, pile, cuts, pieces: none yet as 0); a patch of roots let go of its pictures; the roots' patches over some columns, or at a tile, to paint again; the works' grid from the world's works, and a work set; whether the gem finder is had #
+let numKeep : (Obj(TkOpq), String) -> Act(()) = fun (t, k) -> let v <- field_or(t, k, 0.) in let ok <- (let g <- host("globalThis") in call(g, "Boolean", (v, 0.))) in setNum(t, k, (if ok then v else 0.));
+let treeFields : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t) ->
+  let kp <- has(t, "keep") in let _ <- setBool(t, "keep", kp) in let _ <- numKeep(t, "fallDir") in let _ <- numKeep(t, "logs") in let _ <- numKeep(t, "logsMax") in
+  let _ <- numKeep(t, "pileSeed") in let _ <- numKeep(t, "cut") in numKeep(t, "pieces");
+let dropChunk : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, ch) ->
+  let a <- objOf(ch, "ground") in let _ <- call(d, "dropCanvas", a) in let b <- objOf(ch, "back") in let _ <- call(d, "dropCanvas", b) in let c <- objOf(ch, "front") in let _ <- call(d, "dropCanvas", c) in
+  let _ <- clear(ch, "front") in let _ <- clear(ch, "back") in clear(ch, "ground");
+let dirtyRootsX : (Obj(TkOpq), Float, Float) -> Act(()) = fun (d, x0, x1) ->
+  let rc <- objOf(d, "rootChunks") in let rch <- numOr(d, "rch", 0.) in let ar <- host("Array") in let es <- call(ar, "from", rc) in let n <- lenOf(es) in
+  each(0, int_of_float(n), fun j -> (let e <- call(es, "at", float_of_int(j)) in let r <- host("Reflect") in let k <- call(r, "get", (e, 0.)) in let ch <- call(r, "get", (e, 1.)) in
+    let ps <- call(k, "split", ",") in let c0 <- call(r, "get", (ps, 0.)) in let cx = js_number(c0) in
+    if (use Float in (cx + 1) * rch >= x0) && (use Float in cx * rch <= x1) then setBool(ch, "dirty", true) else pure(())));
+let dirtyRootsAt : (Obj(TkOpq), Float, Float) -> Act(()) = fun (d, c, r) ->
+  let rc <- objOf(d, "rootChunks") in let rch <- numOr(d, "rch", 0.) in let k = js_string(use Float in floor(c / rch)) ++ "," ++ js_string(use Float in floor(r / rch)) in
+  let h <- call(rc, "has", k) in if h then (let ch <- call(rc, "get", k) in setBool(ch, "dirty", true)) else pure(());
+let worksGridFrom : Obj(TkOpq) -> Act(()) = fun d ->
+  let wk <- objOf(d, "wk") in let _ <- call(wk, "fill", (0., 0.)) in let s <- objOf(d, "world") in let ws <- objOf(s, "works") in let ar <- host("Array") in let es <- call(ar, "from", ws) in let n <- lenOf(es) in
+  each(0, int_of_float(n), fun j -> (let e <- call(es, "at", float_of_int(j)) in let r <- host("Reflect") in let i <- call(r, "get", (e, 0.)) in let k <- call(r, "get", (e, 1.)) in
+    let _ <- call(r, "set", (wk, i, (if k == "ladder" then 1. else 2.))) in pure(())));
+let workSet : (Obj(TkOpq), Float, String) -> Act(()) = fun (d, i, kind) ->
+  let s <- objOf(d, "world") in let ws <- objOf(s, "works") in let _ <- call(ws, "set", (i, kind)) in let wk <- objOf(d, "wk") in let r <- host("Reflect") in
+  let _ <- call(r, "set", (wk, i, (if kind == "ladder" then 1. else 2.))) in pure(());
+let hasFinder : Obj(TkOpq) -> Act(Bool) = fun d ->
+  let s <- objOf(d, "world") in let its <- objOf(s, "items") in let n <- lenOf(its) in let acc <- fresh(()) in let _ <- setBool(acc, "yes", false) in
+  let _ <- each(0, int_of_float(n), fun j -> (let it <- call(its, "at", float_of_int(j)) in let k <- field_or(it, "kind", "") in let tk <- has(it, "taken") in
+    if k == "finder" && tk then setBool(acc, "yes", true) else pure(()))) in field_or(acc, "yes", false)

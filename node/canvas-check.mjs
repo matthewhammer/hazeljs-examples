@@ -38,7 +38,8 @@ const BODY = `const log = W0.log; const IOS = false; const location = { search: 
   ${grab(/  const CANVAS = \{[\s\S]*?hard: [^\n]*\n/)}${grab(/  const POOL = new Map\(\)[^\n]*\n/)}
   ${fn("newCanvasJS")}${grab(/  function dropCanvasJS[\s\S]*?cv\.width = cv\.height = 0; \}\n/)}${grab(/  function emptyPoolJS\(\) [^\n]*\n/)}
   ${grab(/  const spriteCache = new Map\(\), SPRITES = [^\n]*\n/)}${grab(/  const STRIP_T = [^\n]*\n/)}${grab(/  function forget\(sp\) [^\n]*\n/)}
-  ${grab(/  const RCH = 12, rootChunks = [^\n]*\n/)}${grab(/  function dropChunk\(ch\) [^\n]*\n/)}
+  ${grab(/  const RCH = 12, rootChunks = [^\n]*\n/)}${grab(/  function dropChunkJS\(ch\) [^\n]*\n/)}  function dropChunk(ch) { return dropChunkJS(ch); }   // (the page's JS twin: batch 5 put a Hazel dispatcher in front of it)
+
   let rootTmp = null, edgeSet = null, carpetArt = null; const texCache = new Map(), stoneTiles = new Map(), propLRU = [], fallenLRU = [];
   const S = { fallen: [], lodges: [] }; S.self = S;   // (the page's world refers to itself, as the page's does: 2026-12-02, a canvas let go of that was none, handed to Hazel, had the jit's boundary go through the world without end)
   ${fn("purgePicturesJS")}

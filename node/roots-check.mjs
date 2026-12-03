@@ -44,7 +44,8 @@ const PAGE = new Function("J", `let ctx = null, REPLAY_STRS = [], REPLAY_CVS = [
   const inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, at = (c, r) => r * WW + c;
   const newCanvas = (w, h) => { const rec = ${recorder.toString().replace(/^function recorder/, "function")}(cvs.length); const cv = { $id: cvs.length, width: w, height: h, getContext: () => rec.g, log: rec.log }; rec.g.canvas = cv; cvs.push(cv); return cv; };
   const dropCanvas = () => {}; const colour = ${colour.toString()};
-  ${HELPERS}${fn("dropChunk")}${fn("strokeLines")}${fn("rootChunk")}${fn("replayCalls")}
+  ${HELPERS}${fn("dropChunkJS")}  function dropChunk(ch) { return dropChunkJS(ch); }
+${fn("strokeLines")}${fn("rootChunk")}${fn("replayCalls")}
   return { run: (world, cx, cy, t, hz) => { WW = world.ww; WH = world.wh; mat = world.mat; bg = world.bg; shape = world.shape; S.rootSets = world.sets; S.threadSets = world.tsets; T = t;
       rootChunks.clear(); cvs = []; BTH.mode = hz ? "act" : "js"; BTH.fn = hz ? J : null; rootChunk(cx, cy); return cvs.map(c => c.log); } };`);
 // ---- Hazel's

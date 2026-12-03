@@ -176,8 +176,10 @@
   // (2026-12-02, the drawing-cost hunt: the works drawn walked every work in the world each frame, some 4,000 in a long game) the
   // works by tile as well as in S.works: 1 a ladder, 2 a frame or a plank; kept with it (workSet, worksGridFrom), read by the drawing
   const WK = new Uint8Array(NN);
-  const workSet = (i, kind) => { S.works.set(i, kind); WK[i] = kind === "ladder" ? 1 : 2; };
-  const worksGridFrom = () => { WK.fill(0); for (const [i, k] of S.works) WK[i] = k === "ladder" ? 1 : 2; };
+  const workSet = (i, kind) => miscHz() ? MSH.fn.workSet(miscOf(), i, kind) : workSetJS(i, kind);   // (^ticket(936) batch 5: step/Misc.hz, when the small helpers are Hazel's)
+  const workSetJS = (i, kind) => { S.works.set(i, kind); WK[i] = kind === "ladder" ? 1 : 2; };
+  const worksGridFrom = () => miscHz() ? MSH.fn.worksGridFrom(miscOf()) : worksGridFromJS();
+  const worksGridFromJS = () => { WK.fill(0); for (const [i, k] of S.works) WK[i] = k === "ladder" ? 1 : 2; };
   const AIR = 0, SOIL = 1, CLAY = 2, SAND = 3, SSTONE = 4, SHALE = 5, LIME = 6, GRANITE = 7, MASON = 8, TIMBER = 9;
   const B_NONE = 0, B_DUG = 1, B_PLASTER = 2, B_WOOD = 3, B_STAIR = 4, B_CAVE = 5;
   const CAVE = new Uint8Array(NN);   // (0.0.127: 1, a tile of one of the caverns, as the world was made)
@@ -1462,7 +1464,7 @@
   // on or off; draw/Misc.hz: the storm's lightning, the sky's clouds); their JavaScript twins as they were. node/misc-check.mjs
   const MSH = { mode: modeOf("misc"), fn: null, ms: 0, err: "", src: null };
   function miscBuild() {
-    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle", "perchAt", "perchIndex"] },
+    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex, treeFields = Misc.treeFields, dropChunk = Misc.dropChunk, dirtyRootsX = Misc.dirtyRootsX, dirtyRootsAt = Misc.dirtyRootsAt, worksGridFrom = Misc.worksGridFrom, workSet = Misc.workSet, hasFinder = Misc.hasFinder)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle", "perchAt", "perchIndex", "treeFields", "dropChunk", "dirtyRootsX", "dirtyRootsAt", "worksGridFrom", "workSet", "hasFinder"] },
       { pre: "draw/preamble.hz", mod: "draw/Misc.hz", name: "Misc", tail: "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)", trim: true, needs: ["lightning", "clouds", "tailWag", "storminess", "treePush", "ladderPush", "insideHouse", "treeReach", "tileFor"] }]);
   }
   const miscHz = () => MSH.mode !== "js" && !!MSH.fn;
@@ -1470,6 +1472,7 @@
   const miscOf = () => MISC || (MISC = { world: S, bot: BOT, lerp: LERP, skyc: SKYC, depths: CLOUD_DEPTHS, mat, bg, wat, ww: WW, wh: WH, nn: NN, get vw() { return VW; }, get vh() { return VH; }, get ctx() { return ctx; },
     caveHash: (i, k) => caveHash(i, k), wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
     greatBox: G => greatBox(G), sway: (sd, k) => sway(sd, k), ladderTree: (c, r) => ladderTree(c, r) || null,   /* (none answers null: undefined would reach Hazel as (), which counts as true) */ tallBox: t => tallBox(t), surf0,
+    get rootChunks() { return rootChunks; }, get rch() { return RCH; }, get wk() { return WK; }, dropCanvas: cv => dropCanvas(cv),   // (batch 5)
     now: () => performance.now(), out: null });
   function caveLife(C) { if (!miscHz()) return caveLifeJS(C); const d = miscOf(); MSH.fn.caveLife(d, C); return d.out; }
   function holdRiver(R) { if (miscHz()) { MSH.fn.holdRiver(miscOf(), R); return; } holdRiverJS(R); }
@@ -1922,7 +1925,8 @@
   // update to the next nearest gem.") The gem finder's aim: the gem still in the ground nearest the gnome, looked for again twice
   // a second as it moves, and at once when the one it points to is dug out
   const GEMAIM = { i: -1, at: -1e9 }, HEADTOP = { x: 0, y: 0 };   // (HEADTOP: the top of the gnome as last drawn, in tiles; 0.0.138)
-  const hasFinder = () => S.items.some(it => it.kind === "finder" && it.taken);
+  const hasFinder = () => miscHz() ? MSH.fn.hasFinder(miscOf()) : hasFinderJS();   // (^ticket(936) batch 5: step/Misc.hz, when the small helpers are Hazel's)
+  const hasFinderJS = () => S.items.some(it => it.kind === "finder" && it.taken);
   const AIMST = new Int32Array(1);
   function gemAim() {
     if (!S.g || !hasFinder()) return (GEMAIM.i = -1);
@@ -2206,7 +2210,8 @@
   // which the drawing and the save read, are made from the trees after each step (fellView), in the order the trees fell. (Before,
   // each felling made a new pile and a new fallen tree, and a second felling of the same tree a second pile; now its logs add up.
   // The beavers are given the near piles and fallen trees in the trees' order, as the trees are, where it had been the order they fell)
-  const treeFields = t => { t.keep = !!t.keep; t.fallDir = t.fallDir || 0; t.logs = t.logs || 0; t.logsMax = t.logsMax || 0; t.pileSeed = t.pileSeed || 0; t.cut = t.cut || 0; t.pieces = t.pieces || 0; return t; };
+  const treeFields = t => { if (miscHz()) { MSH.fn.treeFields(miscOf(), t); return t; } return treeFieldsJS(t); };   // (^ticket(936) batch 5: step/Misc.hz, when the small helpers are Hazel's)
+  const treeFieldsJS = t => { t.keep = !!t.keep; t.fallDir = t.fallDir || 0; t.logs = t.logs || 0; t.logsMax = t.logsMax || 0; t.pileSeed = t.pileSeed || 0; t.cut = t.cut || 0; t.pieces = t.pieces || 0; return t; };
   const lying = t => !t.alive && t.cut < t.pieces;
   function treePieces() { for (const t of S.trees) if (!t.pieces) t.pieces = fallenOf(t).pieces.length; }
   function fellView() {
@@ -2656,9 +2661,12 @@
   // behind their back walls and the roots across them, in front of the gnome, kept to the tunnels. A square is drawn again when
   // a tile in it is dug, or when roots grow into it (ensureRoots, as the gnome goes)
   const RCH = 12, rootChunks = new Map();
-  const dirtyRootsAt = (c, r) => { const ch = rootChunks.get(Math.floor(c / RCH) + "," + Math.floor(r / RCH)); if (ch) ch.dirty = true; };
-  const dirtyRootsX = (x0, x1) => { for (const [k, ch] of rootChunks) { const cx = +k.split(",")[0]; if ((cx + 1) * RCH >= x0 && cx * RCH <= x1) ch.dirty = true; } };
-  function dropChunk(ch) { if (!ch) return; dropCanvas(ch.ground); dropCanvas(ch.back); dropCanvas(ch.front); ch.ground = ch.back = ch.front = null; }
+  const dirtyRootsAt = (c, r) => miscHz() ? MSH.fn.dirtyRootsAt(miscOf(), c, r) : dirtyRootsAtJS(c, r);   // (^ticket(936) batch 5: step/Misc.hz, when the small helpers are Hazel's)
+  const dirtyRootsAtJS = (c, r) => { const ch = rootChunks.get(Math.floor(c / RCH) + "," + Math.floor(r / RCH)); if (ch) ch.dirty = true; };
+  const dirtyRootsX = (x0, x1) => miscHz() ? MSH.fn.dirtyRootsX(miscOf(), x0, x1) : dirtyRootsXJS(x0, x1);
+  const dirtyRootsXJS = (x0, x1) => { for (const [k, ch] of rootChunks) { const cx = +k.split(",")[0]; if ((cx + 1) * RCH >= x0 && cx * RCH <= x1) ch.dirty = true; } };
+  function dropChunk(ch) { if (!ch) return; if (miscHz()) { MSH.fn.dropChunk(miscOf(), ch); return; } dropChunkJS(ch); }
+  function dropChunkJS(ch) { if (!ch) return; dropCanvas(ch.ground); dropCanvas(ch.back); dropCanvas(ch.front); ch.ground = ch.back = ch.front = null; }
   // (2026-12-02; Matthew, watching a speed run dig in Firefox: "drawing seems especially expensive now", "oh, maybe a memory leak",
   // "restarting the page helped") A patch painted again paints into its own pictures, cleared, not new ones: the dig had the page
   // make some 60 canvases a second (draw-parts job: 5,640 made in 90 s, 5,201 let go), and Firefox gives their memory back late,

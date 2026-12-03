@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.366",
- "base": 357545,
+ "version": "0.0.367",
+ "base": 357734,
  "baseBy": {
-  "glue": 146619,
+  "glue": 147788,
   "checks": 27512,
   "data": 14066,
   "machinery": 12759,
@@ -13,7 +13,7 @@
   "menus": 20405,
   "switches": 41005,
   "sound": 5522,
-  "helpers": 4360,
+  "helpers": 3380,
   "making": 165,
   "tour": 15657,
   "rides": 12329,
@@ -249,9 +249,9 @@
    "cat": "bot"
   },
   "misc": {
-   "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; the tail's wag, the storm's strength, a great tree's lean and its ladder's, a house's door, a tree's reach, the tile size, a bird's perch",
-   "hazel": 22865,
-   "js": 6105,
+   "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; the tail's wag, the storm's strength, a great tree's lean and its ladder's, a house's door, a tree's reach, the tile size, a bird's perch; a tree's fields, a patch of roots letting its pictures go, the roots' patches to paint again, the works' grid, the gem finder had",
+   "hazel": 26081,
+   "js": 7099,
    "cat": "helpers"
   },
   "input": {
