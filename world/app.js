@@ -8045,14 +8045,14 @@
   // (the bubble: to the right of the frame times, its foot level with theirs; a row a category, its share of Hazel in the code
   // running now, a bar as the HUD's, and the characters each way)
   function shareBubble(c, x, foot, lh) {
-    const by = hazelShareBy(); if (!by) return; const K = n => (n / 1e6).toFixed(3) + "M";   // (Matthew, 2026-12-03: "let's switch to M for mega chars, and use a decimal with multiple places", as on the dashboard)
+    const by = hazelShareBy(); if (!by) return; const K = n => Math.round(n / 1000) >= 1000 ? (n / 1e6).toFixed(3) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);   // (Matthew, 2026-12-03: "Each number uses the most natural suffix": k up to 999k, then M with three places, as 1.227M; as on the dashboard)
     const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), gl = SHARE_CATS.findIndex(([k]) => k === "glue");   // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed; 🔌 last)
     const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]).map((r, i) => [r, i]).filter(([, i]) => i !== gl).sort((a, b) => pctOf(b[0]) - pctOf(a[0]) || a[1] - b[1]).map(([r]) => r).concat([[SHARE_CATS[gl][1], by.glue.hz, by.glue.js]]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
     // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
-    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = Math.max(c.measureText("0.000M Hazel · 0.000M JS").width, c.measureText("0.000M JS of all · goal 0").width);
+    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = Math.max(c.measureText("0.000M Hazel · 000k JS").width, c.measureText("000k JS of all · goal 0").width);
     const mw = Math.max(120, lh * 11), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();

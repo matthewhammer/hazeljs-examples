@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.379 (2026-12-03)
+
+- **The 🌰 bubble's numbers in their most natural suffix** (Matthew: "Each number uses the most natural suffix. They don't all use millions"): k up to 999k, and M with three places only past that (Hazel's whole, 1.232M), as on the dashboard. 0.0.377 and 0.0.378 had put every number in M.
+
 ## 0.0.378 (2026-12-03)
 
 - **Gnome world: the HUD's words begin in Hazel** (^ticket(947); Matthew: "let's focus on HUD first"). New world/draw/HudText.hz, a second program of the part 🖼️ the HUD (beside draw/Hud.hz, which draws them; its own program so neither grows past what a browser's stack builds): the cell's words under the HUD, the tile being dug or underfoot or where the gnome stands, what it is, its digging with the gnome's digger (or the digger it needs), and how wet it is. The page's cellWords stays as the twin. New node/hudtext-check.mjs and its job: 3,000 gnomes on a made-up world, 23 kinds of line, every line the same.
