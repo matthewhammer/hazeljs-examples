@@ -1,7 +1,7 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.360",
- "base": 357357,
+ "version": "0.0.361",
+ "base": 357579,
  "baseBy": {
   "glue": 138477,
   "checks": 27512,
@@ -9,7 +9,7 @@
   "machinery": 12504,
   "input": 18640,
   "files": 9823,
-  "hud": 28134,
+  "hud": 28356,
   "menus": 20405,
   "switches": 40611,
   "sound": 6372,
