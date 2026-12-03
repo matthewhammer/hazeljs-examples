@@ -1,0 +1,61 @@
+# The drawing's small helpers, in Hazel (2026-12-02; Matthew: "Let's try to convert that code to Hazel, after we categorize it more"): the page's skyLightningJS (in a storm, now and then a bolt down the sky, drawn for its first 160 ms, gone after 420) and skyCloudsJS (the sky's clouds at their three depths and the storm's, from the world's seed, made once for it). The sky's store (SKYC), the clouds' depths, the canvas and the page's odds are the page's (d) #
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let numAt : (Obj(FmOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(FmOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let lenOf : Obj(FmOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(FmOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let fresh : () -> Act(Obj(FmOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let clear : (Obj(FmOpq), String) -> Act(()) = fun (o, k) -> let p <- fresh(()) in let j <- host("JSON") in let n <- call(j, "parse", "null") in let _ <- setAny(p, k, n) in let ob <- host("Object") in let _ <- call(ob, "assign", (o, p)) in pure(());
+let append : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (a, x) -> let n <- lenOf(a) in let r <- host("Reflect") in let _ <- call(r, "set", (a, n, x)) in pure(());
+let random : () -> Act(Float) = fun () -> let m <- host("Math") in call(m, "random", ());
+# ---- the storm's lightning (the page's skyLightning): over 0.8 storminess, a bolt one time in 360 (none showing), zigzagging down from near the top to past the middle; drawn bright and with its glow for 160 ms, gone after 420 #
+let zig : (Obj(FmOpq), Float, Float, Float, Float) -> Act(()) = fun (pts, x, y, s, hh) ->
+  let u <- random(()) in
+  if (use Float in y < hh * (0.55 + u * 0.25)) then
+    (let u1 <- random(()) in let u2 <- random(()) in let x2 = (use Float in x + (u1 - 0.5) * s * 1.6) in let y2 = (use Float in y + s * (0.5 + u2 * 0.7)) in
+      let a <- host("Array") in let p <- construct(a, (x2, y2)) in let _ <- append(pts, p) in zig(pts, x2, y2, s, hh))
+  else pure(());
+let boltNew : (Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (sk, now, s, w, hh, st) ->
+  let hb <- has(sk, "bolt") in
+  if (use Float in st > 0.8) && !hb then
+    (let u <- random(()) in
+      if (use Float in u < 1 / 360) then
+        (let u1 <- random(()) in let x0 = (use Float in w * (0.15 + u1 * 0.7)) in let pts <- list(()) in let a <- host("Array") in let p0 <- construct(a, (x0, (use Float in hh * 0.08))) in let _ <- append(pts, p0) in
+          let _ <- zig(pts, x0, (use Float in hh * 0.08), s, hh) in let b <- fresh(()) in let _ <- setAny(b, "pts", pts) in let _ <- setNum(b, "at", now) in setAny(sk, "bolt", b))
+      else pure(()))
+  else pure(());
+let path : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (c, pts) ->
+  let _ <- call(c, "beginPath", ()) in let n <- lenOf(pts) in
+  each(0, int_of_float(n), fun i -> let p <- call(pts, "at", float_of_int(i)) in let x <- numAt(p, 0.) in let y <- numAt(p, 1.) in
+    let _ <- (if i == 0 then call(c, "moveTo", (x, y)) else call(c, "lineTo", (x, y))) in pure(()));
+let lightning : (Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (d, now, s, w, hh, st) ->
+  let sk <- objOf(d, "skyc") in let _ <- boltNew(sk, now, s, w, hh, st) in let hb <- has(sk, "bolt") in
+  if !hb then pure(()) else
+    (let b <- objOf(sk, "bolt") in let at <- numOr(b, "at", 0.) in let ag = (use Float in now - at) in
+      if (use Float in ag > 420) then clear(sk, "bolt") else
+        if (use Float in ag < 160) then
+          (let c <- objOf(d, "ctx") in let pts <- objOf(b, "pts") in
+            let _ <- setStr(c, "strokeStyle", "rgba(255,255,240,0.95)") in let _ <- setNum(c, "lineWidth", (use Float in float_max(2, s / 10))) in let _ <- setStr(c, "lineJoin", "round") in
+            let _ <- path(c, pts) in let _ <- call(c, "stroke", ()) in
+            let _ <- setStr(c, "strokeStyle", "rgba(200,220,255,0.45)") in let _ <- setNum(c, "lineWidth", (use Float in float_max(5, s / 4))) in let _ <- call(c, "stroke", ()) in pure(()))
+        else pure(()));
+# ---- the sky's clouds (the page's skyClouds): kept while the world's seed is the same; else from that seed, each depth's clouds (where across and up its span, its shape, size and speed) and the storm's, each one's numbers in order from one die #
+let cloud : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Bool) -> Act(()) = fun (d, die, dp, out, storm) ->
+  let ww <- numOr(d, "ww", 0.) in let par <- numOr(dp, "par", 0.) in let sx = (use Float in ww * par + 70) in let sy = (use Float in 118 * par + 18) in
+  let q1 <- call(die, "next", ()) in let q2 <- call(die, "next", ()) in let q3 <- call(die, "next", ()) in let q4 <- call(die, "next", ()) in let q5 <- call(die, "next", ()) in
+  let o <- fresh(()) in let _ <- setAny(o, "D", dp) in let _ <- setNum(o, "X", (use Float in q1 * sx - 30)) in let _ <- setNum(o, "Y", (use Float in q2 * sy - 4)) in let _ <- setNum(o, "spanX", sx) in
+  let _ <- setNum(o, "shape", (use Float in floor(q3 * 4))) in let _ <- setNum(o, "size", (use Float in floor(q4 * 3))) in let _ <- setNum(o, "spd", (use Float in 0.6 + q5 * 0.8)) in let _ <- setBool(o, "storm", storm) in
+  let _ <- call(out, "push", o) in pure(());
+let clouds : Obj(FmOpq) -> Act(()) = fun d ->
+  let sk <- objOf(d, "skyc") in let s <- objOf(d, "world") in let sd <- numOr(s, "seed", 0.) in let hl <- has(sk, "list") in let ks <- numOr(sk, "seed", 0.) in
+  if hl && (use Float in ks == sd) then pure(()) else
+    (let die <- call(d, "die", (use Float in sd * 17 + 3)) in let ds <- objOf(d, "depths") in let nd <- lenOf(ds) in let all <- list(()) in
+      let _ <- each(0, int_of_float(nd), fun k -> let dp <- call(ds, "at", float_of_int(k)) in let n <- numOr(dp, "n", 0.) in each(0, int_of_float(n), fun _ -> cloud(d, die, dp, all, false))) in
+      let _ <- setAny(sk, "list", all) in let sdp <- fresh(()) in let _ <- setNum(sdp, "par", 0.6) in let _ <- setNum(sdp, "n", 0.) in let _ <- setNum(sdp, "w", 8.) in let _ <- setNum(sdp, "a", 1.) in
+      let st <- list(()) in let _ <- each(0, 420, fun _ -> cloud(d, die, sdp, st, true)) in let _ <- setAny(sk, "storm", st) in setNum(sk, "seed", sd))

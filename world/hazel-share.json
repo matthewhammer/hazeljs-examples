@@ -1,15 +1,15 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.356",
- "base": 357736,
+ "version": "0.0.357",
+ "base": 355776,
  "baseBy": {
-  "glue": 131563,
+  "glue": 133748,
   "checks": 35768,
-  "data": 14148,
+  "data": 14066,
   "machinery": 12504,
-  "page": 95856,
-  "switches": 41336,
-  "helpers": 17849,
+  "page": 95875,
+  "switches": 41730,
+  "helpers": 13373,
   "tour": 8712
  },
  "parts": {
@@ -240,6 +240,12 @@
    "hazel": 42210,
    "js": 9574,
    "cat": "bot"
+  },
+  "misc": {
+   "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds",
+   "hazel": 18192,
+   "js": 4414,
+   "cat": "helpers"
   },
   "cache": {
    "label": "the picture cache: which pictures are kept, painted afresh or let go; a tree's picture's key, size and anchor",

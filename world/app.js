@@ -91,7 +91,7 @@
   let BUILDS = null;
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "runbot", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "runbot", "misc", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
@@ -556,7 +556,7 @@
   const digOKJS = () => S.level === "1";
   let DIG_ON = true;
   function digButton() { DIG_ON = digOK(); const b = document.querySelector('[data-k="dig"]'); if (b) b.hidden = !DIG_ON; }
-  function holdRiver(R) {
+  function holdRiverJS(R) {
     for (let k = 0; k < R.w; k++) { const c = R.x + k; for (let r = Math.min(R.level, R.natural) - 4; r < R.bed[k]; r++) { if (r < 0) continue; const i = at(c, r);
       if (mat[i] === AIR && bg[i] === B_NONE) { const w = r >= R.level ? 1 : 0; if (Math.abs(wat[i] - w) > QEPS) { wat[i] = w; wakeNear(c, r); } } } }
   }
@@ -1028,7 +1028,7 @@
     if (!LINE && BTH.mode !== "js" && BTH.fn && typeof BTH.fn.stoneTile === "function") { const P = BTH.pic || (BTH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(c, P, () => BTH.fn.stoneTile(T, v, Math.PI, P.buf, P.at)); }
     else { const c2 = LINE ? lineCtx(c) : c; for (const st of stonesIn(v)) drawStone(c2, st.dx * T, st.dy * T, st.rad * T, st.v, true, false); }
     stoneTiles.set(key, cv); return cv; }
-  function dropStones(c, r, v) {
+  function dropStonesJS(c, r, v) {
     for (const st of stonesIn(v)) S.pebbles.push({ x: c + st.dx, y: r + st.dy + st.rad * 0.6, vy: 0, vx: (st.dx - 0.5) * 0.01, rad: st.rad, v: st.v, front: seededR(st.v)(9) < 0.4, rest: false, floor: -1 });   // (^ticket(920): floor -1, none yet, so a Hazel step finds the field to write)
   }
   const floorAt = (c, r) => !inside(c, r) || mat[at(c, r)] !== AIR || fix[at(c, r)] === F_PLAT || fix[at(c, r)] === F_BRIDGE || fix[at(c, r)] === F_HATCH || boulderAt(c, r);
@@ -1457,6 +1457,27 @@
   function botPlanOld(tc, tr, avoid) { if (!runHz()) return botPlanOldJS(tc, tr, avoid); const d = runsOf(); RUH.fn.old(d, tc, tr, { a: avoid || null }); return d.out; }
   const planOrder = (left, gc, gr) => { if (!runHz()) return planOrderJS(left, gc, gr); const d = runsOf(); RUH.fn.order(d, { a: left }, gc, gr); return d.out; };
   const planTreesOf = gc => { if (!runHz()) return planTreesOfJS(gc); const d = runsOf(); RUH.fn.trees(d, gc); return d.out; };
+  // ---- (2026-12-02; Matthew: "Let's try to convert that code to Hazel, after we categorize it more") The small game helpers by Hazel, the
+  // part "misc" (step/Misc.hz: a cavern's life, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail
+  // on or off; draw/Misc.hz: the storm's lightning, the sky's clouds); their JavaScript twins as they were. node/misc-check.mjs
+  const MSH = { mode: modeOf("misc"), fn: null, ms: 0, err: "", src: null };
+  function miscBuild() {
+    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle"] },
+      { pre: "draw/preamble.hz", mod: "draw/Misc.hz", name: "Misc", tail: "(lightning = Misc.lightning, clouds = Misc.clouds)", trim: true, needs: ["lightning", "clouds"] }]);
+  }
+  const miscHz = () => MSH.mode !== "js" && !!MSH.fn;
+  let MISC = null;
+  const miscOf = () => MISC || (MISC = { world: S, bot: BOT, lerp: LERP, skyc: SKYC, depths: CLOUD_DEPTHS, mat, bg, wat, ww: WW, wh: WH, nn: NN, get vw() { return VW; }, get vh() { return VH; }, get ctx() { return ctx; },
+    caveHash: (i, k) => caveHash(i, k), wakeNear: (c, r) => wakeNear(c, r), stonesIn: v => stonesIn(v), seeded: (v, k) => seededR(v)(k), die: seed => { const r = seededR(seed); let j = 0; return { next: () => r(j++) }; },
+    now: () => performance.now(), out: null });
+  function caveLife(C) { if (!miscHz()) return caveLifeJS(C); const d = miscOf(); MSH.fn.caveLife(d, C); return d.out; }
+  function holdRiver(R) { if (miscHz()) { MSH.fn.holdRiver(miscOf(), R); return; } holdRiverJS(R); }
+  function dropStones(c, r, v) { if (miscHz()) { MSH.fn.dropStones(miscOf(), c, r, v); return; } dropStonesJS(c, r, v); }
+  function lerpOn(a) { if (!miscHz()) return lerpOnJS(a); const d = miscOf(); MSH.fn.lerpOn(d, a); return d.out; }
+  function lerpOff(k, a) { if (miscHz()) { MSH.fn.lerpOff(miscOf(), { k: k || null }, a); return; } lerpOffJS(k, a); }
+  function tailToggle() { if (miscHz()) { MSH.fn.tailToggle(miscOf()); return; } tailToggleJS(); }
+  function skyLightning(now, s, W, Hh, st) { if (miscHz()) { MSH.fn.lightning(miscOf(), now, s, W, Hh, st); return; } skyLightningJS(now, s, W, Hh, st); }
+  function skyClouds() { if (miscHz()) { MSH.fn.clouds(miscOf()); return SKYC; } return skyCloudsJS(); }
   const PLAN = { hazel: Q.get("plan") === "hazel" || (Q.get("plan") !== "js" && kept("plan", "js") === "hazel"), calls: 0, ms: 0 };
   const planH = () => { const h = H(); return PLAN.hazel && h && h.plan_order ? h : null; };
   const planOrderJS = (left, gc, gr) => { const h = planH(); if (!h) return botItemOrder(left, gc, gr);
@@ -4846,7 +4867,7 @@
     return { gnome: { x: g.x, y: g.y, vx: g.vx, vy: lifting ? (g.vy < -81 ? g.vy : -81) : fluttering ? 19 : g.vy, face: g.face, ground: g.ground, climb: g.climb, swim: g.swim, under: g.under, air: g.air, gear: g.gear, tool: g.tool, kit: g.kit, dc: g.dc, dr: g.dr, dt: g.dt, ev: g.ev },
              pad: { dx: p.dx, up: p.up && (!flying || g.vy < -81), down: p.down && !flying, jump: p.jump, dig: p.dig, dash: p.dash }, tail: { meter, fly: fly0, lift: Math.max(lift0 - 1, 0), flut: Math.max(flut0 - 1, 0), rep: flap ? ((g.kit & 1) === 1 ? 12 : 24) : air && p.up && t.rep > 0 ? t.rep - 1 : 0 } };   // (0.0.123: up held, a flap every 24 steps, 12 with the shoes)
   }
-  function tailToggle() {
+  function tailToggleJS() {
     const T = S.tail, g = S.g; if (!T || !T.have || !g || S.faintAt || BOT.on) return;
     const say = text => { S.banner = { text, t: performance.now() }; };
     if (T.on) { Object.assign(T, { on: false, meter: 0, fly: 0, lift: 0, flut: 0, rep: 0 }); say("🐈 The cat tail, off: tucked away in your pack"); return; }
@@ -5994,7 +6015,7 @@
   // ---- sky: begin (^ticket(908), trial: node/sky-check.mjs reads the page's sky from here to its end, the same code)
   const SKYC = { list: null, storm: null, seed: -1, drift: 0, at: 0, art: new Map(), flock: null, flockAt: 0, bolt: null };
   const CLOUD_DEPTHS = [{ par: 0.3, n: 190, w: 3.2, a: 0.7 }, { par: 0.5, n: 340, w: 5, a: 0.86 }, { par: 0.72, n: 370, w: 7.5, a: 1 }], CLOUD_SIZES = [0.7, 1, 1.4];   // (each depth's clouds in three sizes; the far ones paler)
-  function skyClouds() {
+  function skyCloudsJS() {
     if (SKYC.list && SKYC.seed === S.seed) return SKYC;
     const r = seededR(S.seed * 17 + 3); let j = 0; const q = () => r(j++);
     const make = (D, n, storm) => { const spanX = WW * D.par + 70, spanY = 118 * D.par + 18, out = [];
@@ -6143,7 +6164,7 @@
       if (gone || now - F.born > 60000 || Math.abs(F.y - (camY + VHt / 2)) > VHt * 2) { SKYC.flock = null; SKYC.flockAt = now + (6000 + Math.random() * 14000); } }
   }
   // (lightning, in a storm's thick: now and then a jagged bolt from the clouds and the whole view lit for a moment)
-  function skyLightning(now, s, W, Hh, st) {
+  function skyLightningJS(now, s, W, Hh, st) {
     if (st > 0.8 && !SKYC.bolt && Math.random() < 1 / 360) { const x0 = W * (0.15 + Math.random() * 0.7), pts = [[x0, Hh * 0.08]]; let x = x0, y = Hh * 0.08;
       while (y < Hh * (0.55 + Math.random() * 0.25)) { x += (Math.random() - 0.5) * s * 1.6; y += s * (0.5 + Math.random() * 0.7); pts.push([x, y]); }
       SKYC.bolt = { pts, at: now }; }
@@ -6198,7 +6219,7 @@
   }
   // (a cavern's life, made as it first comes near: its roosts, ceiling tiles with no stalactite, four to eight bats on them; its
   // pond's fish, two to four)
-  function caveLife(C) {
+  function caveLifeJS(C) {
     if (C.life) return C.life;
     const roosts = [], ponds = [];
     for (const i of C.cells) { const c = i % WW, r = (i - c) / WW; if (mat[i] !== AIR || bg[i] !== B_CAVE) continue;
@@ -7920,9 +7941,9 @@
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH };
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH };
     let drawOn = false, stepOn = false, makeOn = false;
-    for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "runbot"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
+    for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "runbot", "misc"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
     return by;
   }
@@ -8006,7 +8027,7 @@
   // page's own; node/carpet-frames.mjs)
   const LERP = { on: !Q.has("nolerp"), g: null, cx: 0, cy: 0, last: null };
   function lerpKeep() { LERP.g = S.g; LERP.cx = S.cam.x; LERP.cy = S.cam.y; }
-  function lerpOn(a) {
+  function lerpOnJS(a) {
     const g = S.g, p = LERP.g;
     if (!LERP.on || !g || !p || S.camFix || !(a >= 0 && a < 1) || Math.abs(g.x - p.x) > 2000 || Math.abs(g.y - p.y) > 2000 || Math.abs(S.cam.x - LERP.cx) > 2 || Math.abs(S.cam.y - LERP.cy) > 2) return null;
     const keep = { g, cx: S.cam.x, cy: S.cam.y };
@@ -8014,7 +8035,7 @@
     S.cam.x = LERP.cx + (S.cam.x - LERP.cx) * a; S.cam.y = LERP.cy + (S.cam.y - LERP.cy) * a; S.camStepped = true;
     return keep;
   }
-  function lerpOff(k, a) {
+  function lerpOffJS(k, a) {
     LERP.last = { cx: S.cam.x, cy: S.cam.y, gx: S.g ? S.g.x : 0, gy: S.g ? S.g.y : 0, a: k ? +a.toFixed(3) : null };   // (what was drawn)
     if (!k) return; S.g = k.g; S.cam.x = Math.max(0, Math.min(WW - VW, k.cx)); S.cam.y = Math.max(0, Math.min(WH - VH, k.cy));
   }
@@ -8840,6 +8861,7 @@
     buildOne(BLD, buildBuild, "the world's making in its order");
     buildOne(HNH, handsBuild, "the making's hand-overs");
     buildOne(RUH, runBuild, "the speed run's bot");
+    buildOne(MSH, miscBuild, "the small game helpers");
     buildOne(CCH, cacheBuild, "the picture cache");
     buildOne(CNV, canvasBuild, "the canvases");
     buildOne(LNH, lineBuild, "line art");
@@ -9121,7 +9143,7 @@
   partsProgress = () => { if (balSpin.hidden) return; const n = BQ.all - BQ0.all, d = BQ.done - BQ0.done, left = BQ.q.length + (BQ.running ? 1 : 0);
     balSpin.querySelector(".balance-spin-words").textContent = left ? `⚖️ JIT-compiling the Hazel parts chosen, ${Math.min(d + 1, n)} of ${n}; the game goes on, each part its JavaScript until then` : "";
     if (!left) balSpin.hidden = true; };
-  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
+  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
     birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, flowers: FLH, magic: MGH, bits: BTH, weather: WTH, dark: DKH, plants: PLH, works: WKH, lodges: LDH, wet: WAH };
   const PART_F = { plan: [PLAN, "hazel"], rivers: [RIVERS, "hazel"], folk: [FOLK, "hazel"], way: [WAY, "hazelOn"] };
   const waterWay = () => WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
@@ -9212,6 +9234,7 @@
   const hzSteps = hzBox("steps-hazel", STH.mode !== "js", "🌬️ the world's steps by Hazel (step/Steps.hz): the wind and the leaves, the wild ones, the beavers, the caverns, each round its part; every call the same as the JavaScript's", on => drawMode(STH, "steps", on));
   const hzOdds = hzBox("odds-hazel", ODH.mode !== "js", "🧩 the update's small ones by Hazel (step/Odds.hz): the water's step, its surface, the carpet's ripple, the beavers placed, a frog's lean, the jellyfish's glow, digging's steps, a boulder there, the land's height; every answer the same as the JavaScript's", on => drawMode(ODH, "odds", on));
   const hzBuild = hzBox("build-hazel", BLD.mode !== "js", "🏗️ the world's making in its order by Hazel (make/Build.hz): the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh; every call the same as the JavaScript's", on => drawMode(BLD, "build", on));
+  const hzMisc = hzBox("misc-hazel", MSH.mode !== "js", "🧩 the small game helpers by Hazel (step/Misc.hz, draw/Misc.hz): a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; each the same as the JavaScript's", on => drawMode(MSH, "misc", on));
   const hzRunbot = hzBox("runbot-hazel", RUH.mode !== "js", "🏃 the speed run's bot by Hazel (step/Run.hz, RunEnd.hz, RunPlan.hz, RunWay.hz): its step, its next target, its targets, its way, its report and its end; every answer the same as the JavaScript's", on => drawMode(RUH, "runbot", on));
   const hzHands = hzBox("hands-hazel", HNH.mode !== "js", "📦 the making's hand-overs by Hazel (make/Hands.hz): the plan's rows packed for Hazel's making, its answers unpacked; a level made by hand, the land's slopes, the river at a column, a river's level, a villager in the water, the roots grown as the gnome goes; every call the same as the JavaScript's", on => drawMode(HNH, "hands", on));
   const hzCache = hzBox("cache-hazel", CCH.mode !== "js", "🖼️ the picture cache by Hazel (draw/Cache.hz): which pictures are kept, painted afresh or let go; every call the same as the JavaScript's", on => drawMode(CCH, "cache", on));
@@ -9253,9 +9276,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzMisc, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzMisc, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

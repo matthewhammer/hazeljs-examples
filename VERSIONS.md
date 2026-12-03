@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.357 (2026-12-02)
+
+- **Gnome world: the first of the small game helpers by Hazel**. A new part, 🧩 the small game helpers (⚙️ Hazel/JS Balance, or ?misc=act), of two programs: world/step/Misc.hz (a cavern's bats on their roosts and fish in its pond; a river held at its level over its bed; a dug tile's stones falling as pebbles; the gnome and the camera drawn between two steps, and put back; the cat tail on or off) and world/draw/Misc.hz (the storm's lightning; the sky's clouds at their three depths and the storm's, from the world's seed). Their JavaScript stays as the twins. node/misc-check.mjs: every answer, call and canvas call the same both ways.
+
 ## 0.0.356 (2026-12-02)
 
 - **Gnome world: 🧰 helpers split into categories** (Matthew: "what is the category helpers?", "please make new categories in our bar chart"). The HUD's 🌰 bubble now shows, for the JavaScript no other category's pattern took: 🧩 small game helpers (the game's own small functions left: a cavern's bats and fish, the sky's lightning and clouds, the camera's in-between frames, picture strips...), 📋 data and state (tables, constants, the world's arrays), 🎚️ the Hazel/JS switches (⚙️ Balance and each part's box), ⚙️ starting Hazel (loading and compiling it: stays JavaScript), and 🗺️ the tour, agenda and about. Each part's holder and hand-over now counts as 🔌 calling Hazel, and the page's own odds (the bug report box, the map's toggle, full screen) as the page. Code that only the JavaScript twins call is no longer counted, as the twins themselves are not.

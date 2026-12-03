@@ -74,7 +74,7 @@ const FRESH = (name, js, hz, x, list) => { if (!FRESH_ON) return; freshTime(js, 
 const result = { when: new Date().toISOString(), node: process.version, build: Hazel.build, buildMs: Math.round(buildMs), steps: N, same, first, moved, stopped, usJS: +usJS.toFixed(4), usHazel: +usHazel.toFixed(4) };
 // (0.0.116) the cat tail's flight: Hazel's Tail.step against the page's tailJS, on 20,000 made-up gnomes (on the ground or in
 // the air, climbing or in the water, at any speed), keys and tails (the meter, the flight, the lift and the flutter at any count)
-const tsrc = app.slice(app.indexOf("  function tailJS("), app.indexOf("  function tailToggle("));
+const tsrc = app.slice(app.indexOf("  function tailJS("), app.indexOf("  function tailToggleJS("));
 const tailJS = new Function(tsrc + "; return tailJS;")(), tailH = built.value.tail;
 let tSame = 0, tFirst = null; const seen = { takeoff: 0, lift: 0, flutter: 0, ended: 0, landed: 0, auto: 0 };
 for (let i = 0; i < N; i++) {
