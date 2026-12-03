@@ -1,0 +1,7 @@
+# Gnome world's music in Hazel (^ticket(943); Matthew, 2026-12-02: "we have music that it would be fun to see represented with hazel data types that describe MIDI sound data"). A tune as written (Tune, Section: sound/Tunes.hz), and as played: for each sixteenth, the notes that start on it, each a Note: its voice (the lead, the bass, the chords, the organ's bubble, the drums), its keys (MIDI note numbers; none for a drum), how many sixteenths it lasts, its loudness (-1: the voice's own), its feel (a chord's "half" or "eighth"), and whether it goes into the echo. A chord's tones (Tones): its root (0 to 11, C to B), its third (3 minor, 4 major), a seventh or sixth added (10, 11, 9) or none (0) #
+type Section = (chords = [String], lead = [String], up = Int, mute = [String], style = String) in
+type Tune = (name = String, style = String, bpm = Float, swing = Float, sections = [Section]) in
+type Tones = (root = Int, third = Int, ext = Int) in
+type Voice = + Lead + Bass + Chord + Bubble + Kick + Snare + Hat + OpenHat + Ghost + Rim in
+type Note = (voice = Voice, keys = [Int], len = Int, vol = Float, feel = String, echo = Bool) in
+type Chip = (opq = Bool) in

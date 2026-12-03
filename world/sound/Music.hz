@@ -1,0 +1,88 @@
+# A tune played, in Hazel (^ticket(943)): shared/chip.js's stepsOf for Gnome world's tunes. Each bar of each section: its lead's notes (a note held on through its "-"s; in the dub, every other bar's first half alone, into the echo), then its band in the tune's style (ska, funk, reggae; the dub under water), each part a section mutes left out; as a list of steps, sixteenths, each the Notes that start on it. And the chip's own form of a step (chip), for its player #
+let imod : (Int, Int) -> Int = fun (a, n) -> a - (a / n) * n;
+let pitchOf : String -> Int = fun l ->
+  if l == "c" then 0 else if l == "d" then 2 else if l == "e" then 4 else if l == "f" then 5 else if l == "g" then 7 else if l == "a" then 9 else 11;
+let digit : String -> Int = fun d ->
+  if d == "0" then 0 else if d == "1" then 1 else if d == "2" then 2 else if d == "3" then 3 else if d == "4" then 4 else if d == "5" then 5 else if d == "6" then 6 else if d == "7" then 7 else if d == "8" then 8 else 9;
+# a note's name ("c5", "fs4" for F sharp 4) as its MIDI number #
+let midi : String -> Int = fun t ->
+  let n = string_length(t) in 12 * (digit(string_sub(t, n - 1, 1)) + 1) + pitchOf(string_sub(t, 0, 1)) + (if n == 3 then 1 else 0);
+# a chord's name ("C", "Am", "E7", "Cmaj7", "G6", "Fsm7" for F sharp minor seventh) as its tones #
+let tonesOf : String -> Tones = fun name ->
+  let sh = string_length(name) > 1 && string_sub(name, 1, 1) == "s" in let at = (if sh then 2 else 1) in let rest = string_sub(name, at, string_length(name) - at) in
+  let minor = rest != "maj7" && string_length(rest) > 0 && string_sub(rest, 0, 1) == "m" in let ex = (if minor then string_sub(rest, 1, string_length(rest) - 1) else rest) in
+  (root = pitchOf(string_lowercase(string_sub(name, 0, 1))) + (if sh then 1 else 0), third = (if minor then 3 else 4), ext = (if ex == "7" then 10 else if ex == "maj7" then 11 else if ex == "6" then 9 else 0));
+let bassOf : Tones -> Int = fun c -> 40 + imod(c.root - 4 + 12, 12);
+let voicing : (Tones, [Int], Int) -> [Int] = fun (c, ivs, lo) -> map(ivs, fun iv -> lo + imod(c.root + iv, 12));
+# a note of each voice #
+let note : (Voice, [Int], Int) -> Note = fun (v, ks, len) -> (voice = v, keys = ks, len = len, vol = (use Float in 0 - 1), feel = "", echo = false);
+let drum : Voice -> Note = fun v -> note(v, [], 1);
+let hat : Float -> Note = fun vol -> (voice = Hat, keys = [], len = 1, vol = vol, feel = "", echo = false);
+let chord : ([Int], String, Float, Bool) -> Note = fun (ks, feel, vol, echo) -> (voice = Chord, keys = ks, len = 1, vol = vol, feel = feel, echo = echo);
+let echoed : Note -> Note = fun n -> (voice = n.voice, keys = n.keys, len = n.len, vol = n.vol, feel = n.feel, echo = true);
+# ---- the bands: a bar's notes, each on its sixteenth (k, the note), in the order the chip puts them; at(k) the chord there, last the section's last bar, b the bar in its section #
+let skaBand : (Int -> Tones, Bool) -> [(Int, Note)] = fun (at, last) ->
+  let beat = fun e -> (let k = 4 * e in let c = at(k) in let r = bassOf(c) in
+    [(k, note(Bass, [r + nth([0, c.third, 7, 9], e)], (if e == 3 then 1 else 2))), (k, drum(Hat)), (k + 2, chord(voicing(c, [0, c.third, 7], 62), "half", 0.04, false)), (k + 2, drum(OpenHat))]) in
+  beat(0) @ beat(1) @ beat(2) @ beat(3) @ [(14, note(Bass, [bassOf(at(14)) + 7], 1)), (0, drum(Kick)), (8, drum(Kick)), (4, drum(Snare)), (12, drum(Snare))]
+  @ (if last then [(13, drum(Snare)), (14, drum(Snare)), (15, drum(Snare))] else []);
+let funkBand : (Int -> Tones, Bool, Int) -> [(Int, Note)] = fun (at, last, b) ->
+  let a = imod(b, 2) == 0 in
+  let bass = (if a then [(0, 0, 2), (3, 0, 1), (6, 10, 1), (7, 12, 1), (10, 7, 1), (12, 0, 1), (14, 10, 1), (15, 12, 1)] else [(0, 0, 3), (4, 12, 1), (6, 10, 1), (8, 7, 2), (11, 0, 1), (13, 3, 1), (14, 4, 2)]) in
+  map(bass, fun (k, iv, len) -> (k, note(Bass, [bassOf(at(k)) + iv], len)))
+  @ map((if a then [2, 5, 10, 13] else [1, 6, 9, 14]), fun k -> (let c = at(k) in (k, chord(voicing(c, [c.third, (if c.ext == 0 then 10 else c.ext), 14], 62), "eighth", 0.038, false))))
+  @ map((if a then [0, 3, 7, 10] else [0, 6, 10, 13]), fun k -> (k, drum(Kick))) @ [(4, drum(Snare)), (12, drum(Snare))]
+  @ map([2, 7, 9, 15], fun k -> (k, drum(Ghost)))
+  @ map([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15], fun k -> (k, hat(if imod(k, 2) == 1 then 0.03 else 0.055))) @ [(14, drum(OpenHat))]
+  @ (if last then [(11, drum(Snare)), (13, drum(Snare)), (15, drum(Snare))] else []);
+let reggaeBand : (Int -> Tones, Bool) -> [(Int, Note)] = fun (at, last) ->
+  [(8, drum(Kick)), (8, drum(Rim))] @ map([0, 2, 4, 6, 10, 12], fun k -> (k, hat(0.035))) @ [(14, drum(OpenHat))]
+  @ map([4, 12], fun k -> (let c = at(k) in (k, chord(voicing(c, [0, c.third, 7], 64), "half", 0.045, false))))
+  @ map([2, 3, 6, 7, 10, 11, 14, 15], fun k -> (let c = at(k) in (k, note(Bubble, [55 + imod(c.root - 7 + 12, 12) + (if imod(k, 2) == 1 then 19 else 12)], 1))))
+  @ map([(0, 0, 3), (3, 0 - 1, 1), (6, 7, 2), (10, 9, 1), (12, 7, 1), (14, 12, 2)], fun (k, iv, len) -> (let c = at(k) in (k, note(Bass, [bassOf(c) + (if iv < 0 then c.third else iv)], len))))
+  @ (if last then [(13, drum(Rim)), (15, drum(Rim))] else []);
+let dubBand : (Int -> Tones, Bool, Int) -> [(Int, Note)] = fun (at, last, b) ->
+  [(8, drum(Kick)), (8, echoed(drum(Rim)))] @ map([2, 6, 10, 14], fun k -> (k, hat(0.022)))
+  @ map([4, 12], fun k -> (let c = at(k) in (k, chord(voicing(c, [0, c.third, 7], 64), "half", 0.04, true))))
+  @ map([(0, 0, 5), (6, 7, 2), (8, 0, 3), (12, 7, 2), (14, 12, 2)], fun (k, iv, len) -> (k, note(Bass, [bassOf(at(k)) + iv], len)))
+  @ (if imod(b, 2) == 1 then [(14, echoed(drum(Snare)))] else []) @ (if last then [(15, echoed(drum(Rim)))] else []);
+# ---- a bar played: its lead's notes, its band's; each part the section mutes left out; as sixteen steps #
+let voiceName : Voice -> String = fun v ->
+  case v | Lead => "lead" | Bass => "bass" | Chord => "chord" | Bubble => "bubble" | Kick => "kick" | Snare => "snare" | Hat => "hat" | OpenHat => "ohat" | Ghost => "ghost" | Rim => "rim" end;
+let isDrum : Voice -> Bool = fun v -> case v | Kick => true | Snare => true | Hat => true | OpenHat => true | Ghost => true | Rim => true | _ => false end;
+let muted : ([String], Voice) -> Bool = fun (mute, v) -> exists(mute, fun m -> m == voiceName(v) || (m == "drums" && isDrum(v)));
+let held : ([String], Int) -> Int = fun (toks, k) -> if k < 16 && nth(toks, k) == "-" then 1 + held(toks, k + 1) else 0;
+let leadOf : ([String], Int, Bool, Int, [String]) -> [(Int, Note)] = fun (toks, up, dub, b, mute) ->
+  concat(mapi(toks, fun (k, t) -> if t == "-" || t == "." || muted(mute, Lead) || (dub && (imod(b, 2) == 1 || k >= 8)) then [] else
+    [(k, (voice = Lead, keys = [midi(t) + up], len = 1 + held(toks, k + 1), vol = (use Float in 0 - 1), feel = "", echo = dub))]));
+let bar : (Tune, Section, Int, Bool) -> [[Note]] = fun (tune, sec, b, dub) ->
+  let toks = filter(string_split(" ", nth(sec.lead, b)), fun t -> t != "") in
+  let halves = map(string_split("/", nth(sec.chords, b)), fun c -> (let t = tonesOf(c) in (root = imod(t.root + sec.up, 12), third = t.third, ext = t.ext))) in
+  let at = fun k -> (if k < 8 || length(halves) == 1 then nth(halves, 0) else nth(halves, 1)) in
+  let last = b == length(sec.lead) - 1 in let style = (if dub then "dub" else if sec.style != "" then sec.style else tune.style) in
+  let band = (if style == "ska" then skaBand(at, last) else if style == "funk" then funkBand(at, last, b) else if style == "reggae" then reggaeBand(at, last) else if style == "dub" then dubBand(at, last, b) else []) in
+  let all = leadOf(toks, sec.up, dub, b, sec.mute) @ filter(band, fun (_, n) -> !muted(sec.mute, n.voice)) in
+  init(16, fun k -> map(filter(all, fun (j, _) -> j == k), fun (_, n) -> n));
+let steps : (Tune, Bool) -> [[Note]] = fun (tune, dub) ->
+  concat(map(tune.sections, fun sec -> concat(init(length(sec.lead), fun b -> bar(tune, sec, b, dub)))));
+# ---- the chip's own form (shared/chip.js's steps): a step an array of its notes, each an array of the voice's name, its key or keys, how long, and how played; written into host arrays, for the chip to play #
+let put = fun (a, x) -> let r <- host("Reflect") in let n <- field_or(a, "length", 0.) in let _ <- call(r, "set", (a, n, x)) in pure(());
+let fresh : () -> Act(Obj(Chip)) = fun () -> let a <- host("Array") in construct(a, ());
+let keysOf : [Int] -> Act(Obj(Chip)) = fun ks -> let a <- fresh(()) in let _ <- each(0, length(ks), fun i -> put(a, float_of_int(nth(ks, i)))) in pure(a);
+let event : Note -> Act(Obj(Chip)) = fun n ->
+  let a <- fresh(()) in let _ <- put(a, voiceName(n.voice)) in let k1 = float_of_int(case n.keys | k :: _ => k | [] => 0 end) in let ln = float_of_int(n.len) in
+  let _ <- (case n.voice
+    | Lead => (let _ <- put(a, k1) in put(a, ln))
+    | Bass => (let _ <- put(a, k1) in put(a, ln))
+    | Bubble => put(a, k1)
+    | Chord => (let ks <- keysOf(n.keys) in let _ <- put(a, ks) in let _ <- put(a, ln) in let _ <- put(a, n.feel) in put(a, n.vol))
+    | Hat => (if (use Float in n.vol >= 0) then put(a, n.vol) else pure(()))
+    | _ => pure(())
+    end) in
+  let _ <- (if n.echo then put(a, "echo") else pure(())) in pure(a);
+let chip : [[Note]] -> Act(Obj(Chip)) = fun ss ->
+  let out <- fresh(()) in
+  let _ <- each(0, length(ss), fun i -> (let st <- fresh(()) in let s = nth(ss, i) in let _ <- each(0, length(s), fun j -> (let e <- event(nth(s, j)) in put(st, e))) in put(out, st))) in pure(out);
+# (the page asks for a tune played, or its dub, and finds it in d.out: an array handed back from Hazel would come back as Hazel's own term) #
+let played : (Obj(Chip), Tune, Bool) -> Act(()) = fun (d, t, dub) -> let a <- chip(steps(t, dub)) in let r <- host("Reflect") in let _ <- call(r, "set", (d, "out", a)) in pure(())
+

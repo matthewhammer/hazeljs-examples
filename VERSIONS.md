@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.362 (2026-12-02)
+
+- **Gnome world: the music as Hazel data** (^ticket(943); Matthew: "we have music that it would be fun to see represented with hazel data types that describe MIDI sound data"). world/sound/: the world's five tunes (Lantern road, Root cellar, Second line, Garden sun, Boardwalk) as Hazel values of a Tune type (sections, their chords and lead lines; written out from shared/chip.js by node/tunes-to-hazel.mjs), and world/sound/Music.hz playing them: every sixteenth a list of Notes (a voice: the lead, the bass, the chords, the organ's bubble, the drums; MIDI keys; how long; how loud; into the echo or not), the band in each tune's style (ska, funk, reggae, and the dub under water). A new part, 🎵 the music (⚙️ Hazel/JS Balance, ?music=act, or 🌰 Most Hazel): the chip plays Hazel's steps for these tunes and their dubs. node/music-check.mjs: the 5 tunes and their dubs, 4177 notes, the same as the chip's own.
+
 ## 0.0.361 (2026-12-02)
 
 - **Gnome world: the 🌰 bubble's mix bar, all the code** (Matthew: "a second half, in a different color (blue?) with segments for each non-zero JS component", "proportional to the % of Hazel vs JS"). The bar on each row is now all the code running: the Hazel's segments in gold, then a blue segment for each row with any JavaScript, in the rows' order, each as wide as its share of the whole; the row's own gold and blue segments lit (all of them on the row of all the code running).

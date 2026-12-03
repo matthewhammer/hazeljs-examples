@@ -1,17 +1,17 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.361",
- "base": 357579,
+ "version": "0.0.362",
+ "base": 360312,
  "baseBy": {
-  "glue": 138477,
+  "glue": 140804,
   "checks": 27512,
   "data": 14066,
   "machinery": 12504,
   "input": 18640,
   "files": 9823,
-  "hud": 28356,
+  "hud": 28368,
   "menus": 20405,
-  "switches": 40611,
+  "switches": 41005,
   "sound": 6372,
   "helpers": 13373,
   "tour": 15657,
@@ -258,6 +258,12 @@
    "hazel": 8941,
    "js": 753,
    "cat": "input"
+  },
+  "music": {
+   "label": "the music: the world's tunes as Hazel values, each played as Notes (a voice, MIDI keys, how long, how loud, the echo) on every sixteenth, in its band's style; it replaces shared/chip.js's stepsOf for them (not counted here: this counts world/app.js)",
+   "hazel": 14988,
+   "js": 0,
+   "cat": "sound"
   },
   "cache": {
    "label": "the picture cache: which pictures are kept, painted afresh or let go; a tree's picture's key, size and anchor",
