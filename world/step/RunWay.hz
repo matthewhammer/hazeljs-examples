@@ -1,0 +1,96 @@
+# The speed run's way, in Hazel (2026-12-02; Matthew: "okay, let's do the world update, and world build next, followed by bot"): the page's botPlanJS and botPlanOldJS. Its own part beside step/Run.hz (one program past ~85 top-level lets overflows the compile's stack). The page's searches, counts and tiles' codes are the page's (d) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let strOr : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> field_or(o, k, "");
+let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setAt : (Obj(TkOpq), Float, Float) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let fresh : () -> Act(Obj(TkOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let push : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (a, x) -> let _ <- call(a, "push", x) in pure(());
+let bump : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + 1));
+let addTo : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, x) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + x));
+let now : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "now", ());
+let clear : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let p <- fresh(()) in let n <- nul(()) in let _ <- setAny(p, k, n) in let ob <- host("Object") in let _ <- call(ob, "assign", (o, p)) in pure(());
+# ---- the way (the page's botPlan): none if the gnome is there; out of reach if the last whole-world search from here, nothing dug or moved since, did not reach it; else in a window round the gnome and its target, 32 tiles more each way, then 128 (each tile's code from the page's wayCode: for Hazel's search all of them, for wayJS each as it reaches it, kept); else the whole world's search #
+let rocksKey : Obj(TkOpq) -> Act(String) = fun d ->
+  let s <- objOf(d, "world") in let bs <- objOf(s, "boulders") in let n <- lenOf(bs) in let acc <- fresh(()) in let _ <- setStr(acc, "k", "") in
+  let _ <- each(0, int_of_float(n), fun j -> let bo <- nth(bs, float_of_int(j)) in let c <- numOr(bo, "c", 0.) in let r <- numOr(bo, "r", 0.) in let k <- strOr(acc, "k") in
+    setStr(acc, "k", (if j == 0 then "" else k ++ ";") ++ js_string(c) ++ "," ++ js_string(r))) in strOr(acc, "k");
+let unreached : (Obj(TkOpq), Bool, Float) -> Act(Bool) = fun (d, rh, i) ->
+  let dv <- (if rh then (let se <- objOf(d, "search") in let ds <- objOf(se, "dist") in numAt(ds, i)) else (let ds <- objOf(d, "dist") in numAt(ds, i))) in
+  pure(!(use Float in dv - dv == 0) || (use Float in dv == 32768 * 65536 - 1));
+let reachSame : (Obj(TkOpq), Obj(TkOpq), Float) -> Act(Bool) = fun (d, rc, start) ->
+  let st <- numOr(rc, "start", 0.) in let dg <- numOr(rc, "digs", 0.) in let ds <- objOf(d, "digs") in let dn <- numOr(ds, "n", 0.) in let rh <- has(rc, "hz") in let hz <- call(d, "hz", ()) in
+  if (use Float in st == start) && (use Float in dg == dn) && (rh == hz) then (let rk <- rocksKey(d) in let rr <- strOr(rc, "rocks") in pure(rk == rr)) else pure(false);
+let outOfReach : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, av, start, goal) ->
+  let ha <- truthy(av) in if ha then pure(false) else
+    (let rc <- objOf(d, "reach") in let ok <- has(rc, "ok") in if ok then (let same <- reachSame(d, rc, start) in if same then (let rh <- has(rc, "hz") in unreached(d, rh, goal)) else pure(false)) else pure(false));
+let avoidIn : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (d, av, c0, r0, w, hh) ->
+  let out <- list(()) in let ha <- truthy(av) in
+  if ha then (let ww <- numOr(d, "ww", 0.) in let ar <- host("Array") in let js <- call(ar, "from", av) in let n <- lenOf(js) in
+    let _ <- each(0, int_of_float(n), fun k -> let j <- numAt(js, float_of_int(k)) in
+      let c = (use Float in j - ww * floor(j / ww)) in let r = (use Float in (j - c) / ww) in
+      if (use Float in c >= c0) && (use Float in c < c0 + w) && (use Float in r >= r0) && (use Float in r < r0 + hh)
+      then (let _ <- call(out, "push", (use Float in (r - r0) * w + (c - c0))) in pure(())) else pure(())) in pure(out))
+  else pure(out);
+let tally : (Obj(TkOpq), Float, Bool, Float) -> Act(()) = fun (d, k, hz, t0) ->
+  let t1 <- now(d) in let dt = (use Float in t1 - t0) in let wy <- objOf(d, "way") in let _ <- addTo(wy, "ms", dt) in
+  let _ <- (if hz then (let _ <- bump(wy, "hazel") in addTo(wy, "hazelMs", dt)) else bump(wy, "js")) in let wd <- objOf(wy, "windows") in let v <- numAt(wd, k) in setAt(wd, k, (use Float in v + 1));
+let codesOf : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (d, rocks, c0, r0, w, hh) ->
+  let out <- list(()) in let _ <- each(0, int_of_float(use Float in w * hh), fun k -> let fk = float_of_int(k) in let r = (use Float in floor(fk / w)) in let c = (use Float in fk - r * w) in
+    let v <- call(d, "wayCode", ((use Float in c0 + c), (use Float in r0 + r), rocks)) in setAt(out, fk, v)) in pure(out);
+let lazyOf : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float, Float) -> (Float, Float) -> Act(Float) = fun (d, memo, rocks, c0, r0, w) -> fun (c, r) ->
+  let k = (use Float in r * w + c) in let v <- numAt(memo, k) in
+  if (use Float in v < 0) then (let x <- call(d, "wayCode", ((use Float in c0 + c), (use Float in r0 + r), rocks)) in let _ <- setAt(memo, k, x) in pure(x)) else pure(v);
+let newSet : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun xs -> let a <- host("Array") in let box <- construct(a, (xs, 0.)) in let _ <- call(box, "pop", ()) in let st <- host("Set") in let r <- host("Reflect") in call(r, "construct", (st, box));
+let mapBack : (Obj(TkOpq), Float, Float, Float, Float) -> Act(Obj(TkOpq)) = fun (p, c0, r0, w, ww) ->
+  let out <- list(()) in let n <- lenOf(p) in
+  let _ <- each(0, int_of_float(n), fun k -> let i <- numAt(p, float_of_int(k)) in let q = (use Float in floor(i / w)) in setAt(out, float_of_int(k), (use Float in (r0 + q) * ww + c0 + (i - q * w)))) in pure(out);
+let winWay : (Obj(TkOpq), Obj(TkOpq), Float, Float, Float, Float, Float, Float, Obj(TkOpq), Obj(TkOpq), Bool) -> Act(Obj(TkOpq)) = fun (d, wn, k, s0, t0i, n, w, hh, avl, rocks, byHz) ->
+  let c0 <- numOr(wn, "c0", 0.) in let r0 <- numOr(wn, "r0", 0.) in let memo <- (let ia <- host("Int32Array") in construct(ia, n)) in let _ <- call(memo, "fill", (-1., 0.)) in
+  if byHz then (let codes <- codesOf(d, rocks, c0, r0, w, hh) in let h <- call(d, "rules", ()) in let t0 <- now(d) in
+      let p <- call(h, "way", (codes, w, hh, s0, t0i, avl, (use Float in n * 2))) in let _ <- tally(d, k, true, t0) in pure(p))
+  else (let st <- newSet(avl) in let t0 <- now(d) in let f = callback(lazyOf(d, memo, rocks, c0, r0, w)) in
+      let p <- call(d, "wayJS", (f, w, hh, s0, t0i, st, (use Float in n * 2))) in let _ <- tally(d, k, false, t0) in pure(p));
+let winTry : (Obj(TkOpq), Float, Float, (Float, Float, Float, Float), Obj(TkOpq), Obj(TkOpq), Bool) -> Act(Obj(TkOpq)) = fun (d, k, m, ends, av, rocks, byHz) ->
+  let (sc, sr, tc, tr) = ends in let wn <- call(d, "wayWindow", (sc, sr, tc, tr, m)) in let c0 <- numOr(wn, "c0", 0.) in let r0 <- numOr(wn, "r0", 0.) in let w <- numOr(wn, "w", 0.) in let hh <- numOr(wn, "h", 0.) in
+  let avl <- avoidIn(d, av, c0, r0, w, hh) in
+  let p <- winWay(d, wn, k, (use Float in (sr - r0) * w + (sc - c0)), (use Float in (tr - r0) * w + (tc - c0)), (use Float in w * hh), w, hh, avl, rocks, byHz) in
+  let n <- lenOf(p) in if (use Float in n > 0) then (let ww <- numOr(d, "ww", 0.) in mapBack(p, c0, r0, w, ww)) else nul(());
+let reachKeep : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, String) -> Act(()) = fun (d, p, av, start, rk) ->
+  let found <- truthy(p) in let ha <- truthy(av) in let rc <- objOf(d, "reach") in let _ <- setBool(rc, "ok", !found && !ha) in let _ <- setNum(rc, "start", start) in
+  let ds <- objOf(d, "digs") in let dn <- numOr(ds, "n", 0.) in let _ <- setNum(rc, "digs", dn) in let _ <- setStr(rc, "rocks", rk) in let hz <- call(d, "hz", ()) in setBool(rc, "hz", hz);
+# the whole world's search (the page's botPlanOld): out of reach as the last search found, or the page's search (botPlanSearch), and what it found kept #
+let planOld : (Obj(TkOpq), Float, Float, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, tc, tr, av) ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let ww <- numOr(d, "ww", 0.) in
+  let start = (use Float in floor((gy - 1) / 1000) * ww + floor(gx / 1000)) in let rk <- rocksKey(d) in let gone <- outOfReach(d, av, start, (use Float in tr * ww + tc)) in
+  if gone then nul(()) else (let bx <- fresh(()) in let _ <- setAny(bx, "a", av) in let p <- call(d, "planSearch", (tc, tr, bx)) in let _ <- reachKeep(d, p, av, start, rk) in pure(p));
+let whole : (Obj(TkOpq), (Float, Float, Float, Float), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, ends, av) ->
+  let (sc, sr, tc, tr) = ends in let wy <- objOf(d, "way") in let wd <- objOf(wy, "windows") in let v <- numAt(wd, 2.) in let _ <- setAt(wd, 2., (use Float in v + 1)) in
+  let t0 <- now(d) in let p <- planOld(d, tc, tr, av) in let t1 <- now(d) in let _ <- addTo(wy, "ms", (use Float in t1 - t0)) in let _ <- bump(wy, "js") in pure(p);
+let planWin : (Obj(TkOpq), (Float, Float, Float, Float), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, ends, av) ->
+  let rocks <- call(d, "rockSet", ()) in let h <- call(d, "rules", ()) in let wy <- objOf(d, "way") in let on <- has(wy, "hazelOn") in
+  let byHz <- (if on then (let ok <- truthy(h) in if ok then has(h, "way") else pure(false)) else pure(false)) in
+  let p <- winTry(d, 0., 32., ends, av, rocks, byHz) in let ok <- truthy(p) in
+  if ok then pure(p) else (let p2 <- winTry(d, 1., 128., ends, av, rocks, byHz) in let ok2 <- truthy(p2) in if ok2 then pure(p2) else whole(d, ends, av));
+let plan : (Obj(TkOpq), Float, Float, Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, tc, tr, av) ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let ww <- numOr(d, "ww", 0.) in
+  let sc = (use Float in floor(gx / 1000)) in let sr = (use Float in floor((gy - 1) / 1000)) in
+  if (use Float in sc == tc) && (use Float in sr == tr) then list(()) else
+    (let gone <- outOfReach(d, av, (use Float in sr * ww + sc), (use Float in tr * ww + tc)) in
+      if gone then nul(()) else planWin(d, (sc, sr, tc, tr), av));
+
+# ---- for the page: the way into d.out (a box's a: the tiles to avoid, or null), the whole world's search the same #
+let planOut : (Obj(TkOpq), Float, Float, Obj(TkOpq)) -> Act(()) = fun (d, tc, tr, bx) ->
+  let av <- objOf(bx, "a") in let p <- plan(d, tc, tr, av) in let ok <- truthy(p) in if ok then setAny(d, "out", p) else clear(d, "out");
+let planOldOut : (Obj(TkOpq), Float, Float, Obj(TkOpq)) -> Act(()) = fun (d, tc, tr, bx) ->
+  let av <- objOf(bx, "a") in let p <- planOld(d, tc, tr, av) in let ok <- truthy(p) in if ok then setAny(d, "out", p) else clear(d, "out")

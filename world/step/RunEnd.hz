@@ -1,0 +1,71 @@
+# The speed run's report and its end, in Hazel (2026-12-02; Matthew: "okay, let's do the world update, and world build next, followed by bot"): the page's botReportJS, botRunDoneJS and botFinishJS. One of the run's four programs (step/Run.hz, RunEnd.hz, RunPlan.hz, RunWay.hz: one program past ~55 top-level lets overflows the compile's stack). The bot, the world and the page's parts are the page's (d) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let strOr : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> field_or(o, k, "");
+let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let strAt : (Obj(TkOpq), Float) -> Act(String) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let fresh : () -> Act(Obj(TkOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let bump : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + 1));
+let eachOf : (Obj(TkOpq), Float -> Obj(TkOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let x <- nth(a, float_of_int(k)) in f(float_of_int(k))(x));
+let now : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "now", ());
+let logR : (String, Obj(TkOpq)) -> Act(()) = fun (k, r) -> let c <- host("console") in let _ <- call(c, "log", (k, r)) in pure(());
+let pad2 : Float -> String = fun n -> if (use Float in n < 10) then "0" ++ js_string(n) else js_string(n);
+let time : Float -> String = fun fr ->
+  let secs = (use Float in fr / 60) in let m = (use Float in floor(secs / 60)) in let s0 = (use Float in floor((secs - 60 * floor(secs / 60)) + 0.5)) in
+  js_string(m) ++ ":" ++ pad2(if (use Float in s0 >= 60) then 0. else s0);
+let frac : (Float, Float) -> String = fun (a, b) -> js_string(a) ++ "/" ++ js_string(b);
+let takenOf : Obj(TkOpq) -> Act(Float) = fun its ->
+  let acc <- fresh(()) in let _ <- setNum(acc, "n", 0.) in let _ <- eachOf(its, fun _ -> fun it -> let t <- has(it, "taken") in if t then bump(acc, "n") else pure(())) in numOr(acc, "n", 0.);
+let report2 : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, b, r) ->
+  let pa <- numOr(b, "parts", 0.) in let pl <- numOr(b, "partsAll", 0.) in let ge <- numOr(b, "gems", 0.) in let gl <- numOr(b, "gemsAll", 0.) in
+  let _ <- setStr(r, "treeParts", frac(pa, pl)) in let _ <- setStr(r, "gems", frac(ge, gl)) in let sk <- objOf(b, "skipped") in let cp <- call(sk, "slice", 0.) in let _ <- setAny(r, "skipped", cp) in
+  let t <- now(d) in let t0 <- numOr(b, "t0", 0.) in setNum(r, "realMs", (use Float in floor(t - t0 + 0.5)));
+let report : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun d ->
+  let b <- objOf(d, "bot") in let s <- objOf(d, "world") in let fr <- numOr(b, "frames", 0.) in let its <- objOf(s, "items") in let n <- lenOf(its) in let tk <- takenOf(its) in
+  let r <- fresh(()) in let _ <- setStr(r, "time", time(fr)) in let _ <- setNum(r, "frames", fr) in let _ <- setStr(r, "items", frac(tk, n)) in let _ <- report2(d, b, r) in pure(r);
+let runText : Obj(TkOpq) -> Act(String) = fun r ->
+  let a <- strOr(r, "time") in let b <- strOr(r, "items") in let c <- strOr(r, "treeParts") in let g <- strOr(r, "gems") in
+  pure("🏃 Speed run: " ++ a ++ " · " ++ b ++ " things · " ++ c ++ " tree parts · 💎 " ++ g);
+let banner : (Obj(TkOpq), String, Float) -> Act(()) = fun (s, tx, t) -> let o <- fresh(()) in let _ <- setStr(o, "text", tx) in let _ <- setNum(o, "t", t) in setAny(s, "banner", o);
+let seedRng : Float -> Float = fun sd -> use Float in
+  let i = (if sd >= 0 then floor(sd) else 0 - floor(0 - sd)) in let v = i * 7919 + 104729 in let two31 = 32768 * 65536 in let m = v - two31 * floor(v / two31) in if m == 0 then 1 else m;
+let runDone2 : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (b, s) ->
+  let _ <- setNum(b, "digAll", 0.) in let _ <- setNum(b, "digLeft", 0.) in let sm <- objOf(b, "skipMap") in let _ <- call(sm, "fill", (0., 0.)) in let _ <- setNum(b, "skipN", 0.) in
+  let _ <- setNum(b, "digPass", 1.) in let _ <- setNum(b, "chunks", 0.) in let sd <- numOr(s, "seed", 0.) in setNum(b, "rng", seedRng(sd));
+let runDone : Obj(TkOpq) -> Act(()) = fun d ->
+  let b <- objOf(d, "bot") in let s <- objOf(d, "world") in let r <- report(d) in let _ <- setAny(b, "report", r) in let _ <- logR("speed run", r) in
+  let tx <- runText(r) in let t1 <- now(d) in let _ <- banner(s, tx, (use Float in t1 + 3000)) in
+  let t2 <- now(d) in let _ <- setNum(b, "sayAt", (use Float in t2 + 6500)) in let fr <- numOr(b, "frames", 0.) in let _ <- setNum(b, "digT0", fr) in runDone2(b, s);
+let keysOff : Obj(TkOpq) -> Act(()) = fun s ->
+  let ks <- objOf(s, "keys") in let ob <- host("Object") in let names <- call(ob, "keys", ks) in let n <- lenOf(names) in
+  each(0, int_of_float(n), fun j -> let k <- strAt(names, float_of_int(j)) in setBool(ks, k, false));
+let digOf : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, b) ->
+  let fr <- numOr(b, "frames", 0.) in let t0 <- numOr(b, "digT0", 0.) in let al <- numOr(b, "digAll", 0.) in let lf <- numOr(b, "digLeft", 0.) in let ch <- numOr(b, "chunks", 0.) in
+  let o <- fresh(()) in let _ <- setStr(o, "time", time(use Float in fr - t0)) in let _ <- setNum(o, "dug", (use Float in al - lf)) in let _ <- setNum(o, "of", al) in let _ <- setNum(o, "left", lf) in
+  let _ <- setNum(o, "chunks", ch) in let _ <- setStr(o, "all", time(fr)) in let t <- now(d) in let rt0 <- numOr(b, "t0", 0.) in let _ <- setNum(o, "realMs", (use Float in floor(t - rt0 + 0.5))) in pure(o);
+let digText : (Obj(TkOpq), Obj(TkOpq)) -> Act(String) = fun (d, dg) ->
+  let nf <- objOf(d, "numf") in let dug <- numOr(dg, "dug", 0.) in let fd <- call(nf, "format", dug) in let tm <- strOr(dg, "time") in let lf <- numOr(dg, "left", 0.) in let al <- strOr(dg, "all") in
+  pure("⛏️ The whole world dug: " ++ fd ++ " tiles in " ++ tm ++ (if (use Float in lf != 0) then " (" ++ js_string(lf) ++ " out of reach)" else "") ++ " · 🏃 " ++ al ++ " in all");
+let sound : Obj(TkOpq) -> Act(()) = fun d ->
+  let sn <- objOf(d, "snd") in let on <- truthy(sn) in
+  if on then (let _ <- call(sn, "cleared", ()) in let mu <- has(sn, "musicOn") in if mu then (let _ <- call(sn, "celebrate", ()) in pure(())) else pure(())) else pure(());
+let finishDig : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, b, s) ->
+  let hr <- has(b, "report") in let r <- (if hr then objOf(b, "report") else report(d)) in let dg <- digOf(d, b) in let _ <- setAny(r, "dig", dg) in let _ <- setAny(b, "report", r) in
+  let tx <- digText(d, dg) in let t1 <- now(d) in let _ <- banner(s, tx, (use Float in t1 + 4000)) in
+  let t2 <- now(d) in let pt <- fresh(()) in let _ <- setNum(pt, "t", t2) in let _ <- setBool(pt, "burst", false) in let _ <- setAny(s, "party", pt) in let _ <- sound(d) in logR("speed run and dig", r);
+let finishRun : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, b, s) ->
+  let r <- report(d) in let _ <- setAny(b, "report", r) in let tx <- runText(r) in let t <- now(d) in let _ <- banner(s, tx, t) in logR("speed run", r);
+let buttons : Obj(TkOpq) -> Act(()) = fun d ->
+  let r <- call(d, "el", "run") in let _ <- call(r, "setAttribute", ("aria-pressed", "false")) in let g <- call(d, "el", "digall") in let ok <- truthy(g) in
+  if ok then (let _ <- call(g, "setAttribute", ("aria-pressed", "false")) in pure(())) else pure(());
+let finish : Obj(TkOpq) -> Act(()) = fun d ->
+  let b <- objOf(d, "bot") in let s <- objOf(d, "world") in let _ <- setBool(b, "on", false) in let _ <- keysOff(s) in let ph <- strOr(b, "phase") in
+  let _ <- (if ph == "dig" then finishDig(d, b, s) else finishRun(d, b, s)) in buttons(d);
+let reportOut : Obj(TkOpq) -> Act(()) = fun d -> let r <- report(d) in setAny(d, "out", r)

@@ -27,8 +27,12 @@ const BODY = `const NN = WW * WH, AIR = 0, B_DUG = 1, F_LADDER = 1, F_STAIR = 3,
   ${grab(/  const treeAt = [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const boulderAt = [^\n]*\n/) + grab(/  const boulderAtJS = [^\n]*\n/))}${grab(/  const dist = new Float64Array[^\n]*\n/)}const F_PLAT = 2, F_BRIDGE = 4;
   ${grab(/  const KIT = [^\n]*\n/)}${grab(/  const hyp = [^\n]*\n/)}
   ${grab(/  const BOT = \{[^\n]*\n[^\n]*\n/)}${grab(/  const DIG_CH = [^\n]*\n/)}${grab(/  const digCan = [^\n]*\n/)}${grab(/  const digRand = [^\n]*\n/)}
-  ${fn("botClimb")}${fn("botStep")}${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkip\(t\) [^\n]*\n/)}${fn("botStand")}${grab(/  function botEnter\(c, r\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const SEARCH = [^\n]*\n/)}${grab(/  const REACH = [^\n]*\n/)}const DIGS = { n: 0 };
-  ${fn("botPlanOld")}${fn("botPlanSearch")}
+  const runHz = () => false, RUH = {}, runsOf = () => null;   // (2026-12-02: botStep, botSkip, botPlanOld dispatchers to the part runbot; their JavaScript twins here)
+  ${fn("botClimb")}${fn("botStepJS")}const botStep = botStepJS;
+  ${fn("botHands")}${grab(/  function digCount\(\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("digChunk")}${grab(/  function botSkipJS\(t\) [^\n]*\n/)}const botSkip = botSkipJS;
+  ${fn("botStand")}${grab(/  function botEnter\(c, r\) [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  const SEARCH = [^\n]*\n/)}${grab(/  const REACH = [^\n]*\n/)}const DIGS = { n: 0 };
+  ${fn("botPlanOldJS")}const botPlanOld = botPlanOldJS;
+  ${fn("botPlanSearch")}
   return { S, BOT, LOG, mat, shape, fix, bg, wat, treeMask, botStep, digChunk, botSkip, botPlanOld, set: (n, rp) => { NEXT = n; REPLAN = rp; } };`;
 const page = FGH => new Function("WW", "WH", "FGH", BODY)(WW, WH, FGH);
 const pre = fs.readFileSync(new URL("step/bot-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Bot.hz", ROOT), "utf8");

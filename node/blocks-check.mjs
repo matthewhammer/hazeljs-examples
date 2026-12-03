@@ -24,6 +24,8 @@ const build = (pre, name, text, tail) => { try { return Hazel.jitProgram({ pream
 const okOf = r => !!(r && r.ok && r.compiled);
 // (2026-12-02: each module built as the page builds it: its preamble trimmed to the types it names where the page's partBuild trims it)
 const PAGE_TRIM = new Map([...app.matchAll(/partBuild\(\w+, "[^"]+", "([^"]+)", "[^"]+", "[^"]*", (true|false)/g)].map(m => [m[1], m[2] === "true"]));
+// (2026-12-02: and each program of a part of several, partsBuild's { pre, mod, name, tail, trim })
+for (const m of app.matchAll(/mod: "([^"]+)", name: "[^"]+", tail: "[^"]*", trim: (true|false)/g)) PAGE_TRIM.set(m[1], m[2] === "true");
 const sets = [["draw", "draw/preamble.hz", true], ["make", "make/preamble.hz", true], ["step", "step/preamble.hz", false]];
 // (2026-12-02: a type declared twice in one preamble: the later one wins, and a module built on the earlier breaks; 0.0.324's GreatAt broke
 // make/Finish.hz so, and with it the page's whole making in Hazel)

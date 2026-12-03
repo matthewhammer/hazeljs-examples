@@ -1,13 +1,12 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.354",
- "base": 369820,
+ "version": "0.0.355",
+ "base": 363655,
  "baseBy": {
-  "helpers": 134302,
-  "checks": 30539,
+  "helpers": 134677,
+  "checks": 35768,
   "page": 77268,
-  "glue": 112264,
-  "bot": 15447
+  "glue": 115942
  },
  "parts": {
   "rules": {
@@ -109,7 +108,7 @@
   "bot": {
    "label": "the speed run's bot: its headway, its steering, the dig's count and its chunks, its search over the whole world",
    "hazel": 18489,
-   "js": 8604,
+   "js": 8941,
    "cat": "bot"
   },
   "minimap": {
@@ -231,6 +230,12 @@
    "hazel": 22332,
    "js": 6055,
    "cat": "making"
+  },
+  "runbot": {
+   "label": "the speed run's bot round its steps: its step, its next target, its targets and the rules' planning, its way, its report and its end",
+   "hazel": 42210,
+   "js": 9574,
+   "cat": "bot"
   },
   "cache": {
    "label": "the picture cache: which pictures are kept, painted afresh or let go; a tree's picture's key, size and anchor",

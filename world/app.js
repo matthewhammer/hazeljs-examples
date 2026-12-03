@@ -91,7 +91,7 @@
   let BUILDS = null;
   const BALANCE = ["js", "hazel"].includes(kept("balance", "mix")) ? kept("balance", "mix") : "mix";
   let ALL = Q.get("all") === "js" ? "js" : Q.get("all") === "hazel" ? "hazel" : Q.get("all") === "mix" ? null : BALANCE === "mix" ? null : BALANCE;
-  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
+  if (ALL) { for (const k of ["beavers", "birds", "bits", "boulders", "cavelife", "caves", "critters", "dark", "fixtures", "flowers", "drift", "takes", "frogs", "effects", "bot", "minimap", "talk", "items", "hollow", "pointers", "hud", "pick", "clover", "frame", "sprites", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "build", "hands", "runbot", "cache", "canvas", "line", "small", "make", "gnome", "ground", "houses", "lodges", "things", "trees", "magic", "pebbles", "plants", "props", "rabbits", "rides", "rooms", "sky", "surface", "tunnels", "villagers", "walls", "weather", "wet", "wild", "works"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "act");
     if (!Q.has("water")) Q.set("water", ALL === "js" ? "js" : "act"); for (const k of ["folk", "rivers", "plan", "way"]) if (!Q.has(k)) Q.set(k, ALL === "js" ? "js" : "hazel");   /* (the rivers, the speed run's planning and its way: 0.0.216) */ if (!Q.has("rules")) Q.set("rules", ALL === "js" ? "plain" : "hazel"); }
   // ---- (0.0.140; Matthew, 2026-11-26: "N has an idea for a new gnome world level"; "I want the current 'default/start world' to
   // be consistent in ongoing versions"; "let's be sure to save any seed numbers we use"; "let's be sure to save any structure not
@@ -1427,11 +1427,41 @@
   };
   // (^ticket(907)) the speed run's planning in Hazel (rules/Plan.hz): off by default (⚙️ Advanced, or ?plan=hazel); the page's own,
   // below, is the twin, and the same answers (WorldTest.planSame)
+  // ---- (2026-12-02; Matthew: "okay, let's do the world update, and world build next, followed by bot") The speed run's bot by Hazel, the
+  // part "runbot" of four programs (step/Run.hz: its step and its next target; RunEnd.hz: its report and its end; RunPlan.hz: its
+  // targets and the rules' planning; RunWay.hz: its way), each within the compile's stack: the bot, the world, the page's searches and
+  // counts handed over (runsOf), a part's answer left in d.out; botStepJS, botNextJS, botTargetsJS, botSkipJS, botReportJS,
+  // botRunDoneJS, botFinishJS, botPlanJS, botPlanOldJS, planOrderJS and planTreesOfJS as they were. node/runbot-check.mjs
+  const RUH = { mode: modeOf("runbot"), fn: null, ms: 0, err: "", src: null };
+  function runBuild() {
+    return partsBuild(RUH, [{ pre: "step/preamble.hz", mod: "step/Run.hz", name: "Run", tail: "(step = Run.step, next = Run.next, skip = Run.skip)", trim: true, needs: ["step", "next", "skip"] },
+      { pre: "step/preamble.hz", mod: "step/RunEnd.hz", name: "RunEnd", tail: "(report = RunEnd.reportOut, runDone = RunEnd.runDone, finish = RunEnd.finish)", trim: true, needs: ["report", "runDone", "finish"] },
+      { pre: "step/preamble.hz", mod: "step/RunPlan.hz", name: "RunPlan", tail: "(targets = RunPlan.targetsOut, order = RunPlan.orderOut, trees = RunPlan.treesOut)", trim: true, needs: ["targets", "order", "trees"] },
+      { pre: "step/preamble.hz", mod: "step/RunWay.hz", name: "RunWay", tail: "(plan = RunWay.planOut, old = RunWay.planOldOut)", trim: true, needs: ["plan", "old"] }]);
+  }
+  const runHz = () => RUH.mode !== "js" && !!RUH.fn;
+  let RUNS = null;
+  const runsOf = () => RUNS || (RUNS = { world: S, bot: BOT, reach: REACH, way: WAY, plan: PLAN, search: SEARCH, digs: DIGS, gem, mat, shape, dist, ww: WW, wh: WH, nn: NN, items: ITEM, numf: NUMF,
+    el: id => $(id), get snd() { return SND; }, now: () => performance.now(), rules: () => H(), hz: () => botHz(), tmark: k => tmark(k), digSteps: (m, r, t) => digSteps(m, r, t),
+    digChunk: () => digChunk(), digCount: () => digCount(), hands: (t, g, gc, gr, gr0, here) => botHands(t, g, gc, gr, gr0, here), targets: ph => botTargets(ph), finish: () => botFinish(),
+    runDone: () => botRunDone(), planWay: (tc, tr, bx) => botPlan(tc, tr, bx.a), wayCode: (c, r, rocks) => wayCode(c, r, rocks), rockSet: () => rockSet(), wayWindow: (sc, sr, tc, tr, m) => wayWindow(sc, sr, tc, tr, m),
+    wayJS: (f, w, h, s, t, av, lim) => wayJS(f, w, h, s, t, av, lim), planSearch: (tc, tr, bx) => botPlanSearch(tc, tr, bx.a), itemOrder: (l, gc, gr) => botItemOrder(l, gc, gr), treeTargets: gc => botTreeTargetsJS(gc), out: null });
+  function botStep() { if (runHz()) { RUH.fn.step(runsOf()); return; } botStepJS(); }
+  function botNext() { return runHz() ? RUH.fn.next(runsOf()) : botNextJS(); }
+  function botTargets(phase) { if (!runHz()) return botTargetsJS(phase); const d = runsOf(); RUH.fn.targets(d, phase); return d.out; }
+  function botSkip(t) { if (runHz()) { RUH.fn.skip(runsOf(), t); return; } botSkipJS(t); }
+  function botReport() { if (!runHz()) return botReportJS(); const d = runsOf(); RUH.fn.report(d); return d.out; }
+  function botRunDone() { if (runHz()) { RUH.fn.runDone(runsOf()); return; } botRunDoneJS(); }
+  function botFinish() { if (runHz()) { RUH.fn.finish(runsOf()); return; } botFinishJS(); }
+  function botPlan(tc, tr, avoid) { if (!runHz()) return botPlanJS(tc, tr, avoid); const d = runsOf(); RUH.fn.plan(d, tc, tr, { a: avoid || null }); return d.out; }
+  function botPlanOld(tc, tr, avoid) { if (!runHz()) return botPlanOldJS(tc, tr, avoid); const d = runsOf(); RUH.fn.old(d, tc, tr, { a: avoid || null }); return d.out; }
+  const planOrder = (left, gc, gr) => { if (!runHz()) return planOrderJS(left, gc, gr); const d = runsOf(); RUH.fn.order(d, { a: left }, gc, gr); return d.out; };
+  const planTreesOf = gc => { if (!runHz()) return planTreesOfJS(gc); const d = runsOf(); RUH.fn.trees(d, gc); return d.out; };
   const PLAN = { hazel: Q.get("plan") === "hazel" || (Q.get("plan") !== "js" && kept("plan", "js") === "hazel"), calls: 0, ms: 0 };
   const planH = () => { const h = H(); return PLAN.hazel && h && h.plan_order ? h : null; };
-  const planOrder = (left, gc, gr) => { const h = planH(); if (!h) return botItemOrder(left, gc, gr);
+  const planOrderJS = (left, gc, gr) => { const h = planH(); if (!h) return botItemOrder(left, gc, gr);
     const t0 = performance.now(), ix = h.plan_order(left.map(it => ({ x: it.x, y: it.y, kind: it.kind })), gc, gr); PLAN.calls++; PLAN.ms += performance.now() - t0; return ix.map(i => left[i]); };
-  const planTreesOf = gc => { const h = planH(); if (!h) return null;
+  const planTreesOfJS = gc => { const h = planH(); if (!h) return null;
     const t0 = performance.now(), out = h.plan_trees(S.greats.map(G => ({ x: G.x, foot: G.foot, h: G.h, kind: G.kind, half: G.half, limbs: G.limbs.map(L => ({ y: L.y, side: L.side, len: L.len, house: L.house })) })), S.bridges.map(b => ({ row: b.row, x0: b.x0, x1: b.x1 })), gc);
     PLAN.calls++; PLAN.ms += performance.now() - t0; return out.map(t => ({ c: t.c, r: t.r, what: t.what, part: true })); };
   const BOT = { on: false, phase: "", queue: [], cur: null, path: [], k: 0, lastCell: -1, still: 0, tries: 0, skipped: [], frames: 0, t0: 0, items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null,
@@ -1521,7 +1551,7 @@
     for (const k of ["hazelMs", "jsMs", "codesMs", "oldMs"]) out[k] = +out[k].toFixed(1);
     return out;
   }
-  function botPlan(tc, tr, avoid) {
+  function botPlanJS(tc, tr, avoid) {
     const g = S.g, sc = Math.floor(g.x / 1000), sr = Math.floor((g.y - 1) / 1000);
     if (sc === tc && sr === tr) return [];
     if (!avoid && REACH.ok && REACH.start === at(sc, sr) && REACH.digs === DIGS.n && REACH.hz === botHz() && REACH.rocks === S.boulders.map(b => b.c + "," + b.r).join(";")) {   // (out of reach, as the last search found: no window can reach it either)
@@ -1549,7 +1579,7 @@
   // and nothing is dug, a target that search did not reach is out of reach too, with no search again. The run gave up one gem a
   // frame, a whole-world search each, 250 ms a frame through hundreds of them)
   const REACH = { ok: false, start: -1, digs: -1, rocks: "", hz: false };
-  function botPlanOld(tc, tr, avoid) {
+  function botPlanOldJS(tc, tr, avoid) {
     const g0 = S.g, start0 = at(Math.floor(g0.x / 1000), Math.floor((g0.y - 1) / 1000)), rocks0 = S.boulders.map(b => b.c + "," + b.r).join(";");
     if (!avoid && REACH.ok && REACH.start === start0 && REACH.digs === DIGS.n && REACH.rocks === rocks0 && REACH.hz === botHz()) {
       const d = REACH.hz ? SEARCH.dist[at(tc, tr)] : dist[at(tc, tr)]; if (d === Infinity || d === 2147483647) return null; }
@@ -1614,7 +1644,7 @@
       out.push({ c: G.x, r: G.foot - G.h + 2, what: `${name}: up into its crown`, part: true }); }
     return out;
   }
-  function botTargets(phase) {
+  function botTargetsJS(phase) {
     const g = S.g, gc = g.x / 1000, gr = g.y / 1000;
     if (phase === "items") return planOrder(S.items.filter(it => !it.taken), gc, gr).map(it => ({ c: Math.floor(it.x), r: Math.floor(it.y), what: ITEM[it.kind].what, item: it }));
     if (phase === "trees") return planTreesOf(gc) || botTreeTargetsJS(gc);   // (in Hazel, Plan.hz trees; planSame holds the two the same)
@@ -1661,8 +1691,8 @@
     BOT.chunks++; return out;
   }
   // (a target it cannot get to: a thing, a tree's part or a gem, reported; a tile to dig, kept for the second time round)
-  function botSkip(t) { if (t.digAt != null) { if (!BOT.skipMap[t.digAt]) { BOT.skipMap[t.digAt] = 1; BOT.skipN++; } } else { BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); (BOT.skipOf || (BOT.skipOf = [])).push(BOT.phase); } }
-  function botNext() {
+  function botSkipJS(t) { if (t.digAt != null) { if (!BOT.skipMap[t.digAt]) { BOT.skipMap[t.digAt] = 1; BOT.skipN++; } } else { BOT.skipped.push(t.what + ` (${t.c}, ${t.r})`); (BOT.skipOf || (BOT.skipOf = [])).push(BOT.phase); } }
+  function botNextJS() {
     const g = S.g, gc = Math.floor(g.x / 1000), gr = Math.floor((g.y - 1) / 1000);
     for (;;) {
       if (!BOT.queue.length) {
@@ -1687,11 +1717,11 @@
       return true; }
   }
   const runTime = frames => { const secs = frames / 60; return `${Math.floor(secs / 60)}:${String(Math.round(secs % 60) % 60).padStart(2, "0")}`; };
-  function botReport() {
+  function botReportJS() {
     return { time: runTime(BOT.frames), frames: BOT.frames, items: `${S.items.filter(i => i.taken).length}/${S.items.length}`, treeParts: `${BOT.parts}/${BOT.partsAll}`, gems: `${BOT.gems}/${BOT.gemsAll}`, skipped: [...BOT.skipped], realMs: Math.round(performance.now() - BOT.t0) };
   }
   // (the speed run done, as it always ended, its time and its banner; and on, during the celebration, to the dig)
-  function botRunDone() {
+  function botRunDoneJS() {
     BOT.report = botReport(); console.log("speed run", BOT.report);
     S.banner = { text: `🏃 Speed run: ${BOT.report.time} · ${BOT.report.items} things · ${BOT.report.treeParts} tree parts · 💎 ${BOT.report.gems}`, t: performance.now() + 3000 };
     BOT.sayAt = performance.now() + 6500; BOT.digT0 = BOT.frames; BOT.digAll = 0; BOT.digLeft = 0; BOT.skipMap.fill(0); BOT.skipN = 0; BOT.digPass = 1; BOT.chunks = 0;
@@ -1719,7 +1749,7 @@
       const kj = pick.length ? pick[Math.floor(u * pick.length)] : -1, kh = time("chunkHazel", () => h.plan_chunk(L, DIG_CW, cc, cr, u)); out.chunks++; if (kj === kh) out.chunksSame++; }
     return out;
   }
-  function botFinish() {
+  function botFinishJS() {
     BOT.on = false; for (const k in S.keys) S.keys[k] = false;
     if (BOT.phase === "dig") { const R = BOT.report || botReport();
       R.dig = { time: runTime(BOT.frames - BOT.digT0), dug: BOT.digAll - BOT.digLeft, of: BOT.digAll, left: BOT.digLeft, chunks: BOT.chunks, all: runTime(BOT.frames), realMs: Math.round(performance.now() - BOT.t0) }; BOT.report = R;
@@ -1731,7 +1761,7 @@
   }
   // (each step of the run: the keys toward the next tile on the way; arrived, the next target; no headway for four seconds,
   // the way again round where it stuck, four times, then on to the next)
-  function botStep() {
+  function botStepJS() {
     if (S.ride && S.ride.on) { const M = S.mount; S.ride.on = false; M.x = S.g.x; M.y = S.g.y; }   // (0.0.102: the speed run is on foot)
     if (S.tail && S.tail.on) Object.assign(S.tail, { on: false, meter: 0, fly: 0, lift: 0, flut: 0, rep: 0 });   // (0.0.116: and without the tail)
     if (S.carpet && S.carpet.on) S.carpet.on = false;
@@ -7889,9 +7919,9 @@
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH };
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH };
     let drawOn = false, stepOn = false, makeOn = false;
-    for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
+    for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "runbot"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
     return by;
   }
@@ -8808,6 +8838,7 @@
     buildOne(ODH, oddsBuild, "the update's small ones");
     buildOne(BLD, buildBuild, "the world's making in its order");
     buildOne(HNH, handsBuild, "the making's hand-overs");
+    buildOne(RUH, runBuild, "the speed run's bot");
     buildOne(CCH, cacheBuild, "the picture cache");
     buildOne(CNV, canvasBuild, "the canvases");
     buildOne(LNH, lineBuild, "line art");
@@ -9089,7 +9120,7 @@
   partsProgress = () => { if (balSpin.hidden) return; const n = BQ.all - BQ0.all, d = BQ.done - BQ0.done, left = BQ.q.length + (BQ.running ? 1 : 0);
     balSpin.querySelector(".balance-spin-words").textContent = left ? `⚖️ JIT-compiling the Hazel parts chosen, ${Math.min(d + 1, n)} of ${n}; the game goes on, each part its JavaScript until then` : "";
     if (!left) balSpin.hidden = true; };
-  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
+  const PART_H = { sky: SKYH, ground: GRH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH, beavers: BVH, cavelife: CSH, boulders: BOH, pebbles: PBH, props: PRH, caves: CVH, wild: WDH,
     birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH, flowers: FLH, magic: MGH, bits: BTH, weather: WTH, dark: DKH, plants: PLH, works: WKH, lodges: LDH, wet: WAH };
   const PART_F = { plan: [PLAN, "hazel"], rivers: [RIVERS, "hazel"], folk: [FOLK, "hazel"], way: [WAY, "hazelOn"] };
   const waterWay = () => WATER.act ? "act" : WATER.hazel ? "hazel" : "js";
@@ -9180,6 +9211,7 @@
   const hzSteps = hzBox("steps-hazel", STH.mode !== "js", "🌬️ the world's steps by Hazel (step/Steps.hz): the wind and the leaves, the wild ones, the beavers, the caverns, each round its part; every call the same as the JavaScript's", on => drawMode(STH, "steps", on));
   const hzOdds = hzBox("odds-hazel", ODH.mode !== "js", "🧩 the update's small ones by Hazel (step/Odds.hz): the water's step, its surface, the carpet's ripple, the beavers placed, a frog's lean, the jellyfish's glow, digging's steps, a boulder there, the land's height; every answer the same as the JavaScript's", on => drawMode(ODH, "odds", on));
   const hzBuild = hzBox("build-hazel", BLD.mode !== "js", "🏗️ the world's making in its order by Hazel (make/Build.hz): the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh; every call the same as the JavaScript's", on => drawMode(BLD, "build", on));
+  const hzRunbot = hzBox("runbot-hazel", RUH.mode !== "js", "🏃 the speed run's bot by Hazel (step/Run.hz, RunEnd.hz, RunPlan.hz, RunWay.hz): its step, its next target, its targets, its way, its report and its end; every answer the same as the JavaScript's", on => drawMode(RUH, "runbot", on));
   const hzHands = hzBox("hands-hazel", HNH.mode !== "js", "📦 the making's hand-overs by Hazel (make/Hands.hz): the plan's rows packed for Hazel's making, its answers unpacked; a level made by hand, the land's slopes, the river at a column, a river's level, a villager in the water, the roots grown as the gnome goes; every call the same as the JavaScript's", on => drawMode(HNH, "hands", on));
   const hzCache = hzBox("cache-hazel", CCH.mode !== "js", "🖼️ the picture cache by Hazel (draw/Cache.hz): which pictures are kept, painted afresh or let go; every call the same as the JavaScript's", on => drawMode(CCH, "cache", on));
   const hzCanvas = hzBox("canvas-hazel", CNV.mode !== "js", "🧻 the canvases by Hazel (draw/Canvas.hz): each picture's canvas made, given again, let go of and counted, and all let go of when one cannot be made; every call the same as the JavaScript's", on => drawMode(CNV, "canvas", on));
@@ -9220,9 +9252,9 @@
   const hzWay = hzBox("way-hazel", WAY.hazelOn, "🧭 the speed run's way in Hazel (Path.hz): the same ways; with the planning, about 5 to 6 times", on => { WAY.hazelOn = on; keep("way", on ? "hazel" : "js"); });
   const hzHint = document.createElement("p"); hzHint.className = "muted speed-hint"; hzHint.textContent = "Each gives every tile the very same water, and the speed run the very same way, as the page's JavaScript does; they are here to profile and measure Hazel against it. Measured in the speed run from one saved world (^report(74), 2026-11-30), each part against the same part in JavaScript: the water about 15 times, the rivers about 12, the villagers and squirrels about 20, the speed run's plan and way together about 5 to 6. The water is most of a step's work, so with it in Hazel the game steps several times as slowly. ?water=hazel and ?way=hazel turn them on for one visit.";
   // (0.0.169; Matthew, 2026-11-30: "Move the Hazel vs JS flags into their own top-level sub menu") ⚡ and 🔬 in ⚙️'s own tab, ⚖️ Hazel or JavaScript
-  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
+  { const box = $("gw-hazel-js"); if (box) box.append(balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint); if (box) { box.insertBefore(balSpin, balNote); const only = document.createElement("p"); only.className = "muted rules-note"; only.id = "balance-only"; balNote.after(only); refreshBalance(); } waterNote(); drawPortsNote(); }
   if (window.OracleAdvanced) window.OracleAdvanced.panel({
-    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
+    extras: [...($("gw-hazel-js") ? [] : [balCap, balRow, balNote, hzCap, hzWater, hzWaterAct, hzWaterNote, hzRivers, hzFolk, hzWay, hzPlan, hzSky, hzGround, hzWalls, hzTunnels, hzSurface, hzRooms, hzFixtures, hzHouses, hzTrees, hzThings, hzDrift, hzTakes, hzFrogs, hzEffects, hzBot, hzMinimap, hzTalk, hzItems, hzHollow, hzPointers, hzHud, hzPick, hzClover, hzFrame, hzSprites, hzTick, hzDrive, hzMount, hzVillage, hzTravel, hzWatertail, hzSquirrels, hzSteps, hzOdds, hzBuild, hzHands, hzRunbot, hzCache, hzCanvas, hzLine, hzSmall, hzMake, hzLodges, hzWorks, hzPlants, hzDark, hzWeather, hzBits, hzMagic, hzFlowers, hzProps, hzPebbles, hzBoulders, hzCaveLife, hzBeavers, hzCaves, hzWild, hzBirds, hzCritters, hzRabbits, hzVillagers, hzRides, hzGnome, hzWet, hzDrawNote, hzHint]), devCap, devPerf, bugCap, bugRow, bugOut, bugHint, tpCap, tpRow, tpOut, tpHint],
     holder: $("advanced"), name: "Gnome world", built: () => S.built, libAt: () => 0, keysIn: null,
     mode: () => ({ asked: S.built && S.built.compiled ? "compiled" : "interpreted", error: null }),
     about: "600 of the gnome's steps through Hazel, running and jumping",

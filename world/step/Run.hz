@@ -1,0 +1,130 @@
+# The speed run's bot round its steps, in Hazel (2026-12-02; Matthew: "okay, let's do the world update, and world build next, followed by bot"): the page's botStepJS (the rides left, the keys let go, the dig's words and its count once a second, the next target, a target reached counted, else the bot's hands), botNextJS (the next target: the next part's targets, those given up on looked for once more, the gems and the dig's tiles nearest first, its way found or it given up), botTargetsJS, botSkipJS, botReportJS, botRunDoneJS, botFinishJS, botPlanJS and botPlanOldJS (the way: in a window round the gnome and its target, 32 tiles more each way, then 128, then the whole world), planOrderJS and planTreesOfJS (the run's planning by the rules, rules/Plan.hz, when it is chosen). The bot, the world, the page's searches, counts and parts are the page's (d). A value set to null is set by Object.assign from an object holding it: a null handed to the host beside the world would have the boundary copy the world (^ticket(932)) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let strOr : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> field_or(o, k, "");
+let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let strAt : (Obj(TkOpq), Float) -> Act(String) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setAt : (Obj(TkOpq), Float, Float) -> Act(()) = fun (a, i, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (a, i, v)) in pure(());
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let fresh : () -> Act(Obj(TkOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let clear : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let p <- fresh(()) in let n <- nul(()) in let _ <- setAny(p, k, n) in let ob <- host("Object") in let _ <- call(ob, "assign", (o, p)) in pure(());
+let push : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (a, x) -> let _ <- call(a, "push", x) in pure(());
+let bump : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + 1));
+let addTo : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, x) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + x));
+let eachOf : (Obj(TkOpq), Float -> Obj(TkOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let x <- nth(a, float_of_int(k)) in f(float_of_int(k))(x));
+let now : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "now", ());
+let tmark : (Obj(TkOpq), String) -> Act(()) = fun (d, k) -> let _ <- call(d, "tmark", k) in pure(());
+let fabs : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
+let banner : (Obj(TkOpq), String, Float) -> Act(()) = fun (s, tx, t) -> let o <- fresh(()) in let _ <- setStr(o, "text", tx) in let _ <- setNum(o, "t", t) in setAny(s, "banner", o);
+let keysOff : Obj(TkOpq) -> Act(()) = fun s ->
+  let ks <- objOf(s, "keys") in let ob <- host("Object") in let names <- call(ob, "keys", ks) in let n <- lenOf(names) in
+  each(0, int_of_float(n), fun j -> let k <- strAt(names, float_of_int(j)) in setBool(ks, k, false));
+let skip : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, t) ->
+  let b <- objOf(d, "bot") in let dg <- defined(t, "digAt") in
+  if dg then (let i <- numOr(t, "digAt", 0.) in let sm <- objOf(b, "skipMap") in let v <- numAt(sm, i) in
+    if (use Float in v == 0) then (let _ <- setAt(sm, i, 1.) in bump(b, "skipN")) else pure(()))
+  else (let w <- strOr(t, "what") in let c <- numOr(t, "c", 0.) in let r <- numOr(t, "r", 0.) in let sk <- objOf(b, "skipped") in
+    let _ <- call(sk, "push", w ++ " (" ++ js_string(c) ++ ", " ++ js_string(r) ++ ")") in let ho <- has(b, "skipOf") in
+    let _ <- (if ho then pure(()) else (let l <- list(()) in setAny(b, "skipOf", l))) in let so <- objOf(b, "skipOf") in let ph <- strOr(b, "phase") in let _ <- call(so, "push", ph) in pure(()));
+let digCan : (Obj(TkOpq), Float) -> Act(Bool) = fun (d, i) ->
+  let mat <- objOf(d, "mat") in let m <- numAt(mat, i) in
+  if (use Float in m == 0) then pure(false)
+  else (let ww <- numOr(d, "ww", 0.) in let s <- objOf(d, "world") in let g <- objOf(s, "g") in let tl <- objOf(g, "tool") in let n <- call(d, "digSteps", (m, (use Float in floor(i / ww)), tl)) in pure(use Float in n > 0));
+let planH : Obj(TkOpq) -> Act(Bool) = fun d ->
+  let p <- objOf(d, "plan") in let on <- has(p, "hazel") in if on then (let h <- call(d, "rules", ()) in let ok <- truthy(h) in if ok then has(h, "plan_order") else pure(false)) else pure(false);
+let timed : (Obj(TkOpq), Float) -> Act(()) = fun (d, t0) -> let p <- objOf(d, "plan") in let _ <- bump(p, "calls") in let t1 <- now(d) in addTo(p, "ms", (use Float in t1 - t0));
+let pick : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (ix, xs) ->
+  let out <- list(()) in let n <- lenOf(ix) in let _ <- each(0, int_of_float(n), fun k -> let i <- numAt(ix, float_of_int(k)) in let x <- nth(xs, i) in push(out, x)) in pure(out);
+let nearestHz : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (d, b, gc, gr) ->
+  let h <- call(d, "rules", ()) in let t0 <- now(d) in let q <- objOf(b, "queue") in let arr <- list(()) in
+  let _ <- eachOf(q, fun _ -> fun t -> let c <- numOr(t, "c", 0.) in let r <- numOr(t, "r", 0.) in push(arr, obj((c = c, r = r)))) in
+  let ix <- call(h, "plan_nearest", (arr, gc, gr)) in let _ <- timed(d, t0) in let q2 <- pick(ix, q) in setAny(b, "queue", q2);
+let cmpOf : (Float, Float) -> (Obj(TkOpq), Obj(TkOpq)) -> Act(Float) = fun (gc, gr) -> fun (a, b) ->
+  let ac <- numOr(a, "c", 0.) in let ar <- numOr(a, "r", 0.) in let bc <- numOr(b, "c", 0.) in let br <- numOr(b, "r", 0.) in
+  pure(use Float in fabs(ac - gc) + fabs(ar - gr) * 1.5 - fabs(bc - gc) - fabs(br - gr) * 1.5);
+let nearest : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (d, b, gc, gr) ->
+  let on <- planH(d) in if on then nearestHz(d, b, gc, gr) else (let q <- objOf(b, "queue") in let _ <- call(q, "sort", callback(cmpOf(gc, gr))) in pure(()));
+let keepOthers : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (b, so, ph) ->
+  let sk <- objOf(b, "skipped") in let ks <- list(()) in let ko <- list(()) in let n <- lenOf(so) in
+  let _ <- each(0, int_of_float(n), fun j -> let fj = float_of_int(j) in let p <- strAt(so, fj) in
+    if p == ph then pure(()) else (let x <- nth(sk, fj) in let _ <- push(ks, x) in let y <- nth(so, fj) in push(ko, y))) in
+  let _ <- setAny(b, "skipped", ks) in setAny(b, "skipOf", ko);
+let retry : (Obj(TkOpq), Obj(TkOpq), String) -> Act(Bool) = fun (d, b, ph) ->
+  if ph == "items" || ph == "gems" then
+    (let rt <- strOr(b, "retry") in let ho <- has(b, "skipOf") in
+      if rt == ph || !ho then pure(false) else
+        (let so <- objOf(b, "skipOf") in let inc <- call(so, "includes", ph) in
+          if inc then (let _ <- setStr(b, "retry", ph) in let rc <- objOf(d, "reach") in let _ <- setBool(rc, "ok", false) in let _ <- keepOthers(b, so, ph) in
+              let q <- call(d, "targets", ph) in let _ <- setAny(b, "queue", q) in let m <- lenOf(q) in pure(use Float in m > 0))
+          else pure(false)))
+  else pure(false);
+let advance : (Obj(TkOpq), Obj(TkOpq), String) -> Act(Float) = fun (d, b, ph) ->
+  let nx = (if ph == "items" then "trees" else if ph == "trees" then "gems" else if ph == "gems" then "dig" else if ph == "dig" then "" else "items") in
+  if nx == "" then (let _ <- call(d, "finish", ()) in pure(0.)) else
+    (let _ <- (if nx == "dig" then call(d, "runDone", ()) else pure(())) in let _ <- setStr(b, "phase", nx) in let q <- call(d, "targets", nx) in let _ <- setAny(b, "queue", q) in
+      let _ <- (if nx == "trees" then (let n <- lenOf(q) in setNum(b, "partsAll", n)) else pure(())) in pure(1.));
+let nextPart : Obj(TkOpq) -> Act(Float) = fun d ->
+  let b <- objOf(d, "bot") in let ph <- strOr(b, "phase") in
+  if ph == "dig" then (let q <- call(d, "digChunk", ()) in let _ <- setAny(b, "queue", q) in let n <- lenOf(q) in if (use Float in n > 0) then pure(1.) else (let _ <- call(d, "finish", ()) in pure(0.)))
+  else (let again <- retry(d, b, ph) in if again then pure(1.) else advance(d, b, ph));
+let live : (Obj(TkOpq), Obj(TkOpq)) -> Act(Bool) = fun (d, t) ->
+  let hg <- defined(t, "gemAt") in let g1 <- (if hg then (let i <- numOr(t, "gemAt", 0.) in let gem <- objOf(d, "gem") in let v <- numAt(gem, i) in pure(use Float in v != 0)) else pure(true)) in
+  if !g1 then pure(false) else
+    (let hi <- has(t, "item") in let g2 <- (if hi then (let it <- objOf(t, "item") in let tk <- has(it, "taken") in pure(!tk)) else pure(true)) in
+      if !g2 then pure(false) else (let hd <- defined(t, "digAt") in if hd then (let i <- numOr(t, "digAt", 0.) in digCan(d, i)) else pure(true)));
+let take : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Float) = fun (d, b, t, gc, gr) ->
+  let _ <- setAny(b, "cur", t) in let _ <- setNum(b, "tries", 0.) in let sc <- host("Set") in let st <- construct(sc, ()) in let _ <- setAny(b, "avoid", st) in let _ <- tmark(d, "the speed run's way") in
+  let c <- numOr(t, "c", 0.) in let r <- numOr(t, "r", 0.) in let bx <- fresh(()) in let _ <- clear(bx, "a") in let p <- call(d, "planWay", (c, r, bx)) in let ok <- truthy(p) in let p2 <- (if ok then pure(p) else list(())) in
+  let _ <- setAny(b, "path", p2) in let _ <- tmark(d, "its path search") in let _ <- setNum(b, "k", 0.) in let _ <- setNum(b, "still", 0.) in let n <- lenOf(p2) in
+  if (use Float in n == 0) && !((use Float in gc == c) && (use Float in gr == r)) then (let _ <- skip(d, t) in let _ <- clear(b, "cur") in pure(0.)) else pure(2.);
+let nextOne : (Obj(TkOpq), Float, Float) -> Act(Float) = fun (d, gc, gr) ->
+  let b <- objOf(d, "bot") in let ph <- strOr(b, "phase") in let _ <- (if ph == "gems" || ph == "dig" then nearest(d, b, gc, gr) else pure(())) in
+  let q <- objOf(b, "queue") in let t <- call(q, "shift", ()) in let ok <- live(d, t) in if ok then take(d, b, t, gc, gr) else pure(1.);
+let nextLoop : (Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, gc, gr) ->
+  let b <- objOf(d, "bot") in let q <- objOf(b, "queue") in let n <- lenOf(q) in let code <- (if (use Float in n == 0) then nextPart(d) else nextOne(d, gc, gr)) in
+  if (use Float in code == 1) then nextLoop(d, gc, gr) else pure(use Float in code == 2);
+let next : Obj(TkOpq) -> Act(Bool) = fun d ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in
+  nextLoop(d, (use Float in floor(gx / 1000)), (use Float in floor((gy - 1) / 1000)));
+let offIf : (Obj(TkOpq), String) -> Act(()) = fun (s, k) -> let h <- has(s, k) in if h then (let o <- objOf(s, k) in let on <- has(o, "on") in if on then setBool(o, "on", false) else pure(())) else pure(());
+let ridesOff : Obj(TkOpq) -> Act(()) = fun s ->
+  let hr <- has(s, "ride") in let ro <- (if hr then (let r <- objOf(s, "ride") in has(r, "on")) else pure(false)) in
+  let _ <- (if ro then (let r <- objOf(s, "ride") in let m <- objOf(s, "mount") in let g <- objOf(s, "g") in let _ <- setBool(r, "on", false) in
+      let x <- numOr(g, "x", 0.) in let _ <- setNum(m, "x", x) in let y <- numOr(g, "y", 0.) in setNum(m, "y", y)) else pure(())) in
+  let ht <- has(s, "tail") in let tn <- (if ht then (let t <- objOf(s, "tail") in has(t, "on")) else pure(false)) in
+  let _ <- (if tn then (let t <- objOf(s, "tail") in let z <- fresh(()) in let _ <- setBool(z, "on", false) in let _ <- setNum(z, "meter", 0.) in let _ <- setNum(z, "fly", 0.) in
+      let _ <- setNum(z, "lift", 0.) in let _ <- setNum(z, "flut", 0.) in let _ <- setNum(z, "rep", 0.) in let ob <- host("Object") in let _ <- call(ob, "assign", (t, z)) in pure(())) else pure(())) in
+  let _ <- offIf(s, "carpet") in offIf(s, "jelly");
+let sayDig : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, b, s) ->
+  let sa <- numOr(b, "sayAt", 0.) in
+  if (use Float in sa != 0) then (let t <- now(d) in if (use Float in t > sa) then (let _ <- setNum(b, "sayAt", 0.) in let t2 <- now(d) in banner(s, "⛏️ And now: dig up the whole world, every tile a digger can dig", (use Float in t2 + 1500))) else pure(())) else pure(());
+let countDig : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, b) ->
+  let ph <- strOr(b, "phase") in
+  if ph == "dig" then (let t <- now(d) in let ct <- numOr(b, "countT", 0.) in if (use Float in t - ct < 1000) then pure(()) else (let t2 <- now(d) in let _ <- setNum(b, "countT", t2) in let _ <- call(d, "digCount", ()) in pure(()))) else pure(());
+let reached : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Bool) = fun (d, t, gc, gr) ->
+  let hg <- defined(t, "gemAt") in
+  if hg then (let i <- numOr(t, "gemAt", 0.) in let gem <- objOf(d, "gem") in let v <- numAt(gem, i) in pure(use Float in v == 0)) else
+    (let hi <- has(t, "item") in if hi then (let it <- objOf(t, "item") in has(it, "taken")) else
+      (let hd <- defined(t, "digAt") in if hd then (let i <- numOr(t, "digAt", 0.) in let can <- digCan(d, i) in pure(!can)) else
+        (let c <- numOr(t, "c", 0.) in let r <- numOr(t, "r", 0.) in pure((use Float in fabs(gc - c) <= 0) && (use Float in fabs(gr - r) <= 0)))));
+let counted : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (b, t) ->
+  let hg <- defined(t, "gemAt") in if hg then bump(b, "gems") else (let hi <- has(t, "item") in if hi then bump(b, "items") else (let hd <- defined(t, "digAt") in if hd then pure(()) else bump(b, "parts")));
+let stepOn : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), (Float, Float, Float, Float)) -> Act(()) = fun (d, b, g, at4) ->
+  let (gc, gr, gr0, here) = at4 in let t <- objOf(b, "cur") in let dn <- reached(d, t, gc, gr) in
+  if dn then (let _ <- counted(b, t) in clear(b, "cur")) else (let _ <- call(d, "hands", (t, g, gc, gr, gr0, here)) in pure(()));
+let step : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let _ <- ridesOff(s) in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let gc = (use Float in floor(gx / 1000)) in let gr0 = (use Float in floor((gy - 1) / 1000)) in let shape <- objOf(d, "shape") in
+  let sl <- (if (use Float in gc >= 0) && (use Float in gc < ww) && (use Float in gr0 >= 0) && (use Float in gr0 < wh) then numAt(shape, (use Float in gr0 * ww + gc)) else pure(0.)) in
+  let gr = (if (use Float in sl != 0) then (use Float in gr0 - 1) else gr0) in let _ <- keysOff(s) in let b <- objOf(d, "bot") in let _ <- sayDig(d, b, s) in let _ <- countDig(d, b) in
+  let cur <- has(b, "cur") in let go <- (if cur then pure(true) else next(d)) in
+  if go then stepOn(d, b, g, (gc, gr, gr0, (use Float in gr * ww + gc))) else pure(())

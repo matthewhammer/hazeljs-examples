@@ -1,0 +1,64 @@
+# The speed run's targets, in Hazel (2026-12-02; Matthew: "okay, let's do the world update, and world build next, followed by bot"): the page's botTargetsJS (the things left, in the planned order; the great trees' parts; every gem; the dig's next chunk), planOrderJS and planTreesOfJS (the run's planning by the rules, rules/Plan.hz, when it is chosen). One of the run's four programs. The bot, the world and the page's parts are the page's (d) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let strOr : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> field_or(o, k, "");
+let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let bytesOf : (Obj(TkOpq), String) -> Act(Bytes) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let lenOf : Obj(TkOpq) -> Act(Float) = fun o -> numOr(o, "length", 0.);
+let list : () -> Act(Obj(TkOpq)) = fun () -> let a <- host("Array") in construct(a, ());
+let fresh : () -> Act(Obj(TkOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let clear : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let p <- fresh(()) in let n <- nul(()) in let _ <- setAny(p, k, n) in let ob <- host("Object") in let _ <- call(ob, "assign", (o, p)) in pure(());
+let push : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (a, x) -> let _ <- call(a, "push", x) in pure(());
+let bump : (Obj(TkOpq), String) -> Act(()) = fun (o, k) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + 1));
+let addTo : (Obj(TkOpq), String, Float) -> Act(()) = fun (o, k, x) -> let v <- numOr(o, k, 0.) in setNum(o, k, (use Float in v + x));
+let eachOf : (Obj(TkOpq), Float -> Obj(TkOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let x <- nth(a, float_of_int(k)) in f(float_of_int(k))(x));
+let now : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "now", ());
+let planH : Obj(TkOpq) -> Act(Bool) = fun d ->
+  let p <- objOf(d, "plan") in let on <- has(p, "hazel") in if on then (let h <- call(d, "rules", ()) in let ok <- truthy(h) in if ok then has(h, "plan_order") else pure(false)) else pure(false);
+let timed : (Obj(TkOpq), Float) -> Act(()) = fun (d, t0) -> let p <- objOf(d, "plan") in let _ <- bump(p, "calls") in let t1 <- now(d) in addTo(p, "ms", (use Float in t1 - t0));
+let pick : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (ix, xs) ->
+  let out <- list(()) in let n <- lenOf(ix) in let _ <- each(0, int_of_float(n), fun k -> let i <- numAt(ix, float_of_int(k)) in let x <- nth(xs, i) in push(out, x)) in pure(out);
+let orderHz : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Obj(TkOpq)) = fun (d, left, gc, gr) ->
+  let h <- call(d, "rules", ()) in let t0 <- now(d) in let arr <- list(()) in
+  let _ <- eachOf(left, fun _ -> fun it -> let x <- numOr(it, "x", 0.) in let y <- numOr(it, "y", 0.) in let k <- strOr(it, "kind") in push(arr, obj((x = x, y = y, kind = k)))) in
+  let ix <- call(h, "plan_order", (arr, gc, gr)) in let _ <- timed(d, t0) in pick(ix, left);
+let order : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(Obj(TkOpq)) = fun (d, left, gc, gr) ->
+  let on <- planH(d) in if on then orderHz(d, left, gc, gr) else call(d, "itemOrder", (left, gc, gr));
+let limbsOf : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun ls ->
+  let out <- list(()) in let _ <- eachOf(ls, fun _ -> fun l -> let y <- numOr(l, "y", 0.) in let sd <- numOr(l, "side", 0.) in let ln <- numOr(l, "len", 0.) in let ho <- numOr(l, "house", 0.) in
+    push(out, obj((y = y, side = sd, len = ln, house = ho)))) in pure(out);
+let greatsOf : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun gs ->
+  let out <- list(()) in let _ <- eachOf(gs, fun _ -> fun g -> let x <- numOr(g, "x", 0.) in let ft <- numOr(g, "foot", 0.) in let h <- numOr(g, "h", 0.) in let kd <- numOr(g, "kind", 0.) in
+    let hf <- numOr(g, "half", 0.) in let ls <- objOf(g, "limbs") in let lo <- limbsOf(ls) in push(out, obj((x = x, foot = ft, h = h, kind = kd, half = hf, limbs = lo)))) in pure(out);
+let bridgesOf : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun bs ->
+  let out <- list(()) in let _ <- eachOf(bs, fun _ -> fun br -> let rw <- numOr(br, "row", 0.) in let x0 <- numOr(br, "x0", 0.) in let x1 <- numOr(br, "x1", 0.) in push(out, obj((row = rw, x0 = x0, x1 = x1)))) in pure(out);
+let treesHz : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (d, gc) ->
+  let h <- call(d, "rules", ()) in let t0 <- now(d) in let s <- objOf(d, "world") in let gs <- objOf(s, "greats") in let ga <- greatsOf(gs) in let bs <- objOf(s, "bridges") in let ba <- bridgesOf(bs) in
+  let ts <- call(h, "plan_trees", (ga, ba, gc)) in let _ <- timed(d, t0) in let out <- list(()) in
+  let _ <- eachOf(ts, fun _ -> fun t -> let c <- numOr(t, "c", 0.) in let r <- numOr(t, "r", 0.) in let w <- strOr(t, "what") in push(out, obj((c = c, r = r, what = w, part = true)))) in pure(out);
+let itemTarget : (Obj(TkOpq), Obj(TkOpq)) -> Float -> Obj(TkOpq) -> Act(()) = fun (d, out) -> fun _ -> fun it ->
+  let x <- numOr(it, "x", 0.) in let y <- numOr(it, "y", 0.) in let k <- strOr(it, "kind") in let im <- objOf(d, "items") in let e <- objOf(im, k) in let w <- strOr(e, "what") in
+  push(out, obj((c = (use Float in floor(x)), r = (use Float in floor(y)), what = w, item = it)));
+let itemTargets : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun d ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let its <- objOf(s, "items") in let left <- list(()) in
+  let _ <- eachOf(its, fun _ -> fun it -> let t <- has(it, "taken") in if t then pure(()) else push(left, it)) in
+  let ord <- order(d, left, (use Float in gx / 1000), (use Float in gy / 1000)) in let out <- list(()) in let _ <- eachOf(ord, itemTarget(d, out)) in pure(out);
+let treeTargets : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun d ->
+  let s <- objOf(d, "world") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gc = (use Float in gx / 1000) in
+  let on <- planH(d) in if on then treesHz(d, gc) else call(d, "treeTargets", gc);
+let gemTargets : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun d ->
+  let gem <- bytesOf(d, "gem") in let nn <- numOr(d, "nn", 0.) in let ww <- numOr(d, "ww", 0.) in let out <- list(()) in
+  let _ <- each(0, int_of_float(nn), fun i -> let v <- gem[i] in
+    if v == 0 then pure(()) else (let fi = float_of_int(i) in push(out, obj((c = (use Float in fi - ww * floor(fi / ww)), r = (use Float in floor(fi / ww)), what = "💎 a gem", gemAt = fi))))) in
+  let b <- objOf(d, "bot") in let ga <- numOr(b, "gemsAll", 0.) in let n <- lenOf(out) in let _ <- (if (use Float in ga == 0) then setNum(b, "gemsAll", n) else pure(())) in pure(out);
+let targets : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (d, ph) ->
+  if ph == "items" then itemTargets(d) else if ph == "trees" then treeTargets(d) else if ph == "gems" then gemTargets(d) else if ph == "dig" then call(d, "digChunk", ()) else list(());
+let targetsOut : (Obj(TkOpq), String) -> Act(()) = fun (d, ph) -> let q <- targets(d, ph) in setAny(d, "out", q);
+let orderOut : (Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (d, bx, gc, gr) -> let left <- objOf(bx, "a") in let o <- order(d, left, gc, gr) in setAny(d, "out", o);
+let treesOut : (Obj(TkOpq), Float) -> Act(()) = fun (d, gc) -> let on <- planH(d) in if on then (let o <- treesHz(d, gc) in setAny(d, "out", o)) else clear(d, "out")
