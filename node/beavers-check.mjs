@@ -11,7 +11,7 @@ globalThis.window = globalThis; globalThis.self = globalThis; require(fs.realpat
 const ROOT = new URL("../world/", import.meta.url), app = fs.readFileSync(new URL("app.js", ROOT), "utf8"), rd = f => fs.readFileSync(new URL(f, ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const SRC = [grab(/  const lying = [^\n]*\n/), fnOf("setLevel"), fnOf("beaversStepJS")].join("");
+const SRC = ["  const handsHz = () => false, HNH = {}, handsOf = () => null;\n", grab(/  const lying = [^\n]*\n/), fnOf("setLevel"), fnOf("beaversStepJS")].join("");   // (2026-12-02: setLevel a dispatcher, Hands.hz level, its JavaScript setLevelJS)
 const pre = rd("rules/preamble.hz"), world = rd("rules/World.hz");
 const R = Hazel.jitProgram({ preamble: pre, modules: [{ name: "World", text: world }], tail: "(beaver = World.beaver, water_row = World.water_row)" });
 const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "World", text: world }, { name: "Beavers", text: rd("rules/Beavers.hz") }], tail: "Beavers.step" });

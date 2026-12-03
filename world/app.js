@@ -354,10 +354,13 @@
     sweep = 1; wetFrom = 0;   // (0.0.153: the water's pass across goes the same way in every world made, so a run repeats exactly)
     S.works = new Map(); WK.fill(0); S.hearts = 5; S.hurtAt = -1e9; S.faintAt = 0; S.cam.set = false; S.smoke = []; S.parts = []; S.pebbles = []; S.piles = []; S.fallen = []; S.talk = null; hushTalk(); rootChunks.clear(); S.minimapAt = -1e9; S.rain = 0; S.rainAt = S.frame + 60 * 60; S.banner = { text: hand ? "🌈 " + LV.name : "🌍 Gnome world", t: performance.now() };
   }
-  const riverAt = x => S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null;
+  // (2026-12-02; Matthew: "and making the world") the river at a column, by Hazel when the making's hand-overs are (make/Hands.hz river: its index), or riverAtJS
+  const riverAt = x => { if (!handsHz()) return riverAtJS(x); const i = HNH.fn.river(handsOf(), x); return i < 0 ? null : S.rivers[i]; };
+  const riverAtJS = x => S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null;
   const topOf = c => { for (let r = 0; r < WH; r++) if (mat[at(c, r)] !== AIR) return r; return WH; };
   // (a dam's river at the height its logs hold it: World.water_row)
-  function setLevel(h, R) { R.level = R.dam ? h.water_row(R.natural, R.bank, R.dam.logs) : R.natural; }
+  function setLevel(h, R) { if (handsHz()) { HNH.fn.level(handsOf(), h, R); return; } setLevelJS(h, R); }   // (2026-12-02: make/Hands.hz level)
+  function setLevelJS(h, R) { R.level = R.dam ? h.water_row(R.natural, R.bank, R.dam.logs) : R.natural; }
   // ---- (0.0.140; N's idea, through Matthew, 2026-11-26: "He wants digging to be disabled. There is almost no underground structure,
   // except for a gnome house with power ups, and caves with pre-existing tunnels to explore") A level placed by hand, from
   // levels.json: its caves (as the first level's caverns, each where it says, its top so many rows under the land over its
@@ -392,7 +395,9 @@
       across(lx, bx, B.floor); }
     return caves;
   }
-  function makeHand(LV) {
+  // (2026-12-02: the plan's caves, shafts and passages packed for Hazel's making and its caves unpacked, by Hazel: make/Hands.hz hand)
+  function makeHand(LV) { if (!handsHz()) return makeHandJS(LV); const d = handsOf(); HNH.fn.hand(d, LV); return d.out; }
+  function makeHandJS(LV) {
     const K = LV.caves || [], T = LV.tunnels || {}, sh = T.shafts || [], ps = T.passages || [];
     const kc = new Float32Array(K.length * 5), sr = new Float32Array(sh.length * 2), pr = new Float32Array(ps.length * 2), out = new Int32Array(K.length * 5), cells = new Int32Array(K.reduce((n, k) => n + k.w * k.h, 0) + 1), st = new Int32Array(3);
     K.forEach((k, j) => kc.set([k.x, k.w, k.h, k.deep, k.pond ? 1 : 0], j * 5)); sh.forEach((d, j) => sr.set([d.x, d.to], j * 2)); ps.forEach((d, j) => pr.set([d.from, d.to], j * 2));
@@ -961,7 +966,9 @@
   // lodge, a thing to be found or a dam; a river's bed slopes too, under the water; not a one-tile peak (both ways at once)
   const landY = c => oddsHz() ? ODH.fn.landY(oddsOf(), c) : landYJS(c);
   const landYJS = c => surf0[c] + (inside(c, surf0[c]) && shape[at(c, surf0[c])] ? 0.5 : 0);
-  function shapeSurface() {
+  // (2026-12-02: the columns kept level marked, the slopes made and the levelled columns' tops, by Hazel: make/Hands.hz surface)
+  function shapeSurface() { if (handsHz()) { HNH.fn.surface(handsOf()); return; } shapeSurfaceAllJS(); }
+  function shapeSurfaceAllJS() {
     shape.fill(0);
     const busy = new Uint8Array(WW), mark = (x, d = 0) => { for (let c = Math.floor(x) - d; c <= Math.floor(x) + d; c++) if (c >= 0 && c < WW) busy[c] = 1; };
     for (const t of S.trees) if (t.tall) mark(t.x, 2); for (const G of S.greats) mark(G.x, G.half + 3); for (const v of S.villages) mark(v.x0 + 1, 3); for (const L of S.lodges) mark(L.x + L.w / 2, Math.ceil(L.w / 2) + 1);
@@ -1194,10 +1201,10 @@
   // packed into the typed arrays the making reads, and its answers unpacked; makeLandJS, makeUnderJS, makeRiversJS, makeGemsJS,
   // makeBouldersJS and makeWetJS as they were. node/hands-check.mjs
   const HNH = { mode: modeOf("hands"), fn: null, ms: 0, err: "", src: null };
-  function handsBuild() { return partBuild(HNH, "make/preamble.hz", "make/Hands.hz", "Hands", "(land = Hands.land, under = Hands.under, rivers = Hands.rivers, gems = Hands.gems, boulders = Hands.boulders, wet = Hands.wet, caverns = Hands.caverns, ponds = Hands.ponds, finder = Hands.finder, dry = Hands.dry)", true, ["land", "under", "rivers", "gems", "boulders", "wet", "caverns", "ponds", "finder", "dry"]); }
+  function handsBuild() { return partBuild(HNH, "make/preamble.hz", "make/Hands.hz", "Hands", "(land = Hands.land, under = Hands.under, rivers = Hands.rivers, gems = Hands.gems, boulders = Hands.boulders, wet = Hands.wet, caverns = Hands.caverns, ponds = Hands.ponds, finder = Hands.finder, dry = Hands.dry, hand = Hands.hand, surface = Hands.surface, river = Hands.river, level = Hands.level, away = Hands.away, roots = Hands.roots)", true, ["land", "under", "rivers", "gems", "boulders", "wet", "caverns", "ponds", "finder", "dry", "hand", "surface", "river", "level", "away", "roots"]); }
   const handsHz = () => HNH.mode !== "js" && !!HNH.fn && !!MKH.fn;
   let HANDS = null;
-  const handsOf = () => HANDS || (HANDS = { world: S, ww: WW, wh: WH, mat, bg, wat, gem, surf0, pores: PORES, get mk() { return MKH.fn; }, get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; }, riverName: q => riverName(q), caveBusy: x => !!caveBusy(x), cave: CAVE, nn: NN, out: null });
+  const handsOf = () => HANDS || (HANDS = { world: S, ww: WW, wh: WH, mat, bg, wat, gem, surf0, pores: PORES, get mk() { return MKH.fn; }, get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; }, riverName: q => riverName(q), caveBusy: x => !!caveBusy(x), cave: CAVE, nn: NN, root, stone, shape, fix, top, topOf: c => topOf(c), rules: () => H(), rootSet: (h, t, g) => rootSet(h, t, g), out: null });
   function makeLand(p) { if (handsHz()) { HNH.fn.land(handsOf(), p); return; } makeLandJS(p); }
   function makeLandJS(p) {
     const L = p.layers, kinds = Int32Array.from(L, l => l.kind), lens = Int32Array.from(L, l => l.thick.length), offs = new Int32Array(L.length); let n = 0;
@@ -2535,7 +2542,9 @@
   }
   // (each tree's roots and each mushroom's threads, grown in Hazel as they come near the view, a few a frame; the roots tell the
   // water where to go faster)
-  function ensureRoots(x0, x1) {
+  // (2026-12-02: by Hazel, make/Hands.hz roots, when the making's hand-overs are)
+  function ensureRoots(x0, x1) { if (handsHz()) { HNH.fn.roots(handsOf(), x0, x1); return; } ensureRootsJS(x0, x1); }
+  function ensureRootsJS(x0, x1) {
     const h = H(); if (!h || !h.roots || !(S.built && S.built.compiled)) return;
     let n = 0;
     for (const t of S.rootPlan) { if (t.done || t.x < x0 || t.x > x1) continue; if (n++ >= 3) break; t.done = true; rootSet(h, t, true); }
@@ -3724,7 +3733,8 @@
     const per = {}; for (const v of S.villagers) v.rank = per[v.where] = (per[v.where] ?? -1) + 1; for (const v of S.villagers) v.count = per[v.where] + 1;
   }
   // (a villager whose room has flooded has gone up to a dry one: not seen there, nor heard)
-  const villagerAway = v => { const c = Math.floor(v.x), r = Math.floor(v.y - 0.5); return inside(c, r) && wat[at(c, r)] >= 0.5; };
+  const villagerAway = v => handsHz() ? HNH.fn.away(handsOf(), v) : villagerAwayJS(v);   // (2026-12-02: make/Hands.hz away)
+  const villagerAwayJS = v => { const c = Math.floor(v.x), r = Math.floor(v.y - 0.5); return inside(c, r) && wat[at(c, r)] >= 0.5; };
   // (2026-12-02; Matthew: "let's do the world update") The villagers each step by Hazel (step/Village.hz villagers): their walks, the
   // greeting; villagersStepJS, villagerMoveJS, villagerReachJS and villagerInitJS as they were. node/village-check.mjs
   const VGH = { mode: modeOf("village"), fn: null, ms: 0, err: "", src: null };
@@ -9170,7 +9180,7 @@
   const hzSteps = hzBox("steps-hazel", STH.mode !== "js", "🌬️ the world's steps by Hazel (step/Steps.hz): the wind and the leaves, the wild ones, the beavers, the caverns, each round its part; every call the same as the JavaScript's", on => drawMode(STH, "steps", on));
   const hzOdds = hzBox("odds-hazel", ODH.mode !== "js", "🧩 the update's small ones by Hazel (step/Odds.hz): the water's step, its surface, the carpet's ripple, the beavers placed, a frog's lean, the jellyfish's glow, digging's steps, a boulder there, the land's height; every answer the same as the JavaScript's", on => drawMode(ODH, "odds", on));
   const hzBuild = hzBox("build-hazel", BLD.mode !== "js", "🏗️ the world's making in its order by Hazel (make/Build.hz): the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh; every call the same as the JavaScript's", on => drawMode(BLD, "build", on));
-  const hzHands = hzBox("hands-hazel", HNH.mode !== "js", "📦 the making's hand-overs by Hazel (make/Hands.hz): the plan's rows packed for Hazel's making, its answers unpacked; every call the same as the JavaScript's", on => drawMode(HNH, "hands", on));
+  const hzHands = hzBox("hands-hazel", HNH.mode !== "js", "📦 the making's hand-overs by Hazel (make/Hands.hz): the plan's rows packed for Hazel's making, its answers unpacked; a level made by hand, the land's slopes, the river at a column, a river's level, a villager in the water, the roots grown as the gnome goes; every call the same as the JavaScript's", on => drawMode(HNH, "hands", on));
   const hzCache = hzBox("cache-hazel", CCH.mode !== "js", "🖼️ the picture cache by Hazel (draw/Cache.hz): which pictures are kept, painted afresh or let go; every call the same as the JavaScript's", on => drawMode(CCH, "cache", on));
   const hzCanvas = hzBox("canvas-hazel", CNV.mode !== "js", "🧻 the canvases by Hazel (draw/Canvas.hz): each picture's canvas made, given again, let go of and counted, and all let go of when one cannot be made; every call the same as the JavaScript's", on => drawMode(CNV, "canvas", on));
   const hzLine = hzBox("line-hazel", LNH.mode !== "js", "✏️ line art by Hazel (draw/Line.hz): the booklet's and the zine's line canvas, each shape outlined, the shading left out; every call the same as the JavaScript's", on => drawMode(LNH, "line", on));

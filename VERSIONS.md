@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.354 (2026-12-02)
+
+- **Gnome world: the making's last JavaScript by Hazel** (the making at 100%). world/make/Hands.hz also does what makeHand, shapeSurface, riverAt, setLevel, villagerAway and ensureRoots did: a level made by hand (its caves, shafts and passages packed for Hazel's making, each cave unpacked into the world's caves); the land's slopes (the columns kept level under tall and great trees, villages' doors, lodges, things to find, the start and the dams marked, the levelled columns' tops again); the river at a column; a river's level under its dam; a villager in the water; the roots grown as the gnome goes, three trees at a time. Each one's JavaScript stays as its twin (makeHandJS, shapeSurfaceAllJS, riverAtJS, setLevelJS, villagerAwayJS, ensureRootsJS), chosen in ⚙️ Hazel/JS Balance with the hand-overs. planLerp, used only by the land's and water's twins, is filed with them. node/hands-check.mjs runs each against its twin on made-up worlds.
+
 ## 0.0.353 (2026-12-02)
 
 - **Gnome world: the caverns' and the finishing hand-overs by Hazel** (the making toward 100%). world/make/Hands.hz also does what makeCaverns, makePonds, makeFinder and makeDry did: the columns busy for caverns (by a village, a river, a great tree), Hazel's making carving them and each cavern unpacked (its place, size, cells, pond or not); the caverns packed for their ponds and each one's lowest row and pond's top put back; the gem finder's place, or none; the drying tiles. node/hands-check.mjs now makes 7 plans both ways with these too (357 hand-overs): all the same.
