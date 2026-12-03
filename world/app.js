@@ -7600,6 +7600,7 @@
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
       { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
       { pre: "draw/preamble.hz", mod: "draw/HudMain.hz", name: "HudMain", tail: "(hud = HudMain.hud, popWord = HudMain.popWord, toggleMap = HudMain.toggleMap, powerNote = HudMain.powerNote)", trim: true, needs: ["hud", "popWord", "toggleMap", "powerNote"] },   // (0.0.384: the HUD each frame, a fifth)
+      { pre: "draw/preamble.hz", mod: "draw/HudTour.hz", name: "HudTour", tail: "(tourWatch = HudTour.tourWatch)", trim: true, needs: ["tourWatch"] },   // (0.0.389: the tour's eye, a seventh)
       { pre: "draw/preamble.hz", mod: "draw/HudAgenda.hz", name: "HudAgenda", tail: "(agenda = HudAgenda.agenda)", trim: true, needs: ["agenda"] },   // (0.0.388: the speed run's agenda, a sixth)
       { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
@@ -8052,7 +8053,7 @@
   let SHARE_H = null;
   const shareHolders = () => SHARE_H || (SHARE_H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, data: DTH, make: MKH,
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, data: DTH, tour: HDH, make: MKH,
       input: { get mode() { return KEYH.installed ? "act" : "js"; } }, toggles: { get mode() { return ridesHz() ? "act" : "js"; } }, menus: { get mode() { return menusHz() ? "act" : "js"; } } });   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
   function hazelShareBy() { if (hudHz() && HDH.fn.shareBy) { HDH.fn.shareBy(PFT); return PFT.out; } return hazelShareByJS(); }
   function hazelShareByJS() {
@@ -9754,7 +9755,10 @@
     for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) { if (wakeTill[(r >> WSH) * WBC + (c >> WSH)] < S.frame) continue; const w = wat[r * WW + c]; if (w > 0.02 && w < 0.98) return true; }
     return false;
   }
-  function tourWatch() {
+  // (^ticket(938), 0.0.389) the tour's eye by draw/HudTour.hz tourWatch when the HUD is Hazel's (tourWatchJS the twin); its table TWT
+  const TWT = { s: S, tour: TOUR, bot: BOT, water: WATER, get vw() { return VW; }, get vh() { return VH; }, landY: x => landY(x), waterInView: () => waterInView(), tourShow: id => tourShow(id) };
+  function tourWatch() { if (hudHz() && HDH.fn.tourWatch) HDH.fn.tourWatch(TWT); else tourWatchJS(); }
+  function tourWatchJS() {
     const g = S.g; if (!g || !TOUR.on) return;
     const w = TOUR.was, fire = id => { if (!TOUR.shown.has(id) && !TOUR.queue.includes(id)) TOUR.queue.push(id); };
     let items = 0; for (const it of S.items) if (it.taken) items++;

@@ -1,20 +1,20 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.388",
- "base": 320926,
+ "version": "0.0.389",
+ "base": 319629,
  "baseBy": {
-  "glue": 162840,
+  "glue": 163302,
   "checks": 38496,
   "machinery": 14558,
   "input": 9586,
   "state": 7933,
   "files": 9823,
   "switches": 43772,
-  "sound": 6241,
+  "sound": 6244,
   "helpers": 3380,
   "making": 165,
   "menus": 7433,
-  "tour": 8596,
+  "tour": 6834,
   "data": 64,
   "rides": 5401,
   "update": 2638
@@ -154,9 +154,15 @@
   },
   "hud": {
    "label": "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box; the cell's words",
-   "hazel": 63000,
-   "js": 26594,
+   "hazel": 55515,
+   "js": 24170,
    "cat": "hud"
+  },
+  "tour": {
+   "label": "the tour and the speed run's agenda: the tour's eye (each step, the stops it sees) and the agenda above the 📊 box (built with the HUD's part)",
+   "hazel": 17702,
+   "js": 4188,
+   "cat": "tour"
   },
   "pick": {
    "label": "the diggers' picture",

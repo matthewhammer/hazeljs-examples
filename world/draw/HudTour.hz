@@ -1,0 +1,91 @@
+# The tour's eye, in Hazel (^ticket(938), 0.0.389; the page's tourWatchJS, a seventh program of the HUD's part): at each step of the speed run while the 🧭 tour is on, what the gnome and the world just did, each a stop of the tour queued once, in the page's order (a step, the wind, a jump, a thing picked up, a greeting, a bird near, a climb, a new target, a dig, a gem, a falling boulder, a swim, the water, a beaver's tree, a frog's tongue, new roots); what it saw kept for the next step; the next stop shown once the last has had 7 s (the page's tourShow). The page hands over S (s), TOUR (tour), BOT (bot), WATER (water), the view's size (vw, vh), landY, waterInView and tourShow #
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setObj : (Obj(FmOpq), String, Obj(FmOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+# (a field as JavaScript reads it true; one not there is false) #
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let nz : Float -> Bool = fun x -> (use Float in x == x) && !(use Float in x == 0);
+let fabs : Float -> Float = fun x -> if (use Float in x < 0) then (use Float in 0 - x) else x;
+# a field that is null (undefined would cross as ()) #
+let isNull : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let v <- objOf(o, k) in let j <- host("JSON") in let nl <- call(j, "parse", "null") in let ob <- host("Object") in call(ob, "is", (v, nl));
+# a stop queued, unless it was shown or is queued already #
+let fire : (Obj(FmOpq), String) -> Act(()) = fun (tour, id) ->
+  let sh <- objOf(tour, "shown") in let a <- call(sh, "has", id) in let q <- objOf(tour, "queue") in let b <- call(q, "includes", id) in
+  if a || b then pure(()) else (let _ <- call(q, "push", id) in pure(()));
+let fireIf : (Obj(FmOpq), Bool, String) -> Act(()) = fun (tour, c, id) -> if c then fire(tour, id) else pure(());
+let inView : ((Float, Float, Float, Float), Float, Float) -> Bool = fun (v, x, y) ->
+  case v | (cx, cy, vw, vh) => (use Float in x >= cx - 1) && (use Float in x <= cx + vw + 1) && (use Float in y >= cy - 1) && (use Float in y <= cy + vh + 1) end;
+# ---- what it counts: the things taken, the trees felled (and those in view) #
+let takenOf : Obj(FmOpq) -> Act(Float) = fun its ->
+  let n <- numOr(its, "length", 0.) in let acc <- (let ob <- host("Object") in construct(ob, ())) in let _ <- setNum(acc, "n", 0.) in
+  let _ <- each(0, int_of_float(n), fun j -> (let it <- call(its, "at", float_of_int(j)) in let tk <- has(it, "taken") in if tk then (let c <- numOr(acc, "n", 0.) in setNum(acc, "n", (use Float in c + 1))) else pure(()))) in numOr(acc, "n", 0.);
+let felledOf : (Obj(FmOpq), Obj(FmOpq), (Float, Float, Float, Float)) -> Act((Float, Float)) = fun (d, s, v) ->
+  let ts <- objOf(s, "trees") in let n <- numOr(ts, "length", 0.) in let acc <- (let ob <- host("Object") in construct(ob, ())) in let _ <- setNum(acc, "all", 0.) in let _ <- setNum(acc, "seen", 0.) in
+  let _ <- each(0, int_of_float(n), fun j -> (let t <- call(ts, "at", float_of_int(j)) in let al <- has(t, "alive") in
+    if al then pure(()) else (let a <- numOr(acc, "all", 0.) in let _ <- setNum(acc, "all", (use Float in a + 1)) in let tx <- numOr(t, "x", 0.) in let ly <- call(d, "landY", tx) in
+      if inView(v, tx, ly) then (let b <- numOr(acc, "seen", 0.) in setNum(acc, "seen", (use Float in b + 1))) else pure(())))) in
+  let a <- numOr(acc, "all", 0.) in let b <- numOr(acc, "seen", 0.) in pure((a, b));
+# ---- whether any of a list answers yes (the birds near, a boulder falling in view, a frog's tongue out in view) #
+let anyOf : (Obj(FmOpq), Obj(FmOpq) -> Act(Bool)) -> Act(Bool) = fun (l, p) ->
+  let n <- numOr(l, "length", 0.) in let acc <- (let ob <- host("Object") in construct(ob, ())) in let _ <- setNum(acc, "yes", 0.) in
+  let _ <- each(0, int_of_float(n), fun j -> (let x <- call(l, "at", float_of_int(j)) in let y <- p(x) in if y then setNum(acc, "yes", 1.) else pure(()))) in
+  let y <- numOr(acc, "yes", 0.) in pure((use Float in y > 0));
+let birdNear : (Obj(FmOpq), Float, Float) -> Act(Bool) = fun (s, gx, gy) ->
+  let hb <- has(s, "birds") in if !hb then pure(false) else
+  (let bs <- objOf(s, "birds") in anyOf(bs, fun b -> (let k <- field_or(b, "kind", "") in let bx <- numOr(b, "x", 0.) in let by <- numOr(b, "y", 0.) in
+     pure(!(k == "hawk") && (use Float in fabs(bx - gx) < 10) && (use Float in fabs(by - gy) < 6)))));
+# a new target: the last step's (null or one) not this one #
+let newWay : (Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (w, bot) ->
+  let r <- host("Reflect") in let hk <- call(r, "has", (w, "cur")) in let wd <- defined(w, "cur") in let wn <- isNull(w, "cur") in let bc <- has(bot, "cur") in
+  if !(hk && (wd || wn) && bc) then pure(false) else (let bv <- objOf(bot, "cur") in let wv <- objOf(w, "cur") in let ob <- host("Object") in let same <- call(ob, "is", (bv, wv)) in pure(!same));
+# ---- the stops, in the page's order #
+let firesA : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Float) -> Act(()) = fun (s, tour, g, w, items) ->
+  let vx <- numOr(g, "vx", 0.) in let _ <- fireIf(tour, nz(vx), "step") in let wn <- numOr(s, "windNow", 0.) in let _ <- fireIf(tour, (use Float in fabs(if nz(wn) then wn else 0.) > 0.3), "wind") in
+  let ev <- numOr(g, "ev", 0.) in let _ <- fireIf(tour, (use Float in ev == 2), "jump") in let wi <- defined(w, "items") in let wit <- numOr(w, "items", 0.) in let _ <- fireIf(tour, wi && (use Float in items > wit), "pickup") in
+  let tk <- has(s, "talk") in fireIf(tour, tk, "greet");
+let firesB : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (s, tour, g, w, bot) ->
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let bn <- birdNear(s, (use Float in gx / 1000), (use Float in gy / 1000)) in let _ <- fireIf(tour, bn, "bird") in
+  let cl <- has(g, "climb") in let ph <- field_or(bot, "phase", "") in let _ <- fireIf(tour, cl && ph == "trees", "climb") in
+  let nw <- newWay(w, bot) in let _ <- fireIf(tour, nw, "way") in let ev <- numOr(g, "ev", 0.) in fireIf(tour, (use Float in ev == 1), "dig");
+let firesC : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), (Float, Float, Float, Float), Float) -> Act(()) = fun (d, s, tour, g, w, v, found) ->
+  let wf <- defined(w, "found") in let wfd <- numOr(w, "found", 0.) in let _ <- fireIf(tour, wf && (use Float in found > wfd), "gem") in
+  let bs <- objOf(s, "boulders") in let fb <- anyOf(bs, fun b -> (let fl <- has(b, "falling") in let c <- numOr(b, "c", 0.) in let r <- numOr(b, "r", 0.) in pure(fl && inView(v, c, r)))) in let _ <- fireIf(tour, fb, "boulder") in
+  let sw <- has(g, "swim") in fireIf(tour, sw, "swim");
+let waterNow : (Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (d, s) ->
+  let fr <- numOr(s, "frame", 0.) in let wa <- objOf(d, "water") in let act <- has(wa, "act") in let bt <- has(wa, "built") in
+  if (use Float in fr - 30 * floor(fr / 30) == 0) && act && bt then (let b <- objOf(wa, "built") in let ok <- has(b, "ok") in if ok then call(d, "waterInView", ()) else pure(false)) else pure(false);
+let firesD : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), (Float, Float, Float, Float), Float, Float) -> Act(()) = fun (d, s, tour, w, v, felledIn, roots) ->
+  let wt <- waterNow(d, s) in let _ <- fireIf(tour, wt, "water") in let wfi <- defined(w, "felledIn") in let wfv <- numOr(w, "felledIn", 0.) in let _ <- fireIf(tour, wfi && (use Float in felledIn > wfv), "beaver") in
+  let hf <- has(s, "frogs") in let fr <- numOr(s, "frame", 0.) in
+  let tg <- (if hf then (let fs <- objOf(s, "frogs") in anyOf(fs, fun f -> (let t <- numOr(f, "tongue", (use Float in 0 / 0)) in let x <- numOr(f, "x", 0.) in let y <- numOr(f, "y", 0.) in pure((use Float in t == fr) && inView(v, x, y))))) else pure(false)) in
+  let _ <- fireIf(tour, tg, "frog") in let wr <- defined(w, "roots") in let wrv <- numOr(w, "roots", 0.) in fireIf(tour, wr && (use Float in roots > wrv), "roots");
+# a field there, holding undefined (as {cur: BOT.cur} with none): defined with no value, so no undefined crosses #
+let undefinedAt : (Obj(FmOpq), String) -> Act(()) = fun (o, k) ->
+  let ob <- host("Object") in let ds <- construct(ob, ()) in let r <- host("Reflect") in let _ <- call(r, "set", (ds, "writable", true)) in let _ <- call(r, "set", (ds, "enumerable", true)) in
+  let _ <- call(r, "set", (ds, "configurable", true)) in let _ <- call(r, "defineProperty", (o, k, ds)) in pure(());
+# ---- what it saw, kept for the next step; BOT's target kept as it is (null, or the one) #
+let remember : (Obj(FmOpq), Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (tour, bot, items, felled, felledIn, found, roots) ->
+  let w <- (let ob <- host("Object") in construct(ob, ())) in let _ <- setNum(w, "items", items) in let _ <- setNum(w, "felled", felled) in let _ <- setNum(w, "felledIn", felledIn) in
+  let _ <- setNum(w, "found", found) in let _ <- setNum(w, "roots", roots) in let dn <- defined(bot, "cur") in let nl <- isNull(bot, "cur") in
+  let _ <- (if dn || nl then (let c <- objOf(bot, "cur") in setObj(w, "cur", c)) else undefinedAt(w, "cur")) in setObj(tour, "was", w);
+let showNext : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, tour) ->
+  let q <- objOf(tour, "queue") in let n <- numOr(q, "length", 0.) in let pf <- host("performance") in let t <- call(pf, "now", ()) in let at <- numOr(tour, "at", (use Float in 0 / 0)) in
+  if nz(n) && (use Float in t - at > 7000) then (let id <- call(q, "shift", ()) in let _ <- call(d, "tourShow", id) in pure(())) else pure(());
+let viewOf : (Obj(FmOpq), Obj(FmOpq)) -> Act((Float, Float, Float, Float)) = fun (d, s) ->
+  let cam <- objOf(s, "cam") in let cx <- numOr(cam, "x", 0.) in let cy <- numOr(cam, "y", 0.) in let vw <- numOr(d, "vw", 0.) in let vh <- numOr(d, "vh", 0.) in pure((cx, cy, vw, vh));
+# what it counts this step: the things taken, the trees felled and those in view, the gems found, the root sets #
+let countsOf : (Obj(FmOpq), Obj(FmOpq), (Float, Float, Float, Float)) -> Act((Float, Float, Float, Float, Float)) = fun (d, s, v) ->
+  let its <- objOf(s, "items") in let items <- takenOf(its) in let tr <- felledOf(d, s, v) in let fd0 <- numOr(s, "found", 0.) in let rs <- objOf(s, "rootSets") in let roots <- numOr(rs, "length", 0.) in
+  case tr | (felled, felledIn) => pure((items, felled, felledIn, (if nz(fd0) then fd0 else 0.), roots)) end;
+let watch : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, tour) ->
+  let g <- objOf(s, "g") in let w <- objOf(tour, "was") in let bot <- objOf(d, "bot") in let v <- viewOf(d, s) in let cs <- countsOf(d, s, v) in
+  case cs
+  | (items, felled, felledIn, found, roots) => (let _ <- firesA(s, tour, g, w, items) in let _ <- firesB(s, tour, g, w, bot) in let _ <- firesC(d, s, tour, g, w, v, found) in let _ <- firesD(d, s, tour, w, v, felledIn, roots) in
+      let _ <- remember(tour, bot, items, felled, felledIn, found, roots) in showNext(d, tour))
+  end;
+# ---- the tour's eye (the page's tourWatchJS): nothing without a gnome or with the tour off #
+let tourWatch : Obj(FmOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "s") in let tour <- objOf(d, "tour") in let hg <- has(s, "g") in let on <- has(tour, "on") in
+  if hg && on then watch(d, s, tour) else pure(())

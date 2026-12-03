@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.389 (2026-12-03)
+
+- **Gnome world: the tour's eye in Hazel** (^ticket(938)). New world/draw/HudTour.hz, a seventh program of the HUD's part: at each step of the speed run while the 🧭 tour is on, what the gnome and the world just did (a step, the wind, a jump, a thing picked up, a greeting, a bird near, a climb, a new target, a dig, a gem, a falling boulder, a swim, the water, a beaver's tree, a frog's tongue, new roots), each a stop queued once in the page's order, what it saw kept for the next step, the next stop shown once the last has had 7 s. The page's tourWatchJS the twin. New node/tour-check.mjs (in the hudtext check's job): 3,000 steps one after another, 353 stops shown, all 16 kinds, all the same. The tour and the agenda counted in the 🗺️ tour row (17.7k of Hazel; 6.8k of JavaScript left).
+
 ## 0.0.388 (2026-12-03)
 
 - **Gnome world: the speed run's agenda in Hazel** (^ticket(938)). New world/draw/HudAgenda.hz, a sixth program of the part 🖼️ the HUD: the agenda above the 📊 box, hidden while no run goes, its font and place as the box's, its steps ticked when whole (⚠ when one was left short), what the run does now, written again only when its words change (Hazel's strings have no escapes: its double quotes are the host's). The page's agendaDrawJS the twin. New node/agenda-check.mjs (in the hudtext check's job): 3,000 made-up moments of a run, 21,927 changes, all the same.
