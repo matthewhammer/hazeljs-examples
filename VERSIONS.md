@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.382 (2026-12-03)
+
+- **Gnome world: the 📊 Developer box's numbers in Hazel** (^ticket(947)). New world/draw/HudPerf.hz, a fourth program of the part 🖼️ the HUD: the frames a second, a frame's time and the worst of the last second, the world's steps (and the speed run's bot) and the drawing, the three costliest parts of the drawing; the box's width (never narrower), the 🌰 share counted again each half second, where the bar is for the pointer, and the box and the bubble asked of the page's perfBox and shareBubble (both Hazel's when the HUD is). The page's drawPerfJS the twin. New node/hudperf-check.mjs (in the hudtext check's job): 2,000 made-up frames, 1,841 boxes and 555 bubbles, every call and everything kept the same.
+
 ## 0.0.381 (2026-12-03)
 
 - **Gnome world: the 🌰 bubble drawn in Hazel** (^ticket(947)). New world/draw/HudShare.hz, a third program of the part 🖼️ the HUD: the rows (the partly Hazel by Hazel's share, the parts meant to stay JavaScript last in blue, the whole), each row's share, bar, counts and segment of the whole, the title, the bubble's measures; the page's shareBubbleJS the twin, its dispatcher handing over the counts and the versions. New node/hudshare-check.mjs (in the hudtext check's job): 400 made-up counts, 478,592 calls on the canvas, all the same.

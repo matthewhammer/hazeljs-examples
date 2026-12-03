@@ -1,0 +1,71 @@
+# The 📊 Developer box's numbers and its place, in Hazel (^ticket(947), 0.0.382; the page's drawPerfJS, a fourth program of the HUD's part): the frames a second, a frame's time and the worst of the last second; the world's steps (and the speed run's bot) and the drawing; the three costliest parts of the drawing. The box as wide as its widest usual line from the start, never narrower; the 🌰 share counted again each half second; the box drawn by the page's perfBox (draw/Hud.hz's), the bubble by the page's shareBubble while the bar is pointed at or opened. The page hands over its PERF (perf), HUDB (hudb), BOT (bot), S (s), SHARE (share), the canvas's height (cvh), and perfBox, bubble and shareNow (the share, or null) #
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setObj : (Obj(FmOpq), String, Obj(FmOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "Boolean", (v, 0.));
+let rnd : Float -> Float = fun v -> use Float in floor(v + 0.5);
+let tw : (Obj(FmOpq), String) -> Act(Float) = fun (c, t) -> let m <- call(c, "measureText", t) in field_or(m, "width", 0.);
+# ---- a list of times: its sum (in order), its mean (none: 0), its most #
+let sumOf : Obj(FmOpq) -> Act(Float) = fun a ->
+  let n <- numOr(a, "length", 0.) in let acc <- (let ob <- host("Object") in construct(ob, ())) in let _ <- setNum(acc, "t", 0.) in
+  let _ <- each(0, int_of_float(n), fun j -> (let v <- call(a, "at", float_of_int(j)) in let t <- numOr(acc, "t", 0.) in setNum(acc, "t", (use Float in t + v)))) in numOr(acc, "t", 0.);
+let avgOf : (Obj(FmOpq), String) -> Act(Float) = fun (p, k) -> let a <- objOf(p, k) in let n <- numOr(a, "length", 0.) in let s <- sumOf(a) in pure((use Float in s / float_max(1, n)));
+let maxFrom : (Obj(FmOpq), Float, Float, Float) -> Act(Float) = fun (a, i, n, m) ->
+  if (use Float in i >= n) then pure(m) else (let v <- call(a, "at", i) in maxFrom(a, (use Float in i + 1), n, (use Float in float_max(m, v))));
+# ---- the drawing's parts, costliest first (as listed, ties), the first three #
+let entriesFrom : (Obj(FmOpq), Float, Float) -> Act([(String, Float)]) = fun (es, i, n) ->
+  if (use Float in i >= n) then pure([]) else
+  (let rf <- host("Reflect") in let e <- call(es, "at", i) in let k <- call(rf, "get", (e, 0.)) in let v <- call(rf, "get", (e, 1.)) in let rest <- entriesFrom(es, (use Float in i + 1), n) in pure((k, v) :: rest));
+let insP : ((String, Float), [(String, Float)]) -> [(String, Float)] = fun (x, l) ->
+  case l | [] => [x] | y :: more => (case (x, y) | ((ka, a), (kb, b)) => if (use Float in a >= b) then x :: l else y :: insP(x, more) end) end;
+let sortP : [(String, Float)] -> [(String, Float)] = fun l -> case l | [] => [] | x :: more => insP(x, sortP(more)) end;
+let topText : ([(String, Float)], Float) -> String = fun (l, n) ->
+  case l
+  | [] => ""
+  | e :: more => if (use Float in n >= 3) then "" else (case e | (k, v) => (if (use Float in n > 0) then " · " else "") ++ k ++ " " ++ to_fixed(v, 1) ++ topText(more, (use Float in n + 1)) end)
+  end;
+# ---- the box's three lines, as the page's array, and the frames a second #
+let linesOf : (Obj(FmOpq), Obj(FmOpq)) -> Act((Obj(FmOpq), Float)) = fun (p, bot) ->
+  let fr <- avgOf(p, "frames") in let fa <- objOf(p, "frames") in let nf <- numOr(fa, "length", 0.) in let f0 <- call(fa, "at", 0.) in let worst <- maxFrom(fa, 1., nf, f0) in
+  let ticks <- avgOf(p, "ticks") in let draws <- avgOf(p, "draws") in let on <- has(bot, "on") in let bots <- avgOf(p, "bots") in
+  let pts <- objOf(p, "parts") in let ob <- host("Object") in let es <- call(ob, "entries", pts) in let ne <- numOr(es, "length", 0.) in let top <- entriesFrom(es, 0., ne) in
+  let fps = (use Float in 1000 / float_max(1, fr)) in let arrC <- host("Array") in let arr <- construct(arrC, ()) in
+  let _ <- call(arr, "push", (to_fixed(fps, 0) ++ " fps · " ++ to_fixed(fr, 1) ++ " ms a frame · worst " ++ to_fixed(worst, 0) ++ " ms",
+    "world " ++ to_fixed(ticks, 1) ++ " ms" ++ (if on then " (🏃 bot " ++ to_fixed(bots, 1) ++ ")" else "") ++ " · drawing " ++ to_fixed(draws, 1) ++ " ms", topText(sortP(top), 0.))) in pure((arr, fps));
+# the box's width: as wide as its widest usual line from the start (each font), wider if a line needs it, and then it stays #
+let boxW : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(Float) = fun (c, p, ls) ->
+  let font <- field_or(c, "font", "") in let bf <- field_or(p, "boxFont", "") in
+  let _ <- (if font == bf then pure(()) else (let _ <- setStr(p, "boxFont", font) in let w0 <- tw(c, "100 fps · 100.0 ms a frame · worst 1000 ms") in setNum(p, "boxW", (use Float in w0 + 16)))) in
+  let bw <- numOr(p, "boxW", 0.) in let l1 <- call(ls, "at", 0.) in let l2 <- call(ls, "at", 1.) in let l3 <- call(ls, "at", 2.) in let w1 <- tw(c, l1) in let w2 <- tw(c, l2) in let w3 <- tw(c, l3) in
+  let w = (use Float in float_max(float_max(bw, w1 + 16), float_max(w2 + 16, w3 + 16))) in let _ <- setNum(p, "boxW", w) in pure(w);
+# the 🌰 share, counted again each half second (30 of the world's frames); whether there is one #
+let shareOn : Obj(FmOpq) -> Act(Bool) = fun d ->
+  let sh <- objOf(d, "share") in let s <- objOf(d, "s") in let fr <- numOr(s, "frame", 0.) in let at <- numOr(sh, "at", 0.) in
+  let _ <- (if (use Float in fr - at > 30) || (use Float in at < 0) then (let _ <- setNum(sh, "at", fr) in let v <- call(d, "shareNow", ()) in setObj(sh, "pct", v)) else pure(())) in
+  let pct <- objOf(sh, "pct") in let num <- host("Number") in call(num, "isFinite", pct);
+# where the bar is, for the pointer (none without a bar) #
+let barBox : (Obj(FmOpq), Float, Float, Float, Float) -> Act(()) = fun (p, w, lh, y1, bh) ->
+  if (use Float in bh != 0) then
+    (let ob <- host("Object") in let b <- construct(ob, ()) in let _ <- setNum(b, "x0", 10.) in let _ <- setNum(b, "y0", (use Float in y1 + 4 + 3 * lh - 2)) in
+     let _ <- setNum(b, "x1", (use Float in 10 + w)) in let _ <- setNum(b, "y1", (use Float in y1 + lh * 3 + 8 + bh)) in setObj(p, "barBox", b))
+  else (let j <- host("JSON") in let n <- call(j, "parse", "null") in setObj(p, "barBox", n));
+let placed : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Float, Float, Float, Float, Float) -> Act(()) = fun (c, d, p, hb, ls, w, lh, y1, bh, fps) ->
+  let _ <- setNum(hb, "fpsTop", y1) in let _ <- setNum(hb, "fpsW", w) in let _ <- call(d, "perfBox", (c, ls, 10., y1, w, lh, bh, fps)) in let _ <- barBox(p, w, lh, y1, bh) in
+  let hov <- has(p, "shareHover") in let opn <- has(p, "shareOpen") in
+  let _ <- (if (use Float in bh != 0) && (hov || opn) then call(d, "bubble", (c, (use Float in 10 + w + 8), (use Float in y1 + lh * 3 + 8 + bh), lh)) else pure(())) in
+  call(c, "restore", ());
+let perfOn : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Float) -> Act(()) = fun (c, d, p, hb, cvh) ->
+  let bot <- objOf(d, "bot") in let lf <- linesOf(p, bot) in
+  case lf
+  | (ls, fps) => (let _ <- call(c, "save", ()) in let _ <- call(c, "setTransform", (1., 0., 0., 1., 0., 0.)) in
+      let _ <- setStr(c, "font", js_string(rnd((use Float in float_max(11, cvh / 60)))) ++ "px ui-monospace, monospace") in
+      let lh = (use Float in float_max(13, cvh / 50)) in let y = (use Float in cvh - 10 - lh * 3 - 8) in let w <- boxW(c, p, ls) in let sh <- shareOn(d) in
+      let bh = (if sh then rnd((use Float in lh * 0.85)) else 0.) in placed(c, d, p, hb, ls, w, lh, (use Float in y - bh), bh, fps))
+  end;
+# ---- the box (the page's drawPerfJS): none while 📊 Developer is off or before a frame is timed #
+let perf : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (c, d) ->
+  let p <- objOf(d, "perf") in let hb <- objOf(d, "hudb") in let cvh <- numOr(d, "cvh", 0.) in let _ <- setNum(hb, "fpsTop", (use Float in cvh - 10)) in let _ <- setNum(hb, "fpsW", 0.) in
+  let on <- has(p, "on") in let fa <- objOf(p, "frames") in let nf <- numOr(fa, "length", 0.) in
+  if !on || (use Float in nf == 0) then pure(()) else perfOn(c, d, p, hb, cvh)

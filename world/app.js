@@ -7597,7 +7597,8 @@
   function hudBuild() {   // (0.0.378, ^ticket(947): and the HUD's words, draw/HudText.hz, a program of its own)
     return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] }]);   // (0.0.381: and the 🌰 bubble, a third program)
+      { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
+      { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf)", trim: true, needs: ["perf"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
@@ -8109,7 +8110,12 @@
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); mix(i, bx + bw + 12 + cw + 12, byy, bt, false); };
     rows.forEach(([l, a, b], i) => { if (i < stay0) row(i, l, a, b, false); else inv(i, l, a, b); }); row(rows.length, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, as on the dashboard)
   }
-  function drawPerf() {
+  // (^ticket(947), 0.0.382) the 📊 Developer box's numbers and its place by draw/HudPerf.hz perf when the HUD is Hazel's (drawPerfJS the
+  // twin): the page hands over its records and the canvas's height, its perfBox and shareBubble to draw with, and the share (or null)
+  const PFT = { perf: PERF, hudb: HUDB, bot: BOT, s: S, share: SHARE, get cvh() { return cv.height; }, perfBox: (c, ls, x, y, w, lh, bh, fps) => perfBox(c, ls, x, y, w, lh, bh, fps),
+    bubble: (c, x, foot, lh) => shareBubble(c, x, foot, lh), shareNow: () => { try { return hazelShare(); } catch (e) { return null; } } };
+  function drawPerf() { if (hudHz() && HDH.fn.perf) HDH.fn.perf(ctx, PFT); else drawPerfJS(); }
+  function drawPerfJS() {
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
     if (!PERF.on || !PERF.frames.length) return; const c = ctx, avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
     const fr = avg(PERF.frames), fps = 1000 / Math.max(1, fr), worst = Math.max(...PERF.frames), top = Object.entries(PERF.parts).sort((a, b) => b[1] - a[1]).slice(0, 3);
