@@ -47,4 +47,81 @@ let cellWords : (Obj(FmOpq), Obj(FmOpq)) -> Act(String) = fun (d, g) ->
   case place
   | (c, r, how) => (let ok <- inside(d, c, r) in
       if !ok then pure("") else (let m <- cellOf(d, "mat", c, r) in let w <- cellOf(d, "wat", c, r) in if (use Float in m == 0) then airWords(d, c, r, how, w) else groundWords(d, g, c, r, how, m, w)))
-  end
+  end;
+# ---- the status line's words (the page's hudWordsJS, out of hud()): the speed run's, the hearts, the gems, what is had and ridden, the wind, where the gnome is and the place's name; into o (line, hearts, where, place, gems) #
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let sub : (Obj(FmOpq), String, String) -> Act(Bool) = fun (o, k, f) -> let h <- has(o, k) in if h then (let x <- objOf(o, k) in has(x, f)) else pure(false);
+let setAny : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let fresh : () -> Act(Obj(FmOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+# a number as JavaScript reads it true: not zero, not NaN #
+let nz : Float -> Bool = fun x -> (use Float in x == x) && !(use Float in x == 0);
+let rep : (String, Float) -> String = fun (s, n) -> if (use Float in n >= 1) then s ++ rep(s, (use Float in n - 1)) else "";
+let orQ : Float -> String = fun x -> if nz(x) then js_string(x) else "?";
+# the things taken, of a list: all of them (taken), the cat heads (cats), and whether the finder is (finder); into acc, in one walk #
+let counts : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (its, acc) ->
+  let n <- numOr(its, "length", 0.) in let _ <- setNum(acc, "taken", 0.) in let _ <- setNum(acc, "cats", 0.) in let _ <- setNum(acc, "finder", 0.) in
+  each(0, int_of_float(n), fun j -> (let it <- call(its, "at", float_of_int(j)) in let tk <- has(it, "taken") in
+    if tk then (let k <- field_or(it, "kind", "") in let t <- numOr(acc, "taken", 0.) in let _ <- setNum(acc, "taken", (use Float in t + 1)) in
+      if k == "cathead" then (let c <- numOr(acc, "cats", 0.) in setNum(acc, "cats", (use Float in c + 1))) else if k == "finder" then setNum(acc, "finder", 1.) else pure(()))
+    else pure(())));
+let gemsOf : (Obj(FmOpq), Obj(FmOpq)) -> Act(String) = fun (s, acc) ->
+  let need <- numOr(s, "catNeed", 0.) in let total <- numOr(s, "gemTotal", 0.) in let found <- numOr(s, "found", 0.) in let ct <- numOr(s, "coinTotal", 0.) in
+  let pts <- numOr(s, "points", 0.) in let cats <- numOr(acc, "cats", 0.) in let cs <- objOf(s, "coins") in let ca <- fresh(()) in
+  let _ <- (if nz(ct) then counts(cs, ca) else pure(())) in let coins <- numOr(ca, "taken", 0.) in
+  pure((if nz(need) && !nz(total) then "🐱 " ++ js_string(if (use Float in cats < need) then cats else need) ++ " / " ++ js_string(need)
+        else "💎 " ++ js_string(if nz(found) then found else 0.) ++ " / " ++ js_string(if nz(total) then total else 0.))
+    ++ (if nz(ct) then "  🪙 " ++ js_string(coins) ++ " / " ++ js_string(ct) else "") ++ (if nz(pts) then "  🌈 " ++ js_string(pts) else ""));
+# the land's row under a column: a river's natural level less four, else the land as made #
+let landOf : (Obj(FmOpq), Float) -> Act(Float) = fun (d, x) ->
+  let rv <- call(d, "riverAt", x) in let isr <- truthy(rv) in
+  if isr then (let nat <- numOr(rv, "natural", 0.) in pure((use Float in nat - 4))) else (let m <- host("Math") in let c <- call(m, "floor", x) in cellOf(d, "surf", c, 0.));
+# the first place the gnome is in (one under the ground only deeper than three) #
+let placeName : (Obj(FmOpq), Float, Float) -> Act(String) = fun (s, gx, depth) ->
+  let ps <- objOf(s, "places") in let n <- numOr(ps, "length", 0.) in let acc <- fresh(()) in let _ <- setAny(acc, "name", "") in let _ <- setNum(acc, "hit", 0.) in
+  let _ <- each(0, int_of_float(n), fun j -> (let hit <- numOr(acc, "hit", 0.) in if (use Float in hit > 0) then pure(()) else
+    (let p <- call(ps, "at", float_of_int(j)) in let x0 <- numOr(p, "x0", nan) in let x1 <- numOr(p, "x1", nan) in let u <- has(p, "under") in
+     if (use Float in gx >= x0) && (use Float in gx <= x1) && (!u || (use Float in depth > 3)) then (let nm <- field_or(p, "name", "") in let _ <- setNum(acc, "hit", 1.) in setAny(acc, "name", nm)) else pure(())))) in
+  field_or(acc, "name", "");
+let whereOf : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Bool, Obj(FmOpq)) -> Act(()) = fun (d, s, g, hg, o) ->
+  let x <- numOr(g, "x", 0.) in let y <- numOr(g, "y", 0.) in let gx = (if hg then (use Float in x / 1000) else 0.) in
+  let land <- (if hg then landOf(d, gx) else pure(0.)) in let m <- host("Math") in let dp <- call(m, "round", (use Float in y / 1000 - land)) in let depth = (if hg then dp else 0.) in
+  let sw <- has(g, "swim") in let un <- has(g, "under") in
+  let wh = (if hg && (sw || un) then (if un then "🫧 under the water" else "🏊 swimming") else if (use Float in depth > 1) then "🕳️ " ++ js_string(depth) ++ " m down"
+            else if (use Float in depth < 0 - 2) then "🌳 " ++ js_string((use Float in 0 - depth)) ++ " m up" else "🌿 on the land") in
+  let place <- placeName(s, gx, depth) in let _ <- setAny(o, "where", wh) in setAny(o, "place", place);
+let windOf : Float -> String = fun w0 ->
+  let wv = (if (use Float in w0 == w0) then w0 else 0.) in let wa = (if (use Float in wv < 0) then (use Float in 0 - wv) else wv) in
+  (if (use Float in wa < 0.15) then "calm" else if (use Float in wa < 0.45) then "a breeze" else if (use Float in wa < 0.8) then "windy" else "a gale") ++ " " ++
+  (if (use Float in wa < 0.15) then "" else rep((if (use Float in wv > 0) then "→" else "←"), (if (use Float in wa < 0.45) then 1. else if (use Float in wa < 0.8) then 2. else 3.)));
+# the speed run's: its clock, and its digging or its finds #
+let clockOf : Float -> String = fun f -> let mi = (use Float in floor(f / 60)) in let mm = (use Float in mi - 60 * floor(mi / 60)) in
+  "🏃 " ++ js_string((use Float in floor(f / 3600))) ++ ":" ++ (if (use Float in mm < 10) then "0" else "") ++ js_string(mm);
+let runOf : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(String) = fun (d, s, acc) ->
+  let bot <- objOf(d, "bot") in let on <- has(bot, "on") in let ph <- field_or(bot, "phase", "") in let fr <- numOr(bot, "frames", 0.) in
+  if !on then pure("") else if ph == "dig" then
+    (let all <- numOr(bot, "digAll", 0.) in let left <- numOr(bot, "digLeft", 0.) in let a <- call(d, "numf", (use Float in all - left)) in let b <- call(d, "numf", all) in
+     pure(clockOf(fr) ++ " · ⛏️ " ++ a ++ " of " ++ b ++ " dug (" ++ js_string(if nz(all) then (use Float in floor((all - left) * 100 / all)) else 0.) ++ "%)  "))
+  else (let bi <- numOr(bot, "items", nan) in let tk <- numOr(acc, "taken", 0.) in let its <- objOf(s, "items") in let n <- numOr(its, "length", 0.) in
+    let bp <- numOr(bot, "parts", nan) in let pa <- numOr(bot, "partsAll", 0.) in let bg <- numOr(bot, "gems", nan) in let ga <- numOr(bot, "gemsAll", 0.) in
+    pure(clockOf(fr) ++ " · " ++ ph ++ " · " ++ js_string((use Float in bi + tk - bi)) ++ "/" ++ js_string(n) ++ " · 🌳 " ++ js_string(bp) ++ "/" ++ orQ(pa) ++ " · 💎 " ++ js_string(bg) ++ "/" ++ orQ(ga) ++ "  "));
+# what is had and ridden: carrots, Clover, the carpet, the cat tail, the jellyfish #
+let flagsOf : Obj(FmOpq) -> Act(String) = fun s ->
+  let cr <- numOr(s, "carrots", 0.) in let rd <- sub(s, "ride", "on") in let ch <- sub(s, "carpet", "have") in let co <- sub(s, "carpet", "on") in
+  let to <- sub(s, "tail", "on") in let tf <- (if to then (let t <- objOf(s, "tail") in numOr(t, "fly", 0.)) else pure(0.)) in let jh <- sub(s, "jelly", "have") in let jo <- sub(s, "jelly", "on") in
+  pure((if nz(cr) then "  🥕 " ++ js_string(cr) else "") ++ (if rd then "  🐇" else "") ++ (if ch then (if co then "  🧞 flying" else "  🧞") else "")
+    ++ (if to then (if (use Float in tf > 0) then "  🐈 flying" else "  🐈") else "") ++ (if jh then (if jo then "  🪼 flying" else "  🪼") else ""));
+let gearOf : (Obj(FmOpq), Float) -> Act(String) = fun (g, fd) ->
+  let gear <- has(g, "gear") in let cl <- has(g, "climbPack") in let tool <- numOr(g, "tool", 0.) in
+  pure((if gear then "  🤿" else "") ++ (if (use Float in fd > 0) then "  🧭" else "") ++ (if cl then "  🧗" else "")
+    ++ (if nz(tool) then (if (use Float in tool >= 3) then "  ⛏️⚒️" else if (use Float in tool >= 2) then "  ⚒️" else "  ⛏️") else ""));
+let lineOf : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, g, o, acc) ->
+  let run <- runOf(d, s, acc) in let hearts <- field_or(o, "hearts", "") in let gems <- field_or(o, "gems", "") in let flags <- flagsOf(s) in let wv <- numOr(s, "windNow", 0.) in
+  let wh <- field_or(o, "where", "") in let place <- field_or(o, "place", "") in let fd <- numOr(acc, "finder", 0.) in let gear <- gearOf(g, fd) in
+  setAny(o, "line", run ++ hearts ++ "  " ++ gems ++ flags ++ "  🍃 " ++ windOf(wv) ++ "  " ++ wh ++ gear ++ (if place == "" then "" else "  ·  " ++ place));
+# ---- the status line's words (the page's hudWords; g the gnome, hg whether there is one) #
+let hudWords : (Obj(FmOpq), Obj(FmOpq), Bool, Obj(FmOpq)) -> Act(()) = fun (d, g, hg, o) ->
+  let s <- objOf(d, "s") in let its <- objOf(s, "items") in let acc <- fresh(()) in let _ <- counts(its, acc) in let _ <- whereOf(d, s, g, hg, o) in
+  let gems <- gemsOf(s, acc) in let hs <- numOr(s, "hearts", nan) in let _ <- setAny(o, "hearts", rep("❤️", hs) ++ rep("🤍", (use Float in 5 - hs))) in let _ <- setAny(o, "gems", gems) in
+  lineOf(d, s, g, o, acc)

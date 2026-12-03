@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.380 (2026-12-03)
+
+- **The 🌰 bubble: the parts meant to stay JavaScript last, in blue** (Matthew: "keep this blue in the first bar count, and right justified, to indicate that it's intended to stay as JS"; "do a similar blue and right centering for the lines above it that we've discussed will not be ported"; "put all of these special blue categories last, just before the totals row"). The page's state, loading and files, saves and checks, the Hazel/JS switches, starting Hazel and 🔌 calling Hazel: each its share of all the code in blue, its bar filled from the right, its characters as every row's (0 Hazel · 153k JS; the glue's "of all · goal 0" gone), last, just above the whole. The dashboard's table the same.
+- **📋 data and state in two rows** (Matthew: "divide this row into two, so that we can get to 100% on one of them, and leave the other as 0"): 📋 constants, the game's tables (9k, to Hazel by ^ticket(937)), and 🗄️ the page's state (5k: the world's and the run's records, the tile arrays, the caches, the settings), which stays JavaScript. The library's address counted with starting Hazel.
+- **Gnome world: the status line's words in Hazel** (^ticket(947)). world/draw/HudText.hz hudWords: the speed run's clock and its digging or finds, the hearts, the gems (or the cat heads) and coins and rainbow points, what is had and ridden, the wind, where the gnome is (swimming, under the water, how deep or high) and the place's name, the digger and the gear; the page's hudWordsJS (out of hud()) the twin. node/hudtext-check.mjs: 4,000 made-up states, every line and its parts the same.
+
 ## 0.0.379 (2026-12-03)
 
 - **The 🌰 bubble's numbers in their most natural suffix** (Matthew: "Each number uses the most natural suffix. They don't all use millions"): k up to 999k, and M with three places only past that (Hazel's whole, 1.232M), as on the dashboard. 0.0.377 and 0.0.378 had put every number in M.

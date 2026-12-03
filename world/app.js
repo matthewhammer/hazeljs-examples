@@ -7596,7 +7596,7 @@
   const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
   function hudBuild() {   // (0.0.378, ^ticket(947): and the HUD's words, draw/HudText.hz, a program of its own)
     return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords)", trim: true, needs: ["cellWords"] }]);
+      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords)", trim: true, needs: ["cellWords", "hudWords"] }]);
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
@@ -7935,8 +7935,26 @@
   // the gnome's digger (read by the page: the digger may be undefined), a number with one place
   let HUDTXT = null;
   const hudTextOf = () => HUDTXT || (HUDTXT = { get mat() { return mat; }, get wat() { return wat; }, get ww() { return WW; }, get wh() { return WH; }, about: ABOUT, names: NAME, pores: PORES,
-    boulderAt: (c, r) => boulderAt(c, r), digStepsOf: (m, r, g) => digSteps(m, r, g.tool), fixed1: x => x.toFixed(1), granite: GRANITE, mason: MASON, timber: TIMBER });
+    boulderAt: (c, r) => boulderAt(c, r), digStepsOf: (m, r, g) => digSteps(m, r, g.tool), fixed1: x => x.toFixed(1), granite: GRANITE, mason: MASON, timber: TIMBER,
+    s: S, bot: BOT, surf: surf0, riverAt: x => riverAt(x), numf: n => NUMF.format(n) });
   function cellWords(g) { return hudHz() && HDH.fn.cellWords ? HDH.fn.cellWords(hudTextOf(), g) : cellWordsJS(g); }
+  // (^ticket(947)) the status line's words, out of hud(): the speed run's, the hearts, the gems, what is had and ridden, the wind,
+  // where the gnome is and the place's name; by draw/HudText.hz hudWords when the HUD is Hazel's (hudWordsJS the twin), into one
+  // record the page keeps (line, hearts, where, place, gems)
+  const HWO = { line: "", hearts: "", where: "", place: "", gems: "" }, NO_G = {};
+  function hudWords(g) { if (hudHz() && HDH.fn.hudWords) { HDH.fn.hudWords(hudTextOf(), g || NO_G, !!g, HWO); return HWO; } return hudWordsJS(g, HWO); }
+  function hudWordsJS(g, o) {
+    const hearts = "❤️".repeat(Math.max(0, S.hearts)) + "🤍".repeat(Math.max(0, 5 - S.hearts));
+    const RV = g ? riverAt(g.x / 1000) : null, land = g ? (RV ? RV.natural - 4 : surf0[Math.floor(g.x / 1000)]) : 0, depth = g ? Math.round(g.y / 1000 - land) : 0;
+    const where = g && (g.swim || g.under) ? (g.under ? "🫧 under the water" : "🏊 swimming") : depth > 1 ? `🕳️ ${depth} m down` : depth < -2 ? `🌳 ${-depth} m up` : "🌿 on the land";
+    const gx = g ? g.x / 1000 : 0, place = (S.places.find(p => gx >= p.x0 && gx <= p.x1 && (!p.under || depth > 3)) || { name: "" }).name;
+    const wv = S.windNow || 0, wa = Math.abs(wv), windWord = wa < 0.15 ? "calm" : wa < 0.45 ? "a breeze" : wa < 0.8 ? "windy" : "a gale", arrows = wa < 0.15 ? "" : (wv > 0 ? "→" : "←").repeat(wa < 0.45 ? 1 : wa < 0.8 ? 2 : 3);
+    const runWord = BOT.on && BOT.phase === "dig" ? `🏃 ${Math.floor(BOT.frames / 3600)}:${String(Math.floor(BOT.frames / 60) % 60).padStart(2, "0")} · ⛏️ ${NUMF.format(BOT.digAll - BOT.digLeft)} of ${NUMF.format(BOT.digAll)} dug (${BOT.digAll ? Math.floor((BOT.digAll - BOT.digLeft) * 100 / BOT.digAll) : 0}%)  `
+      : BOT.on ? `🏃 ${Math.floor(BOT.frames / 3600)}:${String(Math.floor(BOT.frames / 60) % 60).padStart(2, "0")} · ${BOT.phase} · ${BOT.items + S.items.filter(i => i.taken).length - BOT.items}/${S.items.length} · 🌳 ${BOT.parts}/${BOT.partsAll || "?"} · 💎 ${BOT.gems}/${BOT.gemsAll || "?"}  ` : "";
+    o.hearts = hearts; o.where = where; o.place = place; o.gems = gemWords();
+    o.line = `${runWord}${hearts}  ${o.gems}${S.carrots ? "  🥕 " + S.carrots : ""}${S.ride && S.ride.on ? "  🐇" : ""}${S.carpet && S.carpet.have ? (S.carpet.on ? "  🧞 flying" : "  🧞") : ""}${S.tail && S.tail.on ? (S.tail.fly > 0 ? "  🐈 flying" : "  🐈") : ""}${S.jelly && S.jelly.have ? (S.jelly.on ? "  🪼 flying" : "  🪼") : ""}  🍃 ${windWord} ${arrows}  ${where}${g && g.gear ? "  🤿" : ""}${hasFinder() ? "  🧭" : ""}${g && g.climbPack ? "  🧗" : ""}${g && g.tool ? (g.tool >= 3 ? "  ⛏️⚒️" : g.tool >= 2 ? "  ⚒️" : "  ⛏️") : ""}${place ? "  ·  " + place : ""}`;
+    return o;
+  }
   function cellWordsJS(g) {
     const gc = Math.floor(g.x / 1000), feet = Math.floor((g.y - 1) / 1000);
     let c = gc, r = feet + 1, how = "👣 underfoot";
@@ -7958,18 +7976,11 @@
     ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "top";
     const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
     ctx.font = `${Math.round(18 * k)}px sans-serif`;
-    const hearts = "❤️".repeat(Math.max(0, S.hearts)) + "🤍".repeat(Math.max(0, 5 - S.hearts));
-    const RV = g ? riverAt(g.x / 1000) : null, land = g ? (RV ? RV.natural - 4 : surf0[Math.floor(g.x / 1000)]) : 0, depth = g ? Math.round(g.y / 1000 - land) : 0;
-    const where = g && (g.swim || g.under) ? (g.under ? "🫧 under the water" : "🏊 swimming") : depth > 1 ? `🕳️ ${depth} m down` : depth < -2 ? `🌳 ${-depth} m up` : "🌿 on the land";
-    const gx = g ? g.x / 1000 : 0, place = (S.places.find(p => gx >= p.x0 && gx <= p.x1 && (!p.under || depth > 3)) || { name: "" }).name;
-    const wv = S.windNow || 0, wa = Math.abs(wv), windWord = wa < 0.15 ? "calm" : wa < 0.45 ? "a breeze" : wa < 0.8 ? "windy" : "a gale", arrows = wa < 0.15 ? "" : (wv > 0 ? "→" : "←").repeat(wa < 0.45 ? 1 : wa < 0.8 ? 2 : 3);
-    const runWord = BOT.on && BOT.phase === "dig" ? `🏃 ${Math.floor(BOT.frames / 3600)}:${String(Math.floor(BOT.frames / 60) % 60).padStart(2, "0")} · ⛏️ ${NUMF.format(BOT.digAll - BOT.digLeft)} of ${NUMF.format(BOT.digAll)} dug (${BOT.digAll ? Math.floor((BOT.digAll - BOT.digLeft) * 100 / BOT.digAll) : 0}%)  `
-      : BOT.on ? `🏃 ${Math.floor(BOT.frames / 3600)}:${String(Math.floor(BOT.frames / 60) % 60).padStart(2, "0")} · ${BOT.phase} · ${BOT.items + S.items.filter(i => i.taken).length - BOT.items}/${S.items.length} · 🌳 ${BOT.parts}/${BOT.partsAll || "?"} · 💎 ${BOT.gems}/${BOT.gemsAll || "?"}  ` : "";
+    const gx = g ? g.x / 1000 : 0, hw = hudWords(g), line = hw.line;   // (^ticket(947): the words, in Hazel by HudText.hz hudWords, or hudWordsJS)
     { const mb = $("mount"), riding = !!(S.ride && S.ride.on), flying = !!(S.carpet && S.carpet.on), tailed = !!(S.tail && S.tail.on), jellied = !!(S.jelly && S.jelly.on), show = riding || flying || tailed || jellied || nearClover() || !!(S.carpet && S.carpet.have) || !!(S.tail && S.tail.have) || !!(S.jelly && S.jelly.have);
       if (mb) { if (mb.hidden === show) mb.hidden = !show; const which = riding ? "clover" : flying ? "carpet" : tailed ? "tail" : jellied ? "jelly" : nextRide(), icon = which === "carpet" ? "🧞" : which === "tail" ? "🐈" : which === "jelly" ? "🪼" : "🐇", on = String(riding || flying || tailed || jellied);
         if (mb.textContent !== icon) { mb.textContent = icon; mb.title = which === "carpet" ? "The magic carpet: on or off (R)" : which === "tail" ? "The cat tail: on or off (R)" : which === "jelly" ? "The flying jellyfish: on or off (▼ and R)" : "Ride Clover the rabbit: on or off (R); a carrot first"; }
         if (mb.getAttribute("aria-pressed") !== on) mb.setAttribute("aria-pressed", on); } }
-    const line = `${runWord}${hearts}  ${gemWords()}${S.carrots ? "  🥕 " + S.carrots : ""}${S.ride && S.ride.on ? "  🐇" : ""}${S.carpet && S.carpet.have ? (S.carpet.on ? "  🧞 flying" : "  🧞") : ""}${S.tail && S.tail.on ? (S.tail.fly > 0 ? "  🐈 flying" : "  🐈") : ""}${S.jelly && S.jelly.have ? (S.jelly.on ? "  🪼 flying" : "  🪼") : ""}  🍃 ${windWord} ${arrows}  ${where}${g && g.gear ? "  🤿" : ""}${hasFinder() ? "  🧭" : ""}${g && g.climbPack ? "  🧗" : ""}${g && g.tool ? (g.tool >= 3 ? "  ⛏️⚒️" : g.tool >= 2 ? "  ⚒️" : "  ⛏️") : ""}${place ? "  ·  " + place : ""}`;
     // (0.0.176; Matthew: "let's line-wrap that status bar, and avoid overlapping behind the overview map") the line in as many lines
     // as it needs to keep clear of the map in the top right corner, each piece whole (the hearts, the gems, the wind, where), a
     // piece too long for a line (the speed run's) broken at its dots
@@ -7990,7 +8001,7 @@
       if (S.minimapAt === -1e9 || now - (S.minimapT || 0) > 750 || (S.minimapDirty && now - (S.minimapT || 0) > 250)) { minimap(); S.minimapAt = S.frame; S.minimapT = now; S.minimapDirty = false; }
       hudMap(W, k, now, gx, g.y / 1000, document.documentElement.classList.contains("oracle-fs")); }   // (2026-12-02: the overview map and its marks, out of hud(): in Hazel, Hud.hz map, or hudMapJS)   // (2026-12-02: the map's marks, out of hud(): in Hazel, world/draw/Hud.hz mapMarks, or hudMapMarksJS)
     ctx.restore();
-    if (S.frame % 15 === 0) { $("gems").textContent = gemWords(); $("gems").title = `this world's gems: found, and all there are (${S.gems} found in all your worlds)`; $("hearts").textContent = hearts; $("where").textContent = place || where; }
+    if (S.frame % 15 === 0) { $("gems").textContent = hw.gems; $("gems").title = `this world's gems: found, and all there are (${S.gems} found in all your worlds)`; $("hearts").textContent = hw.hearts; $("where").textContent = hw.place || hw.where; }
   }
 
   // (Matthew: "it seems like there are performance challenges now with gnome world"; "can we add a FPS HUD please?") The frame's
@@ -8015,9 +8026,12 @@
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
   const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 applying the game’s rules, and the updates"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
     ["making", "🌍 making the world"], ["hud", "🖼️ the HUD: its drawing, the map, the share bubble"], ["input", "🎮 input: keys, pad, touch (raw events stay JS)"], ["rides", "🐇 the rides and toggles"],
-    ["sound", "🔊 sound, music and voice (audio out stays JS)"], ["menus", "🪟 menus and the window"], ["files", "📂 loading and files (stays JS)"], ["tour", "🗺️ the tour, agenda and about"],
-    ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"], ["data", "📋 data and state: tables, constants"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"],
-    ["machinery", "⚙️ starting Hazel: load, compile (stays JS)"], ["page", "🖱️ the page's other odds"], ["glue", "🔌 calling Hazel (goal: none)"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart", "break apart 'the page: HUD, ...' into separate things")
+    ["sound", "🔊 sound, music and voice (audio out stays JS)"], ["menus", "🪟 menus and the window"], ["files", "📂 loading and files"], ["tour", "🗺️ the tour, agenda and about"],
+    ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"], ["data", "📋 constants: the game's tables"], ["state", "🗄️ the page's state: the world, the run, the tiles, caches"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"],
+    ["machinery", "⚙️ starting Hazel: load, compile"], ["page", "🖱️ the page's other odds"], ["glue", "🔌 calling Hazel: the glue"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart", "break apart 'the page: HUD, ...' into separate things")
+  // (Matthew, 2026-12-03, of the bubble's rows "we've discussed will not be ported": saves and checks, files, switching from JS to Hazel,
+  // starting Hazel, and calling Hazel) the parts meant to stay JavaScript, in the order the bubble lists them, last
+  const STAY_JS = ["state", "files", "checks", "switches", "machinery", "glue"];   // (and, Matthew's next words: the state, apart from the constants)
   function hazelShareBy() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
     for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };
@@ -8046,13 +8060,16 @@
   // running now, a bar as the HUD's, and the characters each way)
   function shareBubble(c, x, foot, lh) {
     const by = hazelShareBy(); if (!by) return; const K = n => Math.round(n / 1000) >= 1000 ? (n / 1e6).toFixed(3) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);   // (Matthew, 2026-12-03: "Each number uses the most natural suffix": k up to 999k, then M with three places, as 1.227M; as on the dashboard)
-    const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), gl = SHARE_CATS.findIndex(([k]) => k === "glue");   // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed; 🔌 last)
-    const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]).map((r, i) => [r, i]).filter(([, i]) => i !== gl).sort((a, b) => pctOf(b[0]) - pctOf(a[0]) || a[1] - b[1]).map(([r]) => r).concat([[SHARE_CATS[gl][1], by.glue.hz, by.glue.js]]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
+    // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed. And
+    // 2026-12-03: the parts meant to stay JavaScript, STAY_JS, last, just above the whole, in blue, their bars filled from the right)
+    const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), cats = SHARE_CATS.map(([k, label], i) => ({ k, i, r: [label, by[k].hz, by[k].js] }));
+    const rows = cats.filter(o => !STAY_JS.includes(o.k)).sort((a, b) => pctOf(b.r) - pctOf(a.r) || a.i - b.i).concat(STAY_JS.map(k => cats.find(o => o.k === k))).map(o => o.r);
+    const stay0 = rows.length - STAY_JS.length; let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
     // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
-    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = Math.max(c.measureText("0.000M Hazel · 000k JS").width, c.measureText("000k JS of all · goal 0").width);
+    const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = c.measureText("0.000M Hazel · 000k JS").width;
     const mw = Math.max(120, lh * 11), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
@@ -8068,17 +8085,19 @@
     // to the total active JS chars": the bar all the code running, the Hazel's segments gold, then the JavaScript's blue, each row's own lit)
     function mix(i, mx, my, mt, all) { const tot = Math.max(1, hz + js); let at = mx;
       const seg = (n, on, off) => { const sw = mw * n / tot; c.fillStyle = all || on ? off[0] : off[1]; c.fillRect(Math.round(at), my, Math.max(1, Math.round(at + sw) - Math.round(at) - 1), mt); at += sw; };
-      for (const [k, a] of rows.map(([, a], k) => [k, a]).filter(([k, a]) => k !== glue && a > 0)) seg(a, k === i, ["#ffb02e", "#6b5a33"]);
-      for (const [k, b] of rows.map(([, , b], k) => [k, b]).filter(([k, b]) => k !== glue && b > 0)) seg(b, k === i, ["#5aa8ff", "#2f4a66"]); }
+      for (const [k, a] of rows.map(([, a], k) => [k, a]).filter(([, a]) => a > 0)) seg(a, k === i, ["#ffb02e", "#6b5a33"]);
+      for (const [k, b] of rows.map(([, , b], k) => [k, b]).filter(([, b]) => b > 0)) seg(b, k === i, ["#5aa8ff", "#2f4a66"]); }
     // (2026-12-01; Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a
-    // different color") the page's side of calling Hazel, last, under the whole: its share of all the code running, which should
-    // go to none (one program, call in place of the replay), a cyan bar filling from the right
-    const glue = rows.length - 1, inv = (i, label, b) => { const ty = y + 4 + (i + 1) * lh, p = b / Math.max(1, hz + js); c.fillStyle = "#e8e2d0"; c.fillText(label, x + 8, ty);
+    // different color"; 2026-12-03: "keep this blue in the first bar count, and right justified, to indicate that it's intended to stay
+    // as JS", "do a similar blue and right centering for the lines above it that we've discussed will not be ported", "match the format of
+    // the lines above for Hazel and JS numbers") a part meant to stay JavaScript: its share of all the code running, in blue, a blue bar
+    // filling from the right; its characters each way and its segment of the whole as every row's
+    const inv = (i, label, a, b) => { const ty = y + 4 + (i + 1) * lh, p = b / Math.max(1, hz + js); c.fillStyle = "#e8e2d0"; c.fillText(label, x + 8, ty);
       c.fillStyle = "#5ad8ff"; c.fillText(`${shareText(p)}%`, x + 8 + lw + 12, ty);
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32), fw = Math.max(1, Math.round(bw * p));
       c.fillStyle = "#3d4a55"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#5ad8ff"; c.fillRect(bx + bw - fw, byy, fw, bt);
-      c.fillStyle = "#c9c3b3"; c.fillText(`${K(b)} JS of all · goal 0`, bx + bw + 12, ty); };
-    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); inv(glue, rows[glue][0], rows[glue][2]); row(glue + 1, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, under calling Hazel, as on the dashboard)
+      c.fillStyle = "#c9c3b3"; c.fillText(`${K(a)} Hazel · ${K(b)} JS`, bx + bw + 12, ty); mix(i, bx + bw + 12 + cw + 12, byy, bt, false); };
+    rows.forEach(([l, a, b], i) => { if (i < stay0) row(i, l, a, b, false); else inv(i, l, a, b); }); row(rows.length, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, as on the dashboard)
   }
   function drawPerf() {
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)

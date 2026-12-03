@@ -39,7 +39,7 @@ const C = [
   ["items", "the things to find and the finder's aim", ["draw/Items.hz"], /^(drawItemsJS|drawAimJS)$/],
   ["hollow", "the stair tree's hollow", ["draw/Hollow.hz"], /^drawHollowJS$/],
   ["pointers", "the pointers at the edge of the view, the words floating up, the gnome's swimming marks and the beavers asleep in their lodges", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS|drawWordsJS|drawSwimMarksJS|lodgeBeaversJS)$/],
-  ["hud", "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box; the cell's words", ["draw/Hud.hz", "draw/HudText.hz"], /^(hudMapMarksJS|hudMapJS|hudBannerJS|hudStatusJS|hudCellJS|hudAirJS|hudNotesJS|perfBoxJS|cellWordsJS)$/],
+  ["hud", "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box; the cell's words", ["draw/Hud.hz", "draw/HudText.hz"], /^(hudMapMarksJS|hudMapJS|hudBannerJS|hudStatusJS|hudCellJS|hudAirJS|hudNotesJS|perfBoxJS|cellWordsJS|hudWordsJS|gemWords)$/],
   ["pick", "the diggers' picture", ["draw/Pick.hz"], /^pickJS$/],
   ["clover", "Clover's way to dry land", ["step/Clover.hz"], /^dryLandJS$/],
   ["sprites", "placing the pictures: the trees swaying, opening and falling, the houses opening, the roots, every picture in its bands", ["draw/Sprites.hz"], /^(drawTreeJS|drawHouseJS|drawRootChunksJS|drawSwayingJS|drawSpriteJS|underTree)$/],
@@ -102,7 +102,7 @@ const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)); let base = res
 const BASE_CATS = [
   // (2026-12-02: the speed run's bot's dispatchers, its part's builder and switch and its hand-over: glue, as every part's; the ⏱ measuring, which drives the page's buttons and
   // times the run, with the checks)
-  ["glue", /^(botStep|botNext|botTargets|botSkip|botReport|botRunDone|botFinish|botPlan|botPlanOld|planOrder|planTreesOf|runsOf|RUNS|runHz|RUH|runBuild|botBuild|botHz|caveLife|holdRiver|dropStones|lerpOn|lerpOff|tailToggle|skyLightning|skyClouds|miscOf|MISC|miscHz|MSH|miscBuild|keysInstall|keysHost|KEYH|musicApply|musicRestore|musicBuild|MUH|placeOfGnome|musicStep|musicOf|MUSICS|musicHz|housePaint|treesPaint|partyDraw|magicPic|skyOfSeed|surfaceView|skyView|wetView|groundView|stairTrees|tailWag|storminess|treePush|ladderPush|insideHouse|treeReach|tileFor|perchAt|perchIndex|stripOf|blitRows|treeFields|dropChunk|dirtyRootsX|dirtyRootsAt|worksGridFrom|workSet|hasFinder|carpetToggle|jellyToggle|rideOnto|mountToggle|ridesHz|ridesOf|RIDETBL|rideToggle|ridePop|padModesHz|padsOf|PADTBL|touchHz|touchOf|TOUCHTBL|touchBuild|padDialogHz|padDialogOf|PADDLG|padDialog|padTaught|hudTextOf|HUDTXT|cellWords)$/], ["machinery", /^(blockedSpec|letsIn)$/], ["rides", /^(mountToggle|ridesCan|useRide|nearClover)$/], ["making", /^lowered$/], ["checks", /^timeSpeedRun$/],
+  ["glue", /^(botStep|botNext|botTargets|botSkip|botReport|botRunDone|botFinish|botPlan|botPlanOld|planOrder|planTreesOf|runsOf|RUNS|runHz|RUH|runBuild|botBuild|botHz|caveLife|holdRiver|dropStones|lerpOn|lerpOff|tailToggle|skyLightning|skyClouds|miscOf|MISC|miscHz|MSH|miscBuild|keysInstall|keysHost|KEYH|musicApply|musicRestore|musicBuild|MUH|placeOfGnome|musicStep|musicOf|MUSICS|musicHz|housePaint|treesPaint|partyDraw|magicPic|skyOfSeed|surfaceView|skyView|wetView|groundView|stairTrees|tailWag|storminess|treePush|ladderPush|insideHouse|treeReach|tileFor|perchAt|perchIndex|stripOf|blitRows|treeFields|dropChunk|dirtyRootsX|dirtyRootsAt|worksGridFrom|workSet|hasFinder|carpetToggle|jellyToggle|rideOnto|mountToggle|ridesHz|ridesOf|RIDETBL|rideToggle|ridePop|padModesHz|padsOf|PADTBL|touchHz|touchOf|TOUCHTBL|touchBuild|padDialogHz|padDialogOf|PADDLG|padDialog|padTaught|hudTextOf|HUDTXT|cellWords|hudWords|HWO|NO_G)$/], ["machinery", /^(blockedSpec|letsIn)$/], ["rides", /^(mountToggle|ridesCan|useRide|nearClover)$/], ["making", /^lowered$/], ["checks", /^timeSpeedRun$/],
   ["bot", new RegExp("(^planOrder$|^planTreesOf$|^bot|^timeSpeedRun$|^digChunk$|^digCount$|^digRand$|^digCan$)")],   // (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it")
   // (2026-12-02, ^ticket(941); Matthew: "I would like to break apart 'the page: HUD, ...' into separate things, especially if some things can
   // easily be ported to Hazel or already are, and some things cannot --- like some aspects of handling raw input, or sound") the page by what it is
@@ -135,10 +135,15 @@ const TWIN_ONLY = (() => { const T = new Set(taken), names = rest.map(([n]) => n
 const HELPER_CATS = [
   ["glue", /^(FX|bugsHazel|hawkHazel|riversH|cloverHz|treesHz|houseHz|thingsHz|pointersHz|hollowHz|itemsHz|pickHz|modeOf|[A-Z]{2,4}H|ITM|HLW|PTR|FRM|TKS|WLT|BLD|ODH|SEARCH|PAOT|CNV)$/],
   ["switches", /^(hz[A-Z]\w*|bal[A-Z]\w*|BALANCE|applyBalance|refreshBalance|PART_\w+|rl[A-Z]\w*|tp[A-Z]\w*|askRestart|setRules|WAYS)$/],
-  ["machinery", /^(jit\w*|JIT\w*|build[A-Z]\w*|inBlocks|codeListings|code|DRAW_MODULES|STEP_MODULES|MAKE_MODULES|H|mergeText|textHash|pumpBQ|BQ\w*|queued|forget|DEFERRED|PROGRAM|WATER_PROGRAM|TNOW)$/],
+  ["machinery", /^(LIB_JIT|jit\w*|JIT\w*|build[A-Z]\w*|inBlocks|codeListings|code|DRAW_MODULES|STEP_MODULES|MAKE_MODULES|H|mergeText|textHash|pumpBQ|BQ\w*|queued|forget|DEFERRED|PROGRAM|WATER_PROGRAM|TNOW)$/],
   ["tour", /^(TOUR\w*|tour\w*|agenda\w*|AGENDA|HEROES|ABOUT|flyTo|WATCH|stamp|heroLook)$/],
   ["page", /^(hazelShare\w*|shareBubble|SHARE\w*|shareText|devPerf|timedDraw|PERF|bug(Hint|Out|Btn|Cap|Row|Copy|Pad)|dev[A-Z]\w*|vp[A-Z]\w*|toggleMap|listen|unzoom|fsWrap|pauser|popWord|spoken|bgStart|bgEnd|mapCv|stopBot|diceRefill|squeeze|b64|unb64|chunk32|tileBytes|setTileBytes|caveHash|P|PADS?|PAD_\w+|TABS|TOUCH\w*|KEYS?|IOS|FS|CANVAS|SPEECH|SAYS_\w+|MUSIC|SND|DJ|HUD\w*|SAVED_ON)$/],
-  ["data", /^([A-Z][A-Z0-9_]*|mat|surf0|dist|cv|frame|spriteCache|colCache|stoneTiles|texCache|fallenLRU|propLRU|words)$/],
+  // (Matthew, 2026-12-03, of "constants to Hazel; the state stays": "divide this row into two, so that we can get to 100% on one of them, and
+  // leave the other as 0") the page's live state and its settings, which stay JavaScript: the world's and the run's records, the tile
+  // arrays, the caches, the parts' switches read from the address and the browser, the levels file, the DOM's root; before the constants
+  ["state", /^(S|BOT|mat|surf0|dist|cv|frame|spriteCache|colCache|stoneTiles|texCache|fallenLRU|propLRU|words|WATER|WATER_WAY|RIVERS|PLAN|FOLK|WAY|CDICE|POOL|Q|KEEPS|LERP|TILES|TILE_BYTES|CAVE|WK|GEMAIM|VIEW|PAINT|WILD|DIGS|CAVEFX|SKYC|RIDEPOP|ROOT|LEVELS|NUMF)$/],
+  // the constant tables (^ticket(937): to Hazel, one precompiled data part): every other name in capitals
+  ["data", /^([A-Z][A-Z0-9_]*)$/],
 ];
 const catOf = n => TWIN_ONLY.has(n) ? "twins" : ((BASE_CATS.find(([, re]) => re.test(n)) || HELPER_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]);
 const baseBy = {}; for (const [n, c] of rest) { const k = catOf(n); baseBy[k] = (baseBy[k] || 0) + c; }
