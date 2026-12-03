@@ -1,22 +1,22 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.367",
- "base": 357734,
+ "version": "0.0.368",
+ "base": 355991,
  "baseBy": {
-  "glue": 147788,
+  "glue": 149063,
   "checks": 27512,
-  "data": 14066,
+  "data": 14075,
   "machinery": 12759,
   "input": 18640,
   "files": 9823,
-  "hud": 28368,
+  "hud": 28470,
   "menus": 20405,
   "switches": 41005,
   "sound": 5522,
   "helpers": 3380,
   "making": 165,
   "tour": 15657,
-  "rides": 12329,
+  "rides": 9200,
   "page": 315
  },
  "parts": {
@@ -256,9 +256,15 @@
   },
   "input": {
    "label": "the game's input: its type (a control held or let go, a command, all let go), each device's events turned into it, and the router doing what each means to the game",
-   "hazel": 8941,
+   "hazel": 8971,
    "js": 753,
    "cat": "input"
+  },
+  "toggles": {
+   "label": "the rides' toggles: the carpet and the jellyfish on or off, a ride taken by name, the mount button choosing what to ride or getting off",
+   "hazel": 7579,
+   "js": 3137,
+   "cat": "rides"
   },
   "music": {
    "label": "the music: the world's tunes as Hazel values, each played as Notes (a voice, MIDI keys, how long, how loud, the echo) on every sixteenth, in its band's style; and which plays where (the DJ: a state and its pure update, its cues mixed in); and the sound effects as data (Tones, Hisses, Runs of MIDI notes); it replaces shared/chip.js's stepsOf for them (not counted here: this counts world/app.js)",

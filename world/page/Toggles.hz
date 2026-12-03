@@ -1,0 +1,80 @@
+# The rides' toggles, in Hazel (^ticket(942) rides batch 1; Matthew, 2026-12-02: "a game-specific Hazel type for input events, and have routing logic in Hazel to handle them when updating game state"). The magic carpet and the flying jellyfish each turned on or off, a ride taken by name, and the mount button (R, or E) choosing what to ride or getting off: the page's carpetToggle, jellyToggle, rideOnto and mountToggle, which stay as the twins. The page hands a table (ridesOf): the world, the bot, the banner (say), what the carpet and the jellyfish would hit, the jellyfish's poof, which ride is on ("" for none), each ride's own toggle by name, whether a ride is had, whether Clover is near, which rides can be taken, the rides' menu, the next ride, and a ride used. Every field is set in the page's own order, so the world reads the same both ways #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let setNum : (Obj(RdOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(RdOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let say : (Obj(RdOpq), String) -> Act(()) = fun (d, text) -> let _ <- call(d, "say", text) in pure(());
+let rideOn : Obj(RdOpq) -> Act(String) = fun d -> call(d, "rideOn", ());
+let toggle : (Obj(RdOpq), String) -> Act(()) = fun (d, k) -> let _ <- call(d, "toggle", k) in pure(());
+let truthOf : (Obj(RdOpq), String, String) -> Act(Bool) = fun (d, f, k) -> let v <- call(d, f, k) in truthy(v);
+# ---- the gnome, its speed let go (the page's S.g = { ...g, vx: 0, vy: 0 }); and up off the ground for a ride that flies, at y (in tiles): its speed and its dig let go #
+let gnomeStill : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (s, g) ->
+  let p <- fresh(()) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
+  let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
+let gnomeUp : (Obj(RdOpq), Obj(RdOpq), Float) -> Act(()) = fun (s, g, y) ->
+  let m <- host("Math") in let ry <- call(m, "round", (use Float in y * 1000)) in
+  let p <- fresh(()) in let _ <- setNum(p, "y", ry) in let _ <- setNum(p, "vx", 0.) in let _ <- setNum(p, "vy", 0.) in
+  let _ <- setBool(p, "ground", false) in let _ <- setBool(p, "climb", false) in let _ <- setBool(p, "swim", false) in let _ <- setBool(p, "under", false) in
+  let _ <- setNum(p, "dc", (use Float in 0 - 1)) in let _ <- setNum(p, "dr", (use Float in 0 - 1)) in let _ <- setNum(p, "dt", 0.) in
+  let ob <- host("Object") in let e <- fresh(()) in let ng <- call(ob, "assign", (e, g, p)) in let r <- host("Reflect") in let _ <- call(r, "set", (s, "g", ng)) in pure(());
+# ---- where a flying ride starts: the gnome's x and y in tiles, lifted a little off the ground or a ladder; and its facing #
+let liftOf : Obj(RdOpq) -> Act(Float) = fun g -> let a <- has(g, "ground") in let b <- has(g, "climb") in pure(if a || b then 0.35 else 0.);
+let faceOf : Obj(RdOpq) -> Act(Float) = fun g -> let f <- numOr(g, "face", 0.) in pure(if (use Float in f < 0) then (use Float in 0 - 1) else 1.);
+# ---- the magic carpet on or off (the page's carpetToggle) #
+let carpetToggle : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let c <- objOf(s, "carpet") in let g <- objOf(s, "g") in let b <- objOf(d, "bot") in
+  let hc <- truthy(c) in let hv <- has(c, "have") in let hg <- truthy(g) in let fa <- has(s, "faintAt") in let bo <- has(b, "on") in
+  if !hc || !hv || !hg || fa || bo then pure(()) else
+  (let ro <- objOf(s, "ride") in let ron <- has(ro, "on") in
+   if ron then say(d, "🐇 Hop off Clover first (R), then fly") else
+   (let con <- has(c, "on") in
+    if con then (let _ <- setBool(c, "on", false) in let _ <- setNum(c, "vy", 0.) in let _ <- setNum(c, "vx", 0.) in let _ <- gnomeStill(s, g) in say(d, "🧞 The carpet rolls itself up, back in your pack"))
+    else (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
+      let hit <- call(d, "carpetHits", (x, y)) in let hb <- truthy(hit) in
+      if hb then say(d, "🧞 No room to unroll the carpet here") else
+      (let _ <- setBool(c, "on", true) in let _ <- setNum(c, "vy", 0.) in let _ <- setNum(c, "vx", 0.) in let fc <- faceOf(g) in let _ <- setNum(c, "face", fc) in
+       let _ <- gnomeUp(s, g, y) in say(d, "🧞 Up on the magic carpet! The arrows fly it; let go and it floats (R to get off)")))));
+# ---- the flying jellyfish on or off (the page's jellyToggle): off whatever else is ridden first, and its speed, beat and lean let go (set as the page's chain does, the lean first) #
+let jellyStill : Obj(RdOpq) -> Act(()) = fun j -> let _ <- setNum(j, "lean", 0.) in let _ <- setNum(j, "beat", 0.) in let _ <- setNum(j, "vy", 0.) in setNum(j, "vx", 0.);
+let offFirst : Obj(RdOpq) -> Act(Bool) = fun d -> let on <- rideOn(d) in if on == "" then pure(false) else (let _ <- toggle(d, on) in let st <- rideOn(d) in pure(!(st == "")));
+let jellyToggle : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let j <- objOf(s, "jelly") in let g <- objOf(s, "g") in let b <- objOf(d, "bot") in
+  let hj <- truthy(j) in let hg <- truthy(g) in let fa <- has(s, "faintAt") in let bo <- has(b, "on") in
+  if !hj || !hg || fa || bo then pure(()) else
+  (let jon <- has(j, "on") in
+   if jon then (let _ <- setBool(j, "on", false) in let _ <- jellyStill(j) in let _ <- gnomeStill(s, g) in let _ <- call(d, "jellyPoof", g) in say(d, "🪼 Back to a gnome again"))
+   else (let stuck <- offFirst(d) in
+     if stuck then pure(()) else
+     (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let lf <- liftOf(g) in let x = (use Float in gx / 1000) in let y = (use Float in gy / 1000 - lf) in
+      let hit <- call(d, "jellyHits", (x, y)) in let hb <- truthy(hit) in
+      if hb then say(d, "🪼 No room to turn into a jellyfish here") else
+      (let _ <- setBool(j, "on", true) in let _ <- jellyStill(j) in let fc <- faceOf(g) in let _ <- setNum(j, "face", fc) in
+       let _ <- gnomeUp(s, g, y) in let g2 <- objOf(s, "g") in let _ <- call(d, "jellyPoof", g2) in
+       say(d, "🪼 A flying jellyfish! ↑ pulses you up like a rocket (hold it to keep pulsing), ← → lean and drift, ↓ sinks, and let go to hover. R to change back")))));
+# ---- a ride taken by name (the page's rideOnto): one not had yet, or Clover not near, says where it is; else its own toggle, and the ride noted as used if it is on now #
+let takeRide : (Obj(RdOpq), String) -> Act(()) = fun (d, which) ->
+  let _ <- toggle(d, which) in let on <- rideOn(d) in if on == which then (let _ <- call(d, "useRide", which) in pure(())) else pure(());
+let rideOnto : (Obj(RdOpq), String) -> Act(()) = fun (d, which) ->
+  if which == "carpet" then (let h <- truthOf(d, "rideHave", "carpet") in if !h then say(d, "🧞 No magic carpet yet: it lies in the farthest room of the hamlet, far right, underground") else takeRide(d, which))
+  else if which == "tail" then (let h <- truthOf(d, "rideHave", "tail") in if !h then say(d, "🐈 No cat tail yet: it lies in the tree house farthest left") else takeRide(d, which))
+  else if which == "jelly" then (let h <- truthOf(d, "rideHave", "jelly") in if !h then say(d, "🪼 No flying jellyfish yet: it waits in a gnome house under the flying level, down a ladder from a hatch") else takeRide(d, which))
+  else if which == "clover" then (let n <- call(d, "nearClover", ()) in let nb <- truthy(n) in if !nb then say(d, "🐇 Clover isn't near: she waits where you left her (◀ and R, beside her)") else takeRide(d, which))
+  else takeRide(d, which);
+# ---- the mount button (the page's mountToggle): with no ride wanted, off the one ridden, or the rides' menu when two or more can be taken, else the one that can or the next; with one wanted, it on or off, off another first #
+let canList : (Obj(RdOpq), [String]) -> Act([String]) = fun (can, ks) ->
+  case ks | [] => pure([]) | k :: rest => (let v <- objOf(can, k) in let t <- truthy(v) in let more <- canList(can, rest) in pure(if t then k :: more else more)) end;
+let mountToggle : (Obj(RdOpq), String) -> Act(()) = fun (d, want) ->
+  let on <- rideOn(d) in
+  if want == "" then
+    (if !(on == "") then toggle(d, on) else
+      (let can <- call(d, "ridesCan", ()) in let n <- canList(can, ["clover", "carpet", "tail", "jelly"]) in
+       case n
+       | _ :: _ :: _ => (let _ <- call(d, "ridePop", true) in pure(()))
+       | k :: [] => rideOnto(d, k)
+       | [] => (let nx <- call(d, "nextRide", ()) in rideOnto(d, nx))
+       end))
+  else if on == want then toggle(d, on)
+  else (let stuck <- offFirst(d) in if stuck then pure(()) else rideOnto(d, want))

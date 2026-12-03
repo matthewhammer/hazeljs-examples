@@ -9,3 +9,5 @@ type Command = + ToggleMap + Build + Mount + MountCarpet + Listen + ListenOnly +
 type Input = + Press(Hold) + Release(Hold) + Do(Command) + LetGoAll in
 type PadEvent = (pointerId = Float) in
 type Elem = (id = String) in
+# (^ticket(942) rides batch 1, page/Toggles.hz) the page's rides table and the objects it holds (the world, a ride, the gnome), each opaque, read and written by name #
+type RdOpq = (opq = Bool) in

@@ -4727,7 +4727,8 @@
     S.g = g;
     pickups();
   }
-  function carpetToggle() {
+  function carpetToggle() { if (ridesHz()) { KEYH.fn.carpetToggle(ridesOf()); return; } carpetToggleJS(); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
+  function carpetToggleJS() {
     const C = S.carpet, g = S.g; if (!C || !C.have || !g || S.faintAt || BOT.on) return;
     const say = text => { S.banner = { text, t: performance.now() }; };
     if (S.ride && S.ride.on) { say("🐇 Hop off Clover first (R), then fly"); return; }
@@ -4803,7 +4804,8 @@
     for (let c = Math.floor(x - 0.38); c <= Math.floor(x + 0.38); c++) for (let r = Math.floor(y - 0.92); r <= rb; r++) {
       if (!inside(c, r)) return true; const i = at(c, r); if (mat[i] !== AIR || boulderAt(c, r)) return true; }
     return false; };
-  function jellyToggle() {
+  function jellyToggle() { if (ridesHz()) { KEYH.fn.jellyToggle(ridesOf()); return; } jellyToggleJS(); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
+  function jellyToggleJS() {
     const J = S.jelly, g = S.g; if (!J || !g || S.faintAt || BOT.on) return;
     const say = text => { S.banner = { text, t: performance.now() }; };
     if (J.on) { J.on = false; J.vx = J.vy = J.beat = J.lean = 0; S.g = { ...g, vx: 0, vy: 0 }; jellyPoof(g); say("🪼 Back to a gnome again"); return; }
@@ -4935,8 +4937,17 @@
   const rideHave = which => (which === "carpet" ? !!(S.carpet && S.carpet.have) : which === "tail" ? !!(S.tail && S.tail.have) : which === "jelly" ? !!(S.jelly && S.jelly.have) : !!(S.mount && S.mount.tame));
   const rideOn = () => (S.ride && S.ride.on ? "clover" : S.carpet && S.carpet.on ? "carpet" : S.tail && S.tail.on ? "tail" : S.jelly && S.jelly.on ? "jelly" : null);
   const RIDE_TOGGLE = { clover: () => rideToggle(), carpet: () => carpetToggle(), tail: () => tailToggle(), jelly: () => jellyToggle() };
+  // (^ticket(942) rides batch 1) the rides' table handed to page/Toggles.hz: the world, the bot, the banner, what the carpet and the jellyfish
+  // would hit, the jellyfish's poof, which ride is on ("" for none), each ride's own toggle by name, a ride had, Clover near, the rides
+  // that can be taken, the rides' menu, the next ride, a ride used
+  const ridesHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.carpetToggle;
+  let RIDETBL = null;
+  const ridesOf = () => RIDETBL || (RIDETBL = { world: S, bot: BOT, say: text => { S.banner = { text, t: performance.now() }; }, carpetHits: (x, y) => carpetHits(x, y), jellyHits: (x, y) => jellyHits(x, y),
+    jellyPoof: g => jellyPoof(g), rideOn: () => rideOn() || "", toggle: k => RIDE_TOGGLE[k](), rideHave: k => rideHave(k), nearClover: () => nearClover(), ridesCan: () => ridesCan(),
+    ridePop: b => ridePop(b), nextRide: () => nextRide(), useRide: k => useRide(k) });
   const rideWanted = () => { const k = S.keys; return k.left && !k.right ? "clover" : k.right && !k.left ? "carpet" : k.up && !k.down ? "tail" : k.down && !k.up ? "jelly" : null; };
-  function rideOnto(which) {
+  function rideOnto(which) { if (ridesHz()) { KEYH.fn.rideOnto(ridesOf(), which); return; } rideOntoJS(which); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
+  function rideOntoJS(which) {
     const say = text => { S.banner = { text, t: performance.now() }; };
     if (which === "carpet" && !rideHave("carpet")) { say("🧞 No magic carpet yet: it lies in the farthest room of the hamlet, far right, underground"); return; }
     if (which === "tail" && !rideHave("tail")) { say("🐈 No cat tail yet: it lies in the tree house farthest left"); return; }
@@ -4987,7 +4998,8 @@
     for (const k in S.keys) S.keys[k] = false;
     S.asking = true; RIDEPOP.at = performance.now(); RIDEPOP.down = null; RIDEPOP.dlg.showModal();
   }
-  function mountToggle(want = rideWanted()) {
+  function mountToggle(want = rideWanted()) { if (ridesHz()) { KEYH.fn.mountToggle(ridesOf(), want || ""); return; } mountToggleJS(want); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
+  function mountToggleJS(want = rideWanted()) {
     const on = rideOn();
     if (!want) { if (on) { RIDE_TOGGLE[on](); return; }
       const can = ridesCan(), n = Object.keys(can).filter(k => can[k]);
@@ -7996,7 +8008,8 @@
     add("rivers", RIVERS.hazel); add("plan", PLAN.hazel); add("way", WAY.hazelOn); add("folk", FOLK.hazel);
     const H = { pebbles: PBH, boulders: BOH, cavelife: CSH, beavers: BVH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, dark: DKH, rooms: RMH, fixtures: FXH, lodges: LDH,
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
-      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH };
+      houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, make: MKH,
+      input: { mode: KEYH.installed ? "act" : "js" }, toggles: { mode: ridesHz() ? "act" : "js" } };   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
     let drawOn = false, stepOn = false, makeOn = false;
     for (const [k, h] of Object.entries(H)) { const on = !!h && h.mode !== "js"; add(k, on); if (on && ["pebbles", "boulders", "cavelife", "drift", "takes", "frogs", "effects", "bot", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "runbot", "misc"].includes(k)) stepOn = true; else if (on && k === "make") makeOn = true; else if (on && k !== "beavers") drawOn = true; }
     if (drawOn) add("draw:types", true); if (stepOn) add("step:types", true); if (makeOn) add("make:types", true);
@@ -8171,8 +8184,8 @@
     pause: () => { const PZ = pauser(); if (PZ) { padLetGo(); PZ.set(true); } } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay)" });
+    let pre, mod, rides; try { [pre, mod, rides] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
     KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }

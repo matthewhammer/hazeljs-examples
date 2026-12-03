@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.368 (2026-12-03)
+
+- **Gnome world: the rides' toggles by Hazel** (^ticket(942), rides batch 1). New world/page/Toggles.hz, built with page/Input.hz when the input is Hazel's: the magic carpet and the flying jellyfish each turned on or off (off whatever else is ridden first, the room checked, the gnome lifted off the ground), a ride taken by name (or where it still lies), and the mount button (R) choosing what to ride: the rides' menu when two or more can be taken, the one that can, or the next; off the one ridden. The page's carpetToggle, jellyToggle, rideOnto and mountToggle stay as the twins. New node/toggles-check.mjs and its job: 600 actions on a world that changes as it goes, 317 calls of the page and 11 kinds of banner, the world the same after each, both ways. 🌰 the share counts it on the rides row.
+- **Fixed: the share bubble left out the input part** (page/Input.hz): it now counts it, and the toggles, when they run in Hazel.
+- **Fixed: node/rides-check.mjs** (the carpet's and the jellyfish's drawing, call by call) stopped at 0.0.340, when the page's carpetBob became a dispatcher to draw/Small.hz: it takes carpetBobJS now (30 states, 4004 calls, the same). Its job, rides frames, runs only on trial/908 branches or by hand, so nothing had run it since 12-01.
+
 ## 0.0.367 (2026-12-03)
 
 - **Gnome world: a fifth batch of small game helpers by Hazel** (^ticket(936)). The part 🧩 the small game helpers (world/step/Misc.hz) also fills in a tree's fields (kept or not, its fall, logs, pile, cuts and pieces, none yet as 0), lets a patch of roots' pictures go, marks the roots' patches over some columns or at a tile to paint again, builds the works' grid from the world's works and sets a work, and says whether the gem finder is had. The page's treeFields, dropChunk, dirtyRootsX, dirtyRootsAt, worksGridFrom, workSet and hasFinder stay as the twins. node/misc-check.mjs adds batch 5: 34 answers and every picture let go, the same both ways; the canvas, placed and roots checks take the twins.

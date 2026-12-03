@@ -51,7 +51,7 @@ function recorder() {
 // ---- made-up states of the carpet and the jellyfish
 let seed = 3131; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const RIDES = [grab(/const RAINBOW = [^\n]*\n/), grab(/const CARPET_FILL = [^\n]*\n/), grab(/  let carpetArt = null;\n/), grab(/const CARPET = [^\n]*\n/), grab(/const carpetBob = [^\n]*\n/),
+const RIDES = [grab(/const RAINBOW = [^\n]*\n/), grab(/const CARPET_FILL = [^\n]*\n/), grab(/  let carpetArt = null;\n/), grab(/const CARPET = [^\n]*\n/), grab(/const carpetBobJS = [^\n]*\n/), "  const carpetBob = carpetBobJS;   // (0.0.368: since 0.0.340 the page's carpetBob is a dispatcher to draw/Small.hz; its JS twin here)\n",
   fnOf("carpetTop"), fnOf("carpetLayerJS"), fnOf("jellyLayerJS"),
   "const HEROES = { dad: { cap: '#dc2626', capDk: '#b91c1c' }, girl: { cap: '#e0287f', capDk: '#b81d66' } }; const heroLook = () => HEROES[S.hero] || HEROES.dad; const jellyGlow = () => S.glow;\n",
   "const newCanvas = (w, h) => ({ key: 'carpet', width: w, height: h, getContext: () => new Proxy({}, { get: (o, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true }) }); const dropCanvas = () => {};\n"].join("");
