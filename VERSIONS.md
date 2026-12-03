@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.361 (2026-12-02)
+
+- **Gnome world: the 🌰 bubble's mix bar, all the code** (Matthew: "a second half, in a different color (blue?) with segments for each non-zero JS component", "proportional to the % of Hazel vs JS"). The bar on each row is now all the code running: the Hazel's segments in gold, then a blue segment for each row with any JavaScript, in the rows' order, each as wide as its share of the whole; the row's own gold and blue segments lit (all of them on the row of all the code running).
+
 ## 0.0.360 (2026-12-02)
 
 - **Gnome world: a game controller's play as Inputs, routed in Hazel** (^ticket(942)). In play (not choosing a ride, not paused, no dialog open), each frame the page reads the controller and hands Hazel its state; world/page/Input.hz's padPlay turns it into Inputs (Press or Release of each control as the stick, the arrows and the buttons want it; Do of build, ride, listen, the map, pause as their buttons are pressed) and routes them as it does the keys. Two new commands, ListenOnly and Pause. node/keys-check.mjs adds 500 frames of made-up controllers: every control, jump and call the same both ways.

@@ -7968,7 +7968,7 @@
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;
     const title = `🌰 Hazel and JavaScript in the code running now, by part (characters) · Gnome world ${ver}${counted && counted !== ver ? ` (counted at ${counted})` : ""}`;
     const lw = Math.max(...rows.map(([l]) => c.measureText(l).width)), nw = c.measureText("100.0%  ").width, bw = Math.max(60, lh * 5), cw = c.measureText("000k JS of all · goal 0").width;
-    const mw = Math.max(90, lh * 8), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
+    const mw = Math.max(120, lh * 11), w = Math.max(c.measureText(title).width, lw + 12 + nw + bw + 12 + cw + 12 + mw) + 16, h = lh * (rows.length + 2) + 12, y = foot - h;
     x = Math.max(4, Math.min(x, cv.width - w - 4));   // (on a narrow screen, moved left to fit, over the frame times)
     c.fillStyle = "rgba(0,0,0,0.78)"; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill();
     c.fillStyle = "#ffb02e"; c.fillText(title, x + 8, y + 4);
@@ -7979,8 +7979,12 @@
     // (2026-12-02; Matthew: "a bar that represents all of the Hazel code thus far that's enabled, and a segment for each non-zero row ...
     // Repeat that bar in each row, highlighting that row's segment. Make the segments go in the order of the rows") all the Hazel running,
     // one segment a row with any, in the rows' order; this row's lit (all of them on the row of all the code running)
-    function mix(i, mx, my, mt, all) { const segs = rows.map(([, a], k) => [k, a]).filter(([k, a]) => k !== glue && a > 0); let at = mx;
-      for (const [k, a] of segs) { const sw = mw * a / Math.max(1, hz); c.fillStyle = all || k === i ? "#ffb02e" : "#6b5a33"; c.fillRect(Math.round(at), my, Math.max(1, Math.round(at + sw) - Math.round(at) - 1), mt); at += sw; } }
+    // (and, Matthew: "a second half, in a different color (blue?) with segments for each non-zero JS component, showing that row's contribution
+    // to the total active JS chars": the bar all the code running, the Hazel's segments gold, then the JavaScript's blue, each row's own lit)
+    function mix(i, mx, my, mt, all) { const tot = Math.max(1, hz + js); let at = mx;
+      const seg = (n, on, off) => { const sw = mw * n / tot; c.fillStyle = all || on ? off[0] : off[1]; c.fillRect(Math.round(at), my, Math.max(1, Math.round(at + sw) - Math.round(at) - 1), mt); at += sw; };
+      for (const [k, a] of rows.map(([, a], k) => [k, a]).filter(([k, a]) => k !== glue && a > 0)) seg(a, k === i, ["#ffb02e", "#6b5a33"]);
+      for (const [k, b] of rows.map(([, , b], k) => [k, b]).filter(([k, b]) => k !== glue && b > 0)) seg(b, k === i, ["#5aa8ff", "#2f4a66"]); }
     // (2026-12-01; Matthew: "and calling Hazel to 0% -- maybe make that category last, and make the bar inverted somehow, and a
     // different color") the page's side of calling Hazel, last, under the whole: its share of all the code running, which should
     // go to none (one program, call in place of the replay), a cyan bar filling from the right
