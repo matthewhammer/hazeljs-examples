@@ -1486,16 +1486,19 @@
   const MUH = { mode: modeOf("music"), fn: null, ms: 0, err: "", src: null, orig: null };
   function musicApply() { const C = window.HazelChip; if (!C || !MUH.fn) return; MUH.orig = MUH.orig || new Map();
     for (let i = 0, n = MUH.fn.count(0); i < n; i++) { const name = MUH.fn.nameAt(i), k = C.SONGS.findIndex(x => x.name === name); if (k < 0) continue; const d = { out: null }, D = C.dub(k);
-      if (!MUH.orig.has(k)) MUH.orig.set(k, [C.SONGS[k].steps, D.steps]); MUH.fn.playedAt(d, i, false); C.SONGS[k].steps = d.out; MUH.fn.playedAt(d, i, true); D.steps = d.out; } }
-  function musicRestore() { const C = window.HazelChip; if (!C || !MUH.orig) return; for (const [k, [a, b]] of MUH.orig) { C.SONGS[k].steps = a; C.dub(k).steps = b; } }
+      if (!MUH.orig.has(k)) MUH.orig.set(k, [C.SONGS[k].steps, D.steps]); MUH.fn.playedAt(d, i, false); C.SONGS[k].steps = d.out; MUH.fn.playedAt(d, i, true); D.steps = d.out; }
+    // (^ticket(944)) the sound effects Hazel has as data (sound/Sfx.hz), each played from its data by the chip (DigSound.events)
+    if (SND && SND.events) { MUH.fx = MUH.fx || new Map(); for (let i = 0, n = MUH.fn.fxCount(0); i < n; i++) { const name = MUH.fn.fxName(i); if (typeof SND[name] !== "function") continue;
+      if (!MUH.fx.has(name)) MUH.fx.set(name, SND[name]); SND[name] = () => { const d = { out: null, duck: 0 }; MUH.fn.effect(d, name); if (d.out) SND.events(d.out, d.duck); }; } } }
+  function musicRestore() { const C = window.HazelChip; if (C && MUH.orig) for (const [k, [a, b]] of MUH.orig) { C.SONGS[k].steps = a; C.dub(k).steps = b; } if (SND && MUH.fx) for (const [name, f] of MUH.fx) SND[name] = f; }
   async function musicBuild() {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MUH.src) { const [pre, tunes, music, dj, play] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music, dj, play }; } }
+    try { if (!MUH.src) { const [pre, tunes, music, dj, play, sfx] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz", "sound/Sfx.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music, dj, play, sfx }; } }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where)" }); }
+    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }, { name: "Sfx", text: MUH.src.sfx }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" }); }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
-    MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.playedAt === "function" && typeof J.value.dj === "function" && typeof J.value.where === "function" ? J.value : null;
+    MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.playedAt === "function" && typeof J.value.effect === "function" && typeof J.value.dj === "function" && typeof J.value.where === "function" ? J.value : null;
     if (!MUH.fn) { MUH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built"; return { ok: false, err: MUH.err }; }
     try { if (MUH.mode !== "js") musicApply(); } catch (e) { MUH.err = String(e && e.message || e); MUH.fn = null; return { ok: false, err: MUH.err }; }
     MUH.ms = TNOW() - t0; return { ok: true, compiled: true, ms: Math.round(MUH.ms), err: "" };

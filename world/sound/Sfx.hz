@@ -1,0 +1,59 @@
+# The sound effects as Hazel values (^ticket(944)): dig/sound.js's, but the dig's own two (each a little different, by a count the music's drum fill shares). Each an Effect: its Sounds from its start, and how much it ducks the music. And each written into the form the page's chip plays (the page's DigSound.events) #
+let tn : (String, Int, Int, Float, Float, Float) -> Sound = fun (w, a, b, at, dur, vol) -> Tone(w, a, b, at, dur, vol, (use Float in 0 - 1));
+let tv : (String, Int, Int, Float, Float, Float, Float) -> Sound = fun (w, a, b, at, dur, vol, vib) -> Tone(w, a, b, at, dur, vol, vib);
+let hs : (Float, Float, Float, String, Float) -> Sound = fun (at, dur, vol, f, hz) -> Hiss(at, dur, vol, f, hz, (use Float in 0 - 1));
+let fx : ([Sound], Float) -> Effect = fun (ss, d) -> (sounds = ss, duck = d);
+let effect : String -> [Effect] = fun n ->
+  if n == "gem" then [fx([Run(0., [88, 93, 100], 0.05, "eighth", 0.18), hs(0.1, 0.12, 0.08, "highpass", 7000.)], 0.25)]
+  else if n == "flash" then [fx([tn("sine", 84, 96, 0., 0.2, 0.16), hs(0., 0.16, 0.08, "highpass", 5000.)], 0.)]
+  else if n == "caught_mon" then [fx([Run(0., [76, 79, 84, 88], 0.06, "quarter", 0.2)], 0.25)]
+  else if n == "wobble" then [fx(map([0, 1, 2, 3, 4], fun i -> tn("triangle", 50 + (if i == 1 || i == 3 then 2 else 0), 49, (use Float in float_of_int(i) * 0.07), 0.04, 0.14)) @ [hs(0., 0.33, 0.05, "bandpass", 400.)], 0.)]
+  else if n == "land" then [fx([tn("triangle", 40, 26, 0., 0.22, 0.45), hs(0., 0.1, 0.18, "lowpass", 500.)], 0.3)]
+  else if n == "squash" then [fx([tn("triangle", 45, 28, 0., 0.25, 0.45), hs(0., 0.12, 0.2, "lowpass", 600.), tv("triangle", 60, 72, 0.16, 0.2, 0.25, 20.), Run(0.36, [79, 84], 0.08, "quarter", 0.16)], 0.5)]
+  else if n == "caught" then [fx([Run(0., [74, 71, 67, 62], 0.12, "quarter", 0.2), tn("triangle", 43, 38, 0.48, 0.4, 0.4)], 0.6)]
+  else if n == "cleared" then [fx([Run(0., [72, 76, 79, 84, 88], 0.09, "quarter", 0.22), tv("quarter", 91, 91, 0.45, 0.7, 0.2, 18.), tn("triangle", 48, 48, 0.45, 0.7, 0.4)], 0.7)]
+  else if n == "letgo" then [fx([tn("triangle", 86, 64, 0., 0.35, 0.14)], 0.)]
+  else if n == "crushed" then [fx([tn("triangle", 40, 26, 0., 0.22, 0.45), Run(0.2, [79, 75, 72, 67], 0.18, "triangle", 0.22), tn("triangle", 43, 36, 0.92, 0.6, 0.4)], 0.8)]
+  else if n == "splash" then [fx([hs(0., 0.35, 0.22, "bandpass", 1300.), tn("sine", 62, 76, 0., 0.1, 0.14), tn("sine", 80, 86, 0.12, 0.06, 0.1)], 0.2)]
+  else if n == "low" then [fx([tn("sine", 84, 96, 0., 0.07, 0.16), tn("sine", 86, 98, 0.1, 0.07, 0.12)], 0.)]
+  else if n == "drowned" then [fx(map([0, 1, 2, 3, 4, 5], fun i -> tn("sine", 86 - i * 3, 92 - i * 3, (use Float in float_of_int(i) * 0.08), 0.06, 0.15)) @ [tn("triangle", 43, 38, 0.5, 0.4, 0.35)], 0.6)]
+  else if n == "gear" then [fx([Run(0., [79, 84, 88, 91, 96], 0.05, "eighth", 0.18), hs(0.2, 0.2, 0.08, "highpass", 6000.), tv("sine", 100, 100, 0.25, 0.3, 0.1, 16.)], 0.35)]
+  else if n == "burn" then [fx([hs(0., 0.45, 0.2, "highpass", 3500.), tn("triangle", 72, 96, 0.05, 0.35, 0.16), Run(0.3, [84, 88, 91], 0.06, "eighth", 0.14)], 0.4)]
+  else if n == "love" then [fx([Run(0., [76, 80, 83, 88], 0.07, "quarter", 0.2), tv("sine", 92, 92, 0.3, 0.4, 0.14, 14.)], 0.4)]
+  else if n == "pew" then [fx([tn("sine", 88, 100, 0., 0.08, 0.08)], 0.)]
+  else if n == "blast" then [fx([tn("sine", 76, 100, 0., 0.18, 0.16), Run(0.08, [91, 95, 98], 0.04, "eighth", 0.12), hs(0., 0.15, 0.06, "highpass", 6500.)], 0.2)]
+  else if n == "won" then [fx([tn("triangle", 79, 86, 0., 0.22, 0.2), Run(0.22, [84, 88, 91, 96], 0.07, "quarter", 0.2), tv("sine", 96, 96, 0.5, 0.45, 0.12, 14.)], 0.5)]
+  else if n == "start" then [fx([Run(0., [67, 72, 76], 0.09, "quarter", 0.22), tv("quarter", 79, 79, 0.27, 0.4, 0.22, 14.)], 0.)]
+  else if n == "over" then [fx([Run(0., [79, 76, 72], 0.2, "quarter", 0.22), tv("quarter", 67, 67, 0.6, 0.7, 0.22, 18.), tn("triangle", 43, 43, 0.6, 0.7, 0.4)], 0.6)]
+  else if n == "croak" then [fx(concat(map([0, 1], fun i -> [tv("quarter", 41, 38, (use Float in float_of_int(i) * 0.17), 0.11, 0.11, 25.), hs((use Float in float_of_int(i) * 0.17), 0.09, 0.05, "bandpass", 600.)])), 0.)]
+  else if n == "chirp" then [fx([tn("sine", 96, 101, 0., 0.045, 0.05), tn("sine", 98, 103, 0.08, 0.04, 0.05)], 0.)]
+  else if n == "robin" then [fx([tn("sine", 91, 95, 0., 0.09, 0.05), tn("sine", 94, 89, 0.13, 0.09, 0.05), tn("sine", 93, 97, 0.27, 0.08, 0.05)], 0.)]
+  else if n == "jay" then [fx([tn("quarter", 84, 78, 0., 0.2, 0.04), hs(0., 0.18, 0.04, "bandpass", 3200.)], 0.)]
+  else if n == "hawk" then [fx([tv("sine", 97, 87, 0., 0.65, 0.05, 12.), hs(0., 0.5, 0.02, "highpass", 5000.)], 0.)]
+  else if n == "quack" then [fx(concat(map([0, 1], fun i -> [tn("quarter", 56, 52, (use Float in float_of_int(i) * 0.16), 0.11, 0.06), hs((use Float in float_of_int(i) * 0.16), 0.1, 0.04, "bandpass", 900.)])), 0.)]
+  else if n == "coin" then [fx([Run(0., [83, 88], 0.07, "quarter", 0.14)], 0.05)]
+  else if n == "bloop" then [fx([tn("sine", 55, 79, 0., 0.16, 0.16), hs(0., 0.12, 0.05, "lowpass", 900.)], 0.)]
+  else if n == "honk" then [fx([tn("triangle", 61, 59, 0., 0.28, 0.07), tn("quarter", 61, 59, 0., 0.28, 0.02)], 0.)]
+  else [];
+let names : Int -> [String] = fun _ -> ["gem", "flash", "caught_mon", "wobble", "land", "squash", "caught", "cleared", "letgo", "crushed", "splash", "low", "drowned", "gear", "burn", "love", "pew", "blast", "won", "start", "over", "croak", "chirp", "robin", "jay", "hawk", "quack", "coin", "bloop", "honk"];
+# ---- written for the page's chip: each sound an array (its kind, then its numbers as the chip's tone, hiss and seq take them, a vibrato or Q only when given), all of them in d.out, and the duck in d.duck #
+let put = fun (a, x) -> let r <- host("Reflect") in let n <- field_or(a, "length", 0.) in let _ <- call(r, "set", (a, n, x)) in pure(());
+let arr : () -> Act(Obj(Chip)) = fun () -> let a <- host("Array") in construct(a, ());
+let soundOut : Sound -> Act(Obj(Chip)) = fun s ->
+  let a <- arr(()) in
+  let _ <- (case s
+    | Tone(w, f0, f1, at, dur, vol, vib) => (let _ <- put(a, "tone") in let _ <- put(a, w) in let _ <- put(a, float_of_int(f0)) in let _ <- put(a, float_of_int(f1)) in let _ <- put(a, at) in let _ <- put(a, dur) in let _ <- put(a, vol) in
+        if (use Float in vib >= 0) then put(a, vib) else pure(()))
+    | Hiss(at, dur, vol, f, hz, q) => (let _ <- put(a, "hiss") in let _ <- put(a, at) in let _ <- put(a, dur) in let _ <- put(a, vol) in let _ <- put(a, f) in let _ <- put(a, hz) in
+        if (use Float in q >= 0) then put(a, q) else pure(()))
+    | Run(at, ns, step, w, vol) => (let _ <- put(a, "seq") in let _ <- put(a, at) in let ks <- arr(()) in let _ <- each(0, length(ns), fun i -> put(ks, float_of_int(nth(ns, i)))) in
+        let _ <- put(a, ks) in let _ <- put(a, step) in let _ <- put(a, w) in put(a, vol))
+    end) in pure(a);
+let effectOut : (Obj(Chip), String) -> Act(()) = fun (d, n) ->
+  case effect(n)
+  | [] => (let r <- host("Reflect") in let _ <- call(r, "set", (d, "duck", (use Float in 0 - 1))) in pure(()))
+  | e :: _ => (let out <- arr(()) in let _ <- each(0, length(e.sounds), fun i -> (let x <- soundOut(nth(e.sounds, i)) in put(out, x))) in
+      let r <- host("Reflect") in let _ <- call(r, "set", (d, "out", out)) in let _ <- call(r, "set", (d, "duck", e.duck)) in pure(()))
+  end;
+let nameAt : Int -> String = fun i -> nth(names(0), i);
+let count : Int -> Int = fun _ -> length(names(0))

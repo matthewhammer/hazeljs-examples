@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.364 (2026-12-02)
+
+- **Gnome world: the sound effects as Hazel values** (^ticket(944)). world/sound/Sfx.hz: 30 of dig/sound.js's effects (the gem, the splash, a landing, a coin, the wildlife's calls, ...) as data: an Effect, its Sounds from its start, each a Tone (a wave from one MIDI note to another, when, how long, how loud, a vibrato), a Hiss of filtered noise, or a Run of MIDI notes; and how much it ducks the music. With the music part on, the page plays each from Hazel's data through a new player, DigSound.events. The dig's own two stay JavaScript (a count they share with the music's drum fill). node/music-check.mjs: the 30 effects, every sound and number the same both ways.
+
 ## 0.0.363 (2026-12-02)
 
 - **Gnome world: which tune plays where, in Hazel** (^ticket(944)). world/sound/Dj.hz, with the music part: where the gnome is (a Place: riding, in a village, under the ground, up the trees, on the land), and the DJ as a state (Dj) updated each step by a pure function (next) that answers the Cues for the page to play (Mix of a tune, its dub or not): a place a second and a half the same, or the gnome wet enough, changes what plays. The page keeps the DJ and mixes the Cues in. node/music-check.mjs adds 3000 steps of walks made up here: the DJ, the place and the tunes mixed in the same both ways. And the page reaches the tunes through world/sound/Play.hz's functions (how many, each one's name, each played by its index), which the parts' compiling ahead of time can save: 0.0.362's parts aot job failed on a function defined in the program's tail.

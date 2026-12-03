@@ -73,6 +73,13 @@
     tune(lv) { C.tune(tuneOf(lv)); },
     // (0.0.74) a level cleared: the party's own tune, round and round until you go on
     celebrate() { const i = byName("Confetti skank"); if (i >= 0) C.tune(i); },
+    // (2026-12-02, ^ticket(944): Gnome world's sound effects as Hazel values, world/sound/Sfx.hz) an effect given as data: its sounds, each
+    // ["tone", wave, from, to (MIDI notes), at (seconds from its start), how long, how loud, vibrato?], ["hiss", at, how long, how loud,
+    // filter, its Hz, Q?] or ["seq", at, MIDI notes, the seconds between, wave, how loud]; and how much it ducks the music
+    events(list, duck = 0) { sfx(t => { for (const e of list) {
+      if (e[0] === "tone") tone(e[1], hz(e[2]), hz(e[3]), t + e[4], e[5], e[6], ...(e.length > 7 ? [e[7]] : []));
+      else if (e[0] === "hiss") hiss(t + e[1], e[2], e[3], e[4], e[5], ...(e.length > 6 ? [e[6]] : []));
+      else if (e[0] === "seq") seq(t + e[1], e[2], e[3], e[4], e[5]); } }, duck); },
     stop: C.stop,
     music: on => C.music(on), sounds: on => C.sounds(on),
     get musicOn() { return C.musicOn; }, get soundsOn() { return C.soundsOn; },

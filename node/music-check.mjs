@@ -11,8 +11,8 @@ new Function(fs.readFileSync(new URL("../shared/chip.js", import.meta.url), "utf
 const { SONGS, dub } = globalThis.HazelChip;
 const W = new URL("../world/sound/", import.meta.url), rd = f => fs.readFileSync(new URL(f, W), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: rd("preamble.hz"), modules: [{ name: "Tunes", text: rd("Tunes.hz") }, { name: "Music", text: rd("Music.hz") }, { name: "Dj", text: rd("Dj.hz") }, { name: "Play", text: rd("Play.hz") }],
-  tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where)" });
+const J = Hazel.jitProgram({ preamble: rd("preamble.hz"), modules: [{ name: "Tunes", text: rd("Tunes.hz") }, { name: "Music", text: rd("Music.hz") }, { name: "Dj", text: rd("Dj.hz") }, { name: "Play", text: rd("Play.hz") }, { name: "Sfx", text: rd("Sfx.hz") }],
+  tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 2000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 const names = Array.from({ length: J.value.count(0) }, (_, i) => J.value.nameAt(i));
@@ -43,4 +43,13 @@ const runDj = hz => { const mixes = [], places = [], DJ = { place: "land", dub: 
 const DA = runDj(false), DB = runDj(true); let djBad = 0;
 for (const k of ["places", "mixes"]) if (DA[k] !== DB[k]) { djBad++; let j = 0; while (DA[k][j] === DB[k][j]) j++; console.log("DJ", k, "differs at", j, "\n JS " + DA[k].slice(Math.max(0, j - 200), j + 200) + "\n HZ " + DB[k].slice(Math.max(0, j - 200), j + 200)); }
 console.log(walk.length, "steps of the music's choice,", DA.mixes.split("|").filter(Boolean).length, "tunes mixed in:", djBad ? "differ" : "all the same");
-process.exit(bad || djBad ? 1 : 0);
+// (^ticket(944)) the sound effects: dig/sound.js's own (on a stand-in chip that writes down every sound asked of it) against sound/Sfx.hz's data played
+// by DigSound.events: the same sounds, in the same order, with the same numbers
+const calls = []; const realChip = globalThis.HazelChip;
+globalThis.HazelChip = { ...realChip, make: () => ({ sfx: (f, duck = 0) => { calls.push(["sfx", duck]); f(0); }, tone: (...a) => calls.push(["tone", ...a]), hiss: (...a) => calls.push(["hiss", ...a]), seq: (...a) => calls.push(["seq", ...a]), fill: null }) };
+new Function(fs.readFileSync(new URL("../dig/sound.js", import.meta.url), "utf8"))(); const DS = globalThis.DigSound; globalThis.HazelChip = realChip;
+let fxBad = 0; const fxN = J.value.fxCount(0);
+for (let i = 0; i < fxN; i++) { const name = J.value.fxName(i); calls.length = 0; DS[name](); const A = JSON.stringify(calls); calls.length = 0; const d = { out: null, duck: 0 }; J.value.effect(d, name); DS.events(d.out, d.duck); const B = JSON.stringify(calls);
+  if (A !== B) { fxBad++; console.log("effect", name, "differs\n JS " + A.slice(0, 400) + "\n HZ " + B.slice(0, 400)); } }
+console.log(fxN, "sound effects:", fxBad ? fxBad + " differ" : "all the same");
+process.exit(bad || djBad || fxBad ? 1 : 0);

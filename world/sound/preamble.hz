@@ -9,4 +9,7 @@ type Chip = (opq = Bool) in
 type Place = + Land + Under + Village + Trees + Riding in
 type Dj = (place = Place, dub = Bool, cand = Place, candAt = Int, wet = Int) in
 type Cue = + Mix(String, Bool) in
+# (^ticket(944)) a sound effect as data: its sounds, each from the effect's start (at, in seconds): a Tone (its wave, from one MIDI note to another, at, how long, how loud, its vibrato or -1 for none), a Hiss of noise (at, how long, how loud, its filter, the filter's frequency in Hz, its Q or -1), a Run of notes (at, the MIDI notes, the seconds between them, its wave, how loud); and how much it ducks the music (0 none) #
+type Sound = + Tone(String, Int, Int, Float, Float, Float, Float) + Hiss(Float, Float, Float, String, Float, Float) + Run(Float, [Int], Float, String, Float) in
+type Effect = (sounds = [Sound], duck = Float) in
 
