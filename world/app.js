@@ -1388,7 +1388,8 @@
     if (n) { popWord("🪜", c + 0.5, feet - 1); if (SND) SND.land(); }
   }
   const words = [];
-  const popWord = (t, x, y) => words.push({ t, x, y, at: performance.now() });
+  const popWord = (t, x, y) => hudHz() && HDH.fn.popWord ? HDH.fn.popWord(HMT, t, x, y) : popWordJS(t, x, y);   // (^ticket(947), 0.0.385: HudMain.hz popWord when the HUD is Hazel's)
+  const popWordJS = (t, x, y) => words.push({ t, x, y, at: performance.now() });
   function hurt(why) {
     if (takesHz()) { TKH.fn.hurtNow(FX, S, why, S.g.x, S.g.y); return; }   // (2026-12-02: in Hazel, step/Takes.hz hurtNow)
     if (performance.now() - S.hurtAt < 1500) return;
@@ -1906,7 +1907,8 @@
   // is not paused: its banner, as before
   // (0.0.138; N: "when we have both diggers, it's about 3x faster than the current max dig speed") the second digger found says so
   const BOTH_DIGGERS = { label: "⛏️⚒️ both diggers", banner: "⛏️⚒️ Both diggers! Digging is three times as fast as the super digger alone: granite in three steps, the bedrock in four." };
-  function powerNote(kind, over = null) {
+  function powerNote(kind, over = null) { if (hudHz() && HDH.fn.powerNote) HDH.fn.powerNote(HMT, kind, over || {}, !!over); else powerNoteJS(kind, over); }   // (0.0.385: HudMain.hz powerNote)
+  function powerNoteJS(kind, over = null) {
     const I = over || ITEM[kind], PZ = pauser();
     if (BOT.on || !PZ || !PZ.say) { S.banner = { text: I.banner, t: performance.now() }; return; }
     S.note = I.banner; S.banner = null; for (const k in S.keys) S.keys[k] = false;
@@ -7598,6 +7600,7 @@
     return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
       { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
+      { pre: "draw/preamble.hz", mod: "draw/HudMain.hz", name: "HudMain", tail: "(hud = HudMain.hud, popWord = HudMain.popWord, toggleMap = HudMain.toggleMap, powerNote = HudMain.powerNote)", trim: true, needs: ["hud", "popWord", "toggleMap", "powerNote"] },   // (0.0.384: the HUD each frame, a fifth)
       { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
@@ -7975,7 +7978,15 @@
   }
   // (0.0.140) the gems' words: in a level with cat head gems and no others, those; and the rainbow points, once there are any
   const gemWords = () => (S.catNeed && !S.gemTotal ? `🐱 ${Math.min(S.catNeed, S.items.filter(t => t.kind === "cathead" && t.taken).length)} / ${S.catNeed}` : `💎 ${S.found || 0} / ${S.gemTotal || 0}`) + (S.coinTotal ? `  🪙 ${S.coins.filter(C => C.taken).length} / ${S.coinTotal}` : "") + (S.points ? `  🌈 ${S.points}` : "");
-  function hud(now) {
+  // (^ticket(947), 0.0.384) the HUD each frame by draw/HudMain.hz hud when the HUD is Hazel's (hudJS the twin): the page hands over its
+  // records, the canvas's size, and what draws (the dispatchers, each Hazel's or its twin), the mount button's questions and the page's elements
+  const HMT = { s: S, hudb: HUDB, bg: BG, tabs: TABS, get cw() { return cv.width; }, get ch() { return cv.height; }, words: (g, hg) => hudWords(hg ? g : undefined),
+    status: (w, k, line) => hudStatus(w, k, line), cellWords: g => cellWords(g), cell: (w, k, cw, b) => hudCell(w, k, cw, b), air: (k, b, a) => hudAir(k, b, a), notes: (k, b, bl, tn) => hudNotes(k, b, bl, tn),
+    banner: (w, h, k, now) => hudBanner(w, h, k, now), minimap: () => minimap(), map: (w, k, now, gx, gy, fs) => hudMap(w, k, now, gx, gy, fs), nearClover: () => nearClover(), nextRide: () => nextRide(),
+    el: id => $(id), fs: () => document.documentElement.classList.contains("oracle-fs"),
+    popped: words, keep: (k, v) => keep(k, v), items: ITEM, bot: BOT, pauser: () => pauser() || null, readNote, close: () => { S.note = null; hushTalk(); } };   // (0.0.385: the small pieces')
+  function hud(now) { if (hudHz() && HDH.fn.hud) HDH.fn.hud(ctx, HMT, now); else hudJS(now); }
+  function hudJS(now) {
     const W = cv.width, Hh = cv.height, k = Math.max(1, Math.min(2.2, W / 900)), g = S.g;
     ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "top";
     const pill = (x, y, w, h) => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10 * k); ctx.fill(); };
@@ -8465,7 +8476,8 @@
   function padSync() { if (padOpen()) PAD.ui.sync(); }
   { const b = $("pad"); if (b) b.addEventListener("click", () => { if (!PAD.ui) padDialog(); for (const k in S.keys) S.keys[k] = false; padLetGo();
       S.asking = true; PAD.ui.dlg.showModal(); PAD.ui.sync(); padStart(); b.blur(); }); }
-  function toggleMap() { S.map = !S.map; keep("map", S.map); $("map").setAttribute("aria-pressed", String(S.map)); }
+  function toggleMap() { if (hudHz() && HDH.fn.toggleMap) HDH.fn.toggleMap(HMT); else toggleMapJS(); }   // (0.0.385: HudMain.hz toggleMap)
+  function toggleMapJS() { S.map = !S.map; keep("map", S.map); $("map").setAttribute("aria-pressed", String(S.map)); }
   $("map").setAttribute("aria-pressed", String(S.map));
   $("map").addEventListener("click", () => { toggleMap(); $("map").blur(); });
   // (0.0.95, Matthew: "let's add a gnome picker") who you play: each button a little picture of its gnome, drawn as the game

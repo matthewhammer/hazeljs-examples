@@ -1,0 +1,93 @@
+# The HUD each frame, in Hazel (^ticket(947), 0.0.384; the page's hudJS, a fifth program of the HUD's part): the words (the page's hudWords), the mount button (its picture, its title, pressed or not, shown or not), the status lines, the cell's words, the air bar under the water, the notes (with what is busy in the background), the banner while it is new, the overview map (drawn again every 0.75 s, a quarter of a second after a tile is dug), and the corner's words every 15 frames. The page hands over S (s), HUDB (hudb), its background jobs (bg), its tabs (tabs) and what draws (words, status, cellWords, cell, air, notes, banner, minimap, map, nearClover, nextRide, el, fs) #
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(FmOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setObj : (Obj(FmOpq), String, Obj(FmOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+# (a field as JavaScript reads it true; one not there is false) #
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let sub : (Obj(FmOpq), String, String) -> Act(Bool) = fun (o, k, f) -> let h <- has(o, k) in if h then (let x <- objOf(o, k) in has(x, f)) else pure(false);
+let fresh : () -> Act(Obj(FmOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let rnd : Float -> Float = fun v -> use Float in floor(v + 0.5);
+# ---- the mount button: shown while riding, flying, by Clover or with a ride had; the ride it is for, its picture and title, pressed while on #
+let mountShown : (Obj(FmOpq), Obj(FmOpq), Bool) -> Act(Bool) = fun (d, s, onAny) ->
+  if onAny then pure(true) else (let nc <- call(d, "nearClover", ()) in let ch <- sub(s, "carpet", "have") in let th <- sub(s, "tail", "have") in let jh <- sub(s, "jelly", "have") in pure(nc || ch || th || jh));
+let mountSet : (Obj(FmOpq), String, Bool) -> Act(()) = fun (mb, which, on) ->
+  let icon = (if which == "carpet" then "🧞" else if which == "tail" then "🐈" else if which == "jelly" then "🪼" else "🐇") in let tc <- field_or(mb, "textContent", "") in
+  let _ <- (if tc == icon then pure(()) else (let _ <- setStr(mb, "textContent", icon) in
+    setStr(mb, "title", (if which == "carpet" then "The magic carpet: on or off (R)" else if which == "tail" then "The cat tail: on or off (R)" else if which == "jelly" then "The flying jellyfish: on or off (▼ and R)" else "Ride Clover the rabbit: on or off (R); a carrot first")))) in
+  let pr <- call(mb, "getAttribute", "aria-pressed") in let want = (if on then "true" else "false") in if pr == want then pure(()) else (let _ <- call(mb, "setAttribute", ("aria-pressed", want)) in pure(()));
+let mount : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s) ->
+  let mb <- call(d, "el", "mount") in let hm <- truthy(mb) in
+  let rd <- sub(s, "ride", "on") in let fl <- sub(s, "carpet", "on") in let tl <- sub(s, "tail", "on") in let jl <- sub(s, "jelly", "on") in let onAny = rd || fl || tl || jl in
+  let show <- mountShown(d, s, onAny) in
+  if !hm then pure(()) else
+  (let hid <- field_or(mb, "hidden", false) in let _ <- (if hid == show then setBool(mb, "hidden", !show) else pure(())) in
+   let which <- (if rd then pure("clover") else if fl then pure("carpet") else if tl then pure("tail") else if jl then pure("jelly") else call(d, "nextRide", ())) in mountSet(mb, which, onAny));
+# ---- what is busy in the background: each job's name and how long it has run, to a tenth of a second #
+let bgLine : Obj(FmOpq) -> Act(String) = fun d ->
+  let bg <- objOf(d, "bg") in let n <- numOr(bg, "size", 0.) in
+  if (use Float in n == 0) then pure("") else
+  (let dt <- host("Date") in let t <- call(dt, "now", ()) in let ar <- host("Array") in let it <- call(bg, "values", ()) in let vs <- call(ar, "from", it) in let acc <- fresh(()) in let _ <- setStr(acc, "s", "") in
+   let _ <- each(0, int_of_float(n), fun j -> (let b <- call(vs, "at", float_of_int(j)) in let what <- field_or(b, "what", "") in let t0 <- numOr(b, "t0", 0.) in let sofar <- field_or(acc, "s", "") in
+     setStr(acc, "s", sofar ++ (if j == 0 then "" else "   ⏳ ") ++ what ++ " · " ++ to_fixed((use Float in (t - t0) / 1000), 1) ++ " s"))) in
+   let s <- field_or(acc, "s", "") in pure("⏳ " ++ s));
+# ---- where the status lines are, for the save check (no overlap with the map) #
+let layout : (Obj(FmOpq), Obj(FmOpq), Float) -> Act(()) = fun (s, st, k) ->
+  let y0 <- numOr(st, "y0", 0.) in let tw <- numOr(st, "tw", 0.) in let n <- numOr(st, "n", 0.) in let b <- fresh(()) in
+  let _ <- setNum(b, "x0", (use Float in 10 * k)) in let _ <- setNum(b, "y0", y0) in let _ <- setNum(b, "x1", (use Float in 10 * k + tw + 20 * k)) in let _ <- setNum(b, "y1", (use Float in y0 + (6 + 24 * n) * k)) in let _ <- setNum(b, "lines", n) in
+  let l <- fresh(()) in let _ <- setObj(l, "status", b) in let j <- host("JSON") in let nl <- call(j, "parse", "null") in let _ <- setObj(l, "map", nl) in setObj(s, "hudLayout", l);
+# ---- under the lines: the cell's words, the air bar, the notes; where they end #
+let under : (Obj(FmOpq), Obj(FmOpq), Bool, Obj(FmOpq), Float, Float, Float) -> Act(Float) = fun (d, s, hg, g, w, k, below0) ->
+  let cw <- (if hg then call(d, "cellWords", g) else pure("")) in let b1 <- (if cw == "" then pure(below0) else call(d, "cell", (w, k, cw, below0))) in
+  let un <- (if hg then has(g, "under") else pure(false)) in let gr <- (if hg then has(g, "gear") else pure(false)) in
+  let _ <- (if un && !gr then (let air <- numOr(g, "air", 0.) in let _ <- call(d, "air", (k, b1, air)) in pure(())) else pure(())) in
+  let bl <- bgLine(d) in let tabs <- objOf(d, "tabs") in let tn <- numOr(tabs, "n", 0.) in call(d, "notes", (k, b1, bl, tn));
+# ---- the overview map: drawn again every 0.75 s on the clock (a new world, or one loaded, at once; a quarter of a second after a tile is dug) #
+let overview : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Float, Float, Float, Float) -> Act(()) = fun (d, s, g, w, k, now, gx) ->
+  let at <- numOr(s, "minimapAt", (use Float in 0 / 0)) in let mt <- numOr(s, "minimapT", 0.) in let mt0 = (if (use Float in mt == mt) then mt else 0.) in let dirty <- has(s, "minimapDirty") in
+  let _ <- (if (use Float in at == 0 - 1000000000) || (use Float in now - mt0 > 750) || (dirty && (use Float in now - mt0 > 250)) then
+      (let _ <- call(d, "minimap", ()) in let fr <- numOr(s, "frame", 0.) in let _ <- setNum(s, "minimapAt", fr) in let _ <- setNum(s, "minimapT", now) in setBool(s, "minimapDirty", false)) else pure(())) in
+  let gy <- numOr(g, "y", 0.) in let fsOn <- call(d, "fs", ()) in let _ <- call(d, "map", (w, k, now, gx, (use Float in gy / 1000), fsOn)) in pure(());
+# ---- the corner's words, every 15 frames #
+let corner : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, hw) ->
+  let fr <- numOr(s, "frame", 0.) in
+  if !(use Float in fr - 15 * floor(fr / 15) == 0) then pure(()) else
+  (let gems <- field_or(hw, "gems", "") in let hearts <- field_or(hw, "hearts", "") in let place <- field_or(hw, "place", "") in let wh <- field_or(hw, "where", "") in
+   let ge <- call(d, "el", "gems") in let _ <- setStr(ge, "textContent", gems) in let dg <- defined(s, "gems") in let gs <- (if dg then (let gl <- objOf(s, "gems") in let gb <- host("globalThis") in call(gb, "String", gl)) else pure("undefined")) in
+   let _ <- setStr(ge, "title", "this world's gems: found, and all there are (" ++ gs ++ " found in all your worlds)") in
+   let he <- call(d, "el", "hearts") in let _ <- setStr(he, "textContent", hearts) in let we <- call(d, "el", "where") in setStr(we, "textContent", (if place == "" then wh else place)));
+# ---- the HUD's small pieces (0.0.385): a word that pops up where something happened (the page's popWordJS); the overview map on or off (toggleMapJS); an item's note, in the pause's box when there is one and the speed run is not going, else as the banner (powerNoteJS) #
+let popWord : (Obj(FmOpq), String, Float, Float) -> Act(()) = fun (d, t, x, y) ->
+  let ws <- objOf(d, "popped") in let pf <- host("performance") in let at <- call(pf, "now", ()) in let w <- fresh(()) in
+  let _ <- setStr(w, "t", t) in let _ <- setNum(w, "x", x) in let _ <- setNum(w, "y", y) in let _ <- setNum(w, "at", at) in let _ <- call(ws, "push", w) in pure(());
+let toggleMap : Obj(FmOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "s") in let m <- has(s, "map") in let _ <- setBool(s, "map", !m) in let _ <- call(d, "keep", ("map", !m)) in
+  let el <- call(d, "el", "map") in let _ <- call(el, "setAttribute", ("aria-pressed", (if m then "false" else "true"))) in pure(());
+let noteBox : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), String, String) -> Act(()) = fun (d, s, pz, label, banner) ->
+  let _ <- setStr(s, "note", banner) in let j <- host("JSON") in let nl <- call(j, "parse", "null") in let _ <- setObj(s, "banner", nl) in
+  let keys <- objOf(s, "keys") in let ob <- host("Object") in let ks <- call(ob, "keys", keys) in let n <- numOr(ks, "length", 0.) in
+  let _ <- each(0, int_of_float(n), fun i -> (let k <- call(ks, "at", float_of_int(i)) in setBool(keys, k, false))) in
+  let o <- fresh(()) in let _ <- setStr(o, "title", label) in let _ <- setStr(o, "text", banner) in let rd <- objOf(d, "readNote") in let _ <- setObj(o, "read", rd) in
+  let cl <- objOf(d, "close") in let _ <- setObj(o, "close", cl) in let _ <- call(pz, "say", o) in pure(());
+let powerNote : (Obj(FmOpq), String, Obj(FmOpq), Bool) -> Act(()) = fun (d, kind, over, hasOver) ->
+  let items <- objOf(d, "items") in let it <- (if hasOver then pure(over) else objOf(items, kind)) in let banner <- field_or(it, "banner", "") in let label <- field_or(it, "label", "") in
+  let pz <- call(d, "pauser", ()) in let hp <- truthy(pz) in let say <- (if hp then has(pz, "say") else pure(false)) in let bot <- objOf(d, "bot") in let bon <- has(bot, "on") in let s <- objOf(d, "s") in
+  if bon || !say then (let pf <- host("performance") in let t <- call(pf, "now", ()) in let b <- fresh(()) in let _ <- setStr(b, "text", banner) in let _ <- setNum(b, "t", t) in setObj(s, "banner", b))
+  else noteBox(d, s, pz, label, banner);
+# ---- the HUD (the page's hudJS): c the canvas, d the page's table, now the page's clock #
+let hudAfter : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Bool, Obj(FmOpq), Float, Float, Float, Float, Obj(FmOpq)) -> Act(()) = fun (c, d, s, hg, g, w, hh, k, now, hw) ->
+  let line <- field_or(hw, "line", "") in let st <- call(d, "status", (w, k, line)) in let b0 <- numOr(st, "below", 0.) in let _ <- layout(s, st, k) in
+  let below <- under(d, s, hg, g, w, k, b0) in let hb <- objOf(d, "hudb") in let _ <- setNum(hb, "y", below) in
+  let bn <- has(s, "banner") in let bt <- (if bn then (let b <- objOf(s, "banner") in numOr(b, "t", 0.)) else pure(0.)) in
+  let _ <- (if bn && (use Float in now - bt < 3500) then call(d, "banner", (w, hh, k, now)) else pure(())) in
+  let mp <- has(s, "map") in let gx <- numOr(g, "x", 0.) in let _ <- (if mp && hg then overview(d, s, g, w, k, now, (use Float in gx / 1000)) else pure(())) in
+  let _ <- call(c, "restore", ()) in corner(d, s, hw);
+let hud : (Obj(FmOpq), Obj(FmOpq), Float) -> Act(()) = fun (c, d, now) ->
+  let s <- objOf(d, "s") in let w <- numOr(d, "cw", 0.) in let hh <- numOr(d, "ch", 0.) in let k = (use Float in float_max(1, float_min(2.2, w / 900))) in
+  let hg <- has(s, "g") in let g <- (if hg then objOf(s, "g") else fresh(())) in
+  let _ <- call(c, "save", ()) in let _ <- setStr(c, "textAlign", "left") in let _ <- setStr(c, "textBaseline", "top") in
+  let _ <- setStr(c, "font", js_string(rnd((use Float in 18 * k))) ++ "px sans-serif") in
+  let hw <- call(d, "words", (g, hg)) in let _ <- mount(d, s) in hudAfter(c, d, s, hg, g, w, hh, k, now, hw)

@@ -1,12 +1,12 @@
 # Gnome world's HUD words: the page's cellWordsJS, hudWordsJS and statusWordsJS against world/draw/HudText.hz, every line the same; and the
 # 🌰 bubble, shareBubbleJS against world/draw/HudShare.hz, every call on the canvas the same (0.0.381); and the 📊 box, drawPerfJS against
-# world/draw/HudPerf.hz (0.0.382). Node only.
+# world/draw/HudPerf.hz (0.0.382); and the HUD each frame, hudJS against world/draw/HudMain.hz (0.0.384). Node only.
 name: hudtext check
 on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/draw/HudText.hz", "world/draw/HudShare.hz", "node/hudshare-check.mjs", "world/draw/HudPerf.hz", "node/hudperf-check.mjs", "world/draw/preamble.hz", "world/app.js", "node/hudtext-check.mjs", ".github/workflows/hudtext-check.yml"]
+    paths: ["world/draw/HudText.hz", "world/draw/HudShare.hz", "node/hudshare-check.mjs", "world/draw/HudPerf.hz", "node/hudperf-check.mjs", "world/draw/HudMain.hz", "node/hudmain-check.mjs", "world/draw/preamble.hz", "world/app.js", "node/hudtext-check.mjs", ".github/workflows/hudtext-check.yml"]
 jobs:
   hudtext:
     runs-on: ubuntu-latest
@@ -23,3 +23,4 @@ jobs:
           node --stack-size=984 node/hudtext-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
           node --stack-size=984 node/hudshare-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
           node --stack-size=984 node/hudperf-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/hudmain-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
