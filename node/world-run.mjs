@@ -72,7 +72,7 @@ const DIG = (col, onClover, keys, n) => `(() => { const T = WorldTest, S = T.S, 
   S.keys = { ...OFF }; const on = !!(S.ride && S.ride.on); if (S.ride && S.ride.on) S.ride.on = false;
   return { on0, on, dug: open() - n0, air, dx: (S.g.x - x0) / 1000, down: (S.g.y - y0) / 1000 }; })()`;
 const DIGTRACE = (col, onClover) => DIG(col, onClover, { dig: true, right: true }, 60).replace("let air = 0; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; }",
-  "let air = 0; const tr = []; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; const g = S.g; tr.push([i, g.x, g.y, g.vx, g.dc, g.dr, g.dt, g.ev, g.ground ? 1 : 0, g.face]); }").replace("return { on0, on,", "return { tr, on0, on,");
+  "let air = 0; const tr = []; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; const g = S.g; tr.push([i, g.x, g.y, g.vx, g.dc, g.dr, g.dt, g.ev, g.ground ? 1 : 0, g.face]); if (i < 3) { const a = T.near(g), b = T.rideNear(g), rows = o => [o.cx, o.cy, o.r0, o.r1, o.r2, o.r3, o.r4]; tr.push(['near', ...rows(a)], ['rideNear', ...rows(b)], ['ride', JSON.stringify(S.ride), !!g.gear]); } }").replace("return { on0, on,", "return { tr, on0, on,");
 const TRACES = [{ name: "trace on foot", expr: DIGTRACE(170, false) }, { name: "trace on Clover", expr: DIGTRACE(190, true) }];
 const DIGS = [
   { name: "digging on foot, X and →", expr: DIG(60, false, { dig: true, right: true }, 300) },
