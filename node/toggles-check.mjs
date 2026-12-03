@@ -77,9 +77,9 @@ console.log("banners:", [...banners].map(b => b.slice(0, 34)).join(" | "));
 class E { constructor(tag) { this.tagName = tag; this.className = ""; this.kids = []; this.on = {}; this.attrs = {}; this.open = false; this.dataset = {}; this.caps = []; const set = new Set();
     this.classList = { toggle: (c, f) => { if (f === undefined ? !set.has(c) : f) set.add(c); else set.delete(c); }, add: c => set.add(c), remove: c => set.delete(c), list: () => [...set].join(" ") }; }
   append(...xs) { for (const x of xs) this.kids.push(x); } setAttribute(k, v) { this.attrs[k] = v; } addEventListener(t, f) { (this.on[t] = this.on[t] || []).push(f); }
-  setPointerCapture(id) { if (id === 99) throw new Error("a synthetic press"); this.caps.push(id); } getBoundingClientRect() { return { left: 100, top: 200, width: 120, height: 120 }; }
+  select() { this.selected = (this.selected || 0) + 1; } setPointerCapture(id) { if (id === 99) throw new Error("a synthetic press"); this.caps.push(id); } getBoundingClientRect() { return { left: 100, top: 200, width: 120, height: 120 }; }
   showModal() { this.open = true; } close() { if (!this.open) return; this.open = false; this.fire("close", {}); } fire(t, e) { for (const f of this.on[t] || []) f(e); }
-  toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.dataset, this.caps, this.kids]; } }
+  toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.dataset, this.caps, this.hidden, this.value, this.selected, this.kids]; } }
 const SRC2 = ["RIDES", "RIDEPOP", "ridePopOpen", "rideHave", "ridesCan", "nearClover", "ridesHz", "rideOn", "RIDE_TOGGLE"].map(line).join("")
   + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/) + ["ridePick", "ridePop"].map(fn).join("");
 const BODY2 = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
@@ -176,4 +176,46 @@ const TA = runTouch(null), TB = runTouch(K.value); let badT = 0;
 for (const k of ["log", "out"]) if (TA[k] !== TB[k]) { badT++; let i = 0; while (TA[k][i] === TB[k][i]) i++; console.log("touch:", k, "differs at", i, "\n JS " + TA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + TB[k].slice(Math.max(0, i - 500), i + 300)); }
 const presses = JSON.parse(TA.log).filter(c => c[0] === "touchSet" && c[2]).length;
 console.log("the controller on the screen:", TA.n, "parts listening, 600 events,", JSON.parse(TA.log).length, "calls of the page,", presses, "presses:", badT ? "DIFFER" : "all the same");
-process.exitCode = bad || badM || badP || badT ? 1 : 0;
+
+// (0.0.373) the controller's dialog: the page's padDialogJS against page/PadDialog.hz (a program of its own, as the page builds it), on the
+// stand-in document: built, shown, then its buttons clicked (🎓 teach, skip, stop, 📋 copy, each action's 🎯 set, ↺ the usual buttons, Done),
+// its copy line focused, its keys, cancel; the controller connected or not, standard or not, the touch one or a real one, its buttons held,
+// a step of teaching, each followed by PAD.ui.sync(). After each, the whole dialog, the controller's state and every call of the page, the same
+const PDK = Hazel.jitProgram({ preamble: pre, modules: [{ name: "PadDialog", text: fs.readFileSync(new URL("page/PadDialog.hz", ROOT), "utf8") }], tail: "(padDialog = PadDialog.padDialog)" });
+if (!PDK || !PDK.ok || !PDK.compiled) { console.log("PadDialog not compiled:", JSON.stringify(PDK && (PDK.errors || PDK.reason)).slice(0, 2000)); process.exit(1); }
+const SRC5 = line("padDialogHz") + grab(/  let PADDLG = null;\n[\s\S]*?document\.execCommand\("copy"\); \} \} \}\);\n/) + fn("padDialog");
+const BODY5 = `const log = W0.log, S = W0.S, PAD = W0.PAD, KEYH = { installed: !!W0.HN, fn: W0.HN };
+  const PAD_ACTIONS = [["jump", "jump, climb"], ["dig", "dig"], ["dash", "dash"], ["build", "build"], ["ride", "ride"], ["listen", "listen"], ["map", "the map"], ["pause", "pause"]];
+  const PAD_TEACH = [["a", "A (the bottom button)"], ["b", "B"], ["x", "X"], ["y", "Y"], ["start", "start"]];
+  const TOUCH_ID = "on-screen controller", PAD_USUAL = { jump: 0, dash: 2, dig: 1, build: 3, ride: 4, listen: 8, pause: 9, map: -1 }, TOUCH_USUAL = { ...PAD_USUAL, map: 5 };
+  const padSync = () => { log.push(["sync"]); if (PAD.ui && PAD.ui.dlg.open) PAD.ui.sync(); }, padTaught = () => { log.push(["taught"]); PAD.teach = { done: true, line: PAD.name + ": jump=0, dig=1" }; };
+  const padKeepLayout = () => log.push(["keep", JSON.stringify(PAD.buttons)]), padButtonName = i => !(i >= 0) ? "—" : "button " + i;
+  ${SRC5}
+  return { padDialog };`;
+const runDialog = HN => {
+  const log = [], out = []; let q = 29; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pickN = n => Math.floor(rnd() * n);
+  const D = { body: new E("body"), createElement: tag => new E(tag), execCommand: c => log.push(["exec", c]) }; globalThis.document = D;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, writable: true, value: { clipboard: { writeText: t => { log.push(["clip", t]); return { then: (f, g) => (rnd() < 0.7 ? f() : g()) }; } } } });
+  const PAD = { name: "", mapping: "", id: "", buttons: { jump: 0, dash: 2, dig: 1, build: 3, ride: 4, listen: 8, pause: 9, map: -1 }, learn: null, teach: null, down: new Set(), ui: null }, S = { asking: true };
+  const W0 = { log, HN, S, PAD }; const P = new Function("W0", BODY5)(W0); P.padDialog(); PAD.ui.dlg.showModal(); PAD.ui.sync();
+  const clickable = []; const walk = e => { if (e && e.tagName) { if (e.on.click) clickable.push(e); e.kids.forEach(walk); } }; walk(PAD.ui.dlg);
+  const line = (() => { let f = null; const w = e => { if (e && e.tagName) { if (e.tagName === "input") f = e; e.kids.forEach(w); } }; w(PAD.ui.dlg); return f; })();
+  for (let i = 0; i < 400; i++) {
+    const r = rnd(), dlg = PAD.ui.dlg; let ev = null;
+    if (r < 0.45) { const b = clickable[pickN(clickable.length)]; ev = { stopped: 0 }; b.fire("click", ev); }
+    else if (r < 0.5) line.fire("focus", {}); else if (r < 0.55) { ev = { key: "x", halted: 0, stopPropagation() { this.halted++; } }; dlg.fire("keydown", ev); }
+    else if (r < 0.58) dlg.fire("cancel", {});
+    else { const m = pickN(6);
+      if (m === 0) PAD.name = rnd() < 0.3 ? "" : "Pro Controller (Vendor: 057e)".replace(/\s*\(.*$/, ""); else if (m === 1) PAD.mapping = rnd() < 0.6 ? "standard" : "";
+      else if (m === 2) PAD.id = rnd() < 0.5 ? "on-screen controller" : "pad 1"; else if (m === 3) PAD.down = new Set(Array.from({ length: pickN(3) }, () => pickN(12)));
+      else if (m === 4) { if (rnd() < 0.3) delete PAD.buttons[["jump", "dig", "map"][pickN(3)]]; } else PAD.teach = rnd() < 0.5 ? { step: pickN(5), got: {} } : rnd() < 0.5 ? null : { done: true, line: "pad: a=1" };
+      if (rnd() < 0.3 && !dlg.open) dlg.showModal(); PAD.ui.sync(); }
+    out.push(i + " " + JSON.stringify({ ...PAD, ui: !!PAD.ui, down: [...PAD.down] }) + " " + S.asking + " " + JSON.stringify(ev) + " " + log.length + " " + JSON.stringify(D.body));
+  }
+  return { log: JSON.stringify(log), out: out.join("\n"), n: clickable.length };
+};
+const DA = runDialog(null), DB = runDialog(PDK.value); let badD = 0;
+for (const k of ["log", "out"]) if (DA[k] !== DB[k]) { badD++; let i = 0; while (DA[k][i] === DB[k][i]) i++; console.log("dialog:", k, "differs at", i, "\n JS " + DA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + DB[k].slice(Math.max(0, i - 500), i + 300)); }
+const dk = {}; for (const c of JSON.parse(DA.log)) dk[c[0]] = (dk[c[0]] || 0) + 1;
+console.log("the controller's dialog:", DA.n, "buttons, 400 actions,", JSON.parse(DA.log).length, "calls of the page", JSON.stringify(dk) + ":", badD ? "DIFFER" : "all the same");
+process.exitCode = bad || badM || badP || badT || badD ? 1 : 0;

@@ -1,0 +1,117 @@
+# The game controller's dialog, in Hazel (^ticket(942), 0.0.373; built with the rest of the input's Hazel when the input is Hazel's): the page's padDialog, which stays as the twin. 🎮 Game controller: whether one is connected and ready; 🎓 teach me your controller (each button asked for in turn: skip, stop; then its line to copy); each action's button with 🎯 set; the buttons held now; ↺ the usual buttons; Done. Built once through the page's document in the page's own order; each button's action changes the controller's state (the page's PAD) and asks the page to show it (padSync); and PAD.ui.sync, which the page calls, is Hazel's. Copying to the clipboard (a promise, execCommand) stays the page's. The page hands a table (padDialogOf: PAD, its actions, what 🎓 asks, the world, the touch controller's id and the usual layouts, and its own padSync, padTaught, padKeepLayout, padButtonName, copyLine, copy) #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let setAt : (Obj(RdOpq), String, Obj(RdOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(RdOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNum : (Obj(RdOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(RdOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setNull : (Obj(RdOpq), String) -> Act(()) = fun (o, k) -> let j <- host("JSON") in let n <- call(j, "parse", "null") in setAt(o, k, n);
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+let page : (Obj(RdOpq), String) -> Act(()) = fun (d, f) -> let _ <- call(d, f, ()) in pure(());
+let listenTo : (Obj(RdOpq), String, Obj(RdOpq) -> Act(())) -> Act(()) = fun (b, ev, f) -> let _ <- call(b, "addEventListener", (ev, callback(f))) in pure(());
+let attrs : (Obj(RdOpq), [(String, String)]) -> Act(()) = fun (e, kvs) -> case kvs | [] => pure(()) | (k, v) :: rest => (let _ <- call(e, "setAttribute", (k, v)) in attrs(e, rest)) end;
+let mkA : (Obj(RdOpq), String, [(String, String)]) -> Act(Obj(RdOpq)) = fun (doc, tag, kvs) -> let e <- call(doc, "createElement", tag) in let _ <- attrs(e, kvs) in pure(e);
+let mkT : (Obj(RdOpq), String, [(String, String)], String) -> Act(Obj(RdOpq)) = fun (doc, tag, kvs, t) -> let e <- mkA(doc, tag, kvs) in let _ <- call(e, "append", t) in pure(e);
+let putIn : (Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (e, ks) -> case ks | [] => pure(()) | k :: rest => (let _ <- call(e, "append", k) in putIn(e, rest)) end;
+let button : (Obj(RdOpq), [(String, String)], Obj(RdOpq) -> Act(()), String) -> Act(Obj(RdOpq)) = fun (doc, kvs, f, t) ->
+  let e <- mkA(doc, "button", kvs) in let _ <- listenTo(e, "click", f) in let _ <- call(e, "append", t) in pure(e);
+let part : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (ps, k) -> objOf(ps, k);
+# ---- what each button does to the controller's state (the page's closures, in order) #
+let teachGo : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let _ <- setNull(pad, "learn") in let t <- fresh(()) in let _ <- setNum(t, "step", 0.) in let g <- fresh(()) in let _ <- setAt(t, "got", g) in
+  let _ <- setAt(pad, "teach", t) in page(d, "padSync");
+let skipGo : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let t <- objOf(pad, "teach") in let ht <- truthy(t) in let dn <- has(t, "done") in
+  if !ht || dn then pure(()) else
+  (let st <- numOr(t, "step", 0.) in let next = (use Float in st + 1) in let _ <- setNum(t, "step", next) in let asks <- objOf(d, "asks") in let n <- numOr(asks, "length", 0.) in
+   let _ <- (if (use Float in next >= n) then page(d, "padTaught") else pure(())) in page(d, "padSync"));
+let stopGo : Obj(RdOpq) -> Act(()) = fun d -> let pad <- objOf(d, "pad") in let _ <- setNull(pad, "teach") in page(d, "padSync");
+let setGo : (Obj(RdOpq), String) -> Act(()) = fun (d, a) ->
+  let pad <- objOf(d, "pad") in let _ <- setNull(pad, "teach") in let l <- field_or(pad, "learn", "") in
+  let _ <- (if l == a then setNull(pad, "learn") else setStr(pad, "learn", a)) in page(d, "padSync");
+let usualGo : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let _ <- setNull(pad, "learn") in let _ <- setNull(pad, "teach") in
+  let id <- field_or(pad, "id", "") in let tid <- field_or(d, "touchId", "") in let src <- objOf(d, (if id == tid then "touchUsual" else "padUsual")) in
+  let ob <- host("Object") in let e <- fresh(()) in let bs <- call(ob, "assign", (e, src)) in let _ <- setAt(pad, "buttons", bs) in
+  let _ <- page(d, "padKeepLayout") in page(d, "padSync");
+let after : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let _ <- setNull(pad, "learn") in let t <- objOf(pad, "teach") in let ht <- truthy(t) in let dn <- has(t, "done") in
+  let _ <- (if ht && !dn then setNull(pad, "teach") else pure(())) in let s <- objOf(d, "world") in setBool(s, "asking", false);
+# ---- the dialog, made in the page's order: its top (the dialog, the status, how, 🎓), the teaching line (asked, skip, stop), the copy line, the actions' rows, the foot (held now, ↺, Done) #
+let buildTop : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, doc, ps) ->
+  let dlg <- mkA(doc, "dialog", [("class", "gw-ask gw-pad-ask"), ("aria-labelledby", "pad-q")]) in let status <- mkA(doc, "p", [("class", "gw-pad-status")]) in
+  let how <- mkT(doc, "p", [("class", "muted")], "Its arrows, or its stick, run, jump and climb as the arrow keys do. To change a button: 🎯 set, then press the button you want.") in
+  let teach <- button(doc, [("type", "button")], fun _ -> teachGo(d), "🎓 teach me your controller") in
+  let _ <- setAt(ps, "dlg", dlg) in let _ <- setAt(ps, "status", status) in let _ <- setAt(ps, "how", how) in setAt(ps, "teach", teach);
+let buildAsk : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, doc, ps) ->
+  let askText <- mkA(doc, "span", [("class", "gw-pad-asking")]) in let skip <- button(doc, [("type", "button")], fun _ -> skipGo(d), "skip: it has none") in
+  let stop <- button(doc, [("type", "button")], fun _ -> stopGo(d), "stop") in let ask <- mkA(doc, "p", [("class", "gw-pad-teach")]) in let _ <- putIn(ask, [askText, skip, stop]) in
+  let _ <- setAt(ps, "askText", askText) in setAt(ps, "ask", ask);
+let buildDone : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, doc, ps) ->
+  let line <- mkA(doc, "input", [("type", "text"), ("readonly", ""), ("class", "gw-pad-line")]) in let _ <- listenTo(line, "focus", fun _ -> (let _ <- call(line, "select", ()) in pure(()))) in
+  let cp <- fresh(()) in let copy <- button(doc, [("type", "button")], fun _ -> (let b <- objOf(cp, "b") in let _ <- call(d, "copyLine", (line, b)) in pure(())), "📋 copy") in let _ <- setAt(cp, "b", copy) in
+  let done <- mkA(doc, "p", [("class", "gw-pad-teach")]) in let _ <- putIn(done, [line, copy]) in let _ <- setAt(ps, "line", line) in setAt(ps, "done", done);
+let buildRow : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (d, doc, an) ->
+  let a <- call(an, "at", 0.) in let name <- call(an, "at", 1.) in
+  let which <- mkA(doc, "span", [("class", "gw-pad-which")]) in let set <- button(doc, [("type", "button")], fun _ -> setGo(d, a), "🎯 set") in
+  let sp <- mkT(doc, "span", [], name) in let row <- mkA(doc, "div", [("class", "gw-pad-row")]) in let _ <- putIn(row, [sp, which, set]) in
+  let r <- fresh(()) in let _ <- setStr(r, "a", a) in let _ <- setAt(r, "which", which) in let _ <- setAt(r, "set", set) in let _ <- setAt(r, "row", row) in pure(r);
+let buildRows : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Float, Float) -> Act([Obj(RdOpq)]) = fun (d, doc, acts, i, n) ->
+  if (use Float in i >= n) then pure([]) else (let an <- objOf(acts, js_string(i)) in let r <- buildRow(d, doc, an) in let rest <- buildRows(d, doc, acts, (use Float in i + 1), n) in pure(r :: rest));
+let rowEls : [Obj(RdOpq)] -> Act([Obj(RdOpq)]) = fun rs -> case rs | [] => pure([]) | r :: rest => (let e <- objOf(r, "row") in let more <- rowEls(rest) in pure(e :: more)) end;
+let buildFoot : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, doc, ps) ->
+  let heldNow <- mkA(doc, "p", [("class", "muted gw-pad-held")]) in let usual <- button(doc, [("type", "button")], fun _ -> usualGo(d), "↺ the usual buttons") in
+  let dlg <- part(ps, "dlg") in let close <- button(doc, [("type", "button"), ("class", "gw-ask-yes")], fun _ -> (let _ <- call(dlg, "close", ()) in after(d)), "Done") in
+  let _ <- setAt(ps, "heldNow", heldNow) in let _ <- setAt(ps, "usual", usual) in setAt(ps, "close", close);
+# ---- PAD.ui.sync: the status, which line shows (🎓 or its copy line or neither), what 🎓 asks now, each action's button (or "press a button…" while 🎯 sets it), held now #
+let statusOf : Obj(RdOpq) -> Act(String) = fun pad ->
+  let nm <- has(pad, "name") in let name <- field_or(pad, "name", "") in let mp <- field_or(pad, "mapping", "") in
+  pure(if nm then "🎮 " ++ name ++ ": ready" ++ (if mp == "standard" then "." else ". Its buttons are numbered its own way: 🎓 teach it, or 🎯 set the ones not where you want them.")
+       else "🎮 No game controller yet: plug one in (USB) or pair it, then press one of its buttons.");
+let syncTop : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, ps) ->
+  let pad <- objOf(d, "pad") in let st <- statusOf(pad) in let status <- part(ps, "status") in let _ <- setStr(status, "textContent", st) in
+  let nm <- has(pad, "name") in let t <- objOf(pad, "teach") in let ht <- truthy(t) in let dn <- has(t, "done") in let teaching = ht && !dn in
+  let teach <- part(ps, "teach") in let ask <- part(ps, "ask") in let done <- part(ps, "done") in
+  let _ <- setBool(teach, "hidden", !nm || teaching) in let _ <- setBool(ask, "hidden", !teaching) in setBool(done, "hidden", !(ht && dn));
+let syncAsk : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, ps) ->
+  let pad <- objOf(d, "pad") in let t <- objOf(pad, "teach") in let ht <- truthy(t) in let dn <- has(t, "done") in
+  if ht && !dn then (let st <- numOr(t, "step", 0.) in let asks <- objOf(d, "asks") in let n <- numOr(asks, "length", 0.) in let q <- objOf(asks, js_string(st)) in let w <- call(q, "at", 1.) in
+    let at <- part(ps, "askText") in setStr(at, "textContent", "🎓 " ++ js_string(use Float in st + 1) ++ " of " ++ js_string(n) ++ ": press " ++ w ++ " "))
+  else if ht && dn then (let line <- part(ps, "line") in let _ <- call(d, "copy", (t, "line", line, "value")) in pure(()))
+  else pure(());
+let syncRow : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, pad, r) ->
+  let a <- field_or(r, "a", "") in let bs <- objOf(pad, "buttons") in let i <- numOr(bs, a, (use Float in 0 / 0)) in let l <- field_or(pad, "learn", "") in let mine = l == a in
+  let which <- part(r, "which") in let nm <- (if mine then pure("press a button…") else call(d, "padButtonName", i)) in let _ <- setStr(which, "textContent", nm) in
+  let set <- part(r, "set") in let _ <- call(set, "setAttribute", ("aria-pressed", (if mine then "true" else "false"))) in let named <- has(pad, "name") in let _ <- setBool(set, "disabled", !named) in
+  let dw <- (if (use Float in i >= 0) then (let down <- objOf(pad, "down") in call(down, "has", i)) else pure(false)) in
+  let row <- part(r, "row") in let cl <- objOf(row, "classList") in let _ <- call(cl, "toggle", ("down", dw)) in pure(());
+let syncRows : (Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (d, rs) ->
+  case rs | [] => pure(()) | r :: rest => (let pad <- objOf(d, "pad") in let _ <- syncRow(d, pad, r) in syncRows(d, rest)) end;
+let namesOf : (Obj(RdOpq), Obj(RdOpq), Float, Float, String) -> Act(String) = fun (d, xs, i, n, acc) ->
+  if (use Float in i >= n) then pure(acc) else (let x <- call(xs, "at", i) in let nm <- call(d, "padButtonName", x) in namesOf(d, xs, (use Float in i + 1), n, (if acc == "" then nm else acc ++ ", " ++ nm)));
+let syncHeld : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, ps) ->
+  let pad <- objOf(d, "pad") in let nm <- has(pad, "name") in let held <- part(ps, "heldNow") in
+  if !nm then setStr(held, "textContent", "") else
+  (let down <- objOf(pad, "down") in let ar <- host("Array") in let xs <- call(ar, "from", down) in let n <- numOr(xs, "length", 0.) in let names <- namesOf(d, xs, 0., n, "") in
+   setStr(held, "textContent", "held now: " ++ (if names == "" then "nothing" else names)));
+let sync : (Obj(RdOpq), Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (d, ps, rs) -> let _ <- syncTop(d, ps) in let _ <- syncAsk(d, ps) in let _ <- syncRows(d, rs) in syncHeld(d, ps);
+# ---- the whole: made, put together, its keys its own, closing as Done does, shown to the page as PAD.ui (the dialog, and its sync) #
+let rowsDiv : (Obj(RdOpq), [Obj(RdOpq)]) -> Act(Obj(RdOpq)) = fun (doc, rs) -> let els <- rowEls(rs) in let rows <- mkA(doc, "div", [("class", "gw-pad-rows")]) in let _ <- putIn(rows, els) in pure(rows);
+let footDiv : (Obj(RdOpq), Obj(RdOpq)) -> Act(Obj(RdOpq)) = fun (doc, ps) -> let usual <- part(ps, "usual") in let close <- part(ps, "close") in let foot <- mkA(doc, "div", [("class", "gw-ask-buttons")]) in let _ <- putIn(foot, [usual, close]) in pure(foot);
+let partsOf : (Obj(RdOpq), [String]) -> Act([Obj(RdOpq)]) = fun (ps, ks) -> case ks | [] => pure([]) | k :: rest => (let e <- part(ps, k) in let more <- partsOf(ps, rest) in pure(e :: more)) end;
+let finish : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (d, doc, ps, rs) ->
+  let title <- mkT(doc, "p", [("id", "pad-q"), ("class", "gw-ask-q")], "🎮 Game controller") in let rows <- rowsDiv(doc, rs) in let foot <- footDiv(doc, ps) in
+  let dlg <- part(ps, "dlg") in let mid <- partsOf(ps, ["status", "how", "teach", "ask", "done"]) in let held <- part(ps, "heldNow") in
+  putIn(dlg, (title :: mid) @ [rows, held, foot]);
+let showAs : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), [Obj(RdOpq)]) -> Act(()) = fun (d, doc, ps, rs) ->
+  let dlg <- part(ps, "dlg") in let _ <- listenTo(dlg, "keydown", fun e -> (let _ <- call(e, "stopPropagation", ()) in pure(()))) in
+  let _ <- listenTo(dlg, "cancel", fun _ -> after(d)) in let _ <- listenTo(dlg, "close", fun _ -> after(d)) in
+  let body <- objOf(doc, "body") in let _ <- call(body, "append", dlg) in
+  let ui <- fresh(()) in let _ <- setAt(ui, "dlg", dlg) in let r <- host("Reflect") in let _ <- call(r, "set", (ui, "sync", callback(fun _ -> sync(d, ps, rs)))) in
+  let pad <- objOf(d, "pad") in setAt(pad, "ui", ui);
+let padDialog : Obj(RdOpq) -> Act(()) = fun d ->
+  let doc <- host("document") in let ps <- fresh(()) in let _ <- buildTop(d, doc, ps) in let _ <- buildAsk(d, doc, ps) in let _ <- buildDone(d, doc, ps) in
+  let acts <- objOf(d, "actions") in let n <- numOr(acts, "length", 0.) in let rs <- buildRows(d, doc, acts, 0., n) in let _ <- buildFoot(d, doc, ps) in let _ <- finish(d, doc, ps, rs) in
+  showAs(d, doc, ps, rs)

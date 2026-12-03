@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.373 (2026-12-03)
+
+- **Gnome world: the game controller's dialog by Hazel** (^ticket(942)). New world/page/PadDialog.hz, a program of its own beside the input's (one program of six modules came within ~84 KB of Chrome's stack as it is built; two keep ~130 KB each): 🎮 Game controller, whether one is ready, 🎓 teach me your controller (skip, stop, its line to copy), each action's button with 🎯 set, the buttons held now, ↺ the usual buttons, Done. Built through the page's document in the page's own order; each button's action changes the controller's state and asks the page to show it; PAD.ui.sync is Hazel's. Copying to the clipboard stays the page's. The page's padDialog stays as the twin. node/toggles-check.mjs adds it: 14 buttons, 400 actions, 190 calls of the page, the dialog and the controller's state the same after each.
+
 ## 0.0.372 (2026-12-03)
 
 - **Gnome world: the controller on the screen built by Hazel** (^ticket(942)). New world/page/Touch.hz, with the rest of the input's Hazel: the touch controller shown while no real one is connected (the cross of arrows, where a finger is on it from its middle choosing the direction, a diagonal between two arms; A B X Y, L and R, select and start), built through the page's document in the page's own order, its presses and lettings go handed to the page's touchSet. The page's touchBuild stays as the twin. node/toggles-check.mjs adds it: 600 events on its 9 parts, 128 presses, the whole controller and every call the same.

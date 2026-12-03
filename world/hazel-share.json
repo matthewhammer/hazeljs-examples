@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.372",
- "base": 350248,
+ "version": "0.0.373",
+ "base": 347377,
  "baseBy": {
-  "glue": 150904,
+  "glue": 152174,
   "checks": 27512,
   "data": 14075,
   "machinery": 12759,
-  "input": 15106,
+  "input": 10965,
   "files": 9823,
   "hud": 28470,
   "menus": 20420,
@@ -255,9 +255,9 @@
    "cat": "helpers"
   },
   "input": {
-   "label": "the game's input: its type (a control held or let go, a command, all let go), each device's events turned into it, and the router doing what each means to the game; the controller's other modes (🎯 set, 🎓 teach, the ride screen, paused); the controller on the screen",
-   "hazel": 22417,
-   "js": 4926,
+   "label": "the game's input: its type (a control held or let go, a command, all let go), each device's events turned into it, and the router doing what each means to the game; the controller's other modes (🎯 set, 🎓 teach, the ride screen, paused); the controller on the screen; the controller's dialog",
+   "hazel": 36336,
+   "js": 9078,
    "cat": "input"
   },
   "toggles": {

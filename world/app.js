@@ -8188,10 +8188,15 @@
     pause: () => { const PZ = pauser(); if (PZ) { padLetGo(); PZ.set(true); } } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod, rides, menu, modes, touch; try { [pre, mod, rides, menu, modes, touch] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now()), text("page/Touch.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    let pre, mod, rides, menu, modes, touch, dialog; try { [pre, mod, rides, menu, modes, touch, dialog] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now()), text("page/Touch.hz?v=" + Date.now()), text("page/PadDialog.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
     const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, touchBuild = Touch.touchBuild)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
-    KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
+    KEYH.fn = J.value;
+    // (0.0.373) the controller's dialog, page/PadDialog.hz, a program of its own: one program of six modules came within ~84 KB of Chrome's stack
+    // as it is built; two keep ~130 each. If it is not built, the page's padDialog (its twin) stays
+    try { const J2 = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "PadDialog", text: dialog }], tail: "(padDialog = PadDialog.padDialog)" });
+      if (J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.padDialog === "function") KEYH.fn = { ...J.value, padDialog: J2.value.padDialog }; } catch (e) { console.warn("Gnome world: the controller's dialog in Hazel:", e && e.message || e); }
+    J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
   // (0.0.104) a tap or a click on the listen button in a villager's bubble
@@ -8349,7 +8354,16 @@
   addEventListener("gamepaddisconnected", padStart);
   if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) padStart();
   // the 🎮 dialog: whether a controller is there, 🎓 teach, and each action with its button (lit while held) and 🎯 set
-  function padDialog() {
+  // (^ticket(942), 0.0.373) the controller's dialog built by page/PadDialog.hz when the input is Hazel's (padDialogJS the twin); its table: the
+  // controller's state, its actions, what 🎓 asks, the world, the touch controller's id and the usual layouts, and the page's padSync, padTaught,
+  // padKeepLayout, padButtonName, copyLine (the clipboard's part) and copy (a raw value copied as it is)
+  const padDialogHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.padDialog;
+  let PADDLG = null;
+  const padDialogOf = () => PADDLG || (PADDLG = { pad: PAD, actions: PAD_ACTIONS, asks: PAD_TEACH, world: S, touchId: TOUCH_ID, touchUsual: TOUCH_USUAL, padUsual: PAD_USUAL,
+    padSync: () => padSync(), padTaught: () => padTaught(), padKeepLayout: () => padKeepLayout(), padButtonName: i => padButtonName(i), copy: (a, k, b, k2) => { b[k2] = a[k]; },
+    copyLine: (line, copy) => { line.select(); try { navigator.clipboard.writeText(line.value).then(() => { copy.textContent = "📋 copied"; }, () => document.execCommand("copy")); } catch (e) { document.execCommand("copy"); } } });
+  function padDialog() { if (padDialogHz()) { KEYH.fn.padDialog(padDialogOf()); return; } padDialogJS(); }
+  function padDialogJS() {
     const mk = (tag, attrs, kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) if (k === "on") e.addEventListener("click", v); else e.setAttribute(k, v);
       for (const c of [].concat(kids || [])) e.append(c); return e; };
     const dlg = mk("dialog", { class: "gw-ask gw-pad-ask", "aria-labelledby": "pad-q" });
