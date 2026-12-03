@@ -7930,8 +7930,10 @@
   // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
   const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 the update around them: the world’s state"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
-    ["making", "🌍 making the world"], ["page", "🖱️ the page: HUD, menus, input, sound (events)"], ["tour", "🗺️ the tour, agenda and about"], ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"],
-    ["data", "📋 data and state: tables, constants"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"], ["machinery", "⚙️ starting Hazel: load, compile (stays JS)"], ["glue", "🔌 calling Hazel (goal: none)"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart": the old 🧰 helpers by what they are)
+    ["making", "🌍 making the world"], ["hud", "🖼️ the HUD: its drawing, the map, the share bubble"], ["input", "🎮 input: keys, pad, touch (raw events stay JS)"], ["rides", "🐇 the rides and toggles"],
+    ["sound", "🔊 sound, music and voice (audio out stays JS)"], ["menus", "🪟 menus and the window"], ["files", "📂 loading and files (stays JS)"], ["tour", "🗺️ the tour, agenda and about"],
+    ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"], ["data", "📋 data and state: tables, constants"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"],
+    ["machinery", "⚙️ starting Hazel: load, compile (stays JS)"], ["page", "🖱️ the page's other odds"], ["glue", "🔌 calling Hazel (goal: none)"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart", "break apart 'the page: HUD, ...' into separate things")
   function hazelShareBy() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
     for (const [k] of SHARE_CATS) by[k] = { hz: 0, js: (d.baseBy && d.baseBy[k]) || 0 };
@@ -7959,7 +7961,8 @@
   // running now, a bar as the HUD's, and the characters each way)
   function shareBubble(c, x, foot, lh) {
     const by = hazelShareBy(); if (!by) return; const K = n => n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
-    const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
+    const pctOf = r => r[1] / Math.max(1, r[1] + r[2]), gl = SHARE_CATS.findIndex(([k]) => k === "glue");   // (2026-12-02; Matthew: "lift the partly hazel things above the parts that are 0%": by Hazel's share, most first, ties as listed; 🔌 last)
+    const rows = SHARE_CATS.map(([k, label]) => [label, by[k].hz, by[k].js]).map((r, i) => [r, i]).filter(([, i]) => i !== gl).sort((a, b) => pctOf(b[0]) - pctOf(a[0]) || a[1] - b[1]).map(([r]) => r).concat([[SHARE_CATS[gl][1], by.glue.hz, by.glue.js]]); let hz = 0, js = 0; for (const [, a, b] of rows) { hz += a; js += b; }
     // (2026-12-01; Matthew: "please print the release version in the top line of the code portion details") the page's version, and the
     // version the parts were counted at (hazel-share.json, recounted by the parts aot job each release)
     const ver = (document.querySelector('script[src*="app.js?v="]') || { src: "" }).src.split("?v=")[1] || "?", counted = SHARE.d && SHARE.d.version;

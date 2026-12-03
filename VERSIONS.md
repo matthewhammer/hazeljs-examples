@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.358 (2026-12-02)
+
+- **Gnome world: 🖱️ the page split by what it is; the 🌰 bubble sorted** (Matthew: "break apart 'the page: HUD, ...' into separate things"; "lift the partly hazel things above the parts that are 0%"). The page's JavaScript now shows as 🖼️ the HUD (with the Hazel of its drawing, the map and the villagers' words), 🎮 input (keys, pad, touch: the raw events stay JavaScript), 🐇 the rides and toggles, 🔊 sound, music and voice (audio out stays JavaScript), 🪟 menus and the window, 📂 loading and files (stays JavaScript), and the tour's own code with 🗺️ the tour. The bubble's rows are sorted by Hazel's share, most first, ties as listed, so every 0% comes last; 🔌 calling Hazel stays at the bottom.
+
 ## 0.0.357 (2026-12-02)
 
 - **Gnome world: the first of the small game helpers by Hazel**. A new part, 🧩 the small game helpers (⚙️ Hazel/JS Balance, or ?misc=act), of two programs: world/step/Misc.hz (a cavern's bats on their roosts and fish in its pond; a river held at its level over its bed; a dug tile's stones falling as pebbles; the gnome and the camera drawn between two steps, and put back; the cat tail on or off) and world/draw/Misc.hz (the storm's lightning; the sky's clouds at their three depths and the storm's, from the world's seed). Their JavaScript stays as the twins. node/misc-check.mjs: every answer, call and canvas call the same both ways.

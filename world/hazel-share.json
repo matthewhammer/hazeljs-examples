@@ -1,16 +1,22 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.357",
- "base": 355776,
+ "version": "0.0.358",
+ "base": 356358,
  "baseBy": {
-  "glue": 133748,
-  "checks": 35768,
+  "glue": 133295,
+  "checks": 27512,
   "data": 14066,
   "machinery": 12504,
-  "page": 95875,
-  "switches": 41730,
+  "input": 23300,
+  "files": 9823,
+  "hud": 27666,
+  "menus": 20405,
+  "switches": 40602,
+  "sound": 6372,
   "helpers": 13373,
-  "tour": 8712
+  "tour": 15657,
+  "rides": 11468,
+  "page": 315
  },
  "parts": {
   "rules": {
@@ -119,13 +125,13 @@
    "label": "the map of the whole world",
    "hazel": 9021,
    "js": 5238,
-   "cat": "page"
+   "cat": "hud"
   },
   "talk": {
    "label": "a villager's words",
    "hazel": 4353,
    "js": 3329,
-   "cat": "page"
+   "cat": "hud"
   },
   "items": {
    "label": "the things to find and the finder's aim",
@@ -149,7 +155,7 @@
    "label": "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box",
    "hazel": 8819,
    "js": 7389,
-   "cat": "drawing"
+   "cat": "hud"
   },
   "pick": {
    "label": "the diggers' picture",
