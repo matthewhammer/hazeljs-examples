@@ -8068,7 +8068,7 @@
       const bx = x + 8 + lw + 12 + nw, bt = Math.max(3, Math.round(lh * 0.22)), byy = ty + Math.round(lh * 0.32), fw = Math.max(1, Math.round(bw * p));
       c.fillStyle = "#3d4a55"; c.fillRect(bx, byy, bw, bt); c.fillStyle = "#5ad8ff"; c.fillRect(bx + bw - fw, byy, fw, bt);
       c.fillStyle = "#c9c3b3"; c.fillText(`${K(b)} JS of all · goal 0`, bx + bw + 12, ty); };
-    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); row(glue, "all the code running", hz, js, true); inv(glue + 1, rows[glue][0], rows[glue][2]);
+    rows.forEach(([l, a, b], i) => { if (i !== glue) row(i, l, a, b, false); }); inv(glue, rows[glue][0], rows[glue][2]); row(glue + 1, "all the code running", hz, js, true);   // (Matthew, 2026-12-03: the whole last, under calling Hazel, as on the dashboard)
   }
   function drawPerf() {
     HUDB.fpsTop = cv.height - 10; HUDB.fpsW = 0;   // (no box: the agenda sits at the bottom, its own width)
