@@ -4632,7 +4632,7 @@
   const rideJS = {
     pre(g, k, c) {
       const wet = g.swim || g.under, want = k.jump ? 40 : c.want > 0 ? c.want - 1 : 0;
-      const leap = (want > 0 || (k.up && c.leapt)) && g.ground && !g.climb && !wet, hop = !leap && g.ground && k.dx !== 0 && !k.dig && !k.down && !g.climb && !wet;
+      const leap = (want > 0 || (k.up && c.leapt)) && g.ground && !g.climb && !wet, hop = !leap && g.ground && k.dx !== 0 && !k.dig && !k.down && !g.climb && !wet && !c.wall;
       return { pad: { dx: k.dig ? k.dx : k.dash ? k.dx * 6 : k.dx * 2, up: k.up || ((c.hop || c.leap) && !g.ground && g.vy < 0), down: k.down, jump: leap || hop || (k.jump && (g.climb || wet)), dig: k.dig, dash: false },
         leap, clover: { want: leap ? 0 : want, leapt: c.leapt, hop: c.hop, leap: c.leap, safe: c.safe, sx: c.sx, sy: c.sy } };
     },
@@ -4645,9 +4645,14 @@
         safe: dry || safe, sx: dry ? h.x : c.sx, sy: dry ? h.y : c.sy }, back };
     },
   };
+  // (2026-12-03, ^ticket(934); Matthew: "yes, she digs when pushed into diggable ground") ground she could dig just ahead of her, at her
+  // feet or her head (the rules' own test: dig_steps of the tile's kind there, with the gnome's digger). Then she does not hop: on the
+  // ground, the gnome's step digs what she is pushed into, as it does on foot (World.step's side dig), and her tunnel is continuous
+  const rideWall = (g, dx) => { if (!dx) return false; const c = Math.floor(g.x / 1000) + dx, digs = r => digSteps(code(c, r) % 16, r, g.tool) > 0;
+    return digs(Math.floor((g.y - 1) / 1000)) || digs(Math.floor((g.y - 880) / 1000)); };
   function rideStep(h) {
     const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: !!k.dash };   // (2026-12-01: ⇧ dash, Clover three times as fast, hopping higher)
-    const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0 };
+    const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0, wall: rideWall(g0, keys.dx) };
     const byHazel = !!(h && h.ride_pre) && !Q.has("jsride"), t0 = performance.now();
     const a = byHazel ? h.ride_pre(g0, keys, c0) : rideJS.pre(g0, keys, c0);
     S.jumpQueued = false;

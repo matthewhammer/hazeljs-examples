@@ -109,14 +109,14 @@ for (let i = 0; i < N; i++) {
     ground: rnd() < 0.5, climb: rnd() < 0.15, swim: wet && rnd() < 0.7, under: wet && rnd() < 0.4, gear: rnd() < 0.3, tool: Math.floor(rnd() * 3), kit: Math.floor(rnd() * 8),
     dc: rnd() < 0.5 ? -1 : Math.floor(rnd() * 60), dr: Math.floor(rnd() * 60), dt: Math.floor(rnd() * 6), ev: [0, 0, 1, 2, 2, 3, 4, 5][Math.floor(rnd() * 8)], air: Math.floor(rnd() * 601) };
   const kk = { dx: [-1, 0, 1][Math.floor(rnd() * 3)], up: rnd() < 0.4, down: rnd() < 0.2, jump: rnd() < 0.3, dig: rnd() < 0.2, dash: rnd() < 0.3 };   // (2026-12-01: Clover's dash)
-  const cc = { want: rnd() < 0.5 ? 0 : Math.floor(rnd() * 41), leapt: rnd() < 0.3, hop: rnd() < 0.3, leap: rnd() < 0.3, safe: rnd() < 0.6, sx: Math.floor(rnd() * 70000), sy: Math.floor(rnd() * 50000) };
+  const cc = { want: rnd() < 0.5 ? 0 : Math.floor(rnd() * 41), leapt: rnd() < 0.3, hop: rnd() < 0.3, leap: rnd() < 0.3, safe: rnd() < 0.6, sx: Math.floor(rnd() * 70000), sy: Math.floor(rnd() * 50000), wall: rnd() < 0.3 };   // (2026-12-03: ground she could dig just ahead, ^ticket(934))
   const lp = rnd() < 0.4, wt = rnd() < 0.2; rin.push([gg, kk, cc, lp, wt]);
-  const a1 = preH(gg, kk, cc), a2 = rideJS.pre(gg, kk, cc), b1 = postH(gg, kk, cc, lp, wt), b2 = rideJS.post(gg, kk, cc, lp, wt);
+  const { wall, ...cp } = cc, a1 = preH(gg, kk, cc), a2 = rideJS.pre(gg, kk, cc), b1 = postH(gg, kk, cp, lp, wt), b2 = rideJS.post(gg, kk, cp, lp, wt);   // (post's Clover has no wall)
   if (canon(a1) === canon(a2) && canon(b1) === canon(b2)) rSame++; else if (!rFirst) rFirst = { step: i, gnome: gg, keys: kk, clover: cc, leap: lp, wet: wt, hazel: [a1, b1], js: [a2, b2] };
   if (a2.leap) rseen.leap++; if (a2.pad.jump && !a2.leap) rseen.hop++; if (b2.back) rseen.back++; if (b2.clover.safe && !cc.safe) rseen.safeNew++;
 }
 const rtime = f => { const ts = []; for (let b = 0; b < 7; b++) { const t = performance.now(); for (const [gg, kk, cc, lp, wt] of rin) f(gg, kk, cc, lp, wt); ts.push((performance.now() - t) * 1000 / rin.length); } ts.sort((x, y) => x - y); return ts[3]; };
-const rjs = rtime((gg, kk, cc, lp, wt) => { rideJS.pre(gg, kk, cc); rideJS.post(gg, kk, cc, lp, wt); }), rhz = rtime((gg, kk, cc, lp, wt) => { preH(gg, kk, cc); postH(gg, kk, cc, lp, wt); });
+const rjs = rtime((gg, kk, cc, lp, wt) => { const { wall, ...cp } = cc; rideJS.pre(gg, kk, cc); rideJS.post(gg, kk, cp, lp, wt); }), rhz = rtime((gg, kk, cc, lp, wt) => { const { wall, ...cp } = cc; preH(gg, kk, cc); postH(gg, kk, cp, lp, wt); });
 console.log(`Clover's ride: Ride.pre and Ride.post the same as the page's rideJS at ${rSame} of ${N} made-up steps${rFirst ? "; first differs: " + JSON.stringify(rFirst) : ""} (leaps ${rseen.leap}, hops ${rseen.hop}, back to a safe place ${rseen.back}, a new safe place ${rseen.safeNew})`);
 console.log(`a step of her ride (pre and post): the page's JavaScript ${rjs.toFixed(3)} µs, Hazel's through the jit ${rhz.toFixed(3)} µs (${(rhz / rjs).toFixed(1)}×); of a 16.7 ms frame, ${(rhz / 16670 * 100).toFixed(4)}%`);
 result.ride = { steps: N, same: rSame, first: rFirst, seen: rseen, jsUs: rjs, hazelUs: rhz };

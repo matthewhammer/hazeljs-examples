@@ -63,6 +63,7 @@ const RIDE = (ride, keys, n, opts = {}) => `(() => { const T = WorldTest, S = T.
 const DIG = (col, onClover, keys, n) => `(() => { const T = WorldTest, S = T.S, c = ${col}, OFF = { left: false, right: false, up: false, down: false, dig: false, dash: false };
   T.bot(false); for (const r of ["carpet", "jelly", "tail"]) if (S[r] && S[r].on) S[r].on = false; if (S.ride && S.ride.on) S.ride.on = false;
   const rr = T.surf0[c] + 4; for (const r of [rr - 1, rr]) { const i = T.at(c, r); T.mat[i] = 0; T.bg[i] = 1; }
+  for (let cc = c - 6; cc <= c + 8; cc++) for (let r = rr - 3; r <= rr + 6; r++) T.wat[T.at(cc, r)] = 0;   // (dry: wading has a speed of its own, which hid what the keys do on 12-03)
   S.g = { ...S.g, x: (c + 0.5) * 1000, y: (rr + 1) * 1000, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
   S.faintAt = 0; S.keys = { ...OFF };
   ${onClover ? "const M = S.mount; M.tame = true; M.hop = false; M.x = S.g.x; M.y = S.g.y; T.rideToggle();" : ""}
@@ -75,9 +76,9 @@ const DIGTRACE = (col, onClover) => DIG(col, onClover, { dig: true, right: true 
   "let air = 0; const tr = []; for (let i = 0; i < 60; i++) { T.steps(1, true); if (!S.g.ground && !S.g.climb) air++; const g = S.g; tr.push([i, g.x, g.y, g.vx, g.dc, g.dr, g.dt, g.ev, g.ground ? 1 : 0, g.face]); if (i < 3) { const a = T.near(g), b = T.rideNear(g), rows = o => [o.cx, o.cy, o.r0, o.r1, o.r2, o.r3, o.r4]; tr.push(['near', ...rows(a)], ['rideNear', ...rows(b)], ['ride', JSON.stringify(S.ride), !!g.gear]); } }").replace("return { on0, on,", "return { tr, on0, on,");
 const TRACES = [{ name: "trace on foot", expr: DIGTRACE(170, false) }, { name: "trace on Clover", expr: DIGTRACE(190, true) }];
 const DIGS = [
-  { name: "digging on foot, X and →", expr: DIG(60, false, { dig: true, right: true }, 300) },
-  { name: "digging on Clover, X and →", expr: DIG(80, true, { dig: true, right: true }, 300) },
-  { name: "pushing on Clover, → only", expr: DIG(100, true, { right: true }, 300) },
+  { name: "pushing on foot, → only", expr: DIG(60, false, { right: true }, 300) },
+  { name: "pushing on Clover, → only", expr: DIG(80, true, { right: true }, 300) },
+  { name: "pushing on Clover, → and ⇧ dash", expr: DIG(100, true, { right: true, dash: true }, 300) },
   { name: "digging down on foot, X and ↓", expr: DIG(120, false, { dig: true, down: true }, 300) },
   { name: "digging down on Clover, X and ↓", expr: DIG(140, true, { dig: true, down: true }, 300) },
 ];
