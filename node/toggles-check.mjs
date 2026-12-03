@@ -29,11 +29,11 @@ const BODY = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!
   const tailToggle = () => { log.push(["tailToggle"]); if (S.tail) S.tail.on = !S.tail.on; };
   ${SRC}
   return { carpetToggle, jellyToggle, rideOnto, mountToggle, rideToggle };`;
-const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8");
+const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8"), modes = fs.readFileSync(new URL("page/PadModes.hz", ROOT), "utf8");
 const t0 = Date.now();
-const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop)" });
+const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused)" });
 if (!K || !K.ok || !K.compiled) { console.log("not compiled:", JSON.stringify(K && (K.errors || K.reason)).slice(0, 3000)); process.exit(1); }
-console.log("compiled Input, Toggles and RideMenu in", Date.now() - t0, "ms");
+console.log("compiled Input, Toggles, RideMenu and PadModes in", Date.now() - t0, "ms");
 const run = HN => {
   CLK = 1000; const log = [], out = []; let q = 11; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; let kb = 0, kn = 0, ks = 0;
   const S = { g: { x: 5200, y: 8000, vx: 3, vy: -2, face: 1, ground: true, climb: false, swim: false, under: false, dc: 4, dr: 7, dt: 2 }, carpet: { have: false, on: false }, jelly: { have: false, on: false },
@@ -109,4 +109,41 @@ const MA = runMenu(null), MB = runMenu(K.value); let badM = 0;
 for (const k of ["log", "out"]) if (MA[k] !== MB[k]) { badM++; let i = 0; while (MA[k][i] === MB[k][i]) i++; console.log("menu:", k, "differs at", i, "\n JS " + MA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + MB[k].slice(Math.max(0, i - 500), i + 300)); }
 const picks = JSON.parse(MA.log).filter(c => c[0] === "rideOnto").length, opens = MA.out.split("\n").filter(l => l.includes('"dialog","gw-ask gw-rides"')).length;
 console.log("the rides' menu: 400 actions,", JSON.parse(MA.log).length, "calls of the page,", picks, "rides chosen:", badM ? "DIFFER" : "all the same");
-process.exitCode = bad || badM ? 1 : 0;
+
+// (0.0.371) the game controller's other modes: the page's padLearnJS, padTeachJS, padRideJS and padPausedJS against page/PadModes.hz, frame by
+// frame: 🎯 an action being set, 🎓 a step of teaching (the last one too), the ride screen (the arrows, the stick, its buttons), paused; the
+// buttons newly pressed and held, the stick, standard or not, made up each frame. After each, the controller's state, the world and every call the same
+const SRC3 = ["padLearnJS", "padTeachJS", "padRideJS", "padPausedJS"].map(fn).join("") + line("padModesHz") + grab(/  let PADTBL = null;\n[\s\S]*?readNote: \(\) => readNote\(\) \}\);\n/);
+const BODY3 = `const log = W0.log, S = W0.S, PAD = W0.PAD, KEYH = { installed: !!W0.HN, fn: W0.HN };
+  const PAD_ACTIONS = [["jump", "jump"], ["dig", "dig"], ["dash", "dash"], ["build", "build"], ["ride", "ride"], ["listen", "listen"], ["map", "map"], ["pause", "pause"]];
+  const PAD_TEACH = [["jump", "A"], ["dig", "X"], ["dash", "Y"], ["ride", "B"], ["pause", "start"]];
+  const padKeepLayout = () => log.push(["keep"]), padSync = () => log.push(["sync"]), padTaught = () => { log.push(["taught"]); PAD.teach.done = true; }, padLetGo = () => log.push(["letGo"]);
+  const ridePick = k => log.push(["pick", k]), ridePop = b => log.push(["pop", b]), readNote = () => log.push(["read"]);
+  ${SRC3}
+  const PM = () => padModesHz() ? KEYH.fn : null;
+  return { learn: fresh => { if (PM()) PM().padLearn(padsOf(), { fresh }); else padLearnJS(fresh); }, teach: fresh => { if (PM()) PM().padTeach(padsOf(), { fresh }); else padTeachJS(fresh); },
+    ride: (std, now, fresh, g) => { if (PM()) PM().padRide(padsOf(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0 }); else padRideJS(std, now, fresh, g); },
+    paused: (fresh, PZ) => { if (PM()) PM().padPaused(padsOf(), { fresh, pz: PZ }); else padPausedJS(fresh, PZ); } };`;
+const runModes = HN => {
+  const log = [], out = []; let q = 17; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pickN = n => Math.floor(rnd() * n);
+  const PAD = { buttons: { jump: 0, dig: 2, dash: 5, build: 3, ride: 1, listen: 4, map: 8, pause: 9 }, learn: null, teach: null }, S = { note: null };
+  const W0 = { log, HN, S, PAD }; const P = new Function("W0", BODY3)(W0);
+  const acts = ["jump", "dig", "dash", "build", "ride", "listen", "map", "pause"], PZ = { set: v => log.push(["pz", v]) };
+  for (let i = 0; i < 600; i++) {
+    const fresh = []; for (let k = 0; k < 1 + pickN(2); k++) fresh.push(pickN(16)); const now = new Set([...fresh, ...(rnd() < 0.5 ? [12 + pickN(4)] : [])]);
+    for (const w of ["was12", "was13", "was14", "was15"]) PAD[w] = rnd() < 0.3;
+    if (rnd() < 0.05) delete PAD.buttons[acts[pickN(8)]];
+    const m = pickN(4), std = rnd() < 0.7, g = { axes: [rnd() * 2 - 1, rnd() < 0.2 ? undefined : rnd() * 2 - 1] };
+    if (m === 0) { PAD.learn = acts[pickN(8)]; P.learn(fresh); }
+    else if (m === 1) { if (!PAD.teach || PAD.teach.done) PAD.teach = { step: pickN(5), got: {} }; P.teach(fresh); }
+    else if (m === 2) P.ride(std, now, fresh, g);
+    else { S.note = rnd() < 0.5 ? { text: "a note" } : null; P.paused(fresh, PZ); }
+    out.push(i + " " + m + " " + JSON.stringify(PAD) + " " + JSON.stringify(S) + " " + log.length);
+  }
+  return { log: JSON.stringify(log), out: out.join("\n") };
+};
+const PA = runModes(null), PB = runModes(K.value); let badP = 0;
+for (const k of ["log", "out"]) if (PA[k] !== PB[k]) { badP++; let i = 0; while (PA[k][i] === PB[k][i]) i++; console.log("pad modes:", k, "differs at", i, "\n JS " + PA[k].slice(Math.max(0, i - 500), i + 300) + "\n HZ " + PB[k].slice(Math.max(0, i - 500), i + 300)); }
+const kinds = {}; for (const c of JSON.parse(PA.log)) kinds[c[0]] = (kinds[c[0]] || 0) + 1;
+console.log("the controller's modes: 600 frames,", JSON.parse(PA.log).length, "calls of the page", JSON.stringify(kinds) + ":", badP ? "DIFFER" : "all the same");
+process.exitCode = bad || badM || badP ? 1 : 0;

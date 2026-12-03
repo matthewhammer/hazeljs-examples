@@ -8188,8 +8188,8 @@
     pause: () => { const PZ = pauser(); if (PZ) { padLetGo(); PZ.set(true); } } });
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod, rides, menu; try { [pre, mod, rides, menu] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop)" });
+    let pre, mod, rides, menu, modes; try { [pre, mod, rides, menu, modes] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
     KEYH.fn = J.value; J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
@@ -8274,6 +8274,34 @@
   function padLetGo() { for (const k in PAD.held) if (PAD.held[k]) S.keys[k] = false; PAD.held = {}; }
   const padOpen = () => !!(PAD.ui && PAD.ui.dlg.open);
   const pauser = () => { try { return P; } catch (e) { return null; } };   // (the pause is made further down; a poll may come first)
+  // (^ticket(942), 0.0.371) the controller's modes, as padPoll had them: 🎯 the next button pressed is this action's, and no other's; 🎓 each
+  // button pressed is the next one asked for; (0.0.117) the ride screen open: ◀ ▶ ▲ choose (0.0.120: ▲, was ▼), as the combos do, the ride
+  // button, B or start shut it; paused: pause goes on, listen reads the note. The twins of page/PadModes.hz, which the page hands a table
+  // (padsOf: the controller's state, its actions and what 🎓 asks, the world, and the page's own padKeepLayout, padSync, padTaught, padLetGo,
+  // ridePick, ridePop, readNote) and each frame's buttons
+  function padLearnJS(fresh) {
+    for (const [a] of PAD_ACTIONS) if (PAD.buttons[a] === fresh[0]) PAD.buttons[a] = -1;
+    PAD.buttons[PAD.learn] = fresh[0]; PAD.learn = null; padKeepLayout(); padSync();
+  }
+  function padTeachJS(fresh) {
+    PAD.teach.got[PAD_TEACH[PAD.teach.step][0]] = fresh[0]; if (++PAD.teach.step >= PAD_TEACH.length) padTaught(); padSync();
+  }
+  function padRideJS(std, now, fresh, g) {
+    padLetGo();
+    const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), sx = Math.abs(g.axes[0] || 0) > 0.5 ? Math.sign(g.axes[0]) : 0, sy = Math.abs(g.axes[1] || 0) > 0.5 ? Math.sign(g.axes[1]) : 0;
+    const left = (std && now.has(14) && !PAD.was14) || (sx < 0 && PAD.lastSx >= 0), right = (std && now.has(15) && !PAD.was15) || (sx > 0 && PAD.lastSx <= 0), up = (std && now.has(12) && !PAD.was12) || (sy < 0 && (PAD.lastSy || 0) >= 0);
+    PAD.lastSx = sx; PAD.lastSy = sy;
+    if (left) ridePick("clover"); else if (right) ridePick("carpet"); else if (up) ridePick("tail");
+    else if (fresh.includes(btn("ride")) || fresh.includes(btn("jump")) || fresh.includes(btn("pause"))) ridePop(false);
+  }
+  function padPausedJS(fresh, PZ) {
+    const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
+    padLetGo(); if (hit("pause")) PZ.set(false); else if (hit("listen") && S.note) readNote();
+  }
+  const padModesHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.padLearn;
+  let PADTBL = null;
+  const padsOf = () => PADTBL || (PADTBL = { pad: PAD, actions: PAD_ACTIONS, asks: PAD_TEACH, world: S, padKeepLayout: () => padKeepLayout(), padSync: () => padSync(), padTaught: () => padTaught(),
+    padLetGo: () => padLetGo(), ridePick: k => ridePick(k), ridePop: b => ridePop(b), readNote: () => readNote() });
   function padPoll() {
     PAD.loop = 0;
     const real = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
@@ -8292,22 +8320,15 @@
     PAD.was12 = PAD.down.has(12); PAD.was13 = PAD.down.has(13); PAD.was14 = PAD.down.has(14); PAD.was15 = PAD.down.has(15);
     PAD.down = now;
     const PZ = pauser();
-    if (PAD.learn && fresh.length) {   // 🎯: the next button pressed is this action's, and no other's
-      for (const [a] of PAD_ACTIONS) if (PAD.buttons[a] === fresh[0]) PAD.buttons[a] = -1;
-      PAD.buttons[PAD.learn] = fresh[0]; PAD.learn = null; padKeepLayout(); padSync();
-    } else if (PAD.teach && !PAD.teach.done && fresh.length) {   // 🎓: each button pressed is the next one asked for
-      PAD.teach.got[PAD_TEACH[PAD.teach.step][0]] = fresh[0]; if (++PAD.teach.step >= PAD_TEACH.length) padTaught(); padSync();
-    } else if (ridePopOpen()) {   // (0.0.117: the ride screen open: ◀ ▶ ▲ choose (0.0.120: ▲, was ▼), as the combos do; the ride button, B or start shut it)
-      padLetGo();
-      const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), sx = Math.abs(g.axes[0] || 0) > 0.5 ? Math.sign(g.axes[0]) : 0, sy = Math.abs(g.axes[1] || 0) > 0.5 ? Math.sign(g.axes[1]) : 0;
-      const left = (std && now.has(14) && !PAD.was14) || (sx < 0 && PAD.lastSx >= 0), right = (std && now.has(15) && !PAD.was15) || (sx > 0 && PAD.lastSx <= 0), up = (std && now.has(12) && !PAD.was12) || (sy < 0 && (PAD.lastSy || 0) >= 0);
-      PAD.lastSx = sx; PAD.lastSy = sy;
-      if (left) ridePick("clover"); else if (right) ridePick("carpet"); else if (up) ridePick("tail");
-      else if (fresh.includes(btn("ride")) || fresh.includes(btn("jump")) || fresh.includes(btn("pause"))) ridePop(false);
-    } else if (padOpen() || S.asking || S.menu || BOT.on) { padLetGo(); if (lit) padSync(); }
+    // (^ticket(942), 0.0.371) the controller's other modes, each its own function (the twins of page/PadModes.hz, which does them when the input is Hazel's)
+    const PM = padModesHz() ? KEYH.fn : null;
+    if (PAD.learn && fresh.length) { if (PM) PM.padLearn(padsOf(), { fresh }); else padLearnJS(fresh); }
+    else if (PAD.teach && !PAD.teach.done && fresh.length) { if (PM) PM.padTeach(padsOf(), { fresh }); else padTeachJS(fresh); }
+    else if (ridePopOpen()) { if (PM) PM.padRide(padsOf(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0 }); else padRideJS(std, now, fresh, g); }
+    else if (padOpen() || S.asking || S.menu || BOT.on) { padLetGo(); if (lit) padSync(); }
     else {
       const btn = a => (PAD.buttons[a] >= 0 ? PAD.buttons[a] : -2), hit = a => fresh.includes(btn(a));
-      if (PZ && PZ.paused()) { padLetGo(); if (hit("pause")) PZ.set(false); else if (hit("listen") && S.note) readNote(); }
+      if (PZ && PZ.paused()) { if (PM) PM.padPaused(padsOf(), { fresh, pz: PZ }); else padPausedJS(fresh, PZ); }
       else if (KEYH.installed && KEYH.fn) KEYH.fn.padPlay(S.keys, S, keysHost(), { std, now: [...now], fresh, ax: g.axes[0] || 0, ay: g.axes[1] || 0, buttons: PAD.buttons, held: PAD.held });   // (2026-12-02, ^ticket(942): page/Input.hz's padPlay: the controller's state turned into Inputs, routed)
       else {
         const stick = v => (Math.abs(v || 0) > 0.5 ? Math.sign(v) : 0), sx = stick(g.axes[0]), sy = stick(g.axes[1]);

@@ -1,0 +1,48 @@
+# The game controller's other modes, in Hazel (^ticket(942), 0.0.371; Matthew, 2026-12-02: "routing logic in Hazel to handle them when updating game state"), built with page/Input.hz, Toggles.hz and RideMenu.hz when the input is Hazel's. Input.hz's padPlay routes the controller in play; these route it the other times: 🎯 set (the next button pressed is the action's, and no other's), 🎓 teach (each button pressed is the next one asked for), the ride screen open (◀ ▶ ▲ choose a ride, by the arrows' first press or the stick's first tilt; the ride, jump or pause button shuts it), and paused (pause goes on, listen reads the note). The page's padLearnJS, padTeachJS, padRideJS and padPausedJS stay as the twins. The page hands a table (padsOf: the controller's state, its actions, what 🎓 asks, the world, its own padKeepLayout, padSync, padTaught, padLetGo, ridePick, ridePop and readNote) and each frame (the buttons newly pressed, those held, the stick, the pause) #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let setNum : (Obj(RdOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let setNull : (Obj(RdOpq), String) -> Act(()) = fun (o, k) -> let j <- host("JSON") in let n <- call(j, "parse", "null") in let r <- host("Reflect") in let _ <- call(r, "set", (o, k, n)) in pure(());
+let page : (Obj(RdOpq), String) -> Act(()) = fun (d, f) -> let _ <- call(d, f, ()) in pure(());
+let nan = (use Float in 0 / 0);
+let firstOf : Obj(RdOpq) -> Act(Float) = fun a -> call(a, "at", 0.);
+let holds : (Obj(RdOpq), Float) -> Act(Bool) = fun (a, x) -> call(a, "includes", x);
+# ---- an action's button (-2 when it has none, so that none is ever pressed) #
+let btn : (Obj(RdOpq), String) -> Act(Float) = fun (pad, a) -> let bs <- objOf(pad, "buttons") in let i <- numOr(bs, a, nan) in pure(if (use Float in i >= 0) then i else (use Float in 0 - 2));
+let hit : (Obj(RdOpq), Obj(RdOpq), String) -> Act(Bool) = fun (pad, fresh, a) -> let b <- btn(pad, a) in holds(fresh, b);
+# ---- 🎯 set: the next button pressed is the action's being set, taken from any other action that had it (the page's padLearnJS) #
+let unsetEach : (Obj(RdOpq), Obj(RdOpq), Float, Float, Float) -> Act(()) = fun (acts, bs, f0, i, n) ->
+  if (use Float in i >= n) then pure(()) else
+  (let row <- objOf(acts, js_string(i)) in let a <- call(row, "at", 0.) in let v <- numOr(bs, a, nan) in
+   let _ <- (if (use Float in v == f0) then setNum(bs, a, (use Float in 0 - 1)) else pure(())) in unsetEach(acts, bs, f0, (use Float in i + 1), n));
+let padLearn : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
+  let pad <- objOf(d, "pad") in let fresh <- objOf(f, "fresh") in let f0 <- firstOf(fresh) in let bs <- objOf(pad, "buttons") in let acts <- objOf(d, "actions") in
+  let n <- numOr(acts, "length", 0.) in let _ <- unsetEach(acts, bs, f0, 0., n) in
+  let learn <- field_or(pad, "learn", "") in let _ <- setNum(bs, learn, f0) in let _ <- setNull(pad, "learn") in let _ <- page(d, "padKeepLayout") in page(d, "padSync");
+# ---- 🎓 teach: the button pressed is the one asked for now; past the last, taught (the page's padTeachJS) #
+let padTeach : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
+  let pad <- objOf(d, "pad") in let fresh <- objOf(f, "fresh") in let f0 <- firstOf(fresh) in let t <- objOf(pad, "teach") in let asks <- objOf(d, "asks") in
+  let step <- numOr(t, "step", nan) in let ask <- objOf(asks, js_string(step)) in let key <- call(ask, "at", 0.) in let got <- objOf(t, "got") in let _ <- setNum(got, key, f0) in
+  let next = (use Float in step + 1) in let _ <- setNum(t, "step", next) in let n <- numOr(asks, "length", 0.) in
+  let _ <- (if (use Float in next >= n) then page(d, "padTaught") else pure(())) in page(d, "padSync");
+# ---- the ride screen open: an arrow's first press, or the stick's first tilt past half, chooses (◀ Clover, ▶ the carpet, ▲ the tail); the ride, jump or pause button shuts it (the page's padRideJS) #
+let tilt : Float -> Float = fun v -> let m = (use Float in if v < 0 then 0 - v else v) in if (use Float in m > 0.5) then (if (use Float in v < 0) then (use Float in 0 - 1) else 1.) else 0.;
+let arrowNew : (Obj(RdOpq), Obj(RdOpq), Bool, Float, String) -> Act(Bool) = fun (pad, now, std, b, was) ->
+  if !std then pure(false) else (let h <- holds(now, b) in if !h then pure(false) else (let w <- has(pad, was) in pure(!w)));
+let padRide : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
+  let _ <- page(d, "padLetGo") in let pad <- objOf(d, "pad") in let std <- has(f, "std") in let now <- objOf(f, "now") in let fresh <- objOf(f, "fresh") in
+  let ax <- numOr(f, "ax", 0.) in let ay <- numOr(f, "ay", 0.) in let sx = tilt(ax) in let sy = tilt(ay) in
+  let lx <- numOr(pad, "lastSx", nan) in let ly <- numOr(pad, "lastSy", 0.) in
+  let l14 <- arrowNew(pad, now, std, 14., "was14") in let r15 <- arrowNew(pad, now, std, 15., "was15") in let u12 <- arrowNew(pad, now, std, 12., "was12") in
+  let left = l14 || ((use Float in sx < 0) && (use Float in lx >= 0)) in let right = r15 || ((use Float in sx > 0) && (use Float in lx <= 0)) in
+  let up = u12 || ((use Float in sy < 0) && (use Float in ly >= 0)) in
+  let _ <- setNum(pad, "lastSx", sx) in let _ <- setNum(pad, "lastSy", sy) in
+  if left then (let _ <- call(d, "ridePick", "clover") in pure(())) else if right then (let _ <- call(d, "ridePick", "carpet") in pure(())) else if up then (let _ <- call(d, "ridePick", "tail") in pure(()))
+  else (let a <- hit(pad, fresh, "ride") in let b <- hit(pad, fresh, "jump") in let c <- hit(pad, fresh, "pause") in if a || b || c then (let _ <- call(d, "ridePop", false) in pure(())) else pure(()));
+# ---- paused: the pause button goes on; listen reads the note, if one is up (the page's padPausedJS) #
+let padPaused : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
+  let pad <- objOf(d, "pad") in let fresh <- objOf(f, "fresh") in let _ <- page(d, "padLetGo") in let p <- hit(pad, fresh, "pause") in
+  if p then (let pz <- objOf(f, "pz") in let _ <- call(pz, "set", false) in pure(()))
+  else (let l <- hit(pad, fresh, "listen") in let s <- objOf(d, "world") in let nt <- has(s, "note") in if l && nt then page(d, "readNote") else pure(()))

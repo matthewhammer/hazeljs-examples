@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.371 (2026-12-03)
+
+- **Gnome world: the game controller's other modes by Hazel** (^ticket(942)). New world/page/PadModes.hz, built with Input.hz, Toggles.hz and RideMenu.hz when the input is Hazel's. Input.hz's padPlay already routed the controller in play; these route it the other times: 🎯 set (the next button pressed is that action's, and no other's), 🎓 teach (each button pressed is the next one asked for, taught after the last), the ride screen (an arrow's first press or the stick's first tilt chooses, the ride, jump or pause button shuts it), and paused (pause goes on, listen reads the note). Each was a branch of the page's padPoll; they are now its functions padLearnJS, padTeachJS, padRideJS and padPausedJS, the twins. node/toggles-check.mjs adds them: 600 frames, 925 calls of the page, the same both ways.
+
 ## 0.0.370 (2026-12-03)
 
 - **Gnome world: the rides' menu by Hazel** (^ticket(942), rides batch 3). New world/page/RideMenu.hz, built with Input.hz and Toggles.hz when the input is Hazel's (a module of its own: past ~45 top-level lets one module overflows the browser's stack as it is built): the menu that asks "Which one?" when two or more rides can be taken, built once through the page's document (the four rides, each its icon, name, way and note; ✕ none; how to choose), each ride's note from what can be taken, the keys let go; a press counting when let go on the same button a quarter second after it opened, a keyboard click at once; ◀ ▶ ▲ ▼ or WASD choosing, R or E closing. The page's ridePop stays as the twin. node/toggles-check.mjs adds the menu on a stand-in document: 400 actions, the whole dialog, the world and the menu's state the same after each, 28 rides chosen through it.
