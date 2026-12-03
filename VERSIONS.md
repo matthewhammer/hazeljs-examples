@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.374 (2026-12-03)
+
+- **Gnome world: 🎓 taught, by Hazel** (^ticket(942)). world/page/PadModes.hz also does the page's padTaught, the end of teaching the controller: each action's button from the one pressed when it was asked for (none: -1), the map's button let go if another action has it, the line to copy (the controller's name, its numbering, each asked button), the layout kept. The page's padTaught stays as the twin. node/toggles-check.mjs's controller run now teaches to the end with the real one both ways (a pressed number that is not whole kept as none): 600 frames, the same.
+
 ## 0.0.373 (2026-12-03)
 
 - **Gnome world: the game controller's dialog by Hazel** (^ticket(942)). New world/page/PadDialog.hz, a program of its own beside the input's (one program of six modules came within ~84 KB of Chrome's stack as it is built; two keep ~130 KB each): 🎮 Game controller, whether one is ready, 🎓 teach me your controller (skip, stop, its line to copy), each action's button with 🎯 set, the buttons held now, ↺ the usual buttons, Done. Built through the page's document in the page's own order; each button's action changes the controller's state and asks the page to show it; PAD.ui.sync is Hazel's. Copying to the clipboard stays the page's. The page's padDialog stays as the twin. node/toggles-check.mjs adds it: 14 buttons, 400 actions, 190 calls of the page, the dialog and the controller's state the same after each.

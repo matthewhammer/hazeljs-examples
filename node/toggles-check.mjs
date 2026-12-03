@@ -31,7 +31,7 @@ const BODY = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!
   return { carpetToggle, jellyToggle, rideOnto, mountToggle, rideToggle };`;
 const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), inp = fs.readFileSync(new URL("page/Input.hz", ROOT), "utf8"), rides = fs.readFileSync(new URL("page/Toggles.hz", ROOT), "utf8"), menu = fs.readFileSync(new URL("page/RideMenu.hz", ROOT), "utf8"), modes = fs.readFileSync(new URL("page/PadModes.hz", ROOT), "utf8"), touch = fs.readFileSync(new URL("page/Touch.hz", ROOT), "utf8");
 const t0 = Date.now();
-const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, touchBuild = Touch.touchBuild)" });
+const K = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: inp }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, padTaught = PadModes.padTaught, touchBuild = Touch.touchBuild)" });
 if (!K || !K.ok || !K.compiled) { console.log("not compiled:", JSON.stringify(K && (K.errors || K.reason)).slice(0, 3000)); process.exit(1); }
 console.log("compiled Input, Toggles, RideMenu, PadModes and Touch in", Date.now() - t0, "ms");
 const run = HN => {
@@ -114,11 +114,12 @@ console.log("the rides' menu: 400 actions,", JSON.parse(MA.log).length, "calls o
 // (0.0.371) the game controller's other modes: the page's padLearnJS, padTeachJS, padRideJS and padPausedJS against page/PadModes.hz, frame by
 // frame: 🎯 an action being set, 🎓 a step of teaching (the last one too), the ride screen (the arrows, the stick, its buttons), paused; the
 // buttons newly pressed and held, the stick, standard or not, made up each frame. After each, the controller's state, the world and every call the same
-const SRC3 = ["padLearnJS", "padTeachJS", "padRideJS", "padPausedJS"].map(fn).join("") + line("padModesHz") + grab(/  let PADTBL = null;\n[\s\S]*?readNote: \(\) => readNote\(\) \}\);\n/);
+const SRC3 = ["padLearnJS", "padTeachJS", "padRideJS", "padPausedJS", "padTaught"].map(fn).join("") + line("padModesHz") + grab(/  let PADTBL = null;\n[\s\S]*?readNote: \(\) => readNote\(\) \}\);\n/);
 const BODY3 = `const log = W0.log, S = W0.S, PAD = W0.PAD, KEYH = { installed: !!W0.HN, fn: W0.HN };
   const PAD_ACTIONS = [["jump", "jump"], ["dig", "dig"], ["dash", "dash"], ["build", "build"], ["ride", "ride"], ["listen", "listen"], ["map", "map"], ["pause", "pause"]];
-  const PAD_TEACH = [["jump", "A"], ["dig", "X"], ["dash", "Y"], ["ride", "B"], ["pause", "start"]];
-  const padKeepLayout = () => log.push(["keep"]), padSync = () => log.push(["sync"]), padTaught = () => { log.push(["taught"]); PAD.teach.done = true; }, padLetGo = () => log.push(["letGo"]);
+  const PAD_TEACH = [["A", "A (the bottom button)"], ["B", "B"], ["X", "X"], ["Y", "Y"], ["L", "L"], ["select", "select"], ["start", "start"]];
+  const PAD_FROM_TEACH = { jump: "B", dig: "A", build: "X", dash: "Y", ride: "L", listen: "select", pause: "start" };
+  const padKeepLayout = () => log.push(["keep", JSON.stringify(PAD.buttons)]), padSync = () => log.push(["sync"]), padLetGo = () => log.push(["letGo"]);
   const ridePick = k => log.push(["pick", k]), ridePop = b => log.push(["pop", b]), readNote = () => log.push(["read"]);
   ${SRC3}
   const PM = () => padModesHz() ? KEYH.fn : null;
@@ -127,7 +128,8 @@ const BODY3 = `const log = W0.log, S = W0.S, PAD = W0.PAD, KEYH = { installed: !
     paused: (fresh, PZ) => { if (PM()) PM().padPaused(padsOf(), { fresh, pz: PZ }); else padPausedJS(fresh, PZ); } };`;
 const runModes = HN => {
   const log = [], out = []; let q = 17; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pickN = n => Math.floor(rnd() * n);
-  const PAD = { buttons: { jump: 0, dig: 2, dash: 5, build: 3, ride: 1, listen: 4, map: 8, pause: 9 }, learn: null, teach: null }, S = { note: null };
+  const PAD = { name: "Pro Controller", mapping: "standard", buttons: { jump: 0, dig: 2, dash: 5, build: 3, ride: 1, listen: 4, map: 8, pause: 9 }, learn: null, teach: null }, S = { note: null };
+  if (rnd() < 2) PAD.mapping = "";
   const W0 = { log, HN, S, PAD }; const P = new Function("W0", BODY3)(W0);
   const acts = ["jump", "dig", "dash", "build", "ride", "listen", "map", "pause"], PZ = { set: v => log.push(["pz", v]) };
   for (let i = 0; i < 600; i++) {
@@ -136,7 +138,7 @@ const runModes = HN => {
     if (rnd() < 0.05) delete PAD.buttons[acts[pickN(8)]];
     const m = pickN(4), std = rnd() < 0.7, g = { axes: [rnd() * 2 - 1, rnd() < 0.2 ? undefined : rnd() * 2 - 1] };
     if (m === 0) { PAD.learn = acts[pickN(8)]; P.learn(fresh); }
-    else if (m === 1) { if (!PAD.teach || PAD.teach.done) PAD.teach = { step: pickN(5), got: {} }; P.teach(fresh); }
+    else if (m === 1) { if (!PAD.teach || PAD.teach.done) { PAD.teach = { step: pickN(7), got: {} }; if (rnd() < 0.5) PAD.teach.got.B = 3.5; PAD.buttons.map = pickN(3) - 1; } P.teach(fresh); }
     else if (m === 2) P.ride(std, now, fresh, g);
     else { S.note = rnd() < 0.5 ? { text: "a note" } : null; P.paused(fresh, PZ); }
     out.push(i + " " + m + " " + JSON.stringify(PAD) + " " + JSON.stringify(S) + " " + log.length);

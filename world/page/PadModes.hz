@@ -1,10 +1,11 @@
-# The game controller's other modes, in Hazel (^ticket(942), 0.0.371; Matthew, 2026-12-02: "routing logic in Hazel to handle them when updating game state"), built with page/Input.hz, Toggles.hz and RideMenu.hz when the input is Hazel's. Input.hz's padPlay routes the controller in play; these route it the other times: 🎯 set (the next button pressed is the action's, and no other's), 🎓 teach (each button pressed is the next one asked for), the ride screen open (◀ ▶ ▲ choose a ride, by the arrows' first press or the stick's first tilt; the ride, jump or pause button shuts it), and paused (pause goes on, listen reads the note). The page's padLearnJS, padTeachJS, padRideJS and padPausedJS stay as the twins. The page hands a table (padsOf: the controller's state, its actions, what 🎓 asks, the world, its own padKeepLayout, padSync, padTaught, padLetGo, ridePick, ridePop and readNote) and each frame (the buttons newly pressed, those held, the stick, the pause) #
+# The game controller's other modes, in Hazel (^ticket(942), 0.0.371; Matthew, 2026-12-02: "routing logic in Hazel to handle them when updating game state"), built with page/Input.hz, Toggles.hz and RideMenu.hz when the input is Hazel's. Input.hz's padPlay routes the controller in play; these route it the other times: 🎯 set (the next button pressed is the action's, and no other's), 🎓 teach (each button pressed is the next one asked for), the ride screen open (◀ ▶ ▲ choose a ride, by the arrows' first press or the stick's first tilt; the ride, jump or pause button shuts it), and paused (pause goes on, listen reads the note). The page's padLearnJS, padTeachJS, padRideJS and padPausedJS stay as the twins. The page hands a table (padsOf: the controller's state, its actions, what 🎓 asks, the world, its own padKeepLayout, padSync, padTaught, padLetGo, ridePick, ridePop and readNote) and each frame (the buttons newly pressed, those held, the stick, the pause). And 🎓 taught (0.0.374): the page's padTaught #
 let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
 let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
 let setNum : (Obj(RdOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
 let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
 let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
 let setNull : (Obj(RdOpq), String) -> Act(()) = fun (o, k) -> let j <- host("JSON") in let n <- call(j, "parse", "null") in let r <- host("Reflect") in let _ <- call(r, "set", (o, k, n)) in pure(());
+let fresh : () -> Act(Obj(RdOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
 let page : (Obj(RdOpq), String) -> Act(()) = fun (d, f) -> let _ <- call(d, f, ()) in pure(());
 let nan = (use Float in 0 / 0);
 let firstOf : Obj(RdOpq) -> Act(Float) = fun a -> call(a, "at", 0.);
@@ -47,3 +48,29 @@ let padPaused : (Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, f) ->
   let pad <- objOf(d, "pad") in let fresh <- objOf(f, "fresh") in let _ <- page(d, "padLetGo") in let p <- hit(pad, fresh, "pause") in
   if p then (let pz <- objOf(f, "pz") in let _ <- call(pz, "set", false) in pure(()))
   else (let l <- hit(pad, fresh, "listen") in let s <- objOf(d, "world") in let nt <- has(s, "note") in if l && nt then page(d, "readNote") else pure(()))
+;
+# ---- 🎓 taught (the page's padTaught): each action's button from the one pressed when it was asked for (none, -1); the map's button let go if another action has it; the line to copy (the controller's name, its numbering, each asked one's button); the layout kept #
+let taughtAt : (Obj(RdOpq), String) -> Act(Float) = fun (gt, k) ->
+  let v <- objOf(gt, k) in let nb <- host("Number") in let ok <- call(nb, "isInteger", v) in if ok then numOr(gt, k, (use Float in 0 - 1)) else pure(use Float in 0 - 1);
+let taughtSet : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), Float, Float) -> Act(()) = fun (bs, gt, es, i, n) ->
+  if (use Float in i >= n) then pure(()) else
+  (let e <- objOf(es, js_string(i)) in let a <- call(e, "at", 0.) in let k <- call(e, "at", 1.) in let v <- taughtAt(gt, k) in let _ <- setNum(bs, a, v) in taughtSet(bs, gt, es, (use Float in i + 1), n));
+let mapClash : (Obj(RdOpq), Obj(RdOpq), Float, Float, Float) -> Act(Bool) = fun (bs, acts, m, i, n) ->
+  if (use Float in i >= n) then pure(false) else
+  (let row <- objOf(acts, js_string(i)) in let a <- call(row, "at", 0.) in let v <- numOr(bs, a, nan) in
+   if !(a == "map") && (use Float in v == m) then pure(true) else mapClash(bs, acts, m, (use Float in i + 1), n));
+let taughtLine : (Obj(RdOpq), Obj(RdOpq), Float, Float, String) -> Act(String) = fun (gt, asks, i, n, acc) ->
+  if (use Float in i >= n) then pure(acc) else
+  (let q <- objOf(asks, js_string(i)) in let k <- call(q, "at", 0.) in let v <- taughtAt(gt, k) in let one = k ++ "=" ++ js_string(v) in
+   taughtLine(gt, asks, (use Float in i + 1), n, (if acc == "" then one else acc ++ ", " ++ one)));
+let taughtButtons : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, pad, gt) ->
+  let bs <- objOf(pad, "buttons") in let ob <- host("Object") in let from <- objOf(d, "fromTeach") in let es <- call(ob, "entries", from) in let ne <- numOr(es, "length", 0.) in
+  let _ <- taughtSet(bs, gt, es, 0., ne) in let m <- numOr(bs, "map", nan) in let acts <- objOf(d, "actions") in let na <- numOr(acts, "length", 0.) in
+  let clash <- (if (use Float in m >= 0) then mapClash(bs, acts, m, 0., na) else pure(false)) in if clash then setNum(bs, "map", (use Float in 0 - 1)) else pure(());
+let taughtNote : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq)) -> Act(()) = fun (d, pad, gt) ->
+  let asks <- objOf(d, "asks") in let nq <- numOr(asks, "length", 0.) in let line <- taughtLine(gt, asks, 0., nq, "") in
+  let name <- field_or(pad, "name", "") in let mp <- field_or(pad, "mapping", "") in let nt <- fresh(()) in let r <- host("Reflect") in let _ <- call(r, "set", (nt, "done", true)) in
+  let _ <- call(r, "set", (nt, "line", name ++ " (" ++ (if mp == "standard" then "standard numbers" else "its own numbers") ++ "): " ++ line)) in
+  let _ <- call(r, "set", (pad, "teach", nt)) in pure(());
+let padTaught : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let t <- objOf(pad, "teach") in let gt <- objOf(t, "got") in let _ <- taughtButtons(d, pad, gt) in let _ <- taughtNote(d, pad, gt) in page(d, "padKeepLayout")

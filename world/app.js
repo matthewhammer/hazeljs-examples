@@ -8189,7 +8189,7 @@
   async function keysInstall(win = window) {
     if (!window.Hazel || !window.Hazel.jitProgram) return { ok: false, err: "Hazel is not loaded" };
     let pre, mod, rides, menu, modes, touch, dialog; try { [pre, mod, rides, menu, modes, touch, dialog] = await Promise.all([text("page/preamble.hz?v=" + Date.now()), text("page/Input.hz?v=" + Date.now()), text("page/Toggles.hz?v=" + Date.now()), text("page/RideMenu.hz?v=" + Date.now()), text("page/PadModes.hz?v=" + Date.now()), text("page/Touch.hz?v=" + Date.now()), text("page/PadDialog.hz?v=" + Date.now())]); } catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, touchBuild = Touch.touchBuild)" });
+    const J = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "Input", text: mod }, { name: "Toggles", text: rides }, { name: "RideMenu", text: menu }, { name: "PadModes", text: modes }, { name: "Touch", text: touch }], tail: "(install = Input.install, pad = Input.installPad, padPlay = Input.padPlay, carpetToggle = Toggles.carpetToggle, jellyToggle = Toggles.jellyToggle, rideOnto = Toggles.rideOnto, mountToggle = Toggles.mountToggle, cloverToggle = Toggles.cloverToggle, ridePop = RideMenu.ridePop, padLearn = PadModes.padLearn, padTeach = PadModes.padTeach, padRide = PadModes.padRide, padPaused = PadModes.padPaused, padTaught = PadModes.padTaught, touchBuild = Touch.touchBuild)" });
     if (!(J && J.ok && J.compiled && J.value && typeof J.value.install === "function" && typeof J.value.pad === "function" && typeof J.value.padPlay === "function")) { KEYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || "not built"; return { ok: false, err: KEYH.err }; }
     KEYH.fn = J.value;
     // (0.0.373) the controller's dialog, page/PadDialog.hz, a program of its own: one program of six modules came within ~84 KB of Chrome's stack
@@ -8269,7 +8269,8 @@
   function padKeepLayout() { if (!PAD.id) return; const all = padLayouts(); all[PAD.id] = { ...PAD.buttons }; keep("pads", all); }
   function padUse(id) { const k = padLayouts()[id]; PAD.buttons = { ...(id === TOUCH_ID ? TOUCH_USUAL : PAD_USUAL), ...(k && typeof k === "object" ? k : {}) }; PAD.id = id;
     delete PAD.buttons.carpet; delete PAD.buttons.items; delete PAD.buttons.jelly; }   // (0.0.152: the jellyfish is the ride button's, with ▼)   // (0.0.146: a layout from before the jellyfish, its button already some other action's: none)   // (a layout from 0.0.112 or 0.0.113: their 🧞 and 🎒 buttons are gone)
-  function padTaught() {
+  function padTaught() { if (padModesHz()) { KEYH.fn.padTaught(padsOf()); return; } padTaughtJS(); }   // (^ticket(942), 0.0.374: page/PadModes.hz, when the input is Hazel's)
+  function padTaughtJS() {
     const G = PAD.teach.got, at = k => (Number.isInteger(G[k]) ? G[k] : -1);
     for (const [a, k] of Object.entries(PAD_FROM_TEACH)) PAD.buttons[a] = at(k);
     if (PAD.buttons.map >= 0 && PAD_ACTIONS.some(([a]) => a !== "map" && PAD.buttons[a] === PAD.buttons.map)) PAD.buttons.map = -1;
@@ -8305,7 +8306,7 @@
   }
   const padModesHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.padLearn;
   let PADTBL = null;
-  const padsOf = () => PADTBL || (PADTBL = { pad: PAD, actions: PAD_ACTIONS, asks: PAD_TEACH, world: S, padKeepLayout: () => padKeepLayout(), padSync: () => padSync(), padTaught: () => padTaught(),
+  const padsOf = () => PADTBL || (PADTBL = { pad: PAD, actions: PAD_ACTIONS, asks: PAD_TEACH, fromTeach: PAD_FROM_TEACH, world: S, padKeepLayout: () => padKeepLayout(), padSync: () => padSync(), padTaught: () => padTaught(),
     padLetGo: () => padLetGo(), ridePick: k => ridePick(k), ridePop: b => ridePop(b), readNote: () => readNote() });
   function padPoll() {
     PAD.loop = 0;
