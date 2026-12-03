@@ -7600,6 +7600,7 @@
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
       { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
       { pre: "draw/preamble.hz", mod: "draw/HudMain.hz", name: "HudMain", tail: "(hud = HudMain.hud, popWord = HudMain.popWord, toggleMap = HudMain.toggleMap, powerNote = HudMain.powerNote)", trim: true, needs: ["hud", "popWord", "toggleMap", "powerNote"] },   // (0.0.384: the HUD each frame, a fifth)
+      { pre: "draw/preamble.hz", mod: "draw/HudAgenda.hz", name: "HudAgenda", tail: "(agenda = HudAgenda.agenda)", trim: true, needs: ["agenda"] },   // (0.0.388: the speed run's agenda, a sixth)
       { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
@@ -8697,7 +8698,10 @@
       if (a === "cancel") { stopBot(); S.banner = { text: "✕ The speed run is cancelled", t: performance.now() }; }
       e.target.blur(); agendaDraw(); });
     (document.querySelector(".gw-wrap") || document.body).append(el); return { el, last: "" }; })();
-  function agendaDraw() {
+  // (^ticket(938), 0.0.388) the agenda by draw/HudAgenda.hz agenda when the HUD is Hazel's (agendaDrawJS the twin); its table AGT
+  const AGT = { agenda: AGENDA, bot: BOT, s: S, hudb: HUDB, el: id => $(id) };
+  function agendaDraw() { if (hudHz() && HDH.fn.agenda) HDH.fn.agenda(AGT); else agendaDrawJS(); }
+  function agendaDrawJS() {
     const el = AGENDA.el, on = BOT.on; if (!on) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
     { const cv = $("world"), k = cv && cv.clientHeight ? cv.height / cv.clientHeight : 1, fs = (cv ? Math.max(11, cv.height / 60) : 12) / k;   // (Matthew: "use a font size like the FPS HUD please": its size and its face, in the page's pixels)
       const f = `${fs.toFixed(1)}px ui-monospace, monospace`; if (el.style.font !== f) el.style.font = f;
@@ -9018,7 +9022,7 @@
   // as the twins. ⚙️ Advanced's 📋 box, or 🌰 Most Hazel
   const DTH = { mode: modeOf("data"), fn: null, ms: 0, err: "", src: null, applied: false };
   let DATA_T = null;
-  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET });
+  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT });
   async function dataBuild() { const r = await partBuild(DTH, "data/preamble.hz", "data/Tables.hz", "Tables", "(tables = Tables.tables)", true, ["tables"]);
     if (r.ok && !DTH.applied) { try { DTH.fn.tables(dataTables()); DTH.applied = true; } catch (e) { console.warn("Gnome world: the constant tables from Hazel:", e && e.message || e); } } return r; }   // (not filled: the page's own stay, the same)
   function drawPortsBuild() {

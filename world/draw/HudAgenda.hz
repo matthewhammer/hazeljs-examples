@@ -1,0 +1,61 @@
+# The speed run's agenda, in Hazel (^ticket(938), 0.0.388; the page's agendaDrawJS): a sixth program of the HUD's part, so HudMain.hz keeps its room on a browser's stack. The page hands over AGENDA (agenda), BOT (bot), S (s), HUDB (hudb) and its elements (el) #
+let numOr : (Obj(FmOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let objOf : (Obj(FmOpq), String) -> Act(Obj(FmOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setNum : (Obj(FmOpq), String, Float) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setStr : (Obj(FmOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setBool : (Obj(FmOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(FmOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let fresh : () -> Act(Obj(FmOpq)) = fun () -> let ob <- host("Object") in construct(ob, ());
+# (a field as JavaScript reads it true; one not there is false) #
+let has : (Obj(FmOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+# ---- the speed run's agenda, just above the 📊 box (the page's agendaDrawJS, 0.0.388; ^ticket(938)): hidden while no run goes; its font and place as the box's; its steps, ticked when whole (⚠ when one was left short), what it does now; written again only when its words change. Hazel's strings have no escapes: the double quote is the host's (String.fromCharCode(34)) #
+let strOf : (Obj(FmOpq), String) -> Act(String) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "String", v)) else pure("undefined");
+let roundOf : Float -> Act(Float) = fun x -> let m <- host("Math") in call(m, "round", x);
+let nz : Float -> Bool = fun x -> (use Float in x == x) && !(use Float in x == 0);
+let indexOf : ([String], String, Float) -> Float = fun (l, x, i) -> case l | [] => (use Float in 0 - 1) | y :: more => if y == x then i else indexOf(more, x, (use Float in i + 1)) end;
+let agendaPlace : (Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, el) ->
+  let cv <- call(d, "el", "world") in let hc <- truthy(cv) in let ch <- (if hc then numOr(cv, "clientHeight", 0.) else pure(0.)) in let h <- (if hc then numOr(cv, "height", 0.) else pure(0.)) in
+  let k = (if hc && nz(ch) then (use Float in h / ch) else 1.) in let fs = (if hc then (use Float in float_max(11, h / 60) / k) else (use Float in 12 / k)) in
+  let f = to_fixed(fs, 1) ++ "px ui-monospace, monospace" in let st <- objOf(el, "style") in let f0 <- field_or(st, "font", "") in let _ <- (if f0 == f then pure(()) else setStr(st, "font", f)) in
+  let hb <- objOf(d, "hudb") in let top <- numOr(hb, "fpsTop", 0.) in let fw <- numOr(hb, "fpsW", 0.) in
+  let bt <- roundOf((use Float in ch - top / k + 6)) in let wd <- roundOf((use Float in fw / k)) in let lf <- roundOf((use Float in 10 / k)) in
+  let bottom = (if hc && nz(ch) then js_string(bt) ++ "px" else "12px") in let width = (if nz(fw) then js_string(wd) ++ "px" else "") in let left = js_string(lf) ++ "px" in
+  let b0 <- field_or(st, "bottom", "") in let _ <- (if b0 == bottom then pure(()) else (let _ <- setStr(st, "bottom", bottom) in setStr(st, "top", "auto"))) in
+  let w0 <- field_or(st, "width", "") in let _ <- (if w0 == width then pure(()) else setStr(st, "width", width)) in
+  let l0 <- field_or(st, "left", "") in if l0 == left then pure(()) else setStr(st, "left", left);
+# a step's line: done (✓, or ⚠ when it was left short), now, or next; its count, if it has one #
+let agendaLi : (String, Float, Float, Bool, String, String) -> String = fun (dq, i, at, whole, label, n) ->
+  "<li class=" ++ dq ++ (if (use Float in i < at) then "done" else if (use Float in i == at) then "now" else "next") ++ dq ++ ">" ++ (if (use Float in i < at) then (if whole then "✓ " else "⚠ ") else "") ++ label
+  ++ (if n == "" then "" else " <span class=" ++ dq ++ "gw-agenda-n" ++ dq ++ ">" ++ n ++ "</span>") ++ "</li>";
+let agendaHtml : (Obj(FmOpq), Obj(FmOpq), [String], Float, String) -> Act(String) = fun (s, bot, order, at, dq) ->
+  let its <- objOf(s, "items") in let ni <- numOr(its, "length", 0.) in let acc <- fresh(()) in let _ <- setNum(acc, "n", 0.) in
+  let _ <- each(0, int_of_float(ni), fun j -> (let it <- call(its, "at", float_of_int(j)) in let tk <- has(it, "taken") in if tk then (let c <- numOr(acc, "n", 0.) in setNum(acc, "n", (use Float in c + 1))) else pure(()))) in
+  let taken <- numOr(acc, "n", 0.) in let pa <- numOr(bot, "partsAll", 0.) in let pt <- numOr(bot, "parts", (use Float in 0 / 0)) in let ps <- strOf(bot, "parts") in
+  let fd0 <- numOr(s, "found", 0.) in let gt0 <- numOr(s, "gemTotal", 0.) in let fd = (if nz(fd0) then fd0 else 0.) in let gt = (if nz(gt0) then gt0 else 0.) in
+  let da <- numOr(bot, "digAll", 0.) in let dl <- numOr(bot, "digLeft", 0.) in let pc <- roundOf((use Float in 100 * dl / da)) in
+  let line = fun (i, k) -> (if k == "items" then agendaLi(dq, i, at, (use Float in taken >= ni), "🎁 Things to find", js_string(taken) ++ " of " ++ js_string(ni))
+    else if k == "trees" then agendaLi(dq, i, at, (use Float in pt >= pa), "🌳 Visits: every part of every big tree", (if nz(pa) then ps ++ " of " ++ js_string(pa) else ""))
+    else if k == "gems" then agendaLi(dq, i, at, (use Float in fd >= gt), "💎 Every gem", js_string(fd) ++ " of " ++ js_string(gt))
+    else agendaLi(dq, i, at, true, "⛏️ Dig up everything", (if nz(da) then js_string(pc) ++ "% left" else ""))) in
+  let all : ([String], Float) -> String = fun (l, i) -> case l | [] => "" | k :: more => line(i, k) ++ all(more, (use Float in i + 1)) end in
+  pure(all(order, 0.));
+# what it does now: paused, the target it goes for, or looking for the next #
+let agendaNow : (Obj(FmOpq), Float) -> Act(String) = fun (bot, at) ->
+  let pz <- has(bot, "paused") in let hc <- has(bot, "cur") in let what <- (if hc then (let cur <- objOf(bot, "cur") in strOf(cur, "what")) else pure("")) in
+  pure(if pz then "⏸ paused" else if hc then "→ " ++ what else if (use Float in at >= 0) then "… looking for the next" else "…");
+# written again only when its words change (its key: the steps, now, the counts left aside, paused) #
+let agendaWrite : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), String, String) -> Act(()) = fun (ag, el, bot, html, now) ->
+  let sk <- objOf(bot, "skipped") in let out <- numOr(sk, "length", 0.) in let sn <- strOf(bot, "skipN") in let sp <- strOf(bot, "paused") in let skn <- has(bot, "skipN") in let pz <- has(bot, "paused") in
+  let key = html ++ now ++ js_string(out) ++ sn ++ sp in let last <- field_or(ag, "last", "") in
+  if key == last then pure(()) else
+  (let _ <- setStr(ag, "last", key) in let ol <- call(el, "querySelector", "ol") in let _ <- setStr(ol, "innerHTML", html) in
+   let nw <- call(el, "querySelector", ".gw-agenda-now") in let _ <- setStr(nw, "textContent", now ++ (if nz(out) then " · " ++ js_string(out) ++ " out of reach" else "") ++ (if skn then " · " ++ sn ++ " tiles left aside" else "")) in
+   let pb <- call(el, "querySelector", "[data-a=pause]") in setStr(pb, "textContent", (if pz then "▶ Resume" else "⏸ Pause")));
+let agendaRows : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, ag, el, bot) ->
+  let s <- objOf(d, "s") in let ph <- field_or(bot, "phase", "") in let pa <- numOr(bot, "partsAll", (use Float in 0 / 0)) in let bi <- numOr(bot, "items", (use Float in 0 / 0)) in let rp <- has(bot, "report") in
+  let order = (if ph == "dig" && (use Float in pa == 0) && (use Float in bi == 0) && !rp then ["dig"] else ["items", "trees", "gems", "dig"]) in let at = indexOf(order, ph, 0.) in
+  let sc <- host("String") in let dq <- call(sc, "fromCharCode", 34.) in let html <- agendaHtml(s, bot, order, at, dq) in let now <- agendaNow(bot, at) in agendaWrite(ag, el, bot, html, now);
+let agenda : Obj(FmOpq) -> Act(()) = fun d ->
+  let ag <- objOf(d, "agenda") in let el <- objOf(ag, "el") in let bot <- objOf(d, "bot") in let on <- has(bot, "on") in
+  if !on then (let hid <- field_or(el, "hidden", false) in if hid then pure(()) else setBool(el, "hidden", true))
+  else (let _ <- setBool(el, "hidden", false) in let _ <- agendaPlace(d, el) in agendaRows(d, ag, el, bot))

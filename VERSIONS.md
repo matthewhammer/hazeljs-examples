@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.388 (2026-12-03)
+
+- **Gnome world: the speed run's agenda in Hazel** (^ticket(938)). New world/draw/HudAgenda.hz, a sixth program of the part 🖼️ the HUD: the agenda above the 📊 box, hidden while no run goes, its font and place as the box's, its steps ticked when whole (⚠ when one was left short), what the run does now, written again only when its words change (Hazel's strings have no escapes: its double quotes are the host's). The page's agendaDrawJS the twin. New node/agenda-check.mjs (in the hudtext check's job): 3,000 made-up moments of a run, 21,927 changes, all the same.
+- **The tour's tables in the 📋 data part** (^ticket(938)): the tour's stops, the heroes and the tiles' words (TOUR_STOPS, HEROES, ABOUT) joined data/Tables.hz, 31 tables in all, the data check comparing each with the page's own. The tour row's JavaScript: 15.7k to 8.6k.
+
 ## 0.0.387 (2026-12-03)
 
 - **Gnome world: the 📋 constant tables in Hazel** (^ticket(937); Matthew: "is it possible to port the data and tables to Hazel too?" ... "ok, good plan", and 12-03: one precompiled data part, the JS copies kept for the first moments and counted as twins). New world/data/Tables.hz, a part of its own (⚙️ Advanced's 📋 box, and 🌰 Most Hazel): 28 tables (the items, the birds, the bubble's parts, the trees' looks, the rides, the clouds' depths, the rabbits' fur and the rest) as Hazel values, written by node/data-tables.mjs from the page's literals; once built, each of the page's tables is filled again from Hazel's. New node/data-check.mjs and its job: Tables.hz written from app.js today, and every table the page's own, its fields in the same order. The constants row in the 🌰 count: 11.2k of Hazel for 7.4k of JavaScript (the one Set, the old beards' colours, stays).
