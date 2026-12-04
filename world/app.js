@@ -2424,6 +2424,7 @@
     levelRunStep();   // (2026-12-04: a level's own speed run, ^ticket(963))
     portalsStep();   // (2026-12-04: the level's other doorways first)
     ringsStep();   // (2026-12-04: a dream's rainbow rings)
+    checkersStep();   // (2026-12-04, ^ticket(972): the cat level's checker clouds)
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
     // (2026-12-01) armed, told, or through, in Hazel (step/Takes.hz) or JavaScript; then the banner or the journey
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);   // (a gnome walking by, its middle half a tile up, touches it)
@@ -3449,10 +3450,61 @@
     const pads = [[0, 0.05, 0.62, 0], [-0.42, 0.42, 0.55, 1], [0.38, 0.5, 0.5, 2], [0, 0.85, 0.6, 1], [-0.2, 1.25, 0.55, 0], [0.25, 1.3, 0.5, 2]], PG = t.kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"];
     for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
       for (const [px, py, pr, k] of pads) { c.fillStyle = PG[k]; c.beginPath(); c.ellipse(bx + sd * px * ear, ey + py * ear, pr * ear * 1.25, pr * ear, sd * 0.3, 0, 7); c.fill(); } }
+    // (2026-12-04, ^ticket(968); M: "ears shouldn't be rigid triangles, they should look like layered leaf pads, or needle pads,
+    // whatever the tree is using elsewhere for its foliage"; "No eyes on trees") each ear its foliage layered up to a point: leaf pads
+    // for a leafy tree, flat tiers of needles for a conifer; no eyes
+    const needles = t.kind === 1;
     for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
-      c.fillStyle = G; c.beginPath(); c.moveTo(bx - ear * 0.55, ey); c.lineTo(bx + sd * ear * 0.15, ey - ear * 1.3); c.lineTo(bx + ear * 0.55, ey); c.closePath(); c.fill();
-      c.globalAlpha = 0.8; c.fillStyle = CAT_EAR; c.beginPath(); c.moveTo(bx - ear * 0.3, ey - ear * 0.08); c.lineTo(bx + sd * ear * 0.12, ey - ear * 0.95); c.lineTo(bx + ear * 0.3, ey - ear * 0.08); c.closePath(); c.fill(); c.globalAlpha = 1; }
-    catEyes(c, at(0.76), y - 0.76 * H, eyeGap, eyeW, S.frame + t.seed * 53);
+      for (let j = 0; j < 6; j++) { const f = j / 5, px = bx + sd * ear * 0.15 * f, py = ey - ear * 1.3 * f, r = ear * (0.6 - 0.48 * f);
+        c.fillStyle = PG[j % 3]; c.beginPath();
+        if (needles) { c.ellipse(px, py, r * 1.35, r * 0.5, sd * 0.12, 0, 7); c.fill(); c.strokeStyle = PG[(j + 1) % 3]; c.lineWidth = Math.max(1, ear * 0.05);
+          for (let q = -2; q <= 2; q++) { c.beginPath(); c.moveTo(px + q * r * 0.45, py + r * 0.3); c.lineTo(px + q * r * 0.6, py + r * 0.62); c.stroke(); } }
+        else { c.ellipse(px + sd * (j % 2 ? 0.12 : -0.08) * ear, py, r * 1.08, r * 0.82, sd * 0.35 * (j % 2 ? 1 : -1), 0, 7); c.fill(); } } }
+    void eyeW; void eyeGap;
+    if (t.seed % 3 === 0) { const sd = t.seed % 2 ? 1 : -1; drawWeb(c, x + sd * 0.12 * T * k, y - 0.5 * H, Math.min(1.1 * T, half * 0.45 * T * k), sd, 1, t.seed); }   // (^ticket(970): a cobweb in the fork)
+    if (t.seed % 4 === 1 && !t.tall) { const sd = t.seed % 8 < 4 ? 1 : -1, u = Math.max(0.38 * T, Math.min(0.7 * T, half * 0.32 * T * k)), px = at(0.55) + sd * half * 0.5 * T * k, py = y - 0.5 * H;
+      c.strokeStyle = "#5e4630"; c.lineWidth = Math.max(2, u * 0.14); c.lineCap = "round"; c.beginPath(); c.moveTo(at(0.55), py + u * 0.25); c.lineTo(px + sd * u * 0.5, py); c.stroke();
+      drawOwl(c, px, py, u, t.seed); }
+    c.restore();
+  }
+  // (2026-12-04, ^ticket(971); M: "There are owls. They are not cat owls. They are great horned owls. They hoot and make noises") a
+  // great horned owl perched at (x, y), u its height: its brown barred body, the white bib at its throat, the rusty facial disc, the
+  // big yellow eyes (shut a moment now and then), the dark beak and the two feather tufts; one of those in sight hoots every 6-16 s
+  const OWL = { next: 0 };
+  function drawOwl(c, x, y, u, seed) {
+    const hoot = S.frame - (OWL.at || -999) < 80 && OWL.who === seed, bob = hoot ? Math.sin(S.frame / 4) * u * 0.03 : 0;
+    c.save(); c.translate(x, y + bob);
+    c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(0, -0.48 * u, 0.3 * u, 0.46 * u, 0, 0, 7); c.fill();
+    c.fillStyle = "#b8956a"; c.beginPath(); c.ellipse(0, -0.4 * u, 0.19 * u, 0.32 * u, 0, 0, 7); c.fill();
+    c.strokeStyle = "#5a3d24"; c.lineWidth = Math.max(1, u * 0.025); for (let i = 0; i < 4; i++) { const yy = -0.62 * u + i * 0.1 * u; c.beginPath(); c.moveTo(-0.13 * u, yy); c.quadraticCurveTo(0, yy + 0.04 * u, 0.13 * u, yy); c.stroke(); }
+    c.fillStyle = "#4a3220"; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 0.1 * u, -1.15 * u); c.lineTo(sd * 0.3 * u, -1.42 * u); c.lineTo(sd * 0.22 * u, -1.08 * u); c.closePath(); c.fill(); }
+    c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(0, -0.98 * u, 0.28 * u, 0.24 * u, 0, 0, 7); c.fill();
+    c.fillStyle = "#c47a3c"; for (const sd of [-1, 1]) { c.beginPath(); c.arc(sd * 0.12 * u, -0.98 * u, 0.13 * u, 0, 7); c.fill(); }
+    c.fillStyle = "#f2ede0"; c.beginPath(); c.ellipse(0, -0.78 * u, 0.12 * u, 0.045 * u, 0, 0, 7); c.fill();
+    const shut = (S.frame + seed * 31) % 330 < 7;
+    for (const sd of [-1, 1]) { const ex = sd * 0.12 * u, ey = -1 * u;
+      if (shut) { c.strokeStyle = "#2a1a0e"; c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); c.moveTo(ex - 0.08 * u, ey); c.lineTo(ex + 0.08 * u, ey); c.stroke(); continue; }
+      c.fillStyle = "#ffc21a"; c.beginPath(); c.arc(ex, ey, 0.085 * u, 0, 7); c.fill(); c.fillStyle = "#111"; c.beginPath(); c.arc(ex, ey, 0.045 * u, 0, 7); c.fill(); }
+    c.fillStyle = "#3a3a3a"; c.beginPath(); c.moveTo(-0.04 * u, -0.93 * u); c.lineTo(0.04 * u, -0.93 * u); c.lineTo(0, hoot ? -0.82 * u : -0.85 * u); c.closePath(); c.fill();
+    c.fillStyle = "#8a6a3a"; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 0.1 * u, -0.02 * u, 0.07 * u, 0.035 * u, 0, 0, 7); c.fill(); }
+    c.restore();
+    if (S.frame >= OWL.next && !LINE) { OWL.next = S.frame + 360 + Math.floor(Math.random() * 600); OWL.at = S.frame; OWL.who = seed; owlHoot(x / T, y / T - 1.6); }
+  }
+  // (the great horned owl's call: a low "hoo, h'hoo --- hoo --- hoo", soft, under the music)
+  function owlHoot(x, y) {
+    popWord("🦉 hoo-hoo", x, y);
+    if (SND && SND.events) try { SND.events([["tone", "sine", 55, 53, 0, 0.22, 0.17, 6], ["tone", "sine", 57, 55, 0.36, 0.1, 0.14], ["tone", "sine", 57, 54, 0.48, 0.32, 0.17, 6],
+      ["tone", "sine", 54, 52, 1.0, 0.3, 0.15, 6], ["tone", "sine", 54, 52, 1.42, 0.36, 0.15, 6], ["hiss", 0, 0.2, 0.015, "bandpass", 420]], 0); } catch (e) {}
+  }
+  // (^ticket(970): a cobweb in a corner at (x, y), r across, opening toward (dx, dy): threads fanned through the quarter, the spiral
+  // between them sagging a little; now and then a small spider on it)
+  function drawWeb(c, x, y, r, dx, dy, seed) {
+    const a0 = Math.atan2(dy, dx) - Math.PI / 4, n = 5, rings = 4; c.save(); c.strokeStyle = "rgba(236,234,248,0.62)"; c.lineWidth = Math.max(1, r * 0.022); c.lineCap = "round";
+    const P = (i, k) => { const a = a0 + (Math.PI / 2) * i / (n - 1), rr = r * k; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; };
+    for (let i = 0; i < n; i++) { const [px, py] = P(i, 1); c.beginPath(); c.moveTo(x, y); c.lineTo(px, py); c.stroke(); }
+    for (let j = 1; j <= rings; j++) { const k = j / rings; c.beginPath(); for (let i = 0; i < n; i++) { const [px, py] = P(i, k); if (!i) { c.moveTo(px, py); continue; } const [qx, qy] = P(i - 0.5, k * 0.9); c.quadraticCurveTo(qx, qy, px, py); } c.stroke(); }
+    if (seed % 2) { const [sx, sy] = P(2, 0.55); c.fillStyle = "#14101a"; c.beginPath(); c.arc(sx, sy, Math.max(1.5, r * 0.06), 0, 7); c.fill(); c.strokeStyle = "#14101a"; c.lineWidth = Math.max(1, r * 0.015);
+      for (const sd of [-1, 1]) for (let l = 0; l < 3; l++) { c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + sd * r * 0.11, sy + (l - 1) * r * 0.06); c.stroke(); } }
     c.restore();
   }
   function drawHouse(H0, x, y) { if (spritesHz()) { SPH.fn.house(ctx, drawsOf(), H0, x, y); return; } drawHouseJS(H0, x, y); }
@@ -3668,14 +3720,16 @@
   function catBushMarks(g, b) {
     const r = seededR(b.x * 13 + b.v * 5 + 3), G = BUSH_GREENS[b.v % 3];
     const tri = (x0, y0, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); };
-    for (const sd of [-1, 1]) {   // (the two big ears, of leaves)
-      g.fillStyle = G[2]; tri(sd * 30, -132, sd * 62, -212, sd * 92, -118); g.fill(); g.strokeStyle = G[0]; g.lineWidth = 3; g.stroke();
-      g.globalAlpha = 0.8; g.fillStyle = CAT_EAR; tri(sd * 44, -134, sd * 62, -186, sd * 80, -126); g.fill(); g.globalAlpha = 1; }
-    for (let i = 0; i < 6; i++) {   // (little leaf pads in pairs, like ears)
+    void tri;
+    // (2026-12-04, ^ticket(968); M: "ears on bushes and trees and clouds should look like the material of those things"; "No eyes on
+    // trees or bushes") the two big ears of the bush's own leaves, layered up to a point; little leaf pads in pairs over it; no eyes
+    for (const sd of [-1, 1]) for (let j = 0; j < 7; j++) { const f = j / 6, px = sd * (58 + 6 * f), py = -122 - 86 * f, rr = 30 - 23 * f;
+      g.fillStyle = G[j % 3 + 1]; g.beginPath(); g.ellipse(px + sd * (j % 2 ? 5 : -4), py, rr * 1.1, rr * 0.8, sd * 0.4 * (j % 2 ? 1 : -1), 0, 7); g.fill(); }
+    for (let i = 0; i < 6; i++) {
       const ang = Math.PI * (0.15 + 0.7 * r(i)), rad = 0.35 + 0.5 * r(i + 10), cx = Math.cos(ang) * 110 * rad, cy = -Math.sin(ang) * 130 * rad - 6, z = 9 + 5 * r(i + 20);
       g.fillStyle = G[3 + (i % 3)];
-      for (const sd of [-1, 1]) { tri(cx + sd * z * 0.3, cy, cx + sd * z * 0.9, cy - z * 1.5, cx + sd * z * 1.5, cy + z * 0.1); g.fill(); } }
-    catEyes(g, 0, -74, 23, 13, S.frame + b.x * 37);
+      for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(cx + sd * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, sd * 0.6, 0, 7); g.fill(); } }
+    if (b.x % 3 === 0) drawWeb(g, (b.x % 2 ? 1 : -1) * 96, -8, 44, b.x % 2 ? -1 : 1, -1, b.x);   // (^ticket(970): a cobweb at its foot)
   }
   // (a pair of cat's eyes, at (x, y), apart by gap, each w across: almonds in M's teal with slit pupils, a glint; shut a moment
   // every few seconds, each pair at its own time; drawn in whatever units the canvas has)
@@ -5312,9 +5366,18 @@
   function placeOfGnomeJS() { const g = S.g; if (!g) return "land"; if (S.ride && S.ride.on) return "ride";
     const gx = g.x / 1000, c = Math.max(0, Math.min(WW - 1, Math.floor(gx))), depth = g.y / 1000 - surf0[c];
     if (depth > 3 && S.villages.some(v => gx >= v.x0 - 1 && gx <= v.x1 + 1)) return "village"; if (depth > 4) return "under"; if (depth < -12) return "trees"; return "land"; }
-  function musicStep() { if (dreamMusic()) return; if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
+  function musicStep() { if (dreamMusic() || catMusic()) return; if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
   // (2026-12-04; Matthew: "let's have a new dream time music that's dreamy, but still upbeat") in a dream, Dream drift
   // (shared/chip.js), mixed in as the places' tunes are; out of it, the place's tune again
+  // (2026-12-04; M: "music should be halloween themed --- listen to various spooky messed up dress up music and use that"; "upbeat,
+  // high tempo") the cat level's Halloween: Dress Up's bat-wing boogie out in the night, its spider's tiptoe under the ground or
+  // indoors, each fast, mixed in as the gnome goes between them
+  function catMusic() {
+    if (!isCatStyle()) return false;
+    if (SND && SND.mix && SND.musicOn && !S.party) { const g = S.g, inside = !!g && (g.y / 1000 > (surf0[Math.max(0, Math.min(WW - 1, Math.floor(g.x / 1000)))] || 0) + 1.5);
+      const place = inside ? "cat-in" : "cat-out"; if (DJ.place !== place) { DJ.place = place; DJ.dub = false; SND.mix(inside ? "Spider's tiptoe" : "Bat-wing boogie"); } }
+    return true;
+  }
   function dreamMusic() {
     if (!(levelOf(S.level) || {}).dream) return false;
     if (SND && SND.mix && SND.musicOn && !S.party && DJ.place !== "dream") { DJ.place = "dream"; DJ.dub = false; SND.mix("Dream drift"); }
@@ -5747,6 +5810,41 @@
     gr.addColorStop(0, `hsla(${k * 30},100%,65%,0.6)`); gr.addColorStop(1, `hsla(${k * 30},100%,65%,0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(32, 32, 4.8, 0, 7); g.fill(); return (FIREFLY[k] = cv2);
   }
+  // (2026-12-04, ^ticket(967); M: "it's always nighttime, but the sky is a twilight purple, not black (with clouds, no stars, no
+  // fireflies). There is a moon. The moon is always full, and there's swarms of bats flying around, in the foreground, and in the
+  // background, in front of the moon") the cat level's sky: twilight purple, the full moon, bats wheeling in front of it and crossing
+  // the sky, the black clouds at their three depths among two dark hills
+  function catSky(now, s, W, Hh, camX, camY, st) {
+    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "#2b1846"); g.addColorStop(0.55, "#4d2a6f"); g.addColorStop(1, "#8a4f92"); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+    const mx = W * 0.74, my = Hh * 0.24, mr = Math.min(W, Hh) * 0.12;
+    const glow = c.createRadialGradient(mx, my, mr * 0.9, mx, my, mr * 3.2); glow.addColorStop(0, "rgba(255,236,200,0.38)"); glow.addColorStop(1, "rgba(255,236,200,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 3.2, 0, 7); c.fill();
+    c.fillStyle = "#fbf1d2"; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+    c.fillStyle = "rgba(196,180,150,0.45)"; for (const [ox, oy, rr] of [[-0.32, -0.22, 0.24], [0.28, 0.12, 0.18], [-0.08, 0.4, 0.13], [0.36, -0.36, 0.1], [-0.45, 0.2, 0.09]]) { c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, rr * mr, 0, 7); c.fill(); }
+    const t = now / 1000;
+    for (let i = 0; i < 9; i++) { const a = t * (0.5 + 0.13 * i) + i * 0.7, rad = mr * (0.4 + 0.12 * ((i * 7) % 9)); batSil(c, mx + Math.cos(a) * rad * 1.5, my + Math.sin(a) * rad * 0.65, mr * (0.11 + 0.02 * (i % 3)), t * 9 + i, Math.cos(a) < 0 ? 1 : -1); }
+    for (let i = 0; i < 6; i++) { const sp = 30 + 9 * i, x = ((t * sp + i * 337) % (W + 240)) - 120, y = Hh * (0.08 + 0.09 * i) + Math.sin(t * 1.7 + i) * Hh * 0.03; batSil(c, x, y, Hh * (0.012 + 0.003 * (i % 3)), t * 10 + i * 2, 1); }
+    c.restore();
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
+    // (the two far hills stand on the land under the view, not at the sky's own height, so the moon and the bats are above them
+    // wherever the gnome is)
+    const land = surf0[Math.max(0, Math.min(WW - 1, Math.floor(camX + W / s / 2)))];
+    const hill = (par, col, amp, up) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, Hh);
+      for (let px = 0; px <= W + 8; px += 8) { const wx = (px / s + camX * par); ctx.lineTo(px, (land - up - amp * (Math.sin(wx / 9) * 0.6 + Math.sin(wx / 23 + 1) * 0.8) - camY) * s); }
+      ctx.lineTo(W, Hh); ctx.fill(); };
+    hill(0.25, "#33204d", 2.5, 5);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
+    hill(0.5, "#261640", 2, 2.5);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
+  }
+  // (a bat's silhouette at (x, y), w across its wings, flapping by ph, facing f: for the sky, far off)
+  function batSil(c, x, y, w, ph, f) {
+    const fl = Math.sin(ph), u = w / 2; c.save(); c.translate(x, y); c.scale(f, 1); c.fillStyle = "#120a1a";
+    for (const sd of [-1, 1]) { const ty = -u * 0.6 * fl; c.beginPath(); c.moveTo(0, 0); c.lineTo(sd * u * 0.5, ty - u * 0.15); c.lineTo(sd * u, ty + u * 0.05);
+      c.quadraticCurveTo(sd * u * 0.8, ty + u * 0.25, sd * u * 0.62, ty + u * 0.2); c.quadraticCurveTo(sd * u * 0.45, ty + u * 0.1, sd * u * 0.3, ty + u * 0.26); c.quadraticCurveTo(sd * u * 0.15, u * 0.1, 0, u * 0.12); c.closePath(); c.fill(); }
+    c.beginPath(); c.ellipse(0, u * 0.04, u * 0.14, u * 0.2, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-u * 0.1, -u * 0.12); c.lineTo(-u * 0.06, -u * 0.26); c.lineTo(0, -u * 0.14); c.lineTo(u * 0.06, -u * 0.26); c.lineTo(u * 0.1, -u * 0.12); c.fill();
+    c.restore();
+  }
   function dreamSky(now, W, Hh, camX = 0, camY = 0, s = 1) {
     const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     // (2026-12-04: the higher the view, the deeper the night: over the world's top it darkens toward black)
@@ -5880,6 +5978,80 @@
     if (LINE) return; if (S.parts.length > 160) n = Math.min(n, 3);   // (2026-12-04: many taken at once, fewer sparks each)
     for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + Math.random() * 0.4, v = 0.06 + Math.random() * 0.07;   // (not the world's rand: a save keeps that)
       S.parts.push({ fire: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.04, life: 26 + Math.random() * 18, life0: 44, col: rainbow ? `hsl(${(j * 360 / n + performance.now() / 6) % 360},95%,60%)` : ["#fde047", "#fef3c7", "#f59e0b", "#ffffff"][j % 4] }); }
+  }
+  // ---- (2026-12-04) the cat level's Halloween, in the world: the jack-o'-lanterns (^ticket(970)), the checker clouds and the cat
+  // faces they burst into (^ticket(972)), and the bats flitting about in front (^ticket(967)); placed by the level's seed, once
+  const HW = { key: "", lanterns: [], checkers: [], pops: [] };
+  function halloweenHere() {
+    if (!isCatStyle()) return null; const key = S.level + ":" + S.seed;
+    if (HW.key === key) return HW;
+    const R = seededR(S.seed * 17 + 3), L = [], C = []; HW.key = key; HW.pops = [];
+    // (M: "We want to disperse jackolaterns that are glowing with cat-faced carvings on them") one every 11 to 24 columns, on the land
+    for (let c = 14; c < WW - 14; c += 11 + Math.floor(R(c) * 14)) { const r = top[c]; if (!inside(c, r - 1) || wat[at(c, r - 1)] >= 0.5 || mat[at(c, r - 1)] !== AIR) continue; L.push({ c, k: L.length }); }
+    // (M: "black and pink checkerboard pattern. Different sized checkers are different scores. Place high and low; cats can jump from
+    // tree to tree") every 22 to 40 columns, by turns high over the trees and low over the ground; the finer the checks, the more
+    const SIZES = [[0.5, 50], [0.34, 100], [0.22, 200]];
+    for (let c = 30, k = 0; c < WW - 30; c += 22 + Math.floor(R(c + 5) * 18), k++) { const [ck, pts] = SIZES[Math.floor(R(c + 9) * 3)], high = k % 2 === 1;
+      C.push({ x: c + 0.5, up: high ? 13 + Math.floor(R(c + 13) * 12) : 4 + Math.floor(R(c + 17) * 3), w: [3, 4.5, 6][Math.floor(R(c + 21) * 3)], ck, pts, gone: false, back: 0, k }); }
+    HW.lanterns = L; HW.checkers = C; return HW;
+  }
+  const CHECK_BACK = 3600;
+  function checkersStep() {
+    const H = halloweenHere(); if (!H || !S.g || S.faintAt) return; const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.6, now = performance.now();
+    for (const Q of H.checkers) { if (Q.gone) { if (S.frame >= Q.back) Q.gone = false; continue; }
+      const cy = top[Math.floor(Q.x)] - Q.up, dx = (gx - Q.x) / (Q.w * 0.5), dy = (gy - cy) / (Q.w * 0.3); if (dx * dx + dy * dy > 1.15) continue;
+      Q.gone = true; Q.back = S.frame + CHECK_BACK; S.points = (S.points | 0) + Q.pts; trophy("checkers");
+      popWord(`🏁 +${Q.pts}`, Q.x, cy - 1.2); if (SND && SND.gem) try { SND.gem(); } catch (e) {}
+      // (M: "celebrate with cat faces that pop out; cat faces are black, with pink accents (ears, nose and eyes)")
+      const n = 8 + Math.round(Q.w * 1.5); for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n + Math.random() * 0.4, sp = 2.5 + Math.random() * 3;
+        H.pops.push({ x: Q.x, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3, t0: now, r: 0.32 + Math.random() * 0.22, spin: (Math.random() - 0.5) * 4 }); } }
+    if (H.pops.length) H.pops = H.pops.filter(P => now - P.t0 < 1800);
+  }
+  const CHK_ART = new Map();
+  function checkerArt(w, ck) {
+    const key = w + ":" + ck + ":" + T; let a = CHK_ART.get(key); if (a) return a;
+    const Wp = Math.ceil(w * T), Hp = Math.ceil(w * 0.62 * T), cv2 = newCanvas(Wp, Hp), g = cv2.getContext("2d"), base = Hp * 0.86, n = 4, P = [];
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.24 + 0.16 * Math.sin(Math.PI * t)); P.push([Wp * (0.16 + 0.68 * t), base - rad * 0.75, rad]); }
+    const path = () => { g.beginPath(); for (const [x, y, rr] of P) { g.moveTo(x + rr, y); g.arc(x, y, rr, 0, 7); } g.rect(Wp * 0.14, base - Hp * 0.2, Wp * 0.72, Hp * 0.2); };
+    g.strokeStyle = "#0d0812"; g.lineWidth = Math.max(2, T * 0.1); for (const [x, y, rr] of P) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); } g.strokeRect(Wp * 0.14, base - Hp * 0.2, Wp * 0.72, Hp * 0.2);
+    g.save(); path(); g.clip(); const q = ck * T; for (let yy = 0, j = 0; yy < Hp; yy += q, j++) for (let xx = 0, i = 0; xx < Wp; xx += q, i++) { g.fillStyle = (i + j) % 2 ? CAT_PINK : "#17101f"; g.fillRect(xx, yy, q + 0.5, q + 0.5); }
+    g.globalAlpha = 0.22; g.fillStyle = "#ffffff"; for (const [x, y, rr] of P) { g.beginPath(); g.arc(x - rr * 0.3, y - rr * 0.35, rr * 0.4, 0, 7); g.fill(); } g.restore();
+    a = { cv: cv2, w: Wp, h: Hp }; CHK_ART.set(key, a); if (CHK_ART.size > 24) { const k0 = CHK_ART.keys().next().value; dropCanvas(CHK_ART.get(k0).cv); CHK_ART.delete(k0); } return a;
+  }
+  function drawCatFace(c, x, y, r, al) {
+    c.save(); c.globalAlpha = al; c.translate(x, y);
+    c.fillStyle = "#121016"; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.85, -r * 0.35); c.lineTo(sd * r * 0.75, -r * 1.25); c.lineTo(sd * r * 0.2, -r * 0.8); c.closePath(); c.fill(); }
+    c.fillStyle = CAT_PINK; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.72, -r * 0.5); c.lineTo(sd * r * 0.68, -r * 1.02); c.lineTo(sd * r * 0.36, -r * 0.75); c.closePath(); c.fill(); }
+    c.fillStyle = "#121016"; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
+    c.fillStyle = CAT_PINK; for (const sd of [-1, 1]) { const ex = sd * r * 0.38, ey = -r * 0.12; c.beginPath(); c.moveTo(ex - r * 0.2, ey); c.quadraticCurveTo(ex, ey - r * 0.22, ex + r * 0.2, ey); c.quadraticCurveTo(ex, ey + r * 0.22, ex - r * 0.2, ey); c.fill(); }
+    c.beginPath(); c.moveTo(-r * 0.12, r * 0.2); c.lineTo(r * 0.12, r * 0.2); c.lineTo(0, r * 0.34); c.closePath(); c.fill();
+    c.strokeStyle = CAT_PINK; c.lineWidth = Math.max(1, r * 0.05); for (const sd of [-1, 1]) for (const k of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.3, r * 0.3); c.lineTo(sd * r * 1.15, r * (0.25 + k * 0.14)); c.stroke(); }
+    c.restore();
+  }
+  // (a jack-o'-lantern at (x, y) on the ground, u across: its ribs, its stem, and carved in it a cat's face, ears and all, lit from
+  // inside and flickering, a glow round it)
+  function drawLantern(c, x, y, u, k, now) {
+    const fl = 0.82 + 0.18 * Math.sin(now / 90 + k * 2.1) * Math.sin(now / 37 + k), cy = y - u * 0.36;
+    const gl = c.createRadialGradient(x, cy, u * 0.2, x, cy, u * 1.7); gl.addColorStop(0, `rgba(255,170,50,${0.42 * fl})`); gl.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = gl; c.beginPath(); c.arc(x, cy, u * 1.7, 0, 7); c.fill();
+    c.fillStyle = "#e8751a"; for (const [ox, rx] of [[-0.24, 0.3], [0.24, 0.3], [0, 0.32]]) { c.beginPath(); c.ellipse(x + ox * u, cy, rx * u, 0.36 * u, 0, 0, 7); c.fill(); }
+    c.strokeStyle = "#b5520c"; c.lineWidth = Math.max(1, u * 0.03); for (const ox of [-0.24, 0.24]) { c.beginPath(); c.ellipse(x + ox * u * 0.6, cy, 0.14 * u, 0.35 * u, 0, 0, 7); c.stroke(); }
+    c.fillStyle = "#4d6b2a"; c.fillRect(x - 0.04 * u, cy - 0.46 * u, 0.08 * u, 0.13 * u);
+    c.fillStyle = `rgba(255,${200 + Math.round(40 * fl)},90,${0.75 + 0.25 * fl})`;
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 0.3 * u, cy - 0.16 * u); c.lineTo(x + sd * 0.3 * u, cy - 0.33 * u); c.lineTo(x + sd * 0.16 * u, cy - 0.2 * u); c.closePath(); c.fill(); }   // (its carved ears)
+    for (const sd of [-1, 1]) { const ex = x + sd * 0.15 * u, ey = cy - 0.05 * u; c.beginPath(); c.moveTo(ex - 0.09 * u, ey); c.quadraticCurveTo(ex, ey - 0.1 * u, ex + 0.09 * u, ey); c.quadraticCurveTo(ex, ey + 0.1 * u, ex - 0.09 * u, ey); c.fill(); }
+    c.beginPath(); c.moveTo(x - 0.05 * u, cy + 0.07 * u); c.lineTo(x + 0.05 * u, cy + 0.07 * u); c.lineTo(x, cy + 0.13 * u); c.closePath(); c.fill();
+    c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); c.moveTo(x - 0.1 * u, cy + 0.17 * u); c.quadraticCurveTo(x - 0.05 * u, cy + 0.22 * u, x, cy + 0.16 * u); c.quadraticCurveTo(x + 0.05 * u, cy + 0.22 * u, x + 0.1 * u, cy + 0.17 * u); c.stroke();
+    for (const sd of [-1, 1]) for (const kk of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 0.12 * u, cy + 0.12 * u); c.lineTo(x + sd * 0.27 * u, cy + (0.1 + kk * 0.04) * u); c.stroke(); }
+  }
+  function drawHalloween(s, now) {
+    const H = halloweenHere(); if (!H) return; const c = ctx, x0 = S.cam.x - 3, x1 = S.cam.x + VW + 3, y0 = S.cam.y - 3, y1 = S.cam.y + VH + 3;
+    for (const L of H.lanterns) { if (L.c < x0 || L.c > x1) continue; const r = top[L.c]; if (r < y0 || r > y1) continue; drawLantern(c, (L.c + 0.5) * s, r * s, 0.9 * s, L.k, now); }
+    for (const Q of H.checkers) { if (Q.gone || Q.x + Q.w < x0 || Q.x - Q.w > x1) continue; const cy = top[Math.floor(Q.x)] - Q.up; if (cy < y0 - 3 || cy > y1 + 3) continue;
+      const A = checkerArt(Q.w, Q.ck), bob = Math.sin(now / 700 + Q.k) * 0.12 * s; c.drawImage(A.cv, Math.round((Q.x - Q.w / 2) * s), Math.round(cy * s - A.h * 0.6 + bob)); }
+    for (const P of H.pops) { const t = (now - P.t0) / 1000, x = P.x + P.vx * t, y = P.y + P.vy * t + 4 * t * t; drawCatFace(c, x * s, y * s, P.r * s * (1 + 0.4 * Math.min(1, t * 3)), Math.max(0, 1 - Math.max(0, t - 1) / 0.8)); }
+    // (the bats in front, flitting about the view: M's "swarms of bats flying around, in the foreground")
+    const t = now / 1000; for (let i = 0; i < 6; i++) { const bx = S.cam.x + VW * (0.5 + 0.48 * Math.sin(t * (0.21 + 0.04 * i) + i * 1.9)), by = S.cam.y + VH * (0.3 + 0.22 * Math.sin(t * (0.37 + 0.05 * i) + i * 0.8));
+      drawBat({ x: bx, y: by, vx: Math.cos(t * (0.21 + 0.04 * i) + i * 1.9), ph: i * 1.3, mode: "fly" }, s, now); }
   }
   function drawRings(s, now) {
     const list = ringsHere(); if (!list.length) return;
@@ -6027,7 +6199,7 @@
   function showTrophies() {
     const T0 = S.trophies || {}, n = k => (T0[k] | 0).toLocaleString(), mins = Math.floor((T0.frames | 0) / 3600);
     const text = [`⏱️ ${mins} minute${mins === 1 ? "" : "s"} of play in this save`, `✨ ${n("constellations")} constellations`, `⭐ ${n("stars")} stars`, `💍 ${n("rings")} rings`,
-      `💎 ${n("gems")} gems`, `🌈 ${n("rainbows")} rainbow clouds`, `🐱 ${n("catHeads")} cat heads`, `🪙 ${n("coins")} coins`].join(" · ")
+      `💎 ${n("gems")} gems`, `🌈 ${n("rainbows")} rainbow clouds`, `🏁 ${n("checkers")} checker clouds`, `🐱 ${n("catHeads")} cat heads`, `🪙 ${n("coins")} coins`].join(" · ")
       + " · 🏷️ by version: " + (Object.entries(T0.versions || {}).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([v, f]) => `${v}: ${Math.round(f / 3600)} min`).join(", ") || "none yet");
     const PZ = pauser(); if (PZ && PZ.say) { for (const k in S.keys) S.keys[k] = false; PZ.say({ title: "🏆 Trophies", text, read: readNote, close: () => {} }); }
     else S.banner = { text: "🏆 " + text, t: performance.now() };
@@ -6484,12 +6656,33 @@
     if (M === 11) { c.fillStyle = "#2a2205"; for (let k = 0; k < 6; k++) { const t = S.frame / 30 + k * 1.7, bx = x - Gm.hw * s - (0.6 + 0.5 * Math.sin(t * 1.3 + k)) * s, by = y - (0.6 + 0.35 * Math.sin(t * 2.1 + k * 2)) * s;
       c.fillStyle = "#f2c12e"; c.beginPath(); c.ellipse(bx, by, 0.035 * s, 0.025 * s, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,0.6)"; c.beginPath(); c.ellipse(bx, by - 0.03 * s, 0.025 * s, 0.015 * s, 0, 0, 7); c.fill(); } }
   }
+  // (2026-12-04, ^ticket(969); M: "tree houses should have cat ears --- again, made from the material and design of that house, not
+  // just a triangle with a pink inner triangle. More subtle, and varied by design of the house") two ears standing on the roof, of
+  // the roof's own colour and courses (shingles, or thatch on a rounded roof), set square to its slope; pointed on a steep roof,
+  // rounder on a low or curved one; the inside the house's trim, faint; and (^ticket(970)) a cobweb under one eave
+  function catHouseMarks(H0, st, x, y) {
+    const c = ctx, s = T, Gm = houseGeom(st), R = st.roof, roofc = hexOf(st.roofc), trim = hexOf(st.trim), dark = mixHex(roofc, "#000000", 0.38), r = seededR(H0.x * 7 + H0.row * 3);
+    const round = R === 3 || R === 4 || R === 6 || R > 7, tall = R === 1 || R === 5 ? 1.25 : round ? 0.8 : 1, d = 1.05 + 0.2 * r(1);
+    for (const sd of [-1, 1]) { const dx = sd * d, by = y + Gm.roofAt(dx) * s, slope = (Gm.roofAt(dx + 0.05) - Gm.roofAt(dx - 0.05)) / 0.1, ang = Math.max(-0.6, Math.min(0.6, Math.atan(slope))) + sd * 0.12 * r(2 + sd);
+      const w = 0.32 * s, h = 0.62 * s * tall * (0.9 + 0.2 * r(4 + sd));
+      c.save(); c.translate(x + dx * s, by + 0.06 * s); c.rotate(ang);
+      const ear = k => { c.beginPath(); c.moveTo(-w * k, 0); if (round) { c.quadraticCurveTo(-w * k * 0.9, -h * k * 0.95, 0, -h * k); c.quadraticCurveTo(w * k * 0.9, -h * k * 0.95, w * k, 0); } else { c.lineTo(-w * k * 0.15, -h * k); c.quadraticCurveTo(0, -h * k * 1.06, w * k * 0.15, -h * k); c.lineTo(w * k, 0); } c.closePath(); };
+      c.fillStyle = roofc; ear(1); c.fill(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.035); c.stroke();
+      c.save(); ear(1); c.clip(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.02);
+      if (round) for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(i * w * 0.22, 0); c.lineTo(i * w * 0.12, -h); c.stroke(); }   // (thatch)
+      else for (let j = 1; j < 4; j++) { const yy = -h * j / 4; c.beginPath(); c.moveTo(-w, yy); c.lineTo(w, yy); c.stroke(); for (let i = -2; i <= 2; i++) { const xx = (i + (j % 2) * 0.5) * w * 0.45; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + h / 4); c.stroke(); } }   // (shingle courses)
+      c.restore();
+      c.globalAlpha = 0.45; c.fillStyle = trim; ear(0.5); c.fill(); c.globalAlpha = 1;
+      c.restore(); }
+    if (H0.x % 2 === 0) { const sd = H0.row % 2 ? 1 : -1; drawWeb(c, x + sd * Gm.hw * s, y + Gm.top0 * s, 0.85 * s, -sd, 1, H0.x); }
+  }
   function drawHouseFront(H0, x, y) {
     const c = ctx, s = T;
     const hz = houseHz(), way = hz ? ":hz" : "";
     if (H0.small) { drawSprite(sprite(`smallhouse:${H0.x}:${H0.row}:${H0.style}${way}`, 1.4, 1.6, 0.7, 1.35, (g, u) => hz ? housePaint(g, u, null, H0, true) : paintSmallHouse(g, u, H0)), x, y); return; }
     const st = S.styles[H0.style % S.styles.length]; if (!st) return;
     drawSprite(sprite(`house:${H0.x}:${H0.row}:${H0.style}${way}`, 8, 7.2, 4, 6.4, (g, u) => hz ? housePaint(g, u, st, H0, false) : paintHouse(g, u, st, H0)), x, y);
+    if (isCatStyle() && !LINE) catHouseMarks(H0, st, x, y);   // (2026-12-04, ^ticket(969), ^ticket(970))
     // (2026-12-01: the front's details each frame, by Hazel when the houses are, Houses.hz's front)
     if (hz) { for (;;) { HSH.at[0] = 0; try { HSH.fn.front(s, S.frame, x, y, H0.x, st.more === 2 ? 1 : -1, st.roofc, st.roof, st.more, S.windNow || 0, HSH.buf, HSH.at); }
         catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && HSH.buf.length < 1 << 26) { HSH.buf = new Float32Array(HSH.buf.length * 2); continue; } throw e; } break; }
@@ -6756,10 +6949,10 @@
     if (a) { dropCanvas(a.cv); SKYC.art.delete(key); }
     while (SKYC.art.size >= 80) { const k0 = SKYC.art.keys().next().value; dropCanvas(SKYC.art.get(k0).cv); SKYC.art.delete(k0); }   // (at most 80 kept, the least used let go: an iPad's canvas memory)
     const Wp = Math.ceil(w * res), Hp = Math.ceil(w * 0.5 * res), cv2 = newCanvas(Wp, Hp), g = cv2.getContext("2d");
+    if (cat) { catCloudPaint(g, Wp, Hp, shape); a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a; }   // (^ticket(967))
     // (2026-12-01: painted by Hazel when the sky is, Sky.hz's cloud, into a buffer of its own: this runs inside the sky's replay)
     if (SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.cloud === "function" && !LINE) {
       const P = SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(g, P, () => SKYH.fn.cloud(res, shape, w, !!storm, Math.PI, P.buf, P.at));
-      if (cat) catCloudMarks(g, Wp, Hp, storm);
       a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a; }
     const r = seededR(shape * 37 + 11), base = Hp * 0.84, n = 4 + shape % 3, lobes = [];
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.2 + 0.24 * Math.sin(Math.PI * t) * (0.8 + 0.4 * r(i)));
@@ -6775,11 +6968,29 @@
     g.strokeStyle = C.rim; g.lineWidth = Math.max(1, res * 0.035); g.lineCap = "round";   // (a pale rim on each puff's lit side)
     for (const [x, y, rr] of lobes) { g.beginPath(); g.arc(x - rr * 0.1, y - rr * 0.2, rr * 0.72, Math.PI * 1.08, Math.PI * 1.55); g.stroke(); }
     g.restore(); g.restore();
-    if (cat) catCloudMarks(g, Wp, Hp, storm);
     a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a;
   }
   // (2026-12-04, M's cat level, ^ticket(955); Matthew: "clouds also have an isCatStyle variant") a cloud with a cat's ears on its
   // upper puffs, pink inside, and a sleepy cat's face: eyes shut in a smile, a pink nose, teal whiskers (in the cloud picture's pixels)
+  // (2026-12-04, ^ticket(967); M: "Clouds are black, with pink outlines"; "Clouds' ears are made of puffy cloud pattern, not
+  // triangles"; "No whiskers on clouds") a cat level's cloud: its puffs, as a cloud's, in the lower part of the picture, and on top two
+  // ears each of puffs piled up to a point; all of it black, the outline round the whole M's pink; no face
+  function catCloudPaint(g, Wp, Hp, shape) {
+    const r = seededR(shape * 37 + 11), base = Hp * 0.9, n = 4 + shape % 3, P = [];
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.13 + 0.16 * Math.sin(Math.PI * t) * (0.8 + 0.4 * r(i)));
+      P.push([Wp * (0.14 + 0.72 * t) + (r(i + 10) - 0.5) * Wp * 0.05, base - rad * (0.5 + 0.35 * r(i + 20)), rad]); }
+    for (let i = 0; i < n - 1; i++) { const t = (i + 1) / n, rad = Hp * (0.1 + 0.07 * r(i + 30)); P.push([Wp * (0.14 + 0.72 * t), base - rad * 0.45, rad]); }
+    const topAt = x => { let y = base; for (const [px, py, pr] of P) if (Math.abs(x - px) < pr) y = Math.min(y, py - Math.sqrt(pr * pr - (x - px) * (x - px))); return y; };
+    for (const ex of [Wp * 0.33, Wp * 0.63]) { const sd = ex < Wp / 2 ? -1 : 1, b0 = topAt(ex) + Hp * 0.06, hgt = Math.max(Hp * 0.18, Math.min(Hp * 0.36, b0 - Hp * 0.05));
+      for (let j = 0; j < 5; j++) { const f = j / 4; P.push([ex + sd * Wp * 0.015 * f, b0 - hgt * f, Hp * (0.1 - 0.065 * f)]); }
+      for (const q of [-1, 1]) P.push([ex + q * Hp * 0.09, b0 + Hp * 0.01, Hp * 0.065]); }
+    const all = () => { g.beginPath(); for (const [x, y, rr] of P) { g.moveTo(x + rr, y); g.arc(x, y, rr, 0, 7); } g.rect(Wp * 0.12, base - Hp * 0.12, Wp * 0.76, Hp * 0.12); };
+    g.save(); g.lineJoin = "round"; g.strokeStyle = CAT_PINK; g.lineWidth = Math.max(2, Hp * 0.05);
+    for (const [x, y, rr] of P) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); } g.strokeRect(Wp * 0.12, base - Hp * 0.12, Wp * 0.76, Hp * 0.12);
+    g.fillStyle = "#17101f"; all(); g.fill();
+    g.globalAlpha = 0.35; g.fillStyle = "#3a2350"; for (const [x, y, rr] of P) { g.beginPath(); g.arc(x - rr * 0.25, y - rr * 0.3, rr * 0.45, 0, 7); g.fill(); }   // (a little lighter on top, so it is a puff)
+    g.restore();
+  }
   function catCloudMarks(g, Wp, Hp, storm) {
     const lit = storm ? "#6e7a8b" : "#ffffff", edge = storm ? "#3c4454" : "#b9c8db", ew = Wp * 0.07;
     g.save(); g.lineJoin = "round";
@@ -6854,6 +7065,7 @@
   const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
   function skyLayer(now, s, W, Hh, camX, camY, st, mode = SKYH.mode) {
     if ((levelOf(S.level) || {}).dream) { dreamSky(now, W, Hh, camX, camY, s); return; }   // (2026-12-04: a dream's sky is the night's)
+    if (isCatStyle()) { catSky(now, s, W, Hh, camX, camY, st); return; }   // (2026-12-04, ^ticket(967): the cat level's Halloween night)
     if (mode === "js" || !SKYH.fn) return skyLayerJS(now, s, W, Hh, camX, camY, st);
     const v = skyView(s, W, Hh, camX, camY, st), k = skyOfSeed();
     if (mode === "list") skyPaintList(SKYH.fn.shapes(v, k), W, Hh);
@@ -8354,7 +8566,7 @@
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); drawRings(s, now); },
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); drawRings(s, now); drawHalloween(s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -8474,7 +8686,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
-    if (!LINE) { drawBeds(s, now); drawRings(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings)
+    if (!LINE) { drawBeds(s, now); drawRings(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)
@@ -10250,7 +10462,7 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { rideToggle, nearClover, errors: () => WATCH.errors.slice(), ALL });   // (2026-12-01: node/world-run.mjs)
   if (Q.has("test")) Object.assign(window.WorldTest, { jellyJS, jellyStep, jellyToggle, jellyGlow, drawJelly });   // (0.0.146)
   // (0.0.140: the levels: one built fresh, as the level check reads it; the vortex's journey)
-  if (Q.has("test")) Object.assign(window.WorldTest, { rings: () => RINGS, ringsHere, ringsStep, LRUN, levelRunStart, levelRunStop, levelRunTargets,   // (2026-12-04: a dream's rings and stars)
+  if (Q.has("test")) Object.assign(window.WorldTest, { rings: () => RINGS, ringsHere, ringsStep, halloween: () => halloweenHere(), checkersStep, LRUN, levelRunStart, levelRunStop, levelRunTargets,   // (2026-12-04: a dream's rings and stars)
     LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,
     freshLevel: id => { S.level = String(id); S.seed = levelOf(id).seed; S.away = {}; S.points = 0; build(H(), S.seed); digButton(); return S.level; } });   // (0.0.127: the caverns)
   if (Q.has("test")) Object.assign(window.WorldTest, { waterSame, waterPasses, waterPassesRef, WATER, PORES, FLOW, CLING, root });   // (^ticket(904))

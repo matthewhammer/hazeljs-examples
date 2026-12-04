@@ -403,7 +403,33 @@
         "f5 - a5 - d6 - - - c6 - a5 - f5 - . .",
         "f5 - a#5 - d6 - f6 - e6 - d6 - . . a#5 -",
         "a5 - c6 - f6 - - - e6 - c6 - a5 - . .",
-        "g5 - - - c6 - - - e6 - - - . . . ."] }] }];
+        "g5 - - - c6 - - - e6 - - - . . . ."] }] },
+    // (2026-12-04, Gnome world's cat level, which is Halloween; M: "music should be halloween themed --- listen to various spooky
+    // messed up dress up music and use that"; "she wants the music to be upbeat, high tempo") two of Dress Up's spooky tunes, the
+    // violins' lines as the lead: the bat-wing boogie (C minor) at its remix's speed, and the spider's tiptoe (E minor), both over
+    // the creep style's boogie band (STYLES.creep)
+    { name: "Bat-wing boogie", style: "creep", bpm: 168, sections: [
+      { chords: ["Cm", "Cm", "G#", "G7"], lead: [
+        "g5 . g5 . d#5 - c5 - d5 . d#5 . f5 - g5 -",
+        "g#5 - g5 - f5 - d#5 - d5 - - - . . . .",
+        "c6 . c6 . g#5 - d#5 - f5 . g5 . g#5 - c6 -",
+        "b5 - c6 - d6 - b5 - g5 - - - . . . ."] },
+      { chords: ["Fm", "Cm", "G#", "G7"], lead: [
+        "f5 - g#5 - c6 - - - a#5 - g#5 - g5 - - -",
+        "g5 - d#5 - c5 - - - d5 - d#5 - g5 - - -",
+        "g#5 - c6 - d#6 - - - d6 - c6 - g#5 - - -",
+        "g5 - f5 - d5 - b4 - g4 - - - - - - -"] }] },
+    { name: "Spider's tiptoe", style: "creep", bpm: 160, sections: [
+      { chords: ["Em", "Em", "Am", "B7"], lead: [
+        "e5 . f#5 . g5 . g#5 . a5 - . . b5 - . .",
+        "b5 . a#5 . b5 . g5 . e5 - - - . . . .",
+        "a5 . b5 . c6 . c#6 . d6 - . . e6 - . .",
+        "d#6 . e6 . d#6 . c6 . b5 - - - . . . ."] },
+      { chords: ["C", "Am", "B7", "Em"], lead: [
+        "g5 - e5 - c5 - e5 - g5 - c6 - b5 - g5 -",
+        "a5 - e5 - c5 - e5 - a5 - c6 - b5 - a5 -",
+        "b5 - f#5 - d#5 - f#5 - a5 - f#5 - d#5 - b4 -",
+        "e5 - . . b4 - . . e5 - - - . . . ."] }] }];
   // ---- a tune as steps: for every sixteenth, the notes that start on it (an instrument, a note, how many steps it lasts)
   const ARP = [0, 1, 2, 3, 2, 1, 2, 1];
   // (0.0.57) the bands under the lead, by a tune's style: what the bass, the chords and the drums play in a bar, put(k, note) on
@@ -472,6 +498,19 @@
       const UP = [0, 7, 12, 16, 19, 16, 12, 7];
       for (let k = 0; k < 16; k++) { const c = at(k), iv = UP[k % 8] === 16 ? 12 + c.third : UP[k % 8]; put(k, ["pluck", 57 + ((c.root - 9 + 12) % 12) + iv, 1]); }
       if (last) for (const k of [10, 13, 14, 15]) put(k, ["clap"]);
+    },
+    // (2026-12-04, the cat level's Halloween) a spooky boogie, fast: the bass going round in eighths (root, octave, fifth, octave,
+    // the minor or major third, octave, fifth, seventh), as Dress Up's bat-wing boogie's does; the kick on every beat, a clap on
+    // two and four, hats in eighths and open on the off-beats; the chord plucked on two and four; a ghostly pad held through the
+    // bar; a roll of claps to end a section
+    creep(put, at, last) {
+      const RUN = c => [0, 12, 7, 12, c.third, 12, 7, 10];
+      for (let e = 0; e < 8; e++) { const k = 2 * e, c = at(k); put(k, ["bass", BASS(c) + RUN(c)[e], 2]); put(k, ["hat", 0.03]); }
+      for (const k of [0, 4, 8, 12]) put(k, ["kick"]);
+      for (const k of [2, 6, 10, 14]) put(k, ["ohat"]);
+      for (const k of [4, 12]) { const c = at(k); put(k, ["clap"]); put(k, ["chord", VOICE(c, [0, c.third, 7], 62), 1, "half", 0.035]); }
+      { const c = at(0); put(0, ["pad", VOICE(c, [0, c.third, 7], 64), 16]); }
+      if (last) for (const k of [13, 14, 15]) put(k, ["clap"]);
     },
   };
   // (0.0.102) A section may vary its tune: up, its notes and chords that many semitones higher; mute, the parts it leaves out
