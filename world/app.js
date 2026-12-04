@@ -99,6 +99,13 @@
   // dig there, and all that is placed by hand, not by the seed. Read once, as the page opens; without it, the first level alone
   const LEVELS = await fetch("levels.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null) || { levels: { 1: { name: "Gnome world", seed: 7, dig: true } } };
   const levelOf = id => (LEVELS.levels && LEVELS.levels[id]) || null;
+  // (2026-12-04; Matthew: "reuse the existing artwork, and extend it with isCatStyle flag that creates that extra features") the
+  // level drawn in cat style: M's cat level, levels.json's "cat"
+  const isCatStyle = () => !!(levelOf(S.level) || {}).cat;
+  // (2026-12-04, ^ticket(956); Matthew: "The gnome person becomes a cat, and runs and jumps like the bunny, with big leaps for jumps.
+  // Also, want to be able to stalk like a cat, and climb trees like a cat") the hero a cat: in the cat level, on its own feet (not on
+  // Clover, the carpet or a jellyfish)
+  const catHero = () => isCatStyle() && !!S.g && !(S.ride && S.ride.on) && !(S.carpet && S.carpet.on) && !(S.jelly && S.jelly.on);
   // ---- (0.0.115; ^ticket(852); Matthew: on the iPad, in Safari, "sometimes every foreground component (everything but the back
   // hills) disappears. Then it sometimes reappears again, or never does"; not on the Linux laptop, in Firefox; since the world
   // grew bigger and more detailed) The pictures the page keeps, as canvases: Safari has a cap on all of them together (about 384 MB
@@ -243,7 +250,7 @@
     get sweep() { return sweep; }, set sweep(v) { sweep = v; }, get wetFrom() { return wetFrom; }, set wetFrom(v) { wetFrom = v; },
     land: p => { if (makeHz()) makeLand(p); else landJS(p); }, under: (rows, hand) => { if (makeHz()) makeUnder(rows, hand); else underJS(rows, hand); }, rivers: qs => makeHz() ? makeRivers(qs) : riversJS(qs),
     setLevel: (h, R) => setLevel(h, R), plantRiver: R => plantRiver(R), village: (...a) => village(...a), placeGood: hand => placeGood(hand), treeFields: t => treeFields(t), greatTree: (h, q) => greatTree(h, q), planSmall: (p, hand) => planSmall(p, hand),
-    shapeSurface: () => shapeSurface(), makeSquirrels: () => makeSquirrels(), buildTreeMask: () => buildTreeMask(), makeVillagers: () => makeVillagers(), makeWild: () => makeWild(), makeBunnies: () => makeBunnies(), rootPlan: () => rootPlan(),
+    shapeSurface: () => shapeSurface(), makeSquirrels: () => makeSquirrels(), buildTreeMask: () => { buildTreeMask(); catTreeMask(); }, makeVillagers: () => makeVillagers(), makeWild: () => makeWild(), makeBunnies: () => makeBunnies(), rootPlan: () => rootPlan(),
     caverns: () => makeHz() ? makeCaverns() : cavernsJS(), gems: q => { if (makeHz()) makeGems(q); else gemsJS(q); }, stones: seed => { if (makeHz()) MKH.fn.stones(WW, WH, seed, mat, gem, stone, surf0); else stonesJS(seed); },
     boulders: q => makeHz() ? makeBoulders(q) : bouldersJS(q), wet: (p, t) => { if (makeHz()) makeWet(p, t); else wetJS(p, t); }, ponds: () => { if (makeHz()) makePonds(); else pondsJS(); },
     superSpot: () => makeHz() ? MKH.fn.superSpot(WW, WH, mat, bg, wat, gem, stone, root, shape, CAVE, new Int32Array(8)) : superSpotJS(), placeGear: hand => placeGear(hand), finder: () => makeHz() ? makeFinder() : finderJS(),
@@ -286,7 +293,7 @@
     S.trees = byKind(50).map(q => treeFields({ x: q.x, kind: q.v, h: q.h, alive: true, grow: 1, fallAt: 0, regrow: 0, seed: q.x * 13 + q.h }));
     for (const q of [...byKind(30), ...byKind(31)]) greatTree(h, q);
     planSmall(p, hand);   // (2026-12-02: the bushes, the climbing pack, the mushrooms and the flowers: in Hazel, make/Placed.hz small, or planSmallJS)
-    S.rootSets = []; S.threadSets = []; shapeSurface(); makeSquirrels(); buildTreeMask(); makeVillagers(); makeWild(); makeBunnies();
+    S.rootSets = []; S.threadSets = []; shapeSurface(); makeSquirrels(); buildTreeMask(); catTreeMask(); makeVillagers(); makeWild(); makeBunnies();
     rootPlan();   // (2026-12-02: in Hazel, make/Placed.hz roots, or rootPlanJS)
     // roots: under each tree, spreading and thinning down; water goes down them faster
     if (!(S.built && S.built.compiled)) for (const t of [...S.trees, ...S.greats.map(g => ({ x: g.x, h: g.h * 0.7 }))]) { const deep = Math.min(14, Math.round(t.h * 0.3)), s = surf0[t.x];
@@ -917,6 +924,18 @@
   const tallTreeOf = t => ({ x: t.x, base: surf0[t.x], h: t.h, seed: t.seed });
   const WAYS_DEG = new Int32Array(8192);   // (each point's links counted, for the ends; a great tree's ways have a few hundred points)
   const graphOf = g => { const nb = g.pts.map(() => []); for (const k of g.links) { nb[k.a].push(k.b); nb[k.b].push(k.a); } return { pts: g.pts.map(p => [p.x, p.y]), nb }; };
+  // (2026-12-04, ^ticket(956); Matthew: "climb trees like a cat") In the cat level every grown tree can be climbed too, not only the
+  // great and tall ones: its trunk, and its crown, an oval about the crown's middle (as catTreeMarks measures a crown)
+  function catTreeMask() {
+    if (!isCatStyle()) return;
+    const mark = (c, r) => { if (inside(c, r) && mat[at(c, r)] === AIR) treeMask[at(c, r)] = 1; };
+    for (const t of S.trees) { if (t.tall || !t.alive || t.grow < 1) continue;
+      const base = surf0[t.x], hT = t.h * (t.kind === 4 ? 1.1 : 1), H = (t.kind === 1 ? 1.2 : 1.08) * hT, half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT;
+      const top = Math.ceil(0.86 * H); for (let r = base - top; r < base; r++) mark(t.x, r);
+      const cx = t.x + 0.5, cy = base - 0.74 * H, rx = Math.max(1, half * 0.7), ry = Math.max(1, 0.14 * H);
+      for (let c = Math.floor(cx - rx); c <= Math.ceil(cx + rx); c++) for (let r = Math.floor(cy - ry); r <= Math.ceil(cy + ry); r++) {
+        const dx = (c + 0.5 - cx) / rx, dy = (r + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) mark(c, r); } }
+  }
   function buildTreeMask() {
     if (makeHz()) { MKH.fn.mask(Math.PI, WW, WH, mat, treeMask, S.greats.map(greatTreeOf), S.trees.filter(t => t.tall).map(tallTreeOf)); return; }
     treeMask.fill(0);
@@ -942,7 +961,7 @@
     // (what is there, its water and whether it can be climbed, each worked out apart and then added: a platform across a tree's
     // trunk stays climbable with the pack; it had lost its climbing to the platform, and the gnome stuck under it)
     const what = boulderAt(c, r) ? 10 : fix[i] === F_PLAT || fix[i] === F_BRIDGE || fix[i] === F_HATCH ? 11 : 0;
-    const climb = fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || (!!S.g && (!!S.g.climbPack || kitHas(S.g, "climber")) && what !== 10 && treeAt(c, r));
+    const climb = fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || (!!S.g && (!!S.g.climbPack || kitHas(S.g, "climber") || catHero()) && what !== 10 && treeAt(c, r));
     return what + (wat[i] >= 0.5 ? 16 : 0) + (climb ? 32 : 0);
   }
   function near(g) {
@@ -1897,7 +1916,7 @@
   let DRIVES = null;
   const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
-  function gnomeStep(h) { if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
+  function gnomeStep(h) { if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
   function gnomeStepJS(h) {
     if (S.jelly && S.jelly.on) { jellyStep(h); return; }
     if (S.carpet && S.carpet.on) { carpetStep(h); return; }
@@ -3363,7 +3382,30 @@
   function spritesBuild() { return partBuild(SPH, "draw/preamble.hz", "draw/Sprites.hz", "Sprites", "(tree = Sprites.tree, house = Sprites.house, roots = Sprites.roots, swaying = Sprites.swaying, still = Sprites.still)", true, ["tree", "house", "roots", "swaying", "still"]); }
   const spritesHz = () => SPH.mode !== "js" && !!SPH.fn && !LINE;
   const spriteView = () => ({ t: T, frame: S.frame, gx: S.g ? S.g.x / 1000 : 0, gy: S.g ? S.g.y / 1000 : 0, hasG: !!S.g, y0: VIEW.y0, y1: VIEW.y1, pi: Math.PI });
-  function drawTree(t, x, y) { if (spritesHz()) { SPH.fn.tree(ctx, drawsOf(), spriteView(), t, x, y); return; } drawTreeJS(t, x, y); }
+  function drawTree(t, x, y) { if (spritesHz()) SPH.fn.tree(ctx, drawsOf(), spriteView(), t, x, y); else drawTreeJS(t, x, y); if (t.alive && !LINE && isCatStyle()) catTreeMarks(t, x, y); }
+  // (2026-12-04, M's cat level, ^ticket(955): "cat eyes on the bushes --- ditto for all of the trees") over a tree as drawn, a cat's
+  // two leafy ears at its crown's top and its eyes in the crown, swaying with it (as drawSwaying pushes its bands: the higher, the more)
+  function catTreeMarks(t, x, y) {
+    const k = t.tall ? 1 : (t.grow == null ? 1 : t.grow), hT = t.h * (t.tall ? 1.45 : 1) * (t.kind === 4 ? 1.1 : 1);
+    const top = t.tall ? Math.max(2, (tallBox(t).oy || hT) - 1.5) : (t.kind === 1 ? 1.2 : 1.08) * hT, half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT;
+    const lean = sway(t.seed, t.kind === 1 ? 0.6 : t.kind === 4 ? 0.8 : 1), up = (top + 1.5) * k, at = f => x + f * f * lean * up * T;
+    // (sized by the crown: its half width; the crown's top about 0.86 of the tree's height, its middle about 0.76, as measured on
+    // a leafy tree in the browser 12-04)
+    const c = ctx, H = top * T * k, cl = (lo, f, hi) => Math.min(hi, Math.max(lo, half * f)) * T * k;
+    const ear = cl(0.4, 0.12, 2.4), earApart = cl(0.5, 0.22, 4), eyeW = cl(0.2, 0.09, 1.1), eyeGap = cl(0.35, 0.14, 2.2);
+    c.save();
+    const ey = y - 0.86 * H + ear * 0.35, ex = at(0.86), G = t.kind === 1 ? "#2f5f3a" : "#3d7a2c";
+    // (Matthew, 12-04: "let's connect the leaf-ear things a bit more ... adding more leaf pads under them") each ear stands on a
+    // mound of leaf pads running down into the crown, so it grows out of the tree rather than floating over it
+    const pads = [[0, 0.05, 0.62, 0], [-0.42, 0.42, 0.55, 1], [0.38, 0.5, 0.5, 2], [0, 0.85, 0.6, 1], [-0.2, 1.25, 0.55, 0], [0.25, 1.3, 0.5, 2]], PG = t.kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"];
+    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
+      for (const [px, py, pr, k] of pads) { c.fillStyle = PG[k]; c.beginPath(); c.ellipse(bx + sd * px * ear, ey + py * ear, pr * ear * 1.25, pr * ear, sd * 0.3, 0, 7); c.fill(); } }
+    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
+      c.fillStyle = G; c.beginPath(); c.moveTo(bx - ear * 0.55, ey); c.lineTo(bx + sd * ear * 0.15, ey - ear * 1.3); c.lineTo(bx + ear * 0.55, ey); c.closePath(); c.fill();
+      c.globalAlpha = 0.8; c.fillStyle = CAT_EAR; c.beginPath(); c.moveTo(bx - ear * 0.3, ey - ear * 0.08); c.lineTo(bx + sd * ear * 0.12, ey - ear * 0.95); c.lineTo(bx + ear * 0.3, ey - ear * 0.08); c.closePath(); c.fill(); c.globalAlpha = 1; }
+    catEyes(c, at(0.76), y - 0.76 * H, eyeGap, eyeW, S.frame + t.seed * 53);
+    c.restore();
+  }
   function drawHouse(H0, x, y) { if (spritesHz()) { SPH.fn.house(ctx, drawsOf(), H0, x, y); return; } drawHouseJS(H0, x, y); }
   function drawRootChunks(c0, c1, r0, r1, s, which) { if (spritesHz()) { SPH.fn.roots(ctx, drawsOf(), c0, c1, r0, r1, s, which, RCH); return; } drawRootChunksJS(c0, c1, r0, r1, s, which); }
   function drawSwaying(sp, x, y, k, lean, tassels = false, n = 6) { if (spritesHz()) { SPH.fn.swaying(ctx, drawsOf(), spriteView(), sp, x, y, k, lean, tassels, n); return; } drawSwayingJS(sp, x, y, k, lean, tassels, n); }
@@ -3550,9 +3592,10 @@
       if (TRH.at[0] <= TRH.buf.length) break; TRH.buf = new Float32Array(TRH.at[0] * 2); }
     TRH.calls++; const k = ctx; ctx = g; try { replayCalls(TRH.buf, TRH.at[0]); } finally { ctx = k; }
   }
-  const bushSprite = b => treesHz() ? sprite(`bush:${b.x}:${b.v}:hz`, 9, 6, 4.5, 5.6, (g, u) => treesPaint(g, () => TRH.fn.bush(u, Math.PI, b.x, b.v, TRH.buf, TRH.at))) : bushSpriteJS(b);
+  const bushSprite = b => isCatStyle() ? catBushSprite(b) : treesHz() ? sprite(`bush:${b.x}:${b.v}:hz`, 9, 6, 4.5, 5.6, (g, u) => treesPaint(g, () => TRH.fn.bush(u, Math.PI, b.x, b.v, TRH.buf, TRH.at))) : bushSpriteJS(b);
   // ---- trees: end
-  const bushSpriteJS = b => sprite(`bush:${b.x}:${b.v}`, 9, 6, 4.5, 5.6, (g, u) => { const r = seededR(b.x * 7 + b.v), G = BUSH_GREENS[b.v % 3]; g.scale(u / 40, u / 40);   // (40 to a tile)
+  const bushSpriteJS = b => sprite(`bush:${b.x}:${b.v}`, 9, 6, 4.5, 5.6, (g, u) => bushPaintJS(g, u, b));
+  function bushPaintJS(g, u, b) { const r = seededR(b.x * 7 + b.v), G = BUSH_GREENS[b.v % 3]; g.scale(u / 40, u / 40);   // (40 to a tile)
     g.fillStyle = "rgba(0,0,0,0.16)"; g.beginPath(); g.ellipse(0, 3, 140, 9, 0, 0, 7); g.fill();
     g.lineCap = "round"; g.strokeStyle = "#5a4128";
     for (let i = 0; i < 7; i++) { const x0 = (r(i + 70) - 0.5) * 36, a = (i / 6 - 0.5) * 2.1 + (r(i + 71) - 0.5) * 0.3, L = 100 + 50 * r(i + 72), x1 = x0 + Math.sin(a) * L, y1 = -Math.cos(a) * L * 0.85 - 18;
@@ -3567,7 +3610,35 @@
       for (let k = 0; k < 3; k++) { const bx = cx + (k - 1) * 6, by = cy + (k === 1 ? -5 : 0); g.fillStyle = "#b91c1c"; g.beginPath(); g.arc(bx, by, 5, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,0.55)"; g.beginPath(); g.arc(bx - 1.5, by - 1.8, 1.4, 0, 7); g.fill(); } }
     if (b.v === 1) for (let i = 0; i < 16; i++) { const ang = Math.PI * (0.08 + 0.84 * r(i + 170)), rad = 0.3 + 0.68 * r(i + 180), cx = Math.cos(ang) * 112 * rad, cy = -Math.sin(ang) * 138 * rad - 10;
       g.fillStyle = r(i + 190) < 0.3 ? "#f9d7e3" : "#fbfbf5"; for (let k = 0; k < 5; k++) { const a = k * 1.2566 + r(i + 200); g.beginPath(); g.ellipse(cx + Math.cos(a) * 4.5, cy + Math.sin(a) * 4.5, 4, 2.6, a, 0, 7); g.fill(); }
-      g.fillStyle = "#f2c12e"; g.beginPath(); g.arc(cx, cy, 2.2, 0, 7); g.fill(); } });
+      g.fillStyle = "#f2c12e"; g.beginPath(); g.arc(cx, cy, 2.2, 0, 7); g.fill(); }
+  }
+  // (2026-12-04, M's cat level, ^ticket(955); Matthew: "each bush has pads of leaves shaped like triangles, placed like cat ears.
+  // There are cat eyes on the bushes (maybe?)") the bush as it is, then its cat: two big leafy ears on top, pink inside, pairs
+  // of little triangle leaf pads over it like ears, and two cat's eyes in M's teal, blinking now and then (in its sprite: 40 to a tile)
+  const catBushSprite = b => sprite(`bush:${b.x}:${b.v}:cat`, 9, 6, 4.5, 5.6, (g, u) => { g.save(); bushPaintJS(g, u, b); g.restore(); g.save(); g.scale(u / 40, u / 40); catBushMarks(g, b); g.restore(); });
+  function catBushMarks(g, b) {
+    const r = seededR(b.x * 13 + b.v * 5 + 3), G = BUSH_GREENS[b.v % 3];
+    const tri = (x0, y0, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); };
+    for (const sd of [-1, 1]) {   // (the two big ears, of leaves)
+      g.fillStyle = G[2]; tri(sd * 30, -132, sd * 62, -212, sd * 92, -118); g.fill(); g.strokeStyle = G[0]; g.lineWidth = 3; g.stroke();
+      g.globalAlpha = 0.8; g.fillStyle = CAT_EAR; tri(sd * 44, -134, sd * 62, -186, sd * 80, -126); g.fill(); g.globalAlpha = 1; }
+    for (let i = 0; i < 6; i++) {   // (little leaf pads in pairs, like ears)
+      const ang = Math.PI * (0.15 + 0.7 * r(i)), rad = 0.35 + 0.5 * r(i + 10), cx = Math.cos(ang) * 110 * rad, cy = -Math.sin(ang) * 130 * rad - 6, z = 9 + 5 * r(i + 20);
+      g.fillStyle = G[3 + (i % 3)];
+      for (const sd of [-1, 1]) { tri(cx + sd * z * 0.3, cy, cx + sd * z * 0.9, cy - z * 1.5, cx + sd * z * 1.5, cy + z * 0.1); g.fill(); } }
+    catEyes(g, 0, -74, 23, 13, S.frame + b.x * 37);
+  }
+  // (a pair of cat's eyes, at (x, y), apart by gap, each w across: almonds in M's teal with slit pupils, a glint; shut a moment
+  // every few seconds, each pair at its own time; drawn in whatever units the canvas has)
+  function catEyes(g, x, y, gap, w, clock) {
+    const shut = (clock % 290) < 9, h = w * 0.58;
+    for (const sd of [-1, 1]) { const ex = x + sd * gap;
+      if (shut) { g.strokeStyle = "#1a1a1a"; g.lineWidth = Math.max(1, w * 0.14); g.lineCap = "round"; g.beginPath(); g.moveTo(ex - w, y); g.quadraticCurveTo(ex, y + h * 0.6, ex + w, y); g.stroke(); continue; }
+      g.fillStyle = "#1a1a1a"; g.beginPath(); g.moveTo(ex - w * 1.12, y); g.quadraticCurveTo(ex, y - h * 1.3, ex + w * 1.12, y); g.quadraticCurveTo(ex, y + h * 1.3, ex - w * 1.12, y); g.fill();
+      g.fillStyle = CAT_TEAL; g.beginPath(); g.moveTo(ex - w, y); g.quadraticCurveTo(ex, y - h * 1.1, ex + w, y); g.quadraticCurveTo(ex, y + h * 1.1, ex - w, y); g.fill();
+      g.fillStyle = "#111"; g.beginPath(); g.ellipse(ex, y, w * 0.16, h * 0.82, 0, 0, 7); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.85)"; g.beginPath(); g.arc(ex - w * 0.3, y - h * 0.3, w * 0.13, 0, 7); g.fill(); }
+  }
   // (a felled tree: falling for a second, then a stump; a sapling grows, its picture drawn small)
   function drawTreeJS(t, x, y) {
     const c = ctx;
@@ -4686,6 +4757,27 @@
   // ground, the gnome's step digs what she is pushed into, as it does on foot (World.step's side dig), and her tunnel is continuous
   const rideWall = (g, dx) => { if (!dx) return false; const c = Math.floor(g.x / 1000) + dx, digs = r => digSteps(code(c, r) % 16, r, g.tool) > 0;
     return digs(Math.floor((g.y - 1) / 1000)) || digs(Math.floor((g.y - 880) / 1000)); };
+  // (2026-12-04, ^ticket(956)) the cat's step: Clover's own, round the gnome's step (Ride.pre and Ride.post, Hazel's, or rideJS):
+  // a run in hops at twice a walk, leaps as high as hers (up held, or the jump: higher still with the dash), climbing as the
+  // gnome does, and any tree (code); with ↓ held on the ground, stalking: low, and at a walk, no hops
+  function catStep(h) {
+    const k = S.keys, R = S.catRun || (S.catRun = {}), g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: false, dash: !!k.dash };
+    const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0, wall: rideWall(g0, keys.dx) };
+    const byHazel = !!(h && h.ride_pre) && !Q.has("jsride"), t0 = performance.now();
+    const a = byHazel ? h.ride_pre(g0, keys, c0) : rideJS.pre(g0, keys, c0);
+    S.jumpQueued = false;
+    R.stalk = keys.down && g0.ground && !g0.climb && !g0.swim && !g0.under;
+    const pad = R.stalk ? { ...a.pad, dx: S.frame % 3 === 0 ? keys.dx : 0, down: false, jump: false } : a.pad;   // (a step one frame in three: a slow creep)
+    let g = { ...h.step(g0, near(g0), pad) };
+    const b = byHazel ? h.ride_post(g, keys, a.clover, a.leap, false) : rideJS.post(g, keys, a.clover, a.leap, false);
+    S.stepMs.push(performance.now() - t0); if (S.stepMs.length > 120) S.stepMs.shift();
+    g = { ...b.gnome }; if (g0.climbPack) g.climbPack = true;
+    const c = b.clover; R.want = c.want; R.leapt = c.leapt; R.hop = c.hop; R.leap = c.leap; R.safe = c.safe ? { x: c.sx, y: c.sy } : null;
+    S.g = g;
+    if (g.ev === 3 && SND) SND.splash();
+    else if (g.ev === 4) hurt("😵 out of breath");
+    pickups();
+  }
   function rideStep(h) {
     const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: !!k.dash };   // (2026-12-01: ⇧ dash, Clover three times as fast, hopping higher)
     const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0, wall: rideWall(g0, keys.dx) };
@@ -5327,7 +5419,14 @@
     // earth she faces, her paws and hind feet on it, each pair reaching and pulling in turn as she goes (o.t, how far she has climbed)
     if (pose === "climb") { c.translate(0, -16); c.rotate(-Math.PI / 2); c.translate(0, 16); }
     c.rotate(lean);
-    const ear = (dx, col, a, inner) => { const bx = headX - 3 + dx, by = headY - 5, cx = bx + Math.sin(a) * 10, cy = by - Math.cos(a) * 10; E(cx, cy, 3.4, 11, col, a); if (inner) E(cx + Math.sin(a) * 0.6, cy + 0.6, 1.5, 8, "#e6a49c", a); };
+    const ear = o.cat ? (dx, col, a, inner) => { const bx = headX - 2 + dx * 2.2, by = headY - 5.5, tl = o.stalk ? -0.5 : 0;   // (2026-12-04: a cat's ears, pointed, pink inside)
+        c.fillStyle = col; c.beginPath(); c.moveTo(bx - 3.6, by + 1); c.lineTo(bx + 0.4 + tl * 3, by - 8.5); c.lineTo(bx + 3.8, by + 0.6); c.closePath(); c.fill();
+        if (inner) { c.fillStyle = CAT_EAR; c.beginPath(); c.moveTo(bx - 1.8, by); c.lineTo(bx + 0.4 + tl * 3, by - 5.8); c.lineTo(bx + 2, by - 0.2); c.closePath(); c.fill(); } }
+      : (dx, col, a, inner) => { const bx = headX - 3 + dx, by = headY - 5, cx = bx + Math.sin(a) * 10, cy = by - Math.cos(a) * 10; E(cx, cy, 3.4, 11, col, a); if (inner) E(cx + Math.sin(a) * 0.6, cy + 0.6, 1.5, 8, "#e6a49c", a); };
+    if (o.stalk) { c.translate(0, 0); c.scale(1.08, 0.72); }   // (stalking: long and low)
+    if (o.cat && o.pose !== "swim") { const w = Math.sin((o.now || 0) / 420) * (o.stalk ? 0.15 : 0.35);   // (a cat's long tail, curling up behind, swaying)
+      c.strokeStyle = fur; c.lineWidth = 4.2; c.lineCap = "round"; c.beginPath(); c.moveTo(hx - 11, -14);
+      c.quadraticCurveTo(hx - 26, -14 + (o.stalk ? 4 : -2), hx - 27 + w * 8, o.stalk ? -20 : -34); c.quadraticCurveTo(hx - 27 + w * 12, o.stalk ? -24 : -41, hx - 22 + w * 10, o.stalk ? -25 : -42); c.stroke(); c.lineCap = "butt"; }
     // (Matthew: "the rabbit hopping animation should show the hind feet, in at least one frame, right?") In a hop, each hind leg
     // from the haunch to the hock, and the long hind foot from it: pushing off behind her, back and down; trailing out behind in
     // the air; swinging forward under her belly to land (a rabbit's hind feet come down ahead of its front paws)
@@ -5343,7 +5442,7 @@
     foot(3, dark, 0.06); paw(-2, dark);
     // (the tail, the haunch, the back, the chest, the neck and the head: in the booklet's line drawing, outlined as one shape, all
     // their outlines first and then all their insides over them, so that only the rabbit's own edge shows, not each part's)
-    const body = [[hx - 13.5 + 2 * st, -15, 5.6, 5.2, "#fbfaf6", 0], [hx, -12, 15, 12, fur, 0], [2, -15, 18, 11, fur, -0.12 - 0.1 * st], [12 + 3 * st, -17, 9, 10, fur, 0],
+    const body = [[hx - 13.5 + 2 * st, -15, o.cat ? 3 : 5.6, o.cat ? 3 : 5.2, o.cat ? fur : "#fbfaf6", 0], [hx, -12, 15, 12, fur, 0], [2, -15, 18, 11, fur, -0.12 - 0.1 * st], [12 + 3 * st, -17, 9, 10, fur, 0],
       [headX - 4, headY + 4, 7, 7, fur, 0], [headX, headY, 9.5, 8, fur, pose === "nibble" ? 0.5 : -0.15]], R = c.real;
     if (R) { const m = R.getTransform(), w = 2 * c.lw / (Math.hypot(m.a, m.b) || 1); R.save(); R.strokeStyle = "#111"; R.lineWidth = w; for (const b of body) { R.beginPath(); R.ellipse(b[0], b[1], b[2], b[3], b[5], 0, 7); R.stroke(); }
       R.fillStyle = "#fff"; for (const b of body) { R.beginPath(); R.ellipse(b[0], b[1], b[2], b[3], b[5], 0, 7); R.fill(); } R.restore(); }
@@ -5351,9 +5450,13 @@
     c.strokeStyle = "rgba(60,40,25,0.25)"; c.lineWidth = 0.8; c.beginPath(); c.arc(hx + 2, -11, 9, -2.2, -0.6); c.stroke();   // (the haunch's line)
     foot(0, fur); paw(2, belly);
     if (!R) { E(...body[4]); E(...body[5]); }
-    E(headX + 6, headY + 3, 4.5, 3.6, belly); E(headX + 9.4, headY + 1.6, 1.4, 1.1, "#d77a86");
-    E(headX + 2, headY - 2, 2.3, 2.5, "#1b120c"); E(headX + 2.7, headY - 2.8, 0.8, 0.8, "#fff");
-    c.strokeStyle = "rgba(70,50,35,0.55)"; c.lineWidth = 0.45; c.beginPath(); for (const a of [-0.25, 0, 0.25]) { c.moveTo(headX + 8, headY + 3); c.lineTo(headX + 8 + Math.cos(a) * 9, headY + 3 + Math.sin(a) * 6); } c.stroke();
+    if (o.cat) {   // (the cat's face: a short muzzle, a pink nose, a teal eye with its slit, and a pink collar with a teal bell)
+      E(headX + 5, headY + 3, 3.6, 3, belly); E(headX + 8.4, headY + 1.6, 1.3, 1, CAT_PINK);
+      E(headX + 2, headY - 2, 2.6, 2.1, CAT_TEAL); E(headX + 2.3, headY - 2, 0.55, 1.9, "#111"); E(headX + 1.4, headY - 2.8, 0.6, 0.6, "#fff");
+      E(headX - 5, headY + 8.2, 4.4, 1.5, CAT_PINK, 0.5); E(headX - 3.2, headY + 10.2, 1.3, 1.3, CAT_TEAL); }
+    else { E(headX + 6, headY + 3, 4.5, 3.6, belly); E(headX + 9.4, headY + 1.6, 1.4, 1.1, "#d77a86");
+    E(headX + 2, headY - 2, 2.3, 2.5, "#1b120c"); E(headX + 2.7, headY - 2.8, 0.8, 0.8, "#fff"); }
+    c.strokeStyle = o.cat ? "rgba(126,249,255,0.75)" : "rgba(70,50,35,0.55)"; c.lineWidth = 0.45; c.beginPath(); for (const a of [-0.25, 0, 0.25]) { c.moveTo(headX + 8, headY + 3); c.lineTo(headX + 8 + Math.cos(a) * 9, headY + 3 + Math.sin(a) * 6); } c.stroke();
     ear(0.5, fur, earA, true);
     if (o.saddle) {
       c.fillStyle = "#b91c1c"; c.beginPath(); c.moveTo(-12, -24); c.quadraticCurveTo(0, -30, 11, -25); c.lineTo(10, -17); c.quadraticCurveTo(0, -19, -11, -16); c.closePath(); c.fill();   // (the blanket)
@@ -5405,6 +5508,7 @@
   // (the gnome riding: Clover under it, in her pose, the gnome sitting the saddle, the reins from its hands to her mouth; ducking
   // under a low roof)
   function drawRider(g, now) {
+    if (catHero()) { drawCatHero(g, now); return; }   // (2026-12-04: in the cat level, the hero a cat)
     const s = T, gx = g.x / 1000, lp = ladderPush(gx, g.y / 1000, g.climb), x = (gx + lp) * s, y = g.y / 1000 * s, wet = g.swim || g.under, moving = Math.abs(g.vx) > 10;
     const fc = Math.floor(gx); let fr = Math.ceil(g.y / 1000 - 0.001); while (fr < g.y / 1000 + 14 && !floorAt(fc, fr) && !(inside(fc, fr) && wat[at(fc, fr)] >= 0.5)) fr++;   // (the ground, or the water, under her)
     // (in dug earth she can climb any way, but along a tunnel's floor she hops as ever: climbing, she is on the wall, with nothing under her)
@@ -5419,6 +5523,20 @@
     const ha = g.face * lean, hx0 = 0.24 * s * g.face, hy0 = -0.08 * s, hx = ox + hx0 * Math.cos(ha) - hy0 * Math.sin(ha), hy = oy + hx0 * Math.sin(ha) + hy0 * Math.cos(ha);
     // (^ticket(908), 0.0.208: Clover, the rider over her and the reins, in JavaScript or in Hazel (world/draw/Rabbits.hz))
     riderLayer({ x, y, hx, hy, o }, () => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(g.face * lean); gnomeProfile(ctx, 0, 0, s * 0.98, g.face, false, true, 0, now, g.gear, { ride: true }); ctx.restore(); });
+  }
+  // (2026-12-04, ^ticket(956)) the cat: Clover's drawing (drawRabbit) as a cat, in M's colours (a black cat, pink inside its ears,
+  // teal eyes, a pink collar with a teal bell, a long tail): sitting, running in hops, leaping, climbing, swimming as she does;
+  // stalking, low to the ground
+  const CAT_FUR = ["#2b2b33", "#17171d", "#4a4a56"];
+  function drawCatHero(g, now) {
+    const s = T, gx = g.x / 1000, lp = ladderPush(gx, g.y / 1000, g.climb), x = (gx + lp) * s, y = g.y / 1000 * s, wet = g.swim || g.under, moving = Math.abs(g.vx) > 10;
+    const fc = Math.floor(gx); let fr = Math.ceil(g.y / 1000 - 0.001); while (fr < g.y / 1000 + 14 && !floorAt(fc, fr) && !(inside(fc, fr) && wat[at(fc, fr)] >= 0.5)) fr++;
+    const onFloor = fr * 1000 - g.y < 80 && floorAt(fc, fr), stalk = !!(S.catRun && S.catRun.stalk);
+    const pose = g.climb && !onFloor && !wet ? "climb" : wet ? "swim" : stalk ? "sit" : (!g.ground && !g.climb) || moving ? "hop" : "sit";
+    const t = pose === "climb" ? g.y / 1000 * 9 : !g.ground && !g.climb && !wet ? Math.max(0, Math.min(1, 0.5 + g.vy / 400)) : moving ? 0.95 : 0;
+    HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - (stalk ? 0.75 : 1.05);
+    const climb = pose === "climb", cx = x - g.face * (climb ? 0.5 : 0) * s;
+    drawRabbit(ctx, cx, y, s, { face: g.face, k: 1.0, pose, t, fur: CAT_FUR, gy: fr * s, now, cat: true, stalk, walk: stalk && moving ? now : 0 });
   }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }
   // ---- wild: begin (^ticket(908), 0.0.200: node/wild-check.mjs reads the page's wild from here to its end, with drawFrog and drawBug)
@@ -6134,7 +6252,7 @@
   }
   // (a cloud's picture: w tiles wide at this tile size; its puffs from its shape; fair or stormy)
   function cloudArt(shape, w, storm) {
-    const res = Math.min(T, TCAP), key = `${shape}:${w}:${storm ? 1 : 0}`; let a = SKYC.art.get(key);
+    const res = Math.min(T, TCAP), cat = isCatStyle(), key = `${shape}:${w}:${storm ? 1 : 0}${cat ? ":cat" : ""}`; let a = SKYC.art.get(key);   // (2026-12-04: a cat level's clouds kept apart)
     if (a && a.res === res) { SKYC.art.delete(key); SKYC.art.set(key, a); return a; }   // (the last used, last)
     if (a) { dropCanvas(a.cv); SKYC.art.delete(key); }
     while (SKYC.art.size >= 80) { const k0 = SKYC.art.keys().next().value; dropCanvas(SKYC.art.get(k0).cv); SKYC.art.delete(k0); }   // (at most 80 kept, the least used let go: an iPad's canvas memory)
@@ -6142,6 +6260,7 @@
     // (2026-12-01: painted by Hazel when the sky is, Sky.hz's cloud, into a buffer of its own: this runs inside the sky's replay)
     if (SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.cloud === "function" && !LINE) {
       const P = SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 }); hzPaint(g, P, () => SKYH.fn.cloud(res, shape, w, !!storm, Math.PI, P.buf, P.at));
+      if (cat) catCloudMarks(g, Wp, Hp, storm);
       a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a; }
     const r = seededR(shape * 37 + 11), base = Hp * 0.84, n = 4 + shape % 3, lobes = [];
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.2 + 0.24 * Math.sin(Math.PI * t) * (0.8 + 0.4 * r(i)));
@@ -6157,7 +6276,25 @@
     g.strokeStyle = C.rim; g.lineWidth = Math.max(1, res * 0.035); g.lineCap = "round";   // (a pale rim on each puff's lit side)
     for (const [x, y, rr] of lobes) { g.beginPath(); g.arc(x - rr * 0.1, y - rr * 0.2, rr * 0.72, Math.PI * 1.08, Math.PI * 1.55); g.stroke(); }
     g.restore(); g.restore();
+    if (cat) catCloudMarks(g, Wp, Hp, storm);
     a = { cv: cv2, res, w: Wp, h: Hp }; SKYC.art.set(key, a); return a;
+  }
+  // (2026-12-04, M's cat level, ^ticket(955); Matthew: "clouds also have an isCatStyle variant") a cloud with a cat's ears on its
+  // upper puffs, pink inside, and a sleepy cat's face: eyes shut in a smile, a pink nose, teal whiskers (in the cloud picture's pixels)
+  function catCloudMarks(g, Wp, Hp, storm) {
+    const lit = storm ? "#6e7a8b" : "#ffffff", edge = storm ? "#3c4454" : "#b9c8db", ew = Wp * 0.07;
+    g.save(); g.lineJoin = "round";
+    for (const ex of [Wp * 0.33, Wp * 0.63]) {
+      g.fillStyle = lit; g.strokeStyle = edge; g.lineWidth = Math.max(1, Hp * 0.02);
+      g.beginPath(); g.moveTo(ex - ew, Hp * 0.34); g.lineTo(ex, Hp * 0.04); g.lineTo(ex + ew, Hp * 0.34); g.closePath(); g.fill(); g.stroke();
+      g.globalAlpha = 0.75; g.fillStyle = CAT_EAR; g.beginPath(); g.moveTo(ex - ew * 0.5, Hp * 0.31); g.lineTo(ex, Hp * 0.13); g.lineTo(ex + ew * 0.5, Hp * 0.31); g.closePath(); g.fill(); g.globalAlpha = 1; }
+    const fx = Wp * 0.48, fy = Hp * 0.55, u = Hp * 0.05;
+    g.strokeStyle = storm ? "#1f2430" : "#4b5563"; g.lineWidth = Math.max(1, u * 0.5); g.lineCap = "round";
+    for (const sd of [-1, 1]) { g.beginPath(); g.arc(fx + sd * u * 2.4, fy, u * 0.9, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    g.fillStyle = CAT_PINK; g.beginPath(); g.moveTo(fx - u * 0.6, fy + u * 0.9); g.lineTo(fx + u * 0.6, fy + u * 0.9); g.lineTo(fx, fy + u * 1.5); g.closePath(); g.fill();
+    g.strokeStyle = CAT_TEAL; g.lineWidth = Math.max(1, u * 0.25);
+    for (const sd of [-1, 1]) for (const k of [-0.5, 0.5]) { g.beginPath(); g.moveTo(fx + sd * u * 1.4, fy + u * (1.3 + k * 0.5)); g.lineTo(fx + sd * u * 5, fy + u * (1.1 + k * 1.4)); g.stroke(); }
+    g.restore();
   }
   // (how stormy, 0 to 1: the rain's own time, coming on over a second and a half and going off as it ends)
   const storminess = () => miscHz() ? MSH.fn.storminess(miscOf()) : storminessJS();
@@ -7660,7 +7797,7 @@
       camSet: !!S.cam.set, camStepped: !!S.camStepped, camFix: !!S.camFix, fixX: S.camFix ? S.camFix.x : 0, fixY: S.camFix ? S.camFix.y : 0, vw: VW, vh: VH, ww: WW, wh: WH,
       storm: storminess(), skyAt: SKYC.at || now, wind: S.windNow || 0, painted: SPRITES.painted,
       vortex: !!S.vortex, coins: !!(S.coins && S.coins.length), villagers: !!S.villagers, frogs: !!S.frogs,
-      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on),
+      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catHero(),
       carpetVx: C ? C.vx || 0 : 0, carpetFace: C ? C.face : 1, tailFly: !!(S.tail && S.tail.on && S.tail.fly > 0),
       up: !!S.keys.up, down: !!S.keys.down, dig: !!S.keys.dig, frame: S.frame, party: !!S.party, partyT: S.party ? S.party.t : 0,
       strideAt: S.strideAt ?? now, stride: S.stride ?? now,
@@ -7808,7 +7945,7 @@
     HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - 1.31 + (flying ? carpetBob(now) : 0);   // (the cap's tip as the gnome is drawn; on Clover, drawRider's)
     if (flying) drawCarpet(g, now, s);
     if (jellied) { HEADTOP.y = g.y / 1000 - 1.35; if (!blink) drawJelly(g, now, s); }   // (0.0.146: the gnome as a jellyfish)
-    else if (!S.faintAt && !blink && S.ride && S.ride.on) drawRider(g, now);
+    else if (!S.faintAt && !blink && ((S.ride && S.ride.on) || catHero())) drawRider(g, now);
     else if (!blink && flying) { const C = S.carpet, gy0 = (g.y / 1000 + carpetBob(now)) * s - 0.48 * s;   // (standing on it: in profile going across, facing us still)
       if (Math.abs(C.vx) > 20) gnomeProfile(ctx, gx * s, gy0, s * 0.98, C.face, false, true, 0, now, g.gear, null);
       else gnome(ctx, gx * s, gy0, s * 0.98, 2, true, false, now, g.gear, false, true, false, null); }

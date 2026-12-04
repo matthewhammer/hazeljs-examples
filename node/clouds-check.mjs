@@ -19,7 +19,7 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
-const P = new Function(`let ctx = null, T = 25, G = null; const TCAP = 56, LINE = false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
+const P = new Function(`let ctx = null, T = 25, G = null; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
   ${HELPERS}${fn("cloudArt")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
   return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)

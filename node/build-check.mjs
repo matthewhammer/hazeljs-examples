@@ -31,7 +31,7 @@ const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, NN = WW * WH, AIR 
   const MKH = { fn: { stones: rec("Hz.stones"), superSpot: rec("Hz.superSpot", () => 444), gemCount: rec("Hz.gemCount", () => 41) } }; const makeHz = () => W0.make;
   const levelOf = k => (log.push(["levelOf", k]), LEVELS[k] || null), lowered = (p, d) => (log.push(["lowered", d]), !d ? p : { ...p, places: p.places.map(q => ({ ...q, y: q.y + d })) });
   const riverAt = x => (log.push(["riverAt", x]), S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null);
-  const treeFields = t => { t.keep = false; t.fallDir = 0; return t; }, topOf = c => surf0[c] - (c % 3), vortexOf = LV => ({ v: LV.name || "none" }), portalsOf = LV => (LV.portals || []).map(E => ({ to: E.to }));
+  const treeFields = t => { t.keep = false; t.fallDir = 0; return t; }, topOf = c => surf0[c] - (c % 3), vortexOf = LV => ({ v: LV.name || "none" }), portalsOf = LV => (LV.portals || []).map(E => ({ to: E.to })), catTreeMask = () => log.push(["catTreeMask"]);
   const rootChunks = new Map([[1, 2]]); let seedRand = 0, sweep = -1, wetFrom = 9;
   const BLD = { fn: BD, mode: BD ? "act" : "js" }; const buildHz = () => !!BLD.fn; let BUILDS = null;
   ${grab(/  const buildsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  function build\(h, seed\) [^\n]*\n/)}${fn("buildJS")}

@@ -19,7 +19,7 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const block = (start, end) => { const a = app.indexOf(start); if (a < 0) throw new Error("not in app.js: " + start); return app.slice(a, app.indexOf(end, a) + end.length); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const poly = [^\n]*\n/), block("  const PADS = [", "\n  });\n"), fn("pad"), grab(/const BUSH_GREENS = [^\n]*\n/),
-  block("  const bushSpriteJS = b => sprite(", " } });\n"),
+  grab(/  const bushSpriteJS = [^\n]*\n/), fn("bushPaintJS"),   // (2026-12-04: the bush's painter a function of its own, for the cat level's bushes)
   grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const hyp = [^\n]*\n/), grab(/const atan2h = [^\n]*\n/), grab(/const cubicAt = [^\n]*\n/), grab(/const cubicTan = [^\n]*\n/),
   fn("growLimbs"), fn("drawLimbs"), fn("leafyFrame"), fn("leafyTree"), fn("taper"), fn("pineTree"), fn("taper3"), fn("weepingWillow"), fn("tallCrown"), fn("paintTall"), fn("greatCrown"), fn("crownBox"), fn("greatSprite"), fn("subCubic"), fn("fallenOf"), fn("paintFallen"), fn("paintPropRoots"), block("  const TREE_LOOK = {", "} };\n"), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (sprite: the painter handed back, to be called with a recording canvas)

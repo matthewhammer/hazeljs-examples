@@ -40,7 +40,7 @@ const BODY = `const log = REC.log; let ctx = REC.g; const LINE = false, RCH = 12
   const rootChunk = (cx, cy) => ({ ground: (cx + cy) % 3 ? { key: "rg" + cx + ":" + cy } : undefined, front: (cx * cy) % 2 ? { key: "rf" + cx + ":" + cy } : undefined });
   const insideHouse = H => !!H.inside; const drawRoom = rec("drawRoom"), drawHouseFront = rec("drawHouseFront");
   ${fn("underTree")}${fn("drawTreeJS")}${fn("drawHouseJS")}${fn("drawRootChunksJS")}${fn("drawSwayingJS")}${grab(/  const drawSpriteJS = [^\n]*\n/)}
-  const SPH = { fn: SH, mode: SH ? "act" : "js" }; const spritesHz = () => !!SPH.fn;
+  const SPH = { fn: SH, mode: SH ? "act" : "js" }; const spritesHz = () => !!SPH.fn; const isCatStyle = () => false;
   ${grab(/  const spriteView = [^\n]*\n/)}${grab(/  function drawTree\(t, x, y\) [^\n]*\n/)}${grab(/  function drawHouse\(H0, x, y\) [^\n]*\n/)}${grab(/  function drawRootChunks\(c0, c1, r0, r1, s, which\) [^\n]*\n/)}${grab(/  function drawSwaying\(sp, x, y, k, lean, tassels = false, n = 6\) [^\n]*\n/)}${grab(/  const drawSprite = [^\n]*\n/)}
   ${grab(/  let DRAWS = null;\n  const drawsOf = [\s\S]*?\} \}\);\n/)}
   return { drawTree, drawHouse, drawRootChunks, drawSprite };`;
