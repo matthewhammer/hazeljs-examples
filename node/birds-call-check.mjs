@@ -56,7 +56,7 @@ const BIRDS = [grab(/const BIRD = \{[\s\S]*?\n  \};\n/), grab(/const mixHex = [^
   "function drawFrog() {}\nfunction drawBug() {}\n"].join("");
 const S = { frame: 5000, frogs: [], bugs: [] };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${BIRDS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BDH, birdsLayer, skyBirdsLayer, setCtx: g => { ctx = g; } };`);
+  `const isCatStyle = () => false; let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${BIRDS}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, BDH, birdsLayer, skyBirdsLayer, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), S, 300, 100);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Birds.hz", ROOT), "utf8");
 const t0 = performance.now();

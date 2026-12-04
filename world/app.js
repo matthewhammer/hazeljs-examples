@@ -4290,7 +4290,8 @@
     const tail = (pts, w) => { c.lineCap = "round"; c.strokeStyle = dark; c.globalAlpha = 0.45; c.lineWidth = w * 1.3 * s; c.setLineDash([w * 0.18 * s, w * 0.12 * s]); c.beginPath(); c.moveTo(pts[0] * s, pts[1] * s); c.bezierCurveTo(pts[2] * s, pts[3] * s, pts[4] * s, pts[5] * s, pts[6] * s, pts[7] * s); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
       c.strokeStyle = fur; c.lineWidth = w * s; c.beginPath(); c.moveTo(pts[0] * s, pts[1] * s); c.bezierCurveTo(pts[2] * s, pts[3] * s, pts[4] * s, pts[5] * s, pts[6] * s, pts[7] * s); c.stroke();
       c.strokeStyle = q.kind ? "rgba(255,255,255,0.35)" : "rgba(255,214,160,0.4)"; c.lineWidth = w * 0.35 * s; c.stroke(); c.lineCap = "butt"; };
-    const head = (hx, hy) => { ell(fur, hx, hy, 0.075, 0.064); ell(belly, hx + 0.03, hy + 0.025, 0.04, 0.025);
+    const head = (hx, hy) => { if (isCatStyle()) catBits(c, s, hx, hy - 0.02, 0.07, null, null, fur, 0);   // (2026-12-04: cat ears, ^ticket(964))
+      ell(fur, hx, hy, 0.075, 0.064); ell(belly, hx + 0.03, hy + 0.025, 0.04, 0.025);
       c.fillStyle = fur; c.beginPath(); c.moveTo((hx - 0.04) * s, (hy - 0.04) * s); c.lineTo((hx - 0.02) * s, (hy - 0.12) * s); c.lineTo((hx + 0.01) * s, (hy - 0.05) * s); c.fill();
       ell("#111", hx + 0.03, hy - 0.012, 0.014, 0.016); ell("#fff", hx + 0.035, hy - 0.018, 0.005, 0.005); ell("#3a1a0a", hx + 0.075, hy + 0.005, 0.012, 0.01); };
     if (sit) { const w = Math.sin(S.frame / 9 + q.id) * 0.02;
@@ -5304,6 +5305,7 @@
     E(G, -0.2, -0.16, 0.26, 0.15, -0.35);   // (the thigh, folded)
     E(G, 0.02, -0.3, 0.4, 0.22, -0.4); E(belly, 0.12, -0.2, 0.26, 0.11, -0.35);   // (the body, its belly)
     E(G, 0.33, -0.47, 0.21, 0.15, -0.12);   // (the head)
+    if (isCatStyle()) catBits(c, u, 0.33, -0.52, 0.2, -0.32, -0.18, Gd, now, f.id | 0);   // (2026-12-04: a cat-frog, ^ticket(964))
     for (const [sx, sy, r] of [[-0.12, -0.42, 0.05], [0.04, -0.47, 0.04], [-0.27, -0.24, 0.045], [0.1, -0.36, 0.03], [-0.25, -0.12, 0.035]]) E(spot, sx, sy, r, r * 0.75);
     E(G, 0.33, -0.6, 0.1, 0.09); E("#e8c43a", 0.34, -0.61, 0.072, 0.066); E("#111", 0.345, -0.61, 0.052, 0.024); E("#fff", 0.36, -0.635, 0.016, 0.013);   // (the eye, gold, its pupil level)
     E(Gd, 0.42, -0.55, 0.025, 0.02);   // (the nostril)
@@ -5404,6 +5406,19 @@
       c.stroke(); c.lineCap = "butt"; }
     else wing(true);
   }
+  // (2026-12-04, ^ticket(964); Matthew: "Each animal is a hybrid cat version of that animal -- birds have cat ears and cat tails,
+  // and similar for the others (if they already have ears, replace existing ears with cat ears; same for tail)") in an animal's
+  // own frame, facing the way it goes: two cat ears over its head (at hx, hy, its size hr), pink inside, and a cat's tail from
+  // (tx, ty) curling up behind, in its fur's colour
+  function catBits(c, u, hx, hy, hr, tx, ty, fur, now, id = 0) {
+    for (const sd of [-1, 1]) { const ex = hx + sd * hr * 0.55;
+      c.fillStyle = fur; c.beginPath(); c.moveTo((ex - hr * 0.4) * u, (hy - hr * 0.55) * u); c.lineTo((ex + sd * hr * 0.12) * u, (hy - hr * 1.6) * u); c.lineTo((ex + hr * 0.4) * u, (hy - hr * 0.55) * u); c.closePath(); c.fill();
+      c.fillStyle = CAT_EAR; c.beginPath(); c.moveTo((ex - hr * 0.2) * u, (hy - hr * 0.65) * u); c.lineTo((ex + sd * hr * 0.08) * u, (hy - hr * 1.3) * u); c.lineTo((ex + hr * 0.2) * u, (hy - hr * 0.65) * u); c.closePath(); c.fill(); }
+    if (tx == null) return;
+    const w = Math.sin(now / 450 + id) * 0.08;
+    c.strokeStyle = fur; c.lineWidth = Math.max(1, hr * 0.38 * u); c.lineCap = "round"; c.beginPath(); c.moveTo(tx * u, ty * u);
+    c.quadraticCurveTo((tx - hr * 2.2) * u, (ty + hr * 0.2) * u, (tx - hr * (2.4 - w * 4)) * u, (ty - hr * 2.2) * u); c.quadraticCurveTo((tx - hr * (2.3 - w * 6)) * u, (ty - hr * 3) * u, (tx - hr * (1.7 - w * 6)) * u, (ty - hr * 3) * u); c.stroke(); c.lineCap = "butt";
+  }
   function drawBird(b, s, now) {
     const c = ctx;
     if (b.kind === "duck" || b.kind === "swan") { const R = b.R, wy = waterY(R, b.x, now), x = b.x * s, y = wy * s, u = s * (b.kind === "swan" ? 2.8 : 1.9), sw = b.kind === "swan";   // (0.0.102: twice the size)
@@ -5423,7 +5438,7 @@
     const flap = b.mode === "soar" ? (Math.sin(now / 900 + b.id) > 0.85 ? now / 70 : 0.35) : flying ? now / (b.kind === "hawk" ? 90 : 45) + b.id : 0;
     const hopY = b.hop ? -Math.sin(Math.PI * b.hop.t) * 0.12 : 0, pk = b.peck > 0 ? 0.5 : 0;
     c.save(); c.translate(b.x * s, (b.y + hopY) * s - (flying ? 0 : 0.3 * u)); c.scale(b.face, 1); if (pk) c.rotate(pk); else if (b.mode === "fly") c.rotate(Math.max(-0.4, Math.min(0.4, (b.fly.y1 - b.fly.y0) * 0.1)));
-    birdBody(c, u, K, flap, !flying, now, b.id); c.restore();
+    birdBody(c, u, K, flap, !flying, now, b.id); if (isCatStyle()) catBits(c, u, 0.33, flying ? -0.07 : -0.17, 0.15, -0.26, 0.0, K.back, now, b.id); c.restore();
   }
   // (a rabbit from the side, facing right, 40 to a tile at k = 1, its feet at x, y: the haunch, the back and the chest, the head
   // with its muzzle, nose, eye and whiskers, two long ears (the far one darker), the white tail, the paws; sitting, nibbling
@@ -5516,8 +5531,8 @@
     for (const b of S.bunnies || []) { if (b.x < c0 - 2 || b.x > c1 + 2) continue; const H = b.hop.on ? b.hop : null;
       const y = H ? H.y0 + (H.y1 - H.y0) * Math.min(1, H.t) - Math.sin(Math.PI * Math.min(1, H.t)) * H.h : landY(Math.max(0, Math.min(WW - 1, Math.floor(b.x))));
       const gy = H ? H.y0 + (H.y1 - H.y0) * Math.min(1, H.t) : y;
-      out.push({ x: b.x * s, y: y * s, o: { face: b.face, k: 0.78, pose: H ? "hop" : b.nib > 0 ? "nibble" : "sit", t: H ? Math.min(1, H.t) : 0, fur: b.fur, ear: b.ear, gy: gy * s, now } }); }
-    rabbitsLayer(out);
+      out.push({ x: b.x * s, y: y * s, o: { face: b.face, k: 0.78, pose: H ? "hop" : b.nib > 0 ? "nibble" : "sit", t: H ? Math.min(1, H.t) : 0, fur: b.fur, ear: b.ear, gy: gy * s, now, cat: isCatStyle() } }); }
+    rabbitsLayer(out, isCatStyle() ? "js" : RBH.mode);   // (2026-12-04, ^ticket(964): in the cat level, cat-bunnies, drawn by the page)
   }
   // (0.0.122; Matthew: "clover disappears when we dismount") Clover waiting, where you left her, drawn with the gnome, after the
   // ground: she was drawn with the wild rabbits, before the great trees, the ground and the back walls of tunnels dug, so that,
@@ -5843,6 +5858,7 @@
     return WDH.at[0];
   }
   function wildLayer(s, now, c0, c1, r0, r1, mode = WDH.mode) {
+    if (isCatStyle()) mode = "js";   // (2026-12-04, ^ticket(964): the cat level's hybrid animals, drawn by the page)
     if (mode === "js" || !WDH.fn || !S.birds) { wildLayerJS(s, now, c0, c1, r0, r1); return; }
     const n = wildPaintCall(s, now, c0, c1, r0, r1), split = WDH.at[1];
     replayCalls(WDH.buf, split);
@@ -5881,6 +5897,7 @@
     return BDH.at[0];
   }
   function birdsLayer(s, now, c0, c1, r0, r1, mode = BDH.mode) {
+    if (isCatStyle()) mode = "js";
     if (mode === "call" && BDH.fnCall) { birdsCall(s, now, c0, c1, r0, r1, true); return; }
     if (mode === "callh" && BDH.fnCallH) { birdsCall(s, now, c0, c1, r0, r1, "h"); return; }
     if (mode === "js" || !BDH.fn) { birdsLayerJS(s, now, c0, c1, r0, r1); return; }
@@ -7034,6 +7051,7 @@
     return CRH.at[0];
   }
   function squirrelsLayer(places, mode = CRH.mode) {
+    if (isCatStyle()) mode = "js";
     if (mode === "js" || !CRH.fn) { squirrelsLayerJS(places); return; }
     const n = squirrelsCall(places); replayCalls(CRH.buf, n);
   }

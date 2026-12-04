@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.398 (2026-12-04)
+
+- **Gnome world: the cat level's animals are hybrid cats** (^ticket(964); M, by Matthew: "Each animal is a hybrid cat version of that animal -- birds have cat ears and cat tails, and similar for the others (if they already have ears, replace existing ears with cat ears; same for tail)"). In the cat level the wild bunnies are cat-bunnies (as Clover is: a cat's pointed ears and long tail on their own fur), the birds have cat ears and a cat's tail curling up behind, the frogs too, and the squirrels cat ears. Drawn by the page there (the Hazel pictures know no cats).
+- **Memory, measured** (^ticket(965)): node/travel-memory.mjs, a new hand-run GitHub check (travel memory), went round the levels five times ten trips three ways on 0.0.397: no crash, and after a collection the heap stays near 85 MB all Hazel (about 1 MB more a round), a reload included.
+
 ## 0.0.397 (2026-12-04)
 
 - **Gnome world: the cat level's rides, all cats** (Matthew: "in cat level --- bunny Clover should be a cat bunny version. and we shouldn't become a gnome again just because we are on the bunny (Clover) -- same for carpet, and cat tail should keep our tail the same, but use the fire animation. Jellyfish is a cat jellyfish."). In the cat level Clover is a cat-bunny (her own drawing with a cat's pointed ears, a cat's long tail and whiskers, her saddle kept) and the cat rides her; the cat stands on the magic carpet; with the cat tail on, the cat flies by it with its own tail, fire streaming from the tip; and the flying jellyfish is a cat jellyfish, pink cat ears on its bell and teal whiskers.
