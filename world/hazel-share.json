@@ -1,21 +1,21 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.408",
- "base": 359937,
+ "version": "0.0.409",
+ "base": 362477,
  "baseBy": {
-  "glue": 167834,
+  "glue": 168585,
   "checks": 38928,
-  "machinery": 14574,
+  "machinery": 14619,
   "input": 9586,
   "state": 7933,
   "files": 9799,
   "switches": 43873,
-  "helpers": 23065,
+  "helpers": 24306,
   "sound": 6244,
-  "making": 1151,
-  "drawing": 7801,
-  "data": 1747,
-  "update": 6649,
+  "making": 1235,
+  "data": 1772,
+  "drawing": 7882,
+  "update": 6962,
   "menus": 7433,
   "tour": 6834,
   "rides": 5448,
@@ -235,7 +235,7 @@
   "odds": {
    "label": "the update's small ones: the water's step and surface, the carpet's ripple, the beavers placed, the birds' rivers, a frog's lean, the jellyfish's glow and rings, digging's steps, a boulder there, the land's height, digging here",
    "hazel": 9439,
-   "js": 2767,
+   "js": 2779,
    "cat": "update"
   },
   "build": {
@@ -259,7 +259,7 @@
   "misc": {
    "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; the tail's wag, the storm's strength, a great tree's lean and its ladder's, a house's door, a tree's reach, the tile size, a bird's perch; a tree's fields, a patch of roots letting its pictures go, the roots' patches to paint again, the works' grid, the gem finder had",
    "hazel": 26775,
-   "js": 7099,
+   "js": 7106,
    "cat": "helpers"
   },
   "input": {
@@ -318,8 +318,8 @@
   },
   "frame": {
    "label": "the frame: the camera, the sky's drift, what is in view, the stair tree's opening, the gnome's pose and its sparks, the order of every layer",
-   "hazel": 20863,
-   "js": 10349,
+   "hazel": 20870,
+   "js": 10356,
    "cat": "drawing"
   },
   "takes": {
@@ -498,7 +498,7 @@
   },
   "draw:types": {
    "label": "the drawing's types (with any part of the drawing in Hazel)",
-   "hazel": 15662,
+   "hazel": 15678,
    "js": 0,
    "cat": "drawing"
   },
