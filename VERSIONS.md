@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.400 (2026-12-04)
+
+- **Gnome world: Clover climbs every tree in the cat level** (Matthew: "when a cat, in cat level, Clover should be able to climb all of the trees like the main gnome, but with the main gnome still on saddle"). In the cat level, riding Clover, up at a tree's trunk climbs it, into its crown, the cat staying on her saddle; elsewhere she climbs, as before, dug earth, ladders, stairs and hatches but no trees.
+
 ## 0.0.399 (2026-12-04)
 
 - **Gnome world: a speed run for every level** (^ticket(963); Matthew: "an extended speed run bot that goes through all levels and collects all collectables (all rainbows, all coins, all things in each dream land) ... One for each level now. existing speedrun is 'dig run'; others are 'fly/dream runs' and 'cat run'"; "if there are two dream levels, then dream 1 and dream 2"). Under ⚙️ Play, beside ⛏️ Dig run (the speed run as it was): ✈️ Fly run, 🐱 Cat run, 💭 Dream 1 and 💭 Dream 2. Each goes to its level and, on the magic carpet, by the game's own keys, flies to the nearest thing left, fast as the dig run is; one it cannot reach in ten seconds is passed by and named at the end, with the count and the time. First runs: the fly run took all 253 coins and 17 rainbow clouds; dream 1 all 205 rings and 208 stars; dream 2 211 of 213 rings and all 220 stars (two rings near column 125 out of reach); the cat run 5 of 12 things (the others are in the gnome houses under the ground, where a carpet cannot go).

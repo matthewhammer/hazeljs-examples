@@ -964,7 +964,7 @@
     // (what is there, its water and whether it can be climbed, each worked out apart and then added: a platform across a tree's
     // trunk stays climbable with the pack; it had lost its climbing to the platform, and the gnome stuck under it)
     const what = boulderAt(c, r) ? 10 : fix[i] === F_PLAT || fix[i] === F_BRIDGE || fix[i] === F_HATCH ? 11 : 0;
-    const climb = fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || (!!S.g && (!!S.g.climbPack || kitHas(S.g, "climber") || catHero()) && what !== 10 && treeAt(c, r));
+    const climb = fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || (!!S.g && (!!S.g.climbPack || kitHas(S.g, "climber") || isCatStyle()) && what !== 10 && treeAt(c, r));
     return what + (wat[i] >= 0.5 ? 16 : 0) + (climb ? 32 : 0);
   }
   function near(g) {
@@ -4742,7 +4742,7 @@
     // (what she climbs: dug earth, and (0.0.124; Matthew: "clover wont' climb up a ladder that we created earlier without her?")
     // ladders, stairs and hatches; not trees)
     const t = (c, r) => { if (wall[c - cx + 1] && r <= cy) return 10; const v = code(c, r), i = inside(c, r) ? at(c, r) : -1;
-      return v < 64 && (v & 32) && !(i >= 0 && (bg[i] === B_DUG || fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH)) ? v - 32 : v; };
+      return v < 64 && (v & 32) && !(i >= 0 && (bg[i] === B_DUG || fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH)) && !(isCatStyle() && treeAt(c, r)) ? v - 32 : v; };   // (2026-12-04; Matthew: "in cat level, Clover should be able to climb all of the trees ... with the main gnome still on saddle")
     const row = r => t(cx - 1, r) + 512 * t(cx, r) + 262144 * t(cx + 1, r);
     return { cx, cy, r0: row(cy - 3), r1: row(cy - 2), r2: row(cy - 1), r3: row(cy), r4: row(cy + 1) };
   }
