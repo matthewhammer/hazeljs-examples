@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.401 (2026-12-04)
+
+- **Gnome world: the cat level's beavers, ducks and swans are cats too** (^ticket(964); Matthew: "the beavers and ducks are not cat like yet --- in the cat level"). The beavers have a cat's ears and tail in place of their round ears and flat tail; the ducks and swans cat ears and a cat's tail. Drawn by the page in the cat level.
+
 ## 0.0.400 (2026-12-04)
 
 - **Gnome world: Clover climbs every tree in the cat level** (Matthew: "when a cat, in cat level, Clover should be able to climb all of the trees like the main gnome, but with the main gnome still on saddle"). In the cat level, riding Clover, up at a tree's trunk climbs it, into its crown, the cat staying on her saddle; elsewhere she climbs, as before, dug earth, ladders, stairs and hatches but no trees.

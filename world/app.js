@@ -5434,6 +5434,7 @@
           E(body, 0.36, -0.74, 0.08, 0.06); c.fillStyle = "#e8722a"; c.beginPath(); c.moveTo(0.4 * u, -0.77 * u); c.lineTo(0.56 * u, -0.7 * u); c.lineTo(0.42 * u, -0.69 * u); c.fill(); E("#1a1a1a", 0.41, -0.75, 0.035, 0.03); E("#111", 0.36, -0.76, 0.014, 0.014); }
         else { E(b.hen ? "#8a6a45" : "#1f6e3a", 0.33, -0.3, 0.11, 0.09); if (!b.hen) { E("rgba(120,220,160,0.35)", 0.3, -0.33, 0.06, 0.03); c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, 0.025 * u); c.beginPath(); c.arc(0.3 * u, -0.2 * u, 0.06 * u, 0.6, 2.8); c.stroke(); }
           c.fillStyle = b.hen ? "#c87a2a" : "#e8c43a"; c.beginPath(); c.moveTo(0.42 * u, -0.31 * u); c.quadraticCurveTo(0.56 * u, -0.29 * u, 0.55 * u, -0.25 * u); c.lineTo(0.41 * u, -0.26 * u); c.fill(); E("#111", 0.37, -0.33, 0.018, 0.018); } }
+      if (isCatStyle() && !dab) catBits(c, u, sw ? 0.36 : 0.33, sw ? -0.74 : -0.3, sw ? 0.08 : 0.11, -0.38, -0.16, body, now, b.id | 0);   // (2026-12-04, ^ticket(964): cat ducks and swans)
       c.restore(); c.strokeStyle = "rgba(230,245,255,0.55)"; c.lineWidth = Math.max(1, s / 30); c.beginPath(); c.ellipse(x, y + 0.02 * s, u * 0.5, u * 0.05, 0, 0, Math.PI); c.stroke(); return; }
     const K = BIRD[b.kind]; if (!K) return; const u = s * K.L * 6, flying = b.mode === "fly" || b.mode === "soar";
     const flap = b.mode === "soar" ? (Math.sin(now / 900 + b.id) > 0.85 ? now / 70 : 0.35) : flying ? now / (b.kind === "hawk" ? 90 : 45) + b.id : 0;
@@ -6578,12 +6579,14 @@
     if (job === 0) return;   // (in the lodge, resting: drawn there, drawLodge)
     c.save(); c.translate(x, y); c.scale(f, 1);
     const bob = job === 2 || job === 7 ? Math.sin(S.frame / 3) * 0.05 * s : 0;
-    c.fillStyle = "#3b2a1e"; c.beginPath(); c.ellipse(-0.55 * s, -0.1 * s, 0.32 * s, 0.11 * s, -0.2, 0, 7); c.fill();   // (the tail, flat)
+    const cat = isCatStyle();   // (2026-12-04, ^ticket(964); Matthew: "the beavers and ducks are not cat like yet": in the cat level, a cat's tail and ears in place of its own)
+    if (!cat) { c.fillStyle = "#3b2a1e"; c.beginPath(); c.ellipse(-0.55 * s, -0.1 * s, 0.32 * s, 0.11 * s, -0.2, 0, 7); c.fill(); }   // (the tail, flat)
     c.fillStyle = "#7a4a28"; c.beginPath(); c.ellipse(0, -0.3 * s, 0.42 * s, 0.28 * s, 0, 0, 7); c.fill();
     c.beginPath(); c.ellipse(0.38 * s, -0.42 * s + bob, 0.2 * s, 0.17 * s, 0, 0, 7); c.fill();
     c.fillStyle = "#1a1008"; c.beginPath(); c.arc(0.45 * s, -0.48 * s + bob, 0.035 * s, 0, 7); c.fill(); c.beginPath(); c.arc(0.57 * s, -0.42 * s + bob, 0.04 * s, 0, 7); c.fill();
     c.fillStyle = "#fde68a"; c.fillRect(0.5 * s, -0.36 * s + bob, 0.06 * s, 0.08 * s);
-    c.fillStyle = "#5a3a1e"; c.beginPath(); c.arc(0.28 * s, -0.58 * s + bob, 0.06 * s, 0, 7); c.fill();
+    if (cat) catBits(c, s, 0.36, -0.44 + bob / s, 0.17, -0.38, -0.22, "#7a4a28", S.frame * 16, x | 0);
+    else { c.fillStyle = "#5a3a1e"; c.beginPath(); c.arc(0.28 * s, -0.58 * s + bob, 0.06 * s, 0, 7); c.fill(); }
     if (!swimming) { c.fillStyle = "#5a3a1e"; c.fillRect(-0.2 * s, -0.1 * s, 0.1 * s, 0.12 * s); c.fillRect(0.2 * s, -0.1 * s, 0.1 * s, 0.12 * s); }
     if (job === 3) { c.fillStyle = "#6b4a2b"; c.beginPath(); c.roundRect(-1.05 * s, -0.56 * s, 1.15 * s, 0.26 * s, 0.12 * s); c.fill(); c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = Math.max(1, s / 30); c.beginPath(); c.moveTo(-0.95 * s, -0.47 * s); c.lineTo(0, -0.47 * s); c.moveTo(-0.9 * s, -0.38 * s); c.lineTo(-0.1 * s, -0.38 * s); c.stroke();
       c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(-1.05 * s, -0.43 * s, 0.07 * s, 0.13 * s, 0, 0, 7); c.fill(); c.strokeStyle = "rgba(120,80,40,0.6)"; c.beginPath(); c.ellipse(-1.05 * s, -0.43 * s, 0.035 * s, 0.07 * s, 0, 0, 7); c.stroke(); }
@@ -7126,6 +7129,7 @@
     const n = squirrelsCall(places); replayCalls(CRH.buf, n);
   }
   function beaversLayer(bs, mode = CRH.mode) {
+    if (isCatStyle()) mode = "js";   // (2026-12-04: the cat level's cat beavers, drawn by the page)
     if (mode === "js" || !CRH.fn) { beaversLayerJS(bs); return; }
     const n = beaversCall(bs); replayCalls(CRH.buf, n);
   }
