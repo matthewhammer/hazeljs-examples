@@ -1,0 +1,30 @@
+# Gnome world's memory going among its levels (2026-12-04, ^ticket(965); Matthew's Firefox froze in the flying level, "out of
+# memory"): node/travel-memory.mjs in headless Chrome on the runner (never on the laptop), three ways (all JavaScript; all Hazel
+# but the travel; all Hazel), the heap after each round of trips, and a reload as a live update makes. Run by hand.
+name: travel memory
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "rounds of ten trips"
+        default: "5"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Trips among the levels, three ways
+        run: node node/travel-memory.mjs http://127.0.0.1:8000/ travel-memory ${{ github.event.inputs.rounds || '5' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: travel-memory
+          path: travel-memory/
