@@ -1,23 +1,23 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.392",
- "base": 330649,
+ "version": "0.0.393",
+ "base": 341040,
  "baseBy": {
-  "glue": 164618,
+  "glue": 167562,
   "checks": 38496,
   "machinery": 14571,
   "input": 9586,
   "state": 7933,
   "files": 9799,
   "switches": 43772,
-  "helpers": 10923,
+  "helpers": 14014,
   "sound": 6244,
   "making": 165,
-  "data": 354,
-  "update": 4305,
+  "data": 485,
+  "update": 5130,
   "menus": 7433,
   "tour": 6834,
-  "drawing": 206,
+  "drawing": 3606,
   "rides": 5410
  },
  "parts": {
@@ -102,7 +102,7 @@
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
    "hazel": 101909,
-   "js": 49172,
+   "js": 49204,
    "cat": "making"
   },
   "frogs": {
@@ -210,7 +210,7 @@
   "travel": {
    "label": "through the vortex: what the gnome carries, the level left kept, the level gone to made again or fresh, the gnome at the way out",
    "hazel": 8620,
-   "js": 2366,
+   "js": 2387,
    "cat": "update"
   },
   "watertail": {
@@ -318,13 +318,13 @@
   "frame": {
    "label": "the frame: the camera, the sky's drift, what is in view, the stair tree's opening, the gnome's pose and its sparks, the order of every layer",
    "hazel": 20863,
-   "js": 10255,
+   "js": 10348,
    "cat": "drawing"
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
    "hazel": 15402,
-   "js": 9800,
+   "js": 9820,
    "cat": "update"
   },
   "sky": {
@@ -426,7 +426,7 @@
   "magic": {
    "label": "coins and rainbows",
    "hazel": 17949,
-   "js": 11582,
+   "js": 11624,
    "cat": "drawing"
   },
   "caves": {
@@ -456,7 +456,7 @@
   "rabbits": {
    "label": "the rabbits, Clover",
    "hazel": 16450,
-   "js": 12603,
+   "js": 12659,
    "cat": "drawing"
   },
   "villagers": {

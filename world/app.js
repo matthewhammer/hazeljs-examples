@@ -548,14 +548,14 @@
     // (2026-12-01: placed in Hazel, make/Finish.hz vortexAt; -1 for what the level leaves out)
     if (makeHz() && !jsOnly) { const A = V.arrive, P = MKH.fn.vortexAt({ x: V.x, y: V.y, up: V.up != null ? V.up : -1, ax: A && A.x != null ? A.x : -1, ay: A && A.y != null ? A.y : -1, face: (A && A.face) || 1, onFirst: S.level === "1" && S.seed !== LV.seed },
         S.greats.map(G => ({ x: G.x, foot: G.foot, half: G.half, limbs: G.limbs.map(l => ({ side: l.side, y: l.y, len: l.len })) })), Int32Array.from(top), WW);
-      return P.found ? { x: P.x, y: P.y, to: V.to, arrive: { x: P.ax, y: P.ay, face: P.face }, armed: false, told: false } : null; }
+      return P.found ? { x: P.x, y: P.y, to: V.to, arrive: { x: P.ax, y: P.ay, face: P.face }, armed: false, told: false, wake: !!V.wake } : null; }
     let x = V.x, y = V.y, ax = V.arrive ? V.arrive.x : V.x + 3, ay = V.arrive ? V.arrive.y : null;
     if (V.up != null) y = top[Math.floor(x)] - V.up;
     if (S.level === "1" && S.seed !== LV.seed) {
       const G = [...S.greats].sort((a, b) => b.x - a.x)[0], L = G && G.limbs.filter(l => l.side > 0).sort((a, b) => b.y - a.y)[0];
       if (!L) return null; const end = G.x + G.half + L.len, row = G.foot - L.y; x = end + 1.3; y = row - 1; ax = end - 2.5; ay = row; }
     if (ay == null) ay = top[Math.floor(ax)];
-    return { x, y, to: V.to, arrive: { x: ax, y: ay, face: (V.arrive && V.arrive.face) || 1 }, armed: false, told: false };
+    return { x, y, to: V.to, arrive: { x: ax, y: ay, face: (V.arrive && V.arrive.face) || 1 }, armed: false, told: false, wake: !!V.wake };
   }
   // (2026-12-04; Matthew: "M has asked to design her own level of Gnome World that will become level 3. We can have portals between
   // 1 and 3, 2 and 3, in different places that you choose and we adjust") A level's other doorways, beside its vortex: each placed as
@@ -1916,7 +1916,7 @@
   let DRIVES = null;
   const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
-  function gnomeStep(h) { if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
+  function gnomeStep(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
   function gnomeStepJS(h) {
     if (S.jelly && S.jelly.on) { jellyStep(h); return; }
     if (S.carpet && S.carpet.on) { carpetStep(h); return; }
@@ -2129,7 +2129,7 @@
     // a doorway to the cat level is drawn in JavaScript, in M's pink and teal, with a cat's ears and whiskers
     const toCat = !!(levelOf(V.to) || {}).cat;
     if (!LINE && !toCat && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.vortex === "function") {
-      const L = levelOf(V.to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "";
+      const L = V.wake ? WAKE_SIGN : levelOf(V.to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "";
       let tw = 0; if (label) { ctx.save(); ctx.font = `bold ${Math.round(0.5 * s)}px sans-serif`; tw = ctx.measureText(label).width; ctx.restore(); }
       const P = magicPic(); REPLAY_STRS = [label]; try { hzPaint(ctx, P, () => MGH.fn.vortex(V.x, V.y, s, now, S.cam.x, S.cam.y, VW, VH, !!label, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; }
       return; }
@@ -2164,7 +2164,7 @@
       c.globalAlpha = 1; }
     // (0.0.147; Matthew: "label the portal from 'digging' (initial) level to 'flying' level, in both directions") over it, in words,
     // the level it goes to
-    const T = levelOf(V.to);
+    const T = V.wake ? WAKE_SIGN : levelOf(V.to);
     if (T && T.label) { const label = (T.icon ? T.icon + " " : "") + T.label, fy = -R * 1.3 + Math.sin(t * 1.6) * s * 0.06;
       c.font = `bold ${Math.round(0.5 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; const tw = c.measureText(label).width;
       c.fillStyle = cat ? "rgba(90,10,60,0.85)" : "rgba(46,16,101,0.82)"; c.beginPath(); c.roundRect(-tw / 2 - s * 0.25, fy - s * 0.36, tw + s * 0.5, s * 0.72, s * 0.25); c.fill();
@@ -2387,6 +2387,7 @@
   // again; not on Clover (she stays in her world), and not in the speed run
   function vortexStep() {
     portalsStep();   // (2026-12-04: the level's other doorways first)
+    ringsStep();   // (2026-12-04: a dream's rainbow rings)
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
     // (2026-12-01) armed, told, or through, in Hazel (step/Takes.hz) or JavaScript; then the banner or the journey
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);   // (a gnome walking by, its middle half a tile up, touches it)
@@ -2410,9 +2411,9 @@
   const travelHz = () => TVH.mode !== "js" && !!TVH.fn;
   let TRAVELS = null;
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
-    topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on,
+    topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on || !!S.quietTravel,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level; if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
   // (2026-12-04) Through by Hazel, and if that throws (its stack ran out restoring a level kept from a trip to M's cat level, with
   // all Hazel: "Stack_overflow"), the world as it was before the trip put back and the trip made again by the page's travelJS
   function travelHzSafe(to) {
@@ -2444,7 +2445,7 @@
     if (SND) SND.gem(); keepWorld();
     // (0.0.147; Matthew: "when we load the flying level, pause game and have an on-screen popup explain what to do: collect cat
     // heads, find the power ups, activate the jelly fish power, somehow")
-    if (LV.welcome && !BOT.on) powerNote(null, { label: LV.welcome.label, banner: LV.welcome.text });
+    if (LV.welcome && !BOT.on && !S.quietTravel) powerNote(null, { label: LV.welcome.label, banner: LV.welcome.text });   // (2026-12-04: not on waking from a dream)
   }
   // (0.0.140; N's level: "a new kind of rainbow foreground cloud that gives us points for hitting it while flying, any way we are
   // flying. It explodes with a celebration of rainbow gems and rainbow light beams") A rainbow cloud flown into, on the carpet or
@@ -5516,6 +5517,7 @@
   // (the gnome riding: Clover under it, in her pose, the gnome sitting the saddle, the reins from its hands to her mouth; ducking
   // under a low roof)
   function drawRider(g, now) {
+    if (sleeping()) { drawSleeper(g, now); return; }   // (2026-12-04: asleep in a bed, N's)
     if (catHero()) { drawCatHero(g, now); return; }   // (2026-12-04: in the cat level, the hero a cat)
     const s = T, gx = g.x / 1000, lp = ladderPush(gx, g.y / 1000, g.climb), x = (gx + lp) * s, y = g.y / 1000 * s, wet = g.swim || g.under, moving = Math.abs(g.vx) > 10;
     const fc = Math.floor(gx); let fr = Math.ceil(g.y / 1000 - 0.001); while (fr < g.y / 1000 + 14 && !floorAt(fc, fr) && !(inside(fc, fr) && wat[at(fc, fr)] >= 0.5)) fr++;   // (the ground, or the water, under her)
@@ -5545,6 +5547,153 @@
     HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - (stalk ? 0.75 : 1.05);
     const climb = pose === "climb", cx = x - g.face * (climb ? 0.5 : 0) * s;
     drawRabbit(ctx, cx, y, s, { face: g.face, k: 1.0, pose, t, fur: CAT_FUR, gy: fr * s, now, cat: true, stalk, walk: stalk && moving ? now : 0 });
+  }
+  // ---- sleep and dreams (2026-12-04, ^ticket(958) to ^ticket(960); N, by Matthew: "the flying level to have beds that the gnome
+  // player can 'sleep in', both in the houses (underground) and perhaps in tents, above ground. When the gnome chooses to sleep ...
+  // we see them lay down, and Zzzz's come out, and the screen dims like it's becoming nighttime ... and we transition to a dream
+  // level. Two different dream levels ... One for inside house. One for sleeping outside ... reuse the same drawings, but alter colors
+  // to be psychedelic. Lots of multi-color blends on surfaces. There's a portal in the dream level to 'wake up', and end the sleeping
+  // game phase, the night-time, and quickly transition back to day time"; Matthew: "↓ beside a bed")
+  // A level with "sleep" in levels.json: its beds are its rooms' (furnished kind 1) and its "tents". ↓ pressed beside one, standing
+  // still on the floor: the gnome lies down, Zzz's rise, night falls (moon and stars, as Messed Up Dress Up draws its night), and it
+  // dreams: the level's "dreams" (house, or out for a tent), a world of its own drawn in shifting rainbow colours. The dream's one
+  // doorway, ☀️ Wake up, goes back to the bed, the night lifting quickly as the gnome gets up
+  const SLEEP_LIE = 30, SLEEP_NIGHT = 200, SLEEP_GO = 250, WAKE_T = 50, NIGHT = 0.72, WAKE_SIGN = { label: "Wake up", icon: "☀️" };
+  const sleeping = () => !!(S.sleep && S.sleep.phase !== "dream" && S.g);
+  let BEDS = { level: null };
+  function bedsHere() {
+    if (BEDS.level === S.level && BEDS.rooms === S.rooms && BEDS.seed === S.seed) return BEDS.list;
+    const LV = levelOf(S.level) || {}, list = [];
+    if (LV.sleep) { for (const R of S.rooms || []) for (const t of R.things || []) if (t.kind === 1) list.push({ kind: "house", x0: R.x + t.at / 10, x1: R.x + (t.at + t.w) / 10, y: R.y + R.h });
+      for (const P of LV.tents || []) list.push({ kind: "tent", x0: P.x - 0.9, x1: P.x + 0.9, y: top[Math.floor(P.x)], tx: P.x }); }
+    BEDS = { level: S.level, rooms: S.rooms, seed: S.seed, list }; return list;
+  }
+  const bedNear = g => { const gx = g.x / 1000, gy = g.y / 1000; return bedsHere().find(B => gx >= B.x0 - 0.3 && gx <= B.x1 + 0.3 && Math.abs(gy - B.y) < 0.6) || null; };
+  function sleepTry() {
+    const g = S.g, down = !!S.keys.down, fresh = down && !S.downHeld; S.downHeld = down;
+    if (!fresh || !g || !(levelOf(S.level) || {}).sleep || !g.ground || g.climb || g.swim || g.under || Math.abs(g.vx) > 40 || S.faintAt || BOT.on) return false;
+    if ((S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)) return false;
+    const B = bedNear(g); if (!B) return false;
+    S.sleep = { phase: "lie", t: 0, from: S.level, x: (B.x0 + B.x1) / 2, y: B.y, kind: B.kind, face: g.face || 1 };
+    S.g = { ...g, x: Math.round(S.sleep.x * 1000), y: Math.round(B.y * 1000), vx: 0, vy: 0 }; S.zzz = [];
+    S.banner = { text: B.kind === "tent" ? "😴 Snug in the tent: good night…" : "😴 Good night…", t: performance.now() };
+    return true;
+  }
+  function sleepStep() {
+    const Z = S.sleep; Z.t++;
+    if (Z.phase === "lie") {
+      S.night = Math.min(NIGHT, Math.max(0, (Z.t - SLEEP_LIE) / (SLEEP_NIGHT - SLEEP_LIE) * NIGHT));
+      if (Z.t >= SLEEP_LIE && Z.t % 36 === 0) S.zzz = [...(S.zzz || []).slice(-5), { x: Z.x - Z.face * 0.35, y: Z.y - 0.7, t: performance.now() }];
+      if (Z.t >= SLEEP_GO) { const D = (levelOf(Z.from) || {}).dreams || {}, to = D[Z.kind === "tent" ? "out" : "house"];
+        if (to && levelOf(to)) { Z.phase = "dream"; S.zzz = []; travel(to); S.night = 0; } else { Z.phase = "wake"; Z.t = 0; } }
+      return; }
+    if (Z.phase === "wake") { S.night = Math.max(0, NIGHT * (1 - Z.t / WAKE_T));
+      if (Z.t >= WAKE_T) { S.sleep = null; S.night = 0; S.zzz = []; S.banner = { text: "☀️ Good morning!", t: performance.now() }; } }
+  }
+  // (in a dream, its doorway goes back to the level slept in, whatever levels.json names; and, come back, the gnome is in the bed,
+  // waking, the night lifting)
+  const dreamWay = (from, to) => { const home = S.sleep && S.sleep.phase === "dream" && (levelOf(from) || {}).dream && levelOf(S.sleep.from); S.quietTravel = !!home; return home ? S.sleep.from : to; };   // (waking, quietly: no welcome card)
+  function wokeUp(from, to) {
+    S.quietTravel = false; const Z = S.sleep; if (!Z || Z.phase !== "dream" || !(levelOf(from) || {}).dream || S.level !== to || !S.g) return;
+    Z.phase = "wake"; Z.t = 0; S.night = NIGHT; S.g = { ...S.g, x: Math.round(Z.x * 1000), y: Math.round(Z.y * 1000), vx: 0, vy: 0, face: Z.face }; S.cam.set = false;
+    S.banner = { text: "🌙 Waking up…", t: performance.now() };
+  }
+  // (the gnome asleep: lying on the bed under a quilt, its Zzz's rising and growing as they fade)
+  function drawSleeper(g, now) {
+    const Z = S.sleep, s = T, f = Z.face, x = Z.x * s, y = Z.y * s, lie = Math.min(1, Z.phase === "wake" ? 1 - Z.t / WAKE_T : Z.t / SLEEP_LIE), c = ctx;
+    HEADTOP.x = Z.x; HEADTOP.y = Z.y - 0.7;
+    c.save(); c.translate(x, y - 0.48 * s * (1 - lie) - 0.32 * s * lie); c.rotate(-f * Math.PI / 2 * lie);
+    gnomeProfile(c, 0, 0, s * 0.98, f, false, true, 0, now, g.gear, null); c.restore();
+    if (lie > 0.6) { c.save(); c.globalAlpha = Math.min(1, (lie - 0.6) / 0.4);   // (the quilt, over all but the head)
+      const qx = f > 0 ? x - 0.2 * s : x - 0.62 * s; c.fillStyle = Z.kind === "tent" ? "#2563eb" : "#be185d"; c.beginPath(); c.roundRect(qx, y - 0.5 * s, 0.82 * s, 0.36 * s, 0.14 * s); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.35)"; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(qx + (0.12 + i * 0.2) * s, y - 0.33 * s, 0.035 * s, 0, 7); c.fill(); } c.restore(); }
+    const tnow = performance.now();
+    for (const z of S.zzz || []) { const a = (tnow - z.t) / 2400; if (a < 0 || a > 1) continue;
+      c.save(); c.globalAlpha = 1 - a; c.fillStyle = "#e0e7ff"; c.strokeStyle = "rgba(30,27,75,0.8)"; c.lineWidth = Math.max(1, s * 0.04);
+      c.font = `bold ${Math.round(s * (0.35 + 0.4 * a))}px sans-serif`; c.textAlign = "center";
+      const zx = (z.x + Math.sin(a * 6) * 0.25 - f * a * 0.6) * s, zy = (z.y - a * 2.2) * s; c.strokeText("Z", zx, zy); c.fillText("Z", zx, zy); c.restore(); }
+  }
+  // (the tents, on the land where the level puts them: an A of striped canvas, its door open on a sleeping bag; and over a bed the
+  // gnome stands by, a 😴 ↓ to say what ↓ does there)
+  function drawBeds(s, now) {
+    const LV = levelOf(S.level) || {}; if (!LV.sleep) return;
+    const c = ctx;
+    for (const P of LV.tents || []) { const x = P.x * s, y = top[Math.floor(P.x)] * s, w = 1.25 * s, h = 1.55 * s;
+      if (x < (S.cam.x - 3) * s || x > (S.cam.x + VW + 3) * s) continue;
+      c.save(); c.strokeStyle = "#6b4f2a"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w * 1.5, y); c.moveTo(x, y - h); c.lineTo(x + w * 1.5, y); c.stroke();
+      c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w, y); c.lineTo(x, y); c.closePath(); c.fill();
+      c.fillStyle = "#fb923c"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(255,247,237,0.7)"; c.lineWidth = Math.max(1, s * 0.06); for (const k of [0.33, 0.66]) { c.beginPath(); c.moveTo(x - w * k, y - h * (1 - k)); c.lineTo(x + w * k, y - h * (1 - k)); c.stroke(); }
+      c.fillStyle = "#3b1d0a"; c.beginPath(); c.moveTo(x, y - h * 0.62); c.lineTo(x - w * 0.42, y); c.lineTo(x + w * 0.42, y); c.closePath(); c.fill();
+      c.fillStyle = "#2563eb"; c.beginPath(); c.roundRect(x - w * 0.36, y - 0.22 * s, w * 0.72, 0.22 * s, 0.08 * s); c.fill();
+      c.fillStyle = "#fde68a"; c.beginPath(); c.arc(x, y - h - 0.04 * s, 0.07 * s, 0, 7); c.fill(); c.restore(); }
+    const g = S.g; if (!g || S.sleep) return;
+    const B = bedNear(g); if (!B || !g.ground) return;
+    const bx = (B.x0 + B.x1) / 2 * s, by = (B.y - 1.9) * s + Math.sin(now / 300) * 0.06 * s;
+    c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; const label = "😴 ↓ sleep", tw = c.measureText(label).width;
+    c.fillStyle = "rgba(30,27,75,0.85)"; c.beginPath(); c.roundRect(bx - tw / 2 - 0.2 * s, by - 0.3 * s, tw + 0.4 * s, 0.6 * s, 0.2 * s); c.fill(); c.fillStyle = "#e0e7ff"; c.fillText(label, bx, by); c.restore();
+  }
+  // (over the world, under the HUD: night falling as the gnome sleeps, its moon and stars, as Messed Up Dress Up draws a night
+  // sky (a pale moon with its seas, stars twinkling); and in a dream, every surface's colour washed in shifting rainbow blends,
+  // the drawings as they are underneath)
+  function moodLayer(now) {
+    const n = S.night || 0, LV = levelOf(S.level) || {}; if (n <= 0 && !LV.dream) return;
+    const c = ctx, W = cv.width, Hh = cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (LV.dream) { const t = now / 1000, P = LV.dream === "out" ? ["#22d3ee", "#a3e635", "#818cf8", "#f0abfc", "#34d399", "#60a5fa"] : ["#f472b6", "#fb923c", "#c084fc", "#facc15", "#f43f5e", "#a78bfa"];
+      const sweep = (ang, sp, alpha, mode) => { const L = Math.hypot(W, Hh), dx = Math.cos(ang) * L, dy = Math.sin(ang) * L, o = ((t * sp) % 1);
+        const gr = c.createLinearGradient(W / 2 - dx, Hh / 2 - dy, W / 2 + dx, Hh / 2 + dy); for (let k = 0; k <= 12; k++) gr.addColorStop(k / 12, P[(k + Math.floor(o * 12)) % P.length]);
+        c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.fillStyle = gr; c.fillRect(0, 0, W, Hh); };
+      sweep(0.5 + Math.sin(t * 0.2) * 0.4, 0.15, 0.55, "color"); sweep(2.1 + Math.cos(t * 0.17) * 0.5, 0.11, 0.35, "overlay");
+      for (let k = 0; k < 3; k++) { const bx = W * (0.5 + 0.4 * Math.sin(t * (0.3 + k * 0.13) + k * 2)), by = Hh * (0.5 + 0.35 * Math.cos(t * (0.25 + k * 0.11) + k)), r = Math.max(W, Hh) * 0.35;
+        const rg = c.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, P[(k * 2 + 1) % P.length]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "soft-light"; c.globalAlpha = 0.6; c.fillStyle = rg; c.fillRect(0, 0, W, Hh); }
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
+    if (n > 0) { const k = n / NIGHT;
+      c.globalAlpha = n; c.fillStyle = "#070b26"; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
+      const R = seededR(4242); for (let i = 0; i < 60; i++) { const sx = R(i) * W, sy = R(i + 100) * Hh * 0.55, tw = 0.55 + 0.45 * Math.sin(now / (300 + 200 * R(i + 200)) + i);
+        c.globalAlpha = k * tw; c.fillStyle = "#fffbe6"; c.beginPath(); c.arc(sx, sy, Math.max(0.8, Hh * 0.0025 * (1 + R(i + 300))), 0, 7); c.fill(); }
+      const mx = W * 0.8, my = Hh * 0.17, mr = Hh * 0.06; c.globalAlpha = k;
+      const glow = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 2.6); glow.addColorStop(0, "rgba(255,250,220,0.35)"); glow.addColorStop(1, "rgba(255,250,220,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 2.6, 0, 7); c.fill();
+      c.fillStyle = "#f8f4d8"; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+      c.fillStyle = "rgba(180,175,150,0.45)"; for (const [ox, oy, rr] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.16], [-0.05, 0.38, 0.12], [0.35, -0.35, 0.09]]) { c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, rr * mr, 0, 7); c.fill(); } }
+    c.restore();
+  }
+  // (2026-12-04; Matthew: "let's create a new kind of collectable item --- a spinning ring, like in Sonic. But ours are rainbow, and
+  // animated in color --- put those in the dream levels please") A dream's rings: over its land, in groups by the seed, a row of
+  // five or an arc of seven, each in open air; spinning (seen edge on as it turns), its rainbow running round. Touched, any way the
+  // gnome goes: +10 points, a ding, a burst of rainbow. Made again whenever the dream is
+  let RINGS = { level: null };
+  function ringsHere() {
+    const LV = levelOf(S.level) || {}; if (!LV.dream) return [];
+    if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) return RINGS.list;
+    const R = seededR(S.seed * 31 + 7), list = []; let k = 0;
+    for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
+      const arc = R(c + 1) < 0.5, n = arc ? 7 : 5, base = top[c];
+      for (let i = 0; i < n; i++) { const x = c + i * 1.15 + 0.5, cx = Math.floor(x), up = arc ? 2.3 + Math.sin(Math.PI * i / (n - 1)) * 2.2 : 2.6, y = Math.min(top[cx], base) - up;
+        const r = Math.floor(y); if (!inside(cx, r) || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5) continue;
+        list.push({ x, y, k: k++, taken: false, at: 0 }); } }
+    RINGS = { level: S.level, seed: S.seed, top: top[100], list }; return list;
+  }
+  function ringsStep() {
+    const g = S.g; if (!g || S.faintAt || !(levelOf(S.level) || {}).dream) return;
+    const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
+    for (const Q of ringsHere()) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
+      Q.taken = true; Q.at = now; S.points = (S.points | 0) + 10; S.ringsGot = (S.ringsGot | 0) + 1;
+      popWord(`🌈 +10`, Q.x, Q.y - 0.8); if (SND) SND.gem(); }
+  }
+  function drawRings(s, now) {
+    const list = ringsHere(); if (!list.length) return;
+    const c = ctx, r = 0.34 * s, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
+    c.save(); c.lineCap = "round";
+    for (const Q of list) { const x = Q.x * s, y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s; if (x < x0 || x > x1) continue;
+      if (Q.taken) { const a = (now - Q.at) / 450; if (a > 1) continue;   // (its burst: a ring of rainbow widening and fading)
+        c.globalAlpha = 1 - a; c.lineWidth = Math.max(1, 0.06 * s); for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 4) % 360},95%,62%)`; c.beginPath(); c.arc(x, y, r * (1 + a * 2.2) + j * 0.03 * s, j, j + 0.9); c.stroke(); }
+        c.globalAlpha = 1; continue; }
+      const spin = Math.cos(now / 380 + Q.k * 0.7), w = Math.max(0.12, Math.abs(spin)) * r, h0 = (now / 12 + Q.k * 37) % 360;
+      const gr = c.createLinearGradient(x - r, y - r, x + r, y + r); for (let j = 0; j <= 6; j++) gr.addColorStop(j / 6, `hsl(${(h0 + j * 60) % 360},95%,60%)`);
+      c.globalAlpha = 0.25; c.strokeStyle = gr; c.lineWidth = 0.26 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();   // (a soft glow)
+      c.globalAlpha = 1; c.lineWidth = 0.12 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 0.035 * s; c.beginPath(); c.ellipse(x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke(); }
+    c.restore();
   }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }
   // ---- wild: begin (^ticket(908), 0.0.200: node/wild-check.mjs reads the page's wild from here to its end, with drawFrog and drawBug)
@@ -7839,7 +7988,7 @@
       camSet: !!S.cam.set, camStepped: !!S.camStepped, camFix: !!S.camFix, fixX: S.camFix ? S.camFix.x : 0, fixY: S.camFix ? S.camFix.y : 0, vw: VW, vh: VH, ww: WW, wh: WH,
       storm: storminess(), skyAt: SKYC.at || now, wind: S.windNow || 0, painted: SPRITES.painted,
       vortex: !!S.vortex, coins: !!(S.coins && S.coins.length), villagers: !!S.villagers, frogs: !!S.frogs,
-      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catHero(),
+      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catHero() || sleeping(),
       carpetVx: C ? C.vx || 0 : 0, carpetFace: C ? C.face : 1, tailFly: !!(S.tail && S.tail.on && S.tail.fly > 0),
       up: !!S.keys.up, down: !!S.keys.down, dig: !!S.keys.dig, frame: S.frame, party: !!S.party, partyT: S.party ? S.party.t : 0,
       strideAt: S.strideAt ?? now, stride: S.stride ?? now,
@@ -7852,14 +8001,14 @@
   const drawsOf = () => DRAWS || (DRAWS = { pmark, storminess, skyLayer, skyLightning, skyBirds, drawTree, drawPropRoots, landY, prepaintNear, shroomsLayer, drawFallen, pilesLayer, flowersLayer,
     drawBunnies, drawHollow, groundLayer, drawRootChunks, wallsLayer, tunnelsLayer, drawPebbles, drawCaves, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, drawHouse, drawSquirrels,
     villagerAway, villagersLayer, worksLayer, lodgesLayer, plantsLayer, drawFrog, bouldersLayer, coinsLayer, drawItems, drawClover, carpetBob, drawCarpet, drawJelly, drawRider, tailWag, ladderPush,
-    drawSwimMarks, drawAim, rainbowsLayer, drawTalk, bitsLayer, waterLayer, liliesLayer, drawWild, rainLayer, skyFlash, leavesLayer, darkLayer, drawWords, drawPointers, drawParty, hud, sway,
+    drawSwimMarks, drawAim, rainbowsLayer, drawTalk, bitsLayer, waterLayer, liliesLayer, drawWild, rainLayer, skyFlash, leavesLayer, darkLayer: (...a) => { darkLayer(...a); moodLayer(performance.now()); }, drawWords, drawPointers, drawParty, hud, sway,
     rand, random: () => Math.random(), paintedNow: () => SPRITES.painted, perfNow: () => performance.now(), g: () => S.g, newList: () => [], parts: () => S.parts, skyc: () => SKYC, view: () => VIEW, headTop: () => HEADTOP, cam: () => S.cam,
     camStepped: () => { S.camStepped = false; }, treeSprite, blitRows, rootChunk, insideHouse, drawRoom, drawHouseFront, surf: c => surf0[c], fallDir: t => t.fallDir || 1,
     spriteInfo: sp => ({ deferred: !!sp.deferred, res: sp.res || 1, w: sp.w || 0, h: sp.h || 0, ox: sp.ox || 0, oy: sp.oy || 0, strips: !!sp.strips, sh: sp.sh || 1 }), spriteCv: sp => sp.cv,
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); },
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); drawRings(s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -7979,6 +8128,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
+    if (!LINE) { drawBeds(s, now); drawRings(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)
@@ -7987,7 +8137,7 @@
     HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - 1.31 + (flying ? carpetBob(now) : 0);   // (the cap's tip as the gnome is drawn; on Clover, drawRider's)
     if (flying) drawCarpet(g, now, s);
     if (jellied) { HEADTOP.y = g.y / 1000 - 1.35; if (!blink) drawJelly(g, now, s); }   // (0.0.146: the gnome as a jellyfish)
-    else if (!S.faintAt && !blink && ((S.ride && S.ride.on) || catHero())) drawRider(g, now);
+    else if (!S.faintAt && !blink && ((S.ride && S.ride.on) || catHero() || sleeping())) drawRider(g, now);
     else if (!blink && flying) { const C = S.carpet, gy0 = (g.y / 1000 + carpetBob(now)) * s - 0.48 * s;   // (standing on it: in profile going across, facing us still)
       if (Math.abs(C.vx) > 20) gnomeProfile(ctx, gx * s, gy0, s * 0.98, C.face, false, true, 0, now, g.gear, null);
       else gnome(ctx, gx * s, gy0, s * 0.98, 2, true, false, now, g.gear, false, true, false, null); }
@@ -8046,7 +8196,7 @@
     pmark("dark");
     // the dark under the ground: each tile darker the further it is under the sky, lit by the lantern, the lamps and the light
     // shafts; drawn as a tiny picture, a pixel a tile, stretched smooth over the view
-    if (!LINE) darkLayer(s, c0, c1, r0, r1, gx, gy);   // (^ticket(908), 0.0.190: the dark under the ground, worked out in JavaScript (darkLayerJS) or in Hazel)
+    if (!LINE) { darkLayer(s, c0, c1, r0, r1, gx, gy); moodLayer(now); }   // (^ticket(908), 0.0.190: the dark under the ground, worked out in JavaScript (darkLayerJS) or in Hazel)
     pmark("hud");
     // words floating up
     drawWords(s, now);   // (2026-12-02: the words floating up, out of draw(): in Hazel, world/draw/Pointers.hz words, or drawWordsJS)

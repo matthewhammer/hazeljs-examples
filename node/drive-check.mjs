@@ -16,7 +16,7 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0, app.indexOf("\n  }\n", k0) + 5) + "\nreturn preambleFor;")();
 let clock = 0; Object.defineProperty(globalThis, "performance", { value: { now: () => clock }, configurable: true, writable: true });
-const BODY = `const catHero = () => false; const log = W0.log, S = W0.S, Q = W0.Q, SND = W0.SND; const digOK = () => S.level === "1";
+const BODY = `const catHero = () => false, sleepTry = () => false; const log = W0.log, S = W0.S, Q = W0.Q, SND = W0.SND; const digOK = () => S.level === "1";
   const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a)]); return f ? f(...a) : undefined; };
   const near = rec("near", g => ({ cx: Math.floor(g.x / 1000), cy: 3 })), nearWide = rec("nearWide", g => ({ wide: Math.floor(g.x / 1000) }));
   const digOut = rec("digOut"), hurt = rec("hurt"), pickups = rec("pickups"), jellyPulsed = rec("jellyPulsed"), rideStep = rec("rideStep");

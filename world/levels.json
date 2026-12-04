@@ -619,7 +619,23 @@
       "face": -1
      }
     }
-   ]
+   ],
+   "sleep": true,
+   "tents": [
+    {
+     "about": "(2026-12-04, N's beds: \"perhaps in tents, above ground\") a tent on the land a little way right of where the gnome begins",
+     "x": 40.5
+    },
+    {
+     "about": "a second tent, farther along the land",
+     "x": 202.5
+    }
+   ],
+   "dreams": {
+    "house": "4",
+    "out": "5"
+   },
+   "sleepAbout": "(2026-12-04, ^ticket(958); N, by Matthew: beds the gnome can sleep in, in the houses underground and in tents above ground) Its rooms' beds and its tents: ↓ beside one to sleep; a bed dreams of the house dream, a tent of the outside dream"
   },
   "3": {
    "name": "The cat level",
@@ -683,6 +699,54 @@
      "level": "7630be39"
     }
    }
+  },
+  "4": {
+   "name": "The house dream",
+   "by": "N",
+   "seed": 404,
+   "dig": false,
+   "natural": true,
+   "dream": "house",
+   "since": "0.0.393",
+   "about": "(2026-12-04, ^ticket(959); Matthew: \"Two different dream levels --- TBD. One for inside house. One for sleeping outside. Let's have them reuse the same drawings, but alter colors to be psychedelic. Lots of multi-color blends on surfaces.\") A whole world from its seed, as the first level is, drawn in shifting rainbow blends (moodLayer); what is in it is N's to choose. Reached only by sleeping in the flying level; its one doorway wakes the gnome",
+   "vortex": {
+    "about": "(^ticket(960)) ☀️ Wake up: back to the bed the gnome slept in, the night lifting quickly. A little way from where the dream begins",
+    "x": 44.5,
+    "up": 1.3,
+    "to": "2",
+    "wake": true,
+    "arrive": {
+     "x": 12.5,
+     "face": 1
+    }
+   },
+   "label": "Dream",
+   "icon": "💭",
+   "hello": "💭 A dream, from a bed in the gnome house! Find the ☀️ wake-up portal to go back"
+  },
+  "5": {
+   "name": "The outside dream",
+   "by": "N",
+   "seed": 505,
+   "dig": false,
+   "natural": true,
+   "dream": "out",
+   "since": "0.0.393",
+   "about": "(2026-12-04, ^ticket(959); Matthew: \"Two different dream levels --- TBD. One for inside house. One for sleeping outside. Let's have them reuse the same drawings, but alter colors to be psychedelic. Lots of multi-color blends on surfaces.\") A whole world from its seed, as the first level is, drawn in shifting rainbow blends (moodLayer); what is in it is N's to choose. Reached only by sleeping in the flying level; its one doorway wakes the gnome",
+   "vortex": {
+    "about": "(^ticket(960)) ☀️ Wake up: back to the bed the gnome slept in, the night lifting quickly. A little way from where the dream begins",
+    "x": 44.5,
+    "up": 1.3,
+    "to": "2",
+    "wake": true,
+    "arrive": {
+     "x": 12.5,
+     "face": 1
+    }
+   },
+   "label": "Dream",
+   "icon": "💭",
+   "hello": "💭 A dream, from the tent! Find the ☀️ wake-up portal to go back"
   }
  }
 }
