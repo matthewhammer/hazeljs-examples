@@ -5665,34 +5665,97 @@
   function ringsHere() {
     const LV = levelOf(S.level) || {}; if (!LV.dream) return [];
     if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) return RINGS.list;
-    const R = seededR(S.seed * 31 + 7), list = []; let k = 0;
+    const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
     for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
-      const arc = R(c + 1) < 0.5, n = arc ? 7 : 5, base = top[c];
+      const arc = R(c + 1) < 0.5, n = arc ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15 });
       for (let i = 0; i < n; i++) { const x = c + i * 1.15 + 0.5, cx = Math.floor(x), up = arc ? 2.3 + Math.sin(Math.PI * i / (n - 1)) * 2.2 : 2.6, y = Math.min(top[cx], base) - up;
         const r = Math.floor(y); if (!inside(cx, r) || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5) continue;
         list.push({ x, y, k: k++, taken: false, at: 0 }); } }
-    RINGS = { level: S.level, seed: S.seed, top: top[100], list }; return list;
+    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups) }; return list;
+  }
+  // (2026-12-04; Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air
+  // in between groups of rings") In the gap after each group of rings, a constellation, in turn the Big Dipper, Cassiopeia, Orion and
+  // a cat (M's): its stars at a ring's height and a little higher (x across, up over the land, in tiles), joined by faint lines
+  const CONSTELLATIONS = [
+    { name: "the Big Dipper", icon: "🥄", pts: [[0, 1.6], [1.3, 1.9], [2.6, 1.8], [3.7, 1.3], [3.9, 0.1], [5.4, 0], [5.6, 1.2]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+    { name: "Cassiopeia", icon: "👑", pts: [[0, 2.4], [1.1, 0.8], [2.2, 1.9], [3.3, 0.4], [4.4, 2.2]], lines: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+    { name: "Orion", icon: "🏹", pts: [[0.2, 2.6], [2.6, 2.4], [1.0, 1.3], [1.4, 1.25], [1.8, 1.2], [0.4, 0], [2.4, 0.1]], lines: [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]] },
+    { name: "the Cat", icon: "🐱", pts: [[0, 1.4], [0.5, 2.6], [1.1, 1.9], [2.1, 1.9], [2.7, 2.6], [3.2, 1.4], [1.6, 0.2]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] }];
+  function starsOf(groups) {
+    const out = []; let n = 0;
+    for (let i = 0; i + 1 < groups.length; i++) { const a = groups[i].end + 1.5, b = groups[i + 1].c - 1.5, C = CONSTELLATIONS[n % CONSTELLATIONS.length], wide = Math.max(...C.pts.map(p => p[0]));
+      if (b - a < wide + 1) continue;
+      const x0 = (a + b - wide) / 2; let land = 1e9; for (let c = Math.floor(x0); c <= Math.ceil(x0 + wide); c++) land = Math.min(land, top[c]);
+      const stars = C.pts.map(([px, up], j) => ({ x: x0 + px, y: land - 2.2 - up, j, taken: false, at: 0 }));
+      if (stars.some(Q => { const c = Math.floor(Q.x), r = Math.floor(Q.y); return !inside(c, r) || mat[at(c, r)] !== AIR || wat[at(c, r)] >= 0.5; })) continue;
+      out.push({ C, stars, k: n, done: false }); n++; }
+    return out;
   }
   function ringsStep() {
     const g = S.g; if (!g || S.faintAt || !(levelOf(S.level) || {}).dream) return;
     const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
     for (const Q of ringsHere()) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
       Q.taken = true; Q.at = now; S.points = (S.points | 0) + 10; S.ringsGot = (S.ringsGot | 0) + 1;
-      popWord(`🌈 +10`, Q.x, Q.y - 0.8); if (SND) SND.gem(); }
+      popWord(`🌈 +10`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); }
+    for (const K of RINGS.stars || []) { if (K.done) continue;
+      for (const Q of K.stars) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
+        Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
+      if (K.stars.every(Q => Q.taken)) { K.done = true; K.at = now; S.points = (S.points | 0) + 100;   // (the whole constellation: its name, and a bonus)
+        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100`, t: now };
+        for (const Q of K.stars) celebrate(Q.x, Q.y, 6, false); setTimeout(() => hornStab("all", K.k), 260); } }
+  }
+  // (2026-12-04; Matthew: "let's animate the collection action for each to celebrate getting a star, or ring") sparks flung out from
+  // where it was taken, in the rainbow's colours or a star's golds, falling as they fade
+  // (the horn stab on the song's chord, ../shared/chip.js stab; the plain gem chime where the chip has none; never in the way of the game)
+  function hornStab(kind, i) { if (!SND) return; try { if (SND.stab) SND.stab(kind, i); else SND.gem(); } catch (e) { console.warn("stab:", e); } }
+  function celebrate(x, y, n, rainbow) {
+    if (LINE) return;
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + Math.random() * 0.4, v = 0.06 + Math.random() * 0.07;   // (not the world's rand: a save keeps that)
+      S.parts.push({ fire: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.04, life: 26 + Math.random() * 18, life0: 44, col: rainbow ? `hsl(${(j * 360 / n + performance.now() / 6) % 360},95%,60%)` : ["#fde047", "#fef3c7", "#f59e0b", "#ffffff"][j % 4] }); }
   }
   function drawRings(s, now) {
     const list = ringsHere(); if (!list.length) return;
     const c = ctx, r = 0.34 * s, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
     c.save(); c.lineCap = "round";
     for (const Q of list) { const x = Q.x * s, y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s; if (x < x0 || x > x1) continue;
-      if (Q.taken) { const a = (now - Q.at) / 450; if (a > 1) continue;   // (its burst: a ring of rainbow widening and fading)
-        c.globalAlpha = 1 - a; c.lineWidth = Math.max(1, 0.06 * s); for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 4) % 360},95%,62%)`; c.beginPath(); c.arc(x, y, r * (1 + a * 2.2) + j * 0.03 * s, j, j + 0.9); c.stroke(); }
+      if (Q.taken) { const a = (now - Q.at) / 650; if (a > 1) continue;   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
+        if (a < 0.4) { const b = a / 0.4, rr = r * (1 + 0.8 * b), ry = y - b * 0.7 * s, w = Math.max(0.1, Math.abs(Math.cos(now / 60))) * rr;
+          c.lineWidth = 0.14 * s; for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 3) % 360},95%,62%)`; c.beginPath(); c.ellipse(x, ry, w, rr, 0, j * 1.047, j * 1.047 + 1.1); c.stroke(); } continue; }
+        const b = (a - 0.4) / 0.6, ry = y - 0.7 * s; c.globalAlpha = 1 - b; c.lineWidth = Math.max(1, 0.07 * s * (1 - b) + 0.02 * s);
+        for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 4) % 360},95%,62%)`; c.beginPath(); c.arc(x, ry, r * (1.8 + b * 2.6) + j * 0.04 * s, j * 1.047, j * 1.047 + 0.8); c.stroke(); }
         c.globalAlpha = 1; continue; }
       const spin = Math.cos(now / 380 + Q.k * 0.7), w = Math.max(0.12, Math.abs(spin)) * r, h0 = (now / 12 + Q.k * 37) % 360;
       const gr = c.createLinearGradient(x - r, y - r, x + r, y + r); for (let j = 0; j <= 6; j++) gr.addColorStop(j / 6, `hsl(${(h0 + j * 60) % 360},95%,60%)`);
       c.globalAlpha = 0.25; c.strokeStyle = gr; c.lineWidth = 0.26 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();   // (a soft glow)
       c.globalAlpha = 1; c.lineWidth = 0.12 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();
       c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 0.035 * s; c.beginPath(); c.ellipse(x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke(); }
+    c.restore();
+    drawStars(s, now, x0, x1);
+  }
+  // (each constellation: its lines, faint, between the stars still there; each star five-pointed and golden, turning about its
+  // upright as a coin does, twinkling; taken, a burst of little stars)
+  function drawStars(s, now, x0, x1) {
+    const c = ctx; c.save();
+    for (const K of RINGS.stars || []) {
+      if (K.stars[K.stars.length - 1].x * s < x0 - 6 * s || K.stars[0].x * s > x1 + 6 * s) continue;
+      c.strokeStyle = "rgba(255,250,210,0.45)"; c.lineWidth = Math.max(1, 0.04 * s); c.setLineDash([0.12 * s, 0.1 * s]);
+      for (const [a, b] of K.C.lines) { const A = K.stars[a], B = K.stars[b]; if (A.taken || B.taken) continue; c.beginPath(); c.moveTo(A.x * s, A.y * s); c.lineTo(B.x * s, B.y * s); c.stroke(); }
+      c.setLineDash([]);
+      for (const Q of K.stars) { const x = Q.x * s, y = (Q.y + Math.sin(now / 600 + Q.j + K.k) * 0.05) * s;
+        if (Q.taken) { const a = (now - Q.at) / 700; if (a > 1) continue;   // (taken: it grows and whirls, glowing, then little stars shoot out)
+          const star = (cx, cy, R, rot) => { c.beginPath(); for (let i = 0; i < 10; i++) { const an = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); else c.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } c.closePath(); };
+          if (a < 0.35) { const b = a / 0.35; c.globalAlpha = 0.4; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(x, y, 0.34 * s * (1.4 + b), 0, 7); c.fill(); c.globalAlpha = 1;
+            c.fillStyle = "#fde047"; c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, 0.05 * s); star(x, y, 0.34 * s * (1 + b), b * 6); c.fill(); c.stroke(); continue; }
+          const b = (a - 0.35) / 0.65; c.globalAlpha = 1 - b; c.fillStyle = "#fde047";
+          for (let j = 0; j < 8; j++) { const an = j * Math.PI / 4 + b; star(x + Math.cos(an) * b * 1.4 * s, y + Math.sin(an) * b * 1.4 * s, 0.13 * s * (1 - b * 0.5), b * 4); c.fill(); }
+          c.globalAlpha = 1; continue; }
+        const turn = Math.cos(now / 520 + Q.j * 0.9 + K.k), w = Math.max(0.15, Math.abs(turn)), R = 0.34 * s, tw = 0.75 + 0.25 * Math.sin(now / 230 + Q.j * 2.1);
+        c.save(); c.translate(x, y); c.scale(w, 1);
+        c.globalAlpha = 0.3 * tw; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(0, 0, R * 1.3, 0, 7); c.fill(); c.globalAlpha = 1;
+        const gr = c.createLinearGradient(0, -R, 0, R); gr.addColorStop(0, turn > 0 ? "#fef08a" : "#fcd34d"); gr.addColorStop(1, turn > 0 ? "#f59e0b" : "#d97706");
+        c.fillStyle = gr; c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = Math.max(1, 0.04 * s); c.beginPath();
+        for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); else c.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+        c.closePath(); c.fill(); c.stroke(); c.restore(); } }
     c.restore();
   }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }

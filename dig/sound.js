@@ -80,6 +80,8 @@
       if (e[0] === "tone") tone(e[1], hz(e[2]), hz(e[3]), t + e[4], e[5], e[6], ...(e.length > 7 ? [e[7]] : []));
       else if (e[0] === "hiss") hiss(t + e[1], e[2], e[3], e[4], e[5], ...(e.length > 6 ? [e[6]] : []));
       else if (e[0] === "seq") seq(t + e[1], e[2], e[3], e[4], e[5]); } }, duck); },
+    // (2026-12-04, Gnome world's dream rings and stars) a horn stab on the song's chord, ../shared/chip.js stab
+    stab: (kind, i) => C.stab ? C.stab(kind, i) : SFX.gem(),
     stop: C.stop,
     music: on => C.music(on), sounds: on => C.sounds(on),
     get musicOn() { return C.musicOn; }, get soundsOn() { return C.soundsOn; },

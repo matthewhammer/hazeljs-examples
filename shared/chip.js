@@ -472,7 +472,7 @@
       if (toks.length !== 16) throw new Error(`${T.name}, section ${si + 1}, bar ${b + 1}: ${toks.length} sixteenths`);
       const up = sec.up || 0, mute = sec.mute || [], off = ev => mute.includes(ev[0]) || (mute.includes("drums") && DRUMS.includes(ev[0]));
       const halves = sec.chords[b].split("/").map(chordOf).map(c => up ? { ...c, root: (c.root + up) % 12 } : c), at = k => halves[k < 8 || halves.length === 1 ? 0 : 1];
-      const base = out.length;
+      const base = out.length; (out.chords || (out.chords = [])).push(halves);   // (2026-12-04: each bar's chord kept, for stab)
       for (let k = 0; k < 16; k++) out.push([]);
       toks.forEach((t, k) => { if (t === "-" || t === "." || off(["lead"]) || (dub && (b % 2 === 1 || k >= 8))) return; let len = 1; while (k + len < 16 && toks[k + len] === "-") len++; out[base + k].push(dub ? ["lead", midi(t) + up, len, "echo"] : ["lead", midi(t) + up, len]); });
       const style = dub ? "dub" : sec.style || T.style;
@@ -697,6 +697,25 @@
       S.sounds++; lastFill = { bt: B.bt, track, G };
       return { beat: B.beat + 1, track: track + 1, again, notes: n, style, bar: B.bar, layers };
     }
+    // (2026-12-04, Gnome world; Matthew: "add a nice sound that varies with the song. (Like hearing horn stabs that highlight the chords
+    // of the song, for instance)") stab(kind, i): a brass stab on the chord the music is playing, on its next sixteenth, so it lands
+    // in the groove: "ring", the triad, its voicing a step higher for each i (a run of them climbing); "star", the chord an octave up,
+    // twice, an eighth apart; "all", the chord run up and held. No music playing: C major, now
+    function stab(kind = "ring", i = 0) {
+      if (!ctx || !S.sfx) return null;
+      const now = ctx.currentTime, D = playing ? ([...decks].reverse().find(D => D.until === Infinity) || decks[decks.length - 1]) : null;
+      let chord = { root: 0, third: 4, ext: 0 }, t = now + 0.01, e8 = 0.14;
+      if (D) { const len = D.song.steps.length; let a = D.at, ta = D.next; while (ta > now) { a = (a - 1 + len) % len; ta -= adv(D, a); }
+        while (ta < now + 0.008) { ta += adv(D, a); a = (a + 1) % len; }
+        const ch = D.song.steps.chords && D.song.steps.chords[Math.floor(a / 16) % D.song.steps.chords.length]; if (ch) chord = ch[(a % 16) < 8 || ch.length === 1 ? 0 : 1];
+        t = ta; e8 = adv(D, a) + adv(D, a + 1); }
+      const base = 60 + chord.root, inv = ((i % 4) + 4) % 4, notes = [0, chord.third, 7, chord.ext || 12].map((d, j) => base + d + (j < inv ? 12 : 0)).sort((x, y) => x - y);
+      const V = 0.065, horn = (n, at, dur, v = V) => { tone(sfxBus, "half", hz(n) * 0.982, hz(n), at, dur, v); tone(sfxBus, "quarter", hz(n) * 0.99, hz(n + 0.1), at, dur, v * 0.6); };
+      if (kind === "star") { for (const n of notes) horn(n + 12, t, 0.08, V * 0.8); for (const n of notes) horn(n + 12, t + e8, 0.16, V * 0.8); }
+      else if (kind === "all") { notes.forEach((n, j) => horn(n + 12, t + j * e8 / 2, 0.1)); for (const n of notes) horn(n, t + e8 * 2, 0.6, V * 0.9); }
+      else for (const n of notes.slice(0, 3)) horn(n, t, 0.11);
+      S.sounds++; return { chord, at: t };
+    }
     // (a game's sound; a big one (duck) dips the music under it for a moment)
     const sfx = (f, duck = 0) => { if (!ctx || !S.sfx) return; S.sounds++; const t = ctx.currentTime + 0.005; f(t);
       if (duck && S.music) { const g = musicBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(level("music") * (1 - duck), t, 0.01); g.setTargetAtTime(level("music"), t + duck * 0.5, 0.08); } };
@@ -717,7 +736,7 @@
         if (ctx) { const b = which === "music" ? musicBus : sfxBus; b.gain.cancelScheduledValues(ctx.currentTime); b.gain.setTargetAtTime(level(which), ctx.currentTime, 0.03); } },
       status: () => ({ tune: SONGS[S.tune].name, playing, notes: S.notes, sounds: S.sounds, state: ctx ? ctx.state : "not made", decks: decks.map(D => ({ song: D.song.name, at: D.at, until: D.until })) }),
       // (a game's own sounds: f(t) at the audio clock's now, if sounds are on; and the chip's voices for them, on the sounds' bus)
-      sfx, fill,
+      sfx, fill, stab,
       tone: (kind, f0, f1, t, dur, vol, vib = 0) => tone(sfxBus, kind, f0, f1, t, dur, vol, vib),
       hiss: (t, dur, vol, filter, freq, q = 1) => hiss(sfxBus, t, dur, vol, filter, freq, q),
       seq: (t, notes, each, kind = "half", vol = 0.14) => notes.forEach((n, i) => tone(sfxBus, kind, hz(n), hz(n), t + i * each, each * 0.95, vol)),
