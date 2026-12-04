@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.395 (2026-12-04)
+
+- **Gnome world: a whole constellation doubles the jump, and fills the sky** (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and planets shooting out"; "the 2x higher jump multiplier is reset after the dream stage ends"). Each constellation completed in a dream doubles how high the gnome jumps (its take-off speed times √2), up to eight times, and the banner says so; waking up puts it back. From the constellation's middle, stars and ringed planets shoot out, turning and fading.
+
 ## 0.0.394 (2026-12-04)
 
 - **Gnome world: star constellations in the dreams** (Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air in between groups of rings"). Between each group of rainbow rings, a constellation in turn: the Big Dipper, Cassiopeia, Orion and the Cat (M's), its golden five-pointed stars turning as they twinkle, joined by faint dotted lines; +20 a star, and every star of one, its name and +100.

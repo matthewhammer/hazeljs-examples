@@ -1916,7 +1916,8 @@
   let DRIVES = null;
   const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
-  function gnomeStep(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
+  function gnomeStep(h) { gnomeStep0(h); if (S.jumpBoost && S.g && S.g.ev === 2) S.g = { ...S.g, vy: Math.round(S.g.vy * Math.pow(Math.SQRT2, S.jumpBoost)) }; }   // (2026-12-04: a constellation's jump, each twice as high)
+  function gnomeStep0(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
   function gnomeStepJS(h) {
     if (S.jelly && S.jelly.on) { jellyStep(h); return; }
     if (S.carpet && S.carpet.on) { carpetStep(h); return; }
@@ -5588,7 +5589,7 @@
         if (to && levelOf(to)) { Z.phase = "dream"; S.zzz = []; travel(to); S.night = 0; } else { Z.phase = "wake"; Z.t = 0; } }
       return; }
     if (Z.phase === "wake") { S.night = Math.max(0, NIGHT * (1 - Z.t / WAKE_T));
-      if (Z.t >= WAKE_T) { S.sleep = null; S.night = 0; S.zzz = []; S.banner = { text: "☀️ Good morning!", t: performance.now() }; } }
+      if (Z.t >= WAKE_T) { S.sleep = null; S.night = 0; S.zzz = []; S.jumpBoost = 0; S.banner = { text: "☀️ Good morning!", t: performance.now() }; } }
   }
   // (in a dream, its doorway goes back to the level slept in, whatever levels.json names; and, come back, the gnome is in the bed,
   // waking, the night lifting)
@@ -5701,7 +5702,10 @@
       for (const Q of K.stars) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
         Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
       if (K.stars.every(Q => Q.taken)) { K.done = true; K.at = now; S.points = (S.points | 0) + 100;   // (the whole constellation: its name, and a bonus)
-        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100`, t: now };
+        // (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and
+        // planets shooting out") each one doubles how high the gnome jumps (its take-off speed by √2), up to eight times, till it wakes
+        S.jumpBoost = Math.min(3, (S.jumpBoost | 0) + 1);
+        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100 · jumps ${1 << S.jumpBoost}× as high`, t: now };
         for (const Q of K.stars) celebrate(Q.x, Q.y, 6, false); setTimeout(() => hornStab("all", K.k), 260); } }
   }
   // (2026-12-04; Matthew: "let's animate the collection action for each to celebrate getting a star, or ring") sparks flung out from
@@ -5734,6 +5738,21 @@
   }
   // (each constellation: its lines, faint, between the stars still there; each star five-pointed and golden, turning about its
   // upright as a coin does, twinkling; taken, a burst of little stars)
+  // (a whole constellation: from its middle, stars and ringed planets shooting out and turning, fading as they go)
+  function celebrateSky(K, s, now) {
+    const c = ctx, a = (now - K.at) / 1800, cx = K.stars.reduce((m, Q) => m + Q.x, 0) / K.stars.length * s, cy = K.stars.reduce((m, Q) => m + Q.y, 0) / K.stars.length * s, R = seededR(K.k * 97 + 5), d = (1 - (1 - a) * (1 - a)) * 9 * s;
+    c.save(); c.globalAlpha = 1 - a;
+    for (let j = 0; j < 14; j++) { const an = R(j) * Math.PI * 2, sp = 0.6 + 0.6 * R(j + 20), x = cx + Math.cos(an) * d * sp, y = cy + Math.sin(an) * d * sp - a * a * 1.5 * s, rr = (0.22 + 0.24 * R(j + 40)) * s, rot = now / 300 * (j % 2 ? 1 : -1);
+      c.fillStyle = ["#fde047", "#fef3c7", "#f9a8d4", "#a5f3fc"][j % 4]; c.beginPath();
+      for (let i = 0; i < 10; i++) { const t = rot - Math.PI / 2 + i * Math.PI / 5, r2 = i % 2 ? rr * 0.42 : rr; if (i) c.lineTo(x + Math.cos(t) * r2, y + Math.sin(t) * r2); else c.moveTo(x + Math.cos(t) * r2, y + Math.sin(t) * r2); }
+      c.closePath(); c.fill(); }
+    const PL = [["#f97316", "#fdba74"], ["#60a5fa", "#bfdbfe"], ["#a78bfa", "#ddd6fe"], ["#34d399", "#a7f3d0"], ["#f472b6", "#fbcfe8"]];
+    for (let j = 0; j < 5; j++) { const an = j * 1.2566 + R(j + 60) * 0.6, sp = 0.5 + 0.4 * R(j + 70), x = cx + Math.cos(an) * d * sp, y = cy + Math.sin(an) * d * sp, pr = (0.4 + 0.25 * R(j + 80)) * s, [col, hi] = PL[j];
+      const gr = c.createRadialGradient(x - pr * 0.35, y - pr * 0.35, pr * 0.1, x, y, pr); gr.addColorStop(0, hi); gr.addColorStop(1, col);
+      c.fillStyle = gr; c.beginPath(); c.arc(x, y, pr, 0, 7); c.fill();
+      if (j % 2 === 0) { c.strokeStyle = hi; c.lineWidth = Math.max(1, pr * 0.18); c.beginPath(); c.ellipse(x, y, pr * 1.7, pr * 0.45, -0.35 + now / 2000, 0, 7); c.stroke(); } }
+    c.restore();
+  }
   function drawStars(s, now, x0, x1) {
     const c = ctx; c.save();
     for (const K of RINGS.stars || []) {
@@ -5741,6 +5760,7 @@
       c.strokeStyle = "rgba(255,250,210,0.45)"; c.lineWidth = Math.max(1, 0.04 * s); c.setLineDash([0.12 * s, 0.1 * s]);
       for (const [a, b] of K.C.lines) { const A = K.stars[a], B = K.stars[b]; if (A.taken || B.taken) continue; c.beginPath(); c.moveTo(A.x * s, A.y * s); c.lineTo(B.x * s, B.y * s); c.stroke(); }
       c.setLineDash([]);
+      if (K.done && now - K.at < 1800) celebrateSky(K, s, now);
       for (const Q of K.stars) { const x = Q.x * s, y = (Q.y + Math.sin(now / 600 + Q.j + K.k) * 0.05) * s;
         if (Q.taken) { const a = (now - Q.at) / 700; if (a > 1) continue;   // (taken: it grows and whirls, glowing, then little stars shoot out)
           const star = (cx, cy, R, rot) => { c.beginPath(); for (let i = 0; i < 10; i++) { const an = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); else c.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } c.closePath(); };
@@ -9953,7 +9973,8 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { rideToggle, nearClover, errors: () => WATCH.errors.slice(), ALL });   // (2026-12-01: node/world-run.mjs)
   if (Q.has("test")) Object.assign(window.WorldTest, { jellyJS, jellyStep, jellyToggle, jellyGlow, drawJelly });   // (0.0.146)
   // (0.0.140: the levels: one built fresh, as the level check reads it; the vortex's journey)
-  if (Q.has("test")) Object.assign(window.WorldTest, { LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,
+  if (Q.has("test")) Object.assign(window.WorldTest, { rings: () => RINGS, ringsHere, ringsStep,   // (2026-12-04: a dream's rings and stars)
+    LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,
     freshLevel: id => { S.level = String(id); S.seed = levelOf(id).seed; S.away = {}; S.points = 0; build(H(), S.seed); digButton(); return S.level; } });   // (0.0.127: the caverns)
   if (Q.has("test")) Object.assign(window.WorldTest, { waterSame, waterPasses, waterPassesRef, WATER, PORES, FLOW, CLING, root });   // (^ticket(904))
   if (Q.has("test")) Object.assign(window.WorldTest, { WAY, wayJS, wayCode, wayWindow, rockSet, botPlanOld, waySame, PLAN, planSame, RIVERS, riversSame, FOLK, folkSame });   // (^ticket(905))
