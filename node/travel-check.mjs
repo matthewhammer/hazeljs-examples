@@ -24,7 +24,7 @@ const BODY = `const log = W0.log, S = W0.S, SND = W0.SND, BOT = W0.BOT, top = W0
   const build = (h, seed) => { log.push(["build", seed, S.level]); if (seed === 99) throw "a world that would not be made"; S.g = { x: 1, y: 1, tool: 0, fresh: seed }; S.vortex = seed === 11 ? { arrive: { x: 2.5, y: 4, face: 0 }, armed: true } : null; S.start = { x: 12500 + seed * 1000 }; if (seed === 13) S.jelly = null; if (seed === 11) S.hero = "mom"; };
   const keep = (k, v) => log.push(["keep", k, v]), heroPicker = () => log.push(["heroPicker"]), digButton = () => log.push(["digButton"]), keepWorld = () => log.push(["keepWorld"]);
   const powerNote = (k, o) => log.push(["powerNote", k, JSON.stringify(o)]);
-  const arriveBy = (from, to) => log.push(["arriveBy", from, to]); const travelHzSafe = to => TVH.fn.travel(travelsOf(), to), dreamWay = (f, t) => t, wokeUp = () => {};   // (2026-12-04: the page's, out by another doorway; here only noted)
+  const arriveBy = (from, to) => log.push(["arriveBy", from, to]); const travelHzSafe = to => TVH.fn.travel(travelsOf(), to), dreamWay = (f, t) => t, wokeUp = () => {}, forgetDreams = () => {};   // (2026-12-04: the page's, out by another doorway; here only noted)
   const TVH = { fn: TV, mode: TV ? "act" : "js" }; const travelHz = () => !!TVH.fn;
   ${grab(/  let TRAVELS = null;\n  const travelsOf = [^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  function travel\(to\) [^\n]*\n/)}${fn("travelJS")}
   return { travel };`;

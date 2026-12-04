@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.396 (2026-12-04)
+
+- **Gnome world goes on in JavaScript when Hazel stops** (^ticket(965); Matthew, in Firefox: "when I spawn in the flying level, I'm stuck in some bushes?", his 🐞 report: "hazel: NOT ready, compiled, threw: out of memory"). A step that threw left the rules not ready, and the game stood still for good, the gnome in mid-air. Now the first time a step throws, every part of the game in Hazel goes back to its JavaScript twin and the rules to plain JavaScript, a banner says "⚠️ Hazel stopped (why): playing on in JavaScript", and the 🐞 report notes it; a second throw stops the game as before.
+- **Less held in memory between levels**: a dream is not kept when the gnome leaves it (it is made again each time), and Hazel's travel no longer takes a snapshot of the whole world on every trip for its fallback. Going back and forth among the five levels under all Hazel still runs the page out of memory in the browser; finding what Hazel holds on to is ^ticket(965).
+
 ## 0.0.395 (2026-12-04)
 
 - **Gnome world: a whole constellation doubles the jump, and fills the sky** (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and planets shooting out"; "the 2x higher jump multiplier is reset after the dream stage ends"). Each constellation completed in a dream doubles how high the gnome jumps (its take-off speed times √2), up to eight times, and the banner says so; waking up puts it back. From the constellation's middle, stars and ringed planets shoot out, turning and fading.

@@ -2414,14 +2414,15 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on || !!S.quietTravel,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); forgetDreams(); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
   // (2026-12-04) Through by Hazel, and if that throws (its stack ran out restoring a level kept from a trip to M's cat level, with
   // all Hazel: "Stack_overflow"), the world as it was before the trip put back and the trip made again by the page's travelJS
+  // (and no snapshot kept for it: with five levels, a whole world's copy on every trip was memory a long game could not spare;
+  // if Hazel's travel throws before it has gone, the page's travel goes; if after, it has gone. Either way the rest of the game
+  // goes on in JavaScript, hazelStopped)
   function travelHzSafe(to) {
-    const keep = snapshot();
     try { TVH.fn.travel(travelsOf(), to); }
-    catch (e) { console.warn("🌀 Hazel's travel stopped (" + (e && e.message || e) + "): the page's travel instead");
-      try { restore(H(), keep); } catch (e2) { console.error(e2); } travelJS(to); }
+    catch (e) { console.warn("🌀 Hazel's travel stopped:", e); hazelStopped(e); if (S.level !== to) travelJS(to); }
   }
   function travelJS(to) {
     const h = H(), LV = levelOf(to); if (!h || !S.g || !LV) return;
@@ -5594,6 +5595,8 @@
   // (in a dream, its doorway goes back to the level slept in, whatever levels.json names; and, come back, the gnome is in the bed,
   // waking, the night lifting)
   const dreamWay = (from, to) => { const home = S.sleep && S.sleep.phase === "dream" && (levelOf(from) || {}).dream && levelOf(S.sleep.from); S.quietTravel = !!home; return home ? S.sleep.from : to; };   // (waking, quietly: no welcome card)
+  // (a dream is made again each time it is dreamt, so none is kept when the gnome leaves it: each kept level is its whole world)
+  function forgetDreams() { for (const k of Object.keys(S.away || {})) if ((levelOf(k) || {}).dream) delete S.away[k]; }
   function wokeUp(from, to) {
     S.quietTravel = false; const Z = S.sleep; if (!Z || Z.phase !== "dream" || !(levelOf(from) || {}).dream || S.level !== to || !S.g) return;
     Z.phase = "wake"; Z.t = 0; S.night = NIGHT; S.g = { ...S.g, x: Math.round(Z.x * 1000), y: Math.round(Z.y * 1000), vx: 0, vy: 0, face: Z.face }; S.cam.set = false;
@@ -8505,6 +8508,19 @@
       works: WKH, plants: PLH, flowers: FLH, props: PRH, weather: WTH, bits: BTH, magic: MGH, caves: CVH, wild: WDH, birds: BDH, critters: CRH, rabbits: RBH, villagers: VLH, rides: RDH, gnome: GNH,
       houses: HSH, trees: TRH, things: ITH, drift: DFH, takes: TKH, frogs: FGH, effects: EFH, bot: RNH, minimap: MMH, talk: TLH, items: ITM, hollow: HLW, pointers: PTR, hud: HDH, pick: PKH, clover: CLH, frame: FRM, sprites: SPH, tick: TKS, drive: DVH, mount: MTH, village: VGH, travel: TVH, watertail: WLT, squirrels: SQH, steps: STH, odds: ODH, build: BLD, hands: HNH, runbot: RUH, misc: MSH, music: MUH, cache: CCH, canvas: CNV, line: LNH, small: SMH, data: DTH, tour: HDH, make: MKH,
       input: { get mode() { return KEYH.installed ? "act" : "js"; } }, toggles: { get mode() { return ridesHz() ? "act" : "js"; } }, menus: { get mode() { return menusHz() ? "act" : "js"; } } });   // (0.0.368: the input part, missing till now, and the rides' toggles with it)
+  // (2026-12-04; Matthew, from Firefox: "when I spawn in the flying level, I'm stuck in some bushes?", his 🐞: "hazel: NOT ready,
+  // compiled, threw: out of memory") A step that threw used to leave the rules not ready, and the game stood still for good, the
+  // gnome in mid-air. Now the first time, every part of the game in Hazel goes back to its JavaScript twin and the rules to plain
+  // JavaScript (as 🟨 All JavaScript plays), a banner says so, and the game goes on; a second throw, in JavaScript, stops it as before
+  function hazelStopped(e) {
+    if (S.hazelOff || !window.WorldPlain) return false;
+    const why = String(e && e.message || e).slice(0, 80);
+    S.hazelOff = { why, frame: S.frame };
+    for (const P of Object.values(shareHolders())) { try { if (P && typeof P.mode === "string" && P.mode !== "js") P.mode = "js"; } catch (_) {} }
+    S.rules = "plain"; plainOf = null;
+    S.banner = { text: `⚠️ Hazel stopped (${why}): playing on in JavaScript`, t: performance.now() };
+    return true;
+  }
   function hazelShareBy() { if (hudHz() && HDH.fn.shareBy) { HDH.fn.shareBy(PFT); return PFT.out; } return hazelShareByJS(); }
   function hazelShareByJS() {
     const d = SHARE.d; if (!d || !d.parts) return null; const P = d.parts, by = {};
@@ -8660,7 +8676,7 @@
     // so a frame whose drawing took more than 4.7 ms missed the screen's sixtieth of a second, and on a big screen or a busy
     // laptop the run went at 30 frames a second. Now its steps take what a frame leaves after its drawing (smoothed): 14 ms in
     // all, at least 4 ms of steps and at most 12; the run goes a little slower where drawing costs more, and keeps 60
-    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); console.error(e); return; }
+    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { console.error(e); if (hazelStopped(e)) { drawStatus(); return; } S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
     PERF.bots.push(PERF.botAcc); if (PERF.bots.length > 60) PERF.bots.shift();   // (0.0.299; Matthew: "the FPS hud never lists the speedrun bot as a main cost --- is that accurate?": its share of the world's time, each frame)
@@ -9719,7 +9735,7 @@
         const screens = [cv, ...layerCv, darkCv, mapCv, map2Cv].reduce((n, c) => n + (c ? c.width * c.height : 0), 0), fps = med(PERF.frames) ? 1000 / med(PERF.frames) : 0;
         return `canvas memory (0.0.115): ${mb(CANVAS.px)} of pictures kept now, peak ${mb(CANVAS.peak)}, the screen's own ${mb(screens)}${CANVAS.cap < Infinity ? ` · test cap ${mb(CANVAS.cap)}` : ""} · ${IOS ? "iPad/iPhone budgets" : "full budgets"} · made ${CANVAS.made}, given again from the pool ${CANVAS.reused || 0} (the pool ${mb(poolPx)}), let go ${CANVAS.freed} · could not make ${CANVAS.fails}${CANVAS.fails ? ` (first ${ago(CANVAS.firstFail)}, last ${ago(CANVAS.lastFail)}, wanting ${(CANVAS.failPx / 1e6).toFixed(2)} Mpx)` : ""} · everything let go ${CANVAS.purges} times${CANVAS.lastPurge ? `, last ${CANVAS.lastPurge}` : ""} · ${fps.toFixed(0)} fps now${fps > 26 && fps < 34 ? " (a steady 30: Safari's Low Power Mode?)" : ""}`; })(),
       `canvas trouble kept in this browser from any visit: ${JSON.stringify(kept("canvasTrouble", null))}`,
-      `hazel: ${S.rules === "plain" ? "⚡ the rules in plain JavaScript · " : ""}${S.built ? `${S.built.ok ? "ready" : "NOT ready"}${S.built.compiled ? ", compiled" : ""}${S.built.threw ? ", threw: " + S.built.threw : ""}` : "not built"} · ${S.lib || "?"}`,
+      `hazel: ${S.hazelOff ? `⚠️ stopped at frame ${S.hazelOff.frame} (${S.hazelOff.why}), playing on in JavaScript · ` : ""}${S.rules === "plain" ? "⚡ the rules in plain JavaScript · " : ""}${S.built ? `${S.built.ok ? "ready" : "NOT ready"}${S.built.compiled ? ", compiled" : ""}${S.built.threw ? ", threw: " + S.built.threw : ""}` : "not built"} · ${S.lib || "?"}`,
       WATCH.errors.length ? "errors: " + WATCH.errors.map(e => `${e.msg}${e.where ? " @ " + e.where : ""} ×${e.n} (first ${ago(e.first)}, last ${ago(e.last)})`).join(" | ") : "errors: none",
     ];
     return lines.join("\n");
