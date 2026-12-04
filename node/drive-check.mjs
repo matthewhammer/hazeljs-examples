@@ -22,7 +22,8 @@ const BODY = `const catHero = () => false, sleepTry = () => false; const log = W
   const digOut = rec("digOut"), hurt = rec("hurt"), pickups = rec("pickups"), jellyPulsed = rec("jellyPulsed"), rideStep = rec("rideStep");
   const tailJS = rec("tailJS", W0.tail("js")), jellyJS = rec("jellyJS", W0.jelly("js")), flyJS = rec("flyJS", W0.fly("js"));
   const DVH = { fn: DV, mode: DV ? "act" : "js" }; const driveHz = () => !!DVH.fn;
-  ${grab(/  let DRIVES = null;\n  const drivesOf = [^\n]*\n[^\n]*\n/)}${grab(/  function gnomeStep\(h\) [^\n]*\n/)}${grab(/  function gnomeStep0\(h\) [^\n]*\n/)}${fn("gnomeStepJS")}
+  ${grab(/  let DRIVES = null;\n  const drivesOf = [^\n]*\n[^\n]*\n/)}  const FAST_VY = 200, openSky = () => false;
+${fn("gnomeStep")}${grab(/  function gnomeStep0\(h\) [^\n]*\n/)}${fn("gnomeStepJS")}
   ${grab(/  function jellyStep\(h\) [^\n]*\n/)}${fn("jellyStepJS")}${grab(/  function carpetStep\(h\) [^\n]*\n/)}${fn("carpetStepJS")}
   return { gnomeStep };`;
 const page = (DV, W0) => new Function("DV", "W0", BODY)(DV, W0);
