@@ -5281,7 +5281,14 @@
   function placeOfGnomeJS() { const g = S.g; if (!g) return "land"; if (S.ride && S.ride.on) return "ride";
     const gx = g.x / 1000, c = Math.max(0, Math.min(WW - 1, Math.floor(gx))), depth = g.y / 1000 - surf0[c];
     if (depth > 3 && S.villages.some(v => gx >= v.x0 - 1 && gx <= v.x1 + 1)) return "village"; if (depth > 4) return "under"; if (depth < -12) return "trees"; return "land"; }
-  function musicStep() { if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
+  function musicStep() { if (dreamMusic()) return; if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
+  // (2026-12-04; Matthew: "let's have a new dream time music that's dreamy, but still upbeat") in a dream, Dream drift
+  // (shared/chip.js), mixed in as the places' tunes are; out of it, the place's tune again
+  function dreamMusic() {
+    if (!(levelOf(S.level) || {}).dream) return false;
+    if (SND && SND.mix && SND.musicOn && !S.party && DJ.place !== "dream") { DJ.place = "dream"; DJ.dub = false; SND.mix("Dream drift"); }
+    return true;
+  }
   function musicStepJS() {
     if (!SND || !SND.mix || !SND.musicOn || S.party) return;
     const p = placeOfGnome(); if (p !== DJ.cand) { DJ.cand = p; DJ.candAt = S.frame; }
@@ -5699,6 +5706,19 @@
   // (over the world, under the HUD: night falling as the gnome sleeps, its moon and stars, as Messed Up Dress Up draws a night
   // sky (a pale moon with its seas, stars twinkling); and in a dream, every surface's colour washed in shifting rainbow blends,
   // the drawings as they are underneath)
+  // (2026-12-04; Matthew: "in the dream levels --- let's adjust the background to be nighttime, with stars and moon") a dream's sky:
+  // deep night blue down to violet, its stars twinkling, a big pale moon with its seas
+  function dreamSky(now, W, Hh) {
+    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "#0b1033"); g.addColorStop(0.6, "#2a1b5e"); g.addColorStop(1, "#4c2a7a"); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+    const R = seededR(777); for (let i = 0; i < 90; i++) { const sx = R(i) * W, sy = R(i + 100) * Hh * 0.8, tw = 0.5 + 0.5 * Math.sin(now / (280 + 220 * R(i + 200)) + i);
+      c.globalAlpha = tw; c.fillStyle = i % 7 ? "#fffbe6" : "#a5f3fc"; c.beginPath(); c.arc(sx, sy, Math.max(0.8, Hh * 0.0028 * (1 + R(i + 300))), 0, 7); c.fill(); }
+    const mx = W * 0.78, my = Hh * 0.18, mr = Hh * 0.075; c.globalAlpha = 1;
+    const glow = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 3); glow.addColorStop(0, "rgba(255,250,220,0.4)"); glow.addColorStop(1, "rgba(255,250,220,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 3, 0, 7); c.fill();
+    c.fillStyle = "#f8f4d8"; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
+    c.fillStyle = "rgba(180,175,150,0.45)"; for (const [ox, oy, rr] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.16], [-0.05, 0.38, 0.12], [0.35, -0.35, 0.09]]) { c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, rr * mr, 0, 7); c.fill(); }
+    c.restore();
+  }
   function moodLayer(now) {
     const n = S.night || 0, LV = levelOf(S.level) || {}; if (n <= 0 && !LV.dream) return;
     const c = ctx, W = cv.width, Hh = cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
@@ -5706,9 +5726,9 @@
       const sweep = (ang, sp, alpha, mode) => { const L = Math.hypot(W, Hh), dx = Math.cos(ang) * L, dy = Math.sin(ang) * L, o = ((t * sp) % 1);
         const gr = c.createLinearGradient(W / 2 - dx, Hh / 2 - dy, W / 2 + dx, Hh / 2 + dy); for (let k = 0; k <= 12; k++) gr.addColorStop(k / 12, P[(k + Math.floor(o * 12)) % P.length]);
         c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.fillStyle = gr; c.fillRect(0, 0, W, Hh); };
-      sweep(0.5 + Math.sin(t * 0.2) * 0.4, 0.15, 0.55, "color"); sweep(2.1 + Math.cos(t * 0.17) * 0.5, 0.11, 0.35, "overlay");
+      sweep(0.5 + Math.sin(t * 0.2) * 0.4, 0.15, 0.45, "color");   // (Matthew: "all is too dim at the moment behind that rainbow screen": the colour alone, which keeps each thing's brightness; the darkening overlay gone)
       for (let k = 0; k < 3; k++) { const bx = W * (0.5 + 0.4 * Math.sin(t * (0.3 + k * 0.13) + k * 2)), by = Hh * (0.5 + 0.35 * Math.cos(t * (0.25 + k * 0.11) + k)), r = Math.max(W, Hh) * 0.35;
-        const rg = c.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, P[(k * 2 + 1) % P.length]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "soft-light"; c.globalAlpha = 0.6; c.fillStyle = rg; c.fillRect(0, 0, W, Hh); }
+        const rg = c.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, P[(k * 2 + 1) % P.length]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "soft-light"; c.globalAlpha = 0.3; c.fillStyle = rg; c.fillRect(0, 0, W, Hh); }
       c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
     if (n > 0) { const k = n / NIGHT;
       c.globalAlpha = n; c.fillStyle = "#070b26"; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
@@ -6730,6 +6750,7 @@
   const skyView = (s, W, Hh, camX, camY, st) => ({ w: W, h: Hh, s, x: camX, y: camY, storm: st, drift: SKYC.drift });
   const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
   function skyLayer(now, s, W, Hh, camX, camY, st, mode = SKYH.mode) {
+    if ((levelOf(S.level) || {}).dream) { dreamSky(now, W, Hh); return; }   // (2026-12-04: a dream's sky is the night's)
     if (mode === "js" || !SKYH.fn) return skyLayerJS(now, s, W, Hh, camX, camY, st);
     const v = skyView(s, W, Hh, camX, camY, st), k = skyOfSeed();
     if (mode === "list") skyPaintList(SKYH.fn.shapes(v, k), W, Hh);

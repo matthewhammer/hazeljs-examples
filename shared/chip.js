@@ -390,7 +390,20 @@
         "a5 . c6 . f6 - e6 . d6 . c6 . a5 . . .",
         "b5 . d6 . g6 - f6 . e6 . d6 . b5 . . .",
         "c6 . e6 . g6 - e6 . c6 . e6 . g6 . c6 .",
-        "c6 - - - - - - - . . . . . . . ."] }] }];
+        "c6 - - - - - - - . . . . . . . ."] }] },
+    // (2026-12-04, Gnome world's dreams; Matthew: "let's have a new dream time music that's dreamy, but still upbeat") a house
+    // groove under soft open chords in F major (Fmaj7, Am, A#maj7, C; then Dm, A#maj7, F, C), the lead floating up in arpeggios
+    { name: "Dream drift", style: "house", bpm: 116, sections: [
+      { chords: ["Fmaj7", "Am", "A#maj7", "C"], lead: [
+        "a5 - c6 - f6 - e6 - c6 - a5 - . . c6 -",
+        "e5 - a5 - c6 - e6 - d6 - c6 - . . a5 -",
+        "d5 - f5 - a#5 - d6 - c6 - a#5 - . . a5 -",
+        "c6 - - - g5 - e5 - g5 - - - . . . ."] },
+      { chords: ["Dm", "A#maj7", "F", "C"], lead: [
+        "f5 - a5 - d6 - - - c6 - a5 - f5 - . .",
+        "f5 - a#5 - d6 - f6 - e6 - d6 - . . a#5 -",
+        "a5 - c6 - f6 - - - e6 - c6 - a5 - . .",
+        "g5 - - - c6 - - - e6 - - - . . . ."] }] }];
   // ---- a tune as steps: for every sixteenth, the notes that start on it (an instrument, a note, how many steps it lasts)
   const ARP = [0, 1, 2, 3, 2, 1, 2, 1];
   // (0.0.57) the bands under the lead, by a tune's style: what the bass, the chords and the drums play in a bar, put(k, note) on
