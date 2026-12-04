@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.399 (2026-12-04)
+
+- **Gnome world: a speed run for every level** (^ticket(963); Matthew: "an extended speed run bot that goes through all levels and collects all collectables (all rainbows, all coins, all things in each dream land) ... One for each level now. existing speedrun is 'dig run'; others are 'fly/dream runs' and 'cat run'"; "if there are two dream levels, then dream 1 and dream 2"). Under ⚙️ Play, beside ⛏️ Dig run (the speed run as it was): ✈️ Fly run, 🐱 Cat run, 💭 Dream 1 and 💭 Dream 2. Each goes to its level and, on the magic carpet, by the game's own keys, flies to the nearest thing left, fast as the dig run is; one it cannot reach in ten seconds is passed by and named at the end, with the count and the time. First runs: the fly run took all 253 coins and 17 rainbow clouds; dream 1 all 205 rings and 208 stars; dream 2 211 of 213 rings and all 220 stars (two rings near column 125 out of reach); the cat run 5 of 12 things (the others are in the gnome houses under the ground, where a carpet cannot go).
+- **Through a doorway on the magic carpet, the gnome could not move** (found by the fly run): the carpet came along, but the gnome was set down on the ground, the carpet in it. Now the gnome is lifted onto the carpet, as unrolling it does, or with no room there the carpet rolls up.
+
 ## 0.0.398 (2026-12-04)
 
 - **Gnome world: the cat level's animals are hybrid cats** (^ticket(964); M, by Matthew: "Each animal is a hybrid cat version of that animal -- birds have cat ears and cat tails, and similar for the others (if they already have ears, replace existing ears with cat ears; same for tail)"). In the cat level the wild bunnies are cat-bunnies (as Clover is: a cat's pointed ears and long tail on their own fur), the birds have cat ears and a cat's tail curling up behind, the frogs too, and the squirrels cat ears. Drawn by the page there (the Hazel pictures know no cats).

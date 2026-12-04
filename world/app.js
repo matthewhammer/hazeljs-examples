@@ -2390,6 +2390,7 @@
   // may dig), and out by that level's vortex. The vortex waits until the gnome has stepped away from it before it takes it
   // again; not on Clover (she stays in her world), and not in the speed run
   function vortexStep() {
+    levelRunStep();   // (2026-12-04: a level's own speed run, ^ticket(963))
     portalsStep();   // (2026-12-04: the level's other doorways first)
     ringsStep();   // (2026-12-04: a dream's rainbow rings)
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
@@ -2417,7 +2418,7 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on || !!S.quietTravel,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); forgetDreams(); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
   // (2026-12-04) Through by Hazel, and if that throws (its stack ran out restoring a level kept from a trip to M's cat level, with
   // all Hazel: "Stack_overflow"), the world as it was before the trip put back and the trip made again by the page's travelJS
   // (and no snapshot kept for it: with five levels, a whole world's copy on every trip was memory a long game could not spare;
@@ -5641,6 +5642,15 @@
   // waking, the night lifting)
   const dreamWay = (from, to) => { const home = S.sleep && S.sleep.phase === "dream" && (levelOf(from) || {}).dream && levelOf(S.sleep.from); S.quietTravel = !!home; return home ? S.sleep.from : to; };   // (waking, quietly: no welcome card)
   // (a dream is made again each time it is dreamt, so none is kept when the gnome leaves it: each kept level is its whole world)
+  // (2026-12-04; found by the fly run, and likely what players met flying through a doorway on the carpet: the carpet came along,
+  // the gnome was set down on the ground, and the carpet, in the ground, could not move. Now, the carpet out, the gnome lifted
+  // onto it as unrolling it does; with no room there, the carpet rolled up)
+  function carpetAfterTrip() {
+    const C = S.carpet, g = S.g; if (!C || !C.on || !g) return;
+    const y = g.y / 1000 - 0.35;
+    if (carpetHits(g.x / 1000, y)) { C.on = false; C.vx = C.vy = 0; return; }
+    C.vx = C.vy = 0; S.g = { ...g, y: Math.round(y * 1000), vx: 0, vy: 0, ground: false, climb: false };
+  }
   function forgetDreams() { for (const k of Object.keys(S.away || {})) if ((levelOf(k) || {}).dream) delete S.away[k]; }
   function wokeUp(from, to) {
     S.quietTravel = false; const Z = S.sleep; if (!Z || Z.phase !== "dream" || !(levelOf(from) || {}).dream || S.level !== to || !S.g) return;
@@ -5826,6 +5836,66 @@
         c.closePath(); c.fill(); c.stroke(); c.restore(); } }
     c.restore();
   }
+  // ---- (2026-12-04, ^ticket(963); Matthew: "an extended speed run bot that goes through all levels and collects all collectables
+  // (all rainbows, all coins, all things in each dream land). Let's have that as another speedrun button/plan. One for each level
+  // now. existing speedrun is 'dig run'; others are 'fly/dream runs' and 'cat run'"; "if there are two dream levels, then dream 1
+  // and dream 2") A level's run: to its level, on the magic carpet (had for the run), by the game's own keys, to the nearest thing
+  // left each time; one it cannot reach in ten seconds is passed by and named at the end, which is how a run finds where a player
+  // would stick. The fly run: the flying level's coins and rainbow clouds; dream 1 and dream 2: every ring and star; the cat run:
+  // every thing to find in the cat level. Fast, as the dig run is (the frame loop's steps while it runs)
+  const LEVEL_RUNS = { fly: { level: "2", name: "✈️ Fly run" }, cat: { level: "3", name: "🐱 Cat run" }, dream1: { level: "4", name: "💭 Dream 1 run" }, dream2: { level: "5", name: "💭 Dream 2 run" } };
+  const LRUN = { on: false, kind: "", cur: null, best: 1e9, still: 0, frames: 0, t0: 0, got: {}, missed: [], done: new Set(), climb: 0 };
+  function levelRunTargets(kind) {
+    const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
+    if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
+    else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
+    else { ringsHere().forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
+    return out;
+  }
+  function levelRunStart(kind) {
+    const R = LEVEL_RUNS[kind], h = H(); if (!R || !h || !S.g) return;
+    if (BOT.on) stopBot();
+    if (S.sleep) { S.sleep = null; S.night = 0; }
+    if (S.level !== R.level) travel(R.level);
+    S.note = null; S.carpet.have = true; if (S.ride) S.ride.on = false; if (S.jelly) S.jelly.on = false; if (S.tail) S.tail.on = false;
+    runCarpetOn();
+    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {} });
+    for (const T0 of levelRunTargets(kind)) LRUN.total[T0.what] = (LRUN.total[T0.what] || 0) + 1;
+    S.banner = { text: `${R.name}: every one, by carpet`, t: performance.now() }; levelRunButtons();
+  }
+  // (the carpet unrolled as R unrolls it, the gnome lifted onto it; with no room there, a tile up first)
+  function runCarpetOn() {
+    const C = S.carpet, g = S.g; if (!C || !g || C.on) return; C.have = true;
+    const y = g.y / 1000 - (g.ground || g.climb ? 0.35 : 0);
+    if (carpetHits(g.x / 1000, y)) { S.g = { ...g, y: g.y - 1000, vx: 0, vy: 0 }; return; }
+    C.on = true; C.vx = C.vy = 0; C.face = g.face < 0 ? -1 : 1;
+    S.g = { ...g, y: Math.round(y * 1000), vx: 0, vy: 0, ground: false, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
+  }
+  function levelRunStop(say) { LRUN.on = false; for (const k in S.keys) S.keys[k] = false; if (say) S.banner = { text: say, t: performance.now() }; levelRunButtons(); }
+  function levelRunStep() {
+    if (!LRUN.on || !S.g || S.faintAt) return;
+    const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.5, R = LEVEL_RUNS[LRUN.kind]; LRUN.frames++;
+    if (S.level !== R.level) { levelRunStop(`${R.name} stopped: left its level`); return; }
+    if (S.vortex) S.vortex.armed = false; for (const P of S.portals || []) P.armed = false;   // (no doorway takes a run out of its level)
+    if (S.carpet && !S.carpet.on) { runCarpetOn(); return; }
+    const left = levelRunTargets(LRUN.kind), dist = T0 => Math.hypot(T0.x - gx, T0.y - gy);
+    if (LRUN.cur && !left.some(T0 => T0.key === LRUN.cur.key)) { LRUN.done.add(LRUN.cur.key); LRUN.cur = null; }
+    if (!LRUN.cur) { if (!left.length) { const secs = (performance.now() - LRUN.t0) / 1000;
+        for (const [k, n] of Object.entries(LRUN.total)) LRUN.got[k] = n - LRUN.missed.filter(M => M.what === k).length;   // (every one taken on the way counted, not only those flown to)
+        const got = Object.entries(LRUN.got).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}${n === 1 || k.endsWith("s") ? "" : "s"}`).join(", ");
+        LRUN.result = { kind: LRUN.kind, got: { ...LRUN.got }, missed: LRUN.missed.slice(), frames: LRUN.frames, secs };
+        if (LRUN.missed.length) console.warn(`${R.name}: not reached`, LRUN.missed);
+        levelRunStop(`🏁 ${R.name}: ${got || "nothing left"} in ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, "0")}${LRUN.missed.length ? ` · ${LRUN.missed.length} not reached` : ""}`); return; }
+      LRUN.cur = left.reduce((a, b) => dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; }
+    const T0 = LRUN.cur, d = dist(T0);
+    if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
+    if (LRUN.still > 600) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
+    if (LRUN.still > 90 && !LRUN.climb) LRUN.climb = 60;   // (no nearer for a second and a half: up a while, over what is in the way)
+    const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
+    if (up) LRUN.climb--;
+    k.right = dx > 0.25; k.left = dx < -0.25; k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;
+  }
+  function levelRunButtons() { for (const kind of Object.keys(LEVEL_RUNS)) { const b = $("run-" + kind); if (b) b.setAttribute("aria-pressed", LRUN.on && LRUN.kind === kind ? "true" : "false"); } }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }
   // ---- wild: begin (^ticket(908), 0.0.200: node/wild-check.mjs reads the page's wild from here to its end, with drawFrog and drawBug)
   // The frogs on land, the birds, the bugs: the all-JavaScript app's, the baseline the frogs and bugs in Hazel (world/draw/Wild.hz)
@@ -8724,7 +8794,7 @@
     // so a frame whose drawing took more than 4.7 ms missed the screen's sixtieth of a second, and on a big screen or a busy
     // laptop the run went at 30 frames a second. Now its steps take what a frame leaves after its drawing (smoothed): 14 ms in
     // all, at least 4 ms of steps and at most 12; the run goes a little slower where drawing costs more, and keeps 60
-    try { if (BOT.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && BOT.on && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { console.error(e); if (hazelStopped(e)) { drawStatus(); return; } S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); return; }
+    try { if (BOT.on || LRUN.on) { const tq = performance.now(), budget = Math.max(4, Math.min(12, 14 - (PERF.drawAvg || 4))); PERF.stepBudget = budget; while (performance.now() - tq < budget && (BOT.on || LRUN.on) && !(S.tourSlow && n >= S.tourSlow)) { one(h); camStep(); n++; } acc = 0; } else while (acc >= 1 && n < 4) { lerpKeep(); one(h); camStep(); acc -= 1; n++; } } catch (e) { console.error(e); if (hazelStopped(e)) { drawStatus(); return; } S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); return; }
     if (n >= 4 && !BOT.on) acc = 0;
     const tms = performance.now() - tt; PERF.ticks.push(tms); if (PERF.ticks.length > 60) PERF.ticks.shift();
     PERF.bots.push(PERF.botAcc); if (PERF.bots.length > 60) PERF.bots.shift();   // (0.0.299; Matthew: "the FPS hud never lists the speedrun bot as a main cost --- is that accurate?": its share of the world's time, each frame)
@@ -8815,7 +8885,8 @@
         digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0, rng: 1 + Math.floor(Math.random() * 0x7ffffffe) }); BOT.skipMap.fill(0);
       b.setAttribute("aria-pressed", "true"); $("run").setAttribute("aria-pressed", "false");
       S.banner = { text: `🕳️ Dig everything!${got.length ? ` ${got.join(" ")} yours` : ""}`, t: performance.now() + 1500 }; b.blur(); }); }
-  { const b = $("run"); if (b) b.addEventListener("click", () => { if (!BOT.on && S.level !== "1") { S.banner = { text: "🏃 The speed run tours the first world: the 🌀 vortex at the far left goes home", t: performance.now() }; b.blur(); return; }   // (0.0.140)
+  for (const kind of Object.keys(LEVEL_RUNS)) { const b = $("run-" + kind); if (b) b.addEventListener("click", () => { if (LRUN.on && LRUN.kind === kind) levelRunStop(`${LEVEL_RUNS[kind].name} stopped`); else levelRunStart(kind); b.blur(); }); }   // (2026-12-04, ^ticket(963))
+  { const b = $("run"); if (b) b.addEventListener("click", () => { if (LRUN.on) levelRunStop(); if (!BOT.on && S.level !== "1") { S.banner = { text: "🏃 The speed run tours the first world: the 🌀 vortex at the far left goes home", t: performance.now() }; b.blur(); return; }   // (0.0.140)
       BOT.on = !BOT.on; BOT.paused = false; b.setAttribute("aria-pressed", String(BOT.on)); const dg = $("digall"); if (dg) dg.setAttribute("aria-pressed", "false");
       if (BOT.on) { Object.assign(BOT, { phase: "", queue: [], cur: null, path: [], k: 0, skipped: [], skipOf: [], retry: "", frames: 0, t0: performance.now(), items: 0, parts: 0, partsAll: 0, gems: 0, gemsAll: 0, report: null, digAll: 0, digLeft: 0, skipN: 0, digPass: 1, digT0: 0, chunks: 0, sayAt: 0 }); BOT.skipMap.fill(0); S.banner = { text: "🏃 Speed run: every thing, every part of every big tree, every gem", t: performance.now() }; }
       else for (const k in S.keys) S.keys[k] = false; b.blur(); }); }
@@ -10037,7 +10108,7 @@
   if (Q.has("test")) Object.assign(window.WorldTest, { rideToggle, nearClover, errors: () => WATCH.errors.slice(), ALL });   // (2026-12-01: node/world-run.mjs)
   if (Q.has("test")) Object.assign(window.WorldTest, { jellyJS, jellyStep, jellyToggle, jellyGlow, drawJelly });   // (0.0.146)
   // (0.0.140: the levels: one built fresh, as the level check reads it; the vortex's journey)
-  if (Q.has("test")) Object.assign(window.WorldTest, { rings: () => RINGS, ringsHere, ringsStep,   // (2026-12-04: a dream's rings and stars)
+  if (Q.has("test")) Object.assign(window.WorldTest, { rings: () => RINGS, ringsHere, ringsStep, LRUN, levelRunStart, levelRunStop, levelRunTargets,   // (2026-12-04: a dream's rings and stars)
     LEVELS, levelOf, travel, vortexStep, rainbowsStep, catHeadFound, digOK,
     freshLevel: id => { S.level = String(id); S.seed = levelOf(id).seed; S.away = {}; S.points = 0; build(H(), S.seed); digButton(); return S.level; } });   // (0.0.127: the caverns)
   if (Q.has("test")) Object.assign(window.WorldTest, { waterSame, waterPasses, waterPassesRef, WATER, PORES, FLOW, CLING, root });   // (^ticket(904))
