@@ -19,7 +19,7 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0, app.indexOf("\n  }\n", k0) + 5) + "\nreturn preambleFor;")();
 const SRC = [grab(/  const caveHash = [^\n]*\n/), grab(/  const seededR = [^\n]*\n/), ...["caveLifeJS", "holdRiverJS", "dropStonesJS", "lerpOnJS", "lerpOffJS", "tailToggleJS", "skyLightningJS", "skyCloudsJS"].map(fn),
   grab(/  const MSH = [\s\S]*?\n  function skyClouds\(\) [^\n]*\n/)].join("");
-const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT = W0.BOT, LERP = W0.LERP, SKYC = W0.SKYC, mat = W0.mat, bg = W0.bg, wat = W0.wat;
+const BODY = `const camTop = () => 0, log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, BOT = W0.BOT, LERP = W0.LERP, SKYC = W0.SKYC, mat = W0.mat, bg = W0.bg, wat = W0.wat;
   const AIR = 0, SOIL = 1, GRANITE = 7, B_NONE = 0, B_CAVE = 5, QEPS = 1e-4, VW = 10, VH = 6, modeOf = () => "js", partsBuild = () => null;
   const surf0 = new Int32Array(24), greatBox = () => ({}), sway = () => 0, ladderTree = () => null, tallBox = () => ({});   // (batch 2's, not used here)
   const CLOUD_DEPTHS = [{ par: 0.3, n: 19, w: 3.2, a: 0.7 }, { par: 0.5, n: 34, w: 5, a: 0.86 }, { par: 0.72, n: 37, w: 7.5, a: 1 }];
