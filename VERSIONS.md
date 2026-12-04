@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.402 (2026-12-04)
+
+- **Gnome world: no more freeze going from the cat level into the flying level** (^ticket(965); Matthew in Firefox: "frozen game --- does not let me take a snapshot", "oh, it unfroze, eventually", "stuck in bush again"). Under 🌰 Most Hazel, Hazel's travel (step/Travel.hz) took 13 seconds on that trip and ran out of memory, and the page's travel takes 0.3; every trip is now the page's (Hazel's again with ?travelhz) while Travel.hz is looked into. And after Hazel stops and the game goes on in JavaScript, a later throw skips that frame instead of stopping the game for good (the second one had frozen it, from a Hazel part still on); the 🐞 report counts them.
+
 ## 0.0.401 (2026-12-04)
 
 - **Gnome world: the cat level's beavers, ducks and swans are cats too** (^ticket(964); Matthew: "the beavers and ducks are not cat like yet --- in the cat level"). The beavers have a cat's ears and tail in place of their round ears and flat tail; the ducks and swans cat ears and a cat's tail. Drawn by the page in the cat level.
