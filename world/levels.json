@@ -654,7 +654,35 @@
    ],
    "label": "Cat level",
    "icon": "🐱",
-   "hello": "🐱 The cat level, M's level: no digging here, but lots to explore"
+   "hello": "🐱 The cat level, M's level: no digging here, but lots to explore",
+   "built": {
+    "version": "0.0.392",
+    "by": "the level check's run on 0.0.391 and again on 0.0.392 (hazeljs-examples' world save check, 2026-12-04): the cat level as made, both fresh builds the same in all 22 parts, the cat level's climbable trees (catTreeMask) in treeMask",
+    "parts": {
+     "seed": 333,
+     "gemTotal": 313,
+     "rand": 472091712,
+     "ground": "f5b90013",
+     "back": "26ea723f",
+     "built": "4e7afb4",
+     "gems": "43047e5d",
+     "stones": "dbda39c5",
+     "slopes": "f7d0c901",
+     "tops": "fe73456d",
+     "water": "99d3c299",
+     "surface": "ed887dc",
+     "treeMask": "108acba4",
+     "rivers": "20098e2d",
+     "dams": "40569d7e",
+     "things": "83ed57d1",
+     "heartItems": "99e87cae",
+     "trees": "93de5108",
+     "beavers": "b5c40584",
+     "boulders": "24b25159",
+     "villagers": "8375561d",
+     "level": "7630be39"
+    }
+   }
   }
  }
 }
