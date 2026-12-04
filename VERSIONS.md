@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.407 (2026-12-04)
+
+- **Gnome world: the dreams fast again** (Matthew: "the dream level looks really good, but now it's way too slow ... under 10FPS"; "or maybe it's the sound event system --- it chokes on the huge coin rings"; "make them less frequent?"). The rainbow wash, three or four full-screen blends drawn each frame and most of a dream's cost, is now a layer over the canvas that the browser's compositor blends (CSS mix-blend-mode: color, moved by a CSS animation): no drawing at all (it now tints the HUD too, its brightness kept). The fireflies are stamped from twelve glows made once (28 of them, not 46); each ring is one colour going round the rainbow, not a gradient made each frame; a ring's horn stab sounds at most every 120 ms, and many taken at once throw fewer sparks. A dream's drawing measured 3.4 ms a frame in the browser pane, from 18-33 ms.
+
 ## 0.0.406 (2026-12-04)
 
 - **Gnome world: 🏆 trophies** (^ticket(966); Matthew: "a trophy button next to the settings button --- it gives a pop up showing: total constellations, over all dream sequences (even if our jump gets reset); total rings; total gems; total rainbows; total cat heads"; "how many minutes of gameplay have happened for that save file too"; "the save file accumulates all of this stuff"; "a list of versions (and minutes for each). That could be helpful for me helping the kids, or just a fun way to remember our time, over time"). A 🏆 beside ⚙️ opens the save's totals: minutes played, constellations, stars, rings, gems, rainbow clouds, cat heads, coins, and the minutes played in each version. They are kept in the save and the world this browser keeps, and go along through doorways and dreams.

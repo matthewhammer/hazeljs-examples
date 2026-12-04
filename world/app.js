@@ -5709,6 +5709,14 @@
   // the drawings as they are underneath)
   // (2026-12-04; Matthew: "in the dream levels --- let's adjust the background to be nighttime, with stars and moon") a dream's sky:
   // deep night blue down to violet, its stars twinkling, a big pale moon with its seas
+  // (a firefly's glow, made once for each of twelve hues and stamped: a radial gradient made fresh for each firefly each frame had cost)
+  const FIREFLY = [];
+  function fireflySprite(k) {
+    if (FIREFLY[k]) return FIREFLY[k];
+    const cv2 = newCanvas(64, 64), g = cv2.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, `hsla(${k * 30},100%,65%,0.6)`); gr.addColorStop(1, `hsla(${k * 30},100%,65%,0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(32, 32, 4.8, 0, 7); g.fill(); return (FIREFLY[k] = cv2);
+  }
   function dreamSky(now, W, Hh) {
     const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "#0b1033"); g.addColorStop(0.6, "#2a1b5e"); g.addColorStop(1, "#4c2a7a"); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
@@ -5720,26 +5728,32 @@
     c.fillStyle = "rgba(180,175,150,0.45)"; for (const [ox, oy, rr] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.16], [-0.05, 0.38, 0.12], [0.35, -0.35, 0.09]]) { c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, rr * mr, 0, 7); c.fill(); }
     c.restore();
   }
+  // (2026-12-04: the dream's rainbow wash, which had been three or four full-screen blends drawn each frame and the most of a dream's
+  // cost, is now a layer over the canvas that the browser's compositor blends (mix-blend-mode: color, its gradient moved by a CSS
+  // animation): no drawing at all. Shown in a dream, hidden out of one; laid over the canvas where it is on the page)
+  const DREAM_WASH = { el: null, kind: "" };
+  function dreamWash(kind) {
+    if (!kind) { if (DREAM_WASH.el && DREAM_WASH.kind) { DREAM_WASH.el.style.display = "none"; DREAM_WASH.kind = ""; } return; }
+    if (!DREAM_WASH.el) { const st = document.createElement("style"); st.textContent = "@keyframes gw-dream-wash { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }"; document.head.append(st);
+      const el = DREAM_WASH.el = document.createElement("div"); el.setAttribute("aria-hidden", "true");
+      Object.assign(el.style, { position: "fixed", pointerEvents: "none", mixBlendMode: "color", opacity: "0.45", backgroundSize: "300% 300%", animation: "gw-dream-wash 14s linear infinite", zIndex: "1" }); document.body.append(el); }
+    const el = DREAM_WASH.el, r = cv.getBoundingClientRect();
+    if (DREAM_WASH.kind !== kind) { const P = kind === "out" ? ["#22d3ee", "#a3e635", "#818cf8", "#f0abfc", "#34d399", "#60a5fa"] : ["#f472b6", "#fb923c", "#c084fc", "#facc15", "#f43f5e", "#a78bfa"];
+      el.style.backgroundImage = `linear-gradient(115deg, ${[...P, ...P, P[0]].join(", ")})`; el.style.display = "block"; DREAM_WASH.kind = kind; }
+    const box = `${r.left}|${r.top}|${r.width}|${r.height}`; if (DREAM_WASH.box !== box) { DREAM_WASH.box = box; Object.assign(el.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); }
+  }
   function moodLayer(now) {
-    const n = S.night || 0, LV = levelOf(S.level) || {}; if (n <= 0 && !LV.dream) return;
+    const n = S.night || 0, LV = levelOf(S.level) || {}; if (!LV.dream) dreamWash(""); if (n <= 0 && !LV.dream) return;
     const c = ctx, W = cv.width, Hh = cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-    if (LV.dream) { const t = now / 1000, P = LV.dream === "out" ? ["#22d3ee", "#a3e635", "#818cf8", "#f0abfc", "#34d399", "#60a5fa"] : ["#f472b6", "#fb923c", "#c084fc", "#facc15", "#f43f5e", "#a78bfa"];
-      const sweep = (ang, sp, alpha, mode) => { const L = Math.hypot(W, Hh), dx = Math.cos(ang) * L, dy = Math.sin(ang) * L, o = ((t * sp) % 1);
-        const gr = c.createLinearGradient(W / 2 - dx, Hh / 2 - dy, W / 2 + dx, Hh / 2 + dy); for (let k = 0; k <= 12; k++) gr.addColorStop(k / 12, P[(k + Math.floor(o * 12)) % P.length]);
-        c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.fillStyle = gr; c.fillRect(0, 0, W, Hh); };
-      sweep(0.5 + Math.sin(t * 0.2) * 0.4, 0.15, 0.45, "color");   // (Matthew: "all is too dim at the moment behind that rainbow screen": the colour alone, which keeps each thing's brightness; the darkening overlay gone)
-      for (let k = 0; k < 3; k++) { const bx = W * (0.5 + 0.4 * Math.sin(t * (0.3 + k * 0.13) + k * 2)), by = Hh * (0.5 + 0.35 * Math.cos(t * (0.25 + k * 0.11) + k)), r = Math.max(W, Hh) * 0.35;
-        const rg = c.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, P[(k * 2 + 1) % P.length]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "soft-light"; c.globalAlpha = 0.3; c.fillStyle = rg; c.fillRect(0, 0, W, Hh); }
-      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+    dreamWash(LV.dream);   // (2026-12-04; Matthew: "now it's way too slow ... Can we do it cheaper somehow?": the rainbow wash by the browser's compositor)
+    if (LV.dream) { const t = now / 1000;
       // (2026-12-04; Matthew: "let's have fireflies in the dream levels --- rainbow colored ones") over the wash, so they glow at full
       // brightness: drifting, each blinking on and off at its own pace, its colour going round the rainbow; moving a little with the view
       const R = seededR(S.seed * 13 + 5), sc = Math.max(W, Hh) / 40, cx = S.cam.x * T * 0.5, cy = S.cam.y * T * 0.3;
-      for (let i = 0; i < 46; i++) { const blink = Math.sin(t * (0.8 + R(i + 300) * 1.4) + i * 2.3); if (blink < -0.2) continue;
+      for (let i = 0; i < 28; i++) { const blink = Math.sin(t * (0.8 + R(i + 300) * 1.4) + i * 2.3); if (blink < -0.2) continue;
         const x = (((R(i) * W * 1.4 - cx + Math.sin(t * 0.37 + i) * W * 0.06) % W) + W) % W, y = (((R(i + 100) * Hh - cy + Math.cos(t * 0.29 + i * 1.7) * Hh * 0.05) % Hh) + Hh) % Hh;
-        const a = Math.min(1, (blink + 0.2) * 1.4), col = `hsl(${(t * 50 + i * 47) % 360},100%,65%)`, r = sc * (0.25 + 0.15 * R(i + 200));
-        const glow = c.createRadialGradient(x, y, 0, x, y, r * 4); glow.addColorStop(0, col); glow.addColorStop(1, "rgba(0,0,0,0)");
-        c.globalAlpha = a * 0.55; c.fillStyle = glow; c.beginPath(); c.arc(x, y, r * 4, 0, 7); c.fill();
-        c.globalAlpha = a; c.fillStyle = "#fffbe6"; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.fill(); }
+        const a = Math.min(1, (blink + 0.2) * 1.4), r = sc * (0.25 + 0.15 * R(i + 200)), spr = fireflySprite(Math.floor(((t * 50 + i * 47) % 360) / 30));
+        c.globalAlpha = a; c.drawImage(spr, x - r * 4, y - r * 4, r * 8, r * 8); }
       c.globalAlpha = 1; }
     if (n > 0) { const k = n / NIGHT;
       c.globalAlpha = n; c.fillStyle = "#070b26"; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
@@ -5820,9 +5834,12 @@
   // (2026-12-04; Matthew: "let's animate the collection action for each to celebrate getting a star, or ring") sparks flung out from
   // where it was taken, in the rainbow's colours or a star's golds, falling as they fade
   // (the horn stab on the song's chord, ../shared/chip.js stab; the plain gem chime where the chip has none; never in the way of the game)
-  function hornStab(kind, i) { if (!SND) return; try { if (SND.stab) SND.stab(kind, i); else SND.gem(); } catch (e) { console.warn("stab:", e); } }
+  // (2026-12-04; Matthew: "or maybe it's the sound event system --- it chokes on the huge coin rings"; "make them less frequent?") a
+  // ring's stab at most every 120 ms, a run of rings taken together sounding as a rhythm, not a pile of voices
+  let STAB_AT = -1e9;
+  function hornStab(kind, i) { if (!SND) return; if (kind === "ring") { const t = performance.now(); if (t - STAB_AT < 120) return; STAB_AT = t; } try { if (SND.stab) SND.stab(kind, i); else SND.gem(); } catch (e) { console.warn("stab:", e); } }
   function celebrate(x, y, n, rainbow) {
-    if (LINE) return;
+    if (LINE) return; if (S.parts.length > 160) n = Math.min(n, 3);   // (2026-12-04: many taken at once, fewer sparks each)
     for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + Math.random() * 0.4, v = 0.06 + Math.random() * 0.07;   // (not the world's rand: a save keeps that)
       S.parts.push({ fire: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.04, life: 26 + Math.random() * 18, life0: 44, col: rainbow ? `hsl(${(j * 360 / n + performance.now() / 6) % 360},95%,60%)` : ["#fde047", "#fef3c7", "#f59e0b", "#ffffff"][j % 4] }); }
   }
@@ -5838,7 +5855,7 @@
         for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 4) % 360},95%,62%)`; c.beginPath(); c.arc(x, ry, r * (1.8 + b * 2.6) + j * 0.04 * s, j * 1.047, j * 1.047 + 0.8); c.stroke(); }
         c.globalAlpha = 1; continue; }
       const spin = Math.cos(now / 380 + Q.k * 0.7), w = Math.max(0.12, Math.abs(spin)) * r, h0 = (now / 12 + Q.k * 37) % 360;
-      const gr = c.createLinearGradient(x - r, y - r, x + r, y + r); for (let j = 0; j <= 6; j++) gr.addColorStop(j / 6, `hsl(${(h0 + j * 60) % 360},95%,60%)`);
+      const gr = `hsl(${Math.round(h0)},95%,60%)`;   // (2026-12-04: one colour a ring, going round the rainbow, instead of a gradient made for each ring each frame)
       c.globalAlpha = 0.25; c.strokeStyle = gr; c.lineWidth = 0.26 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();   // (a soft glow)
       c.globalAlpha = 1; c.lineWidth = 0.12 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();
       c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 0.035 * s; c.beginPath(); c.ellipse(x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke(); }
