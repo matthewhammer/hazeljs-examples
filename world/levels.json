@@ -722,7 +722,35 @@
    },
    "label": "Dream",
    "icon": "💭",
-   "hello": "💭 A dream, from a bed in the gnome house! Find the ☀️ wake-up portal to go back"
+   "hello": "💭 A dream, from a bed in the gnome house! Find the ☀️ wake-up portal to go back",
+   "built": {
+    "version": "0.0.394",
+    "by": "the level check's run on 0.0.394 (hazeljs-examples' world save check, 2026-12-04): the dream as made, both fresh builds the same in all 22 parts",
+    "parts": {
+     "seed": 404,
+     "gemTotal": 338,
+     "rand": 135440384,
+     "ground": "87f938c3",
+     "back": "502bb8d6",
+     "built": "c50a3420",
+     "gems": "10929893",
+     "stones": "74da63af",
+     "slopes": "7984c659",
+     "tops": "9e7e1f87",
+     "water": "d9c49d4c",
+     "surface": "a47dd067",
+     "treeMask": "b946bac3",
+     "rivers": "f64c8372",
+     "dams": "40569d7e",
+     "things": "f5d8cb0a",
+     "heartItems": "dccddb28",
+     "trees": "342cb3f2",
+     "beavers": "9cd613a4",
+     "boulders": "f170d248",
+     "villagers": "cdc59901",
+     "level": "63eabfed"
+    }
+   }
   },
   "5": {
    "name": "The outside dream",
@@ -746,7 +774,35 @@
    },
    "label": "Dream",
    "icon": "💭",
-   "hello": "💭 A dream, from the tent! Find the ☀️ wake-up portal to go back"
+   "hello": "💭 A dream, from the tent! Find the ☀️ wake-up portal to go back",
+   "built": {
+    "version": "0.0.394",
+    "by": "the level check's run on 0.0.394 (hazeljs-examples' world save check, 2026-12-04): the dream as made, both fresh builds the same in all 22 parts",
+    "parts": {
+     "seed": 505,
+     "gemTotal": 351,
+     "rand": 682323968,
+     "ground": "d4dd1976",
+     "back": "f12ceeb5",
+     "built": "aeb3202",
+     "gems": "2110dd0b",
+     "stones": "f80af296",
+     "slopes": "55fa9a6b",
+     "tops": "ffc3e075",
+     "water": "38e4f778",
+     "surface": "42369756",
+     "treeMask": "6d80dfac",
+     "rivers": "49c880ba",
+     "dams": "40569d7e",
+     "things": "e4cf5d17",
+     "heartItems": "2863be95",
+     "trees": "e8dca530",
+     "beavers": "38a74ba1",
+     "boulders": "69aaa721",
+     "villagers": "cdc59901",
+     "level": "55bd98a"
+    }
+   }
   }
  }
 }
