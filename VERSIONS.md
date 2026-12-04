@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.406 (2026-12-04)
+
+- **Gnome world: 🏆 trophies** (^ticket(966); Matthew: "a trophy button next to the settings button --- it gives a pop up showing: total constellations, over all dream sequences (even if our jump gets reset); total rings; total gems; total rainbows; total cat heads"; "how many minutes of gameplay have happened for that save file too"; "the save file accumulates all of this stuff"; "a list of versions (and minutes for each). That could be helpful for me helping the kids, or just a fun way to remember our time, over time"). A 🏆 beside ⚙️ opens the save's totals: minutes played, constellations, stars, rings, gems, rainbow clouds, cat heads, coins, and the minutes played in each version. They are kept in the save and the world this browser keeps, and go along through doorways and dreams.
+
 ## 0.0.405 (2026-12-04)
 
 - **Gnome world: rainbow fireflies in the dreams** (Matthew: "let's have fireflies in the dream levels --- rainbow colored ones"). Over the dream's rainbow wash, so they glow at full brightness: drifting, each blinking at its own pace, its colour going round the rainbow, moving a little with the view.

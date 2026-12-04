@@ -2390,6 +2390,7 @@
   // may dig), and out by that level's vortex. The vortex waits until the gnome has stepped away from it before it takes it
   // again; not on Clover (she stays in her world), and not in the speed run
   function vortexStep() {
+    trophyWatch();   // (2026-12-04, ^ticket(966): the save's totals)
     levelRunStep();   // (2026-12-04: a level's own speed run, ^ticket(963))
     portalsStep();   // (2026-12-04: the level's other doorways first)
     ringsStep();   // (2026-12-04: a dream's rainbow rings)
@@ -2418,7 +2419,7 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on || !!S.quietTravel,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level, boost = S.jumpBoost | 0, sleep = S.sleep; to = dreamWay(from, to); if (travelHz() && TRAVEL_HZ_OK) travelHzSafe(to); else travelJS(to); S.jumpBoost = boost; S.sleep = sleep; arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }
+  function travel(to) { const from = S.level, boost = S.jumpBoost | 0, sleep = S.sleep, tro = S.trophies; to = dreamWay(from, to); if (travelHz() && TRAVEL_HZ_OK) travelHzSafe(to); else travelJS(to); S.jumpBoost = boost; S.sleep = sleep; S.trophies = tro || {}; arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }
   // (2026-12-04, ^ticket(965); Matthew's Firefox froze for seconds going from the cat level into the flying level, then ran out of
   // memory: Hazel's travel took 13 s and threw there, the page's 0.3 s. Every trip by the page's travelJS till Travel.hz is found out)
   const TRAVEL_HZ_OK = Q.has("travelhz");   // (2026-12-04: arriveBy, out by the doorway that leads back)
@@ -5805,14 +5806,14 @@
     const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
     for (const Q of ringsHere()) { if (Q.taken || Q.hidden || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
       Q.taken = true; Q.at = now; S.points = (S.points | 0) + 10; S.ringsGot = (S.ringsGot | 0) + 1;
-      popWord(`🌈 +10`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); }
+      popWord(`🌈 +10`, Q.x, Q.y - 0.8); trophy("rings"); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); }
     for (const K of RINGS.stars || []) { if (K.done) continue;
       for (const Q of K.stars) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
-        Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
+        Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); trophy("stars"); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
       if (K.stars.every(Q => Q.taken)) { K.done = true; K.at = now; S.points = (S.points | 0) + 100;   // (the whole constellation: its name, and a bonus)
         // (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and
         // planets shooting out") each one doubles how high the gnome jumps (its take-off speed by √2), with no limit, till it wakes
-        S.jumpBoost = (S.jumpBoost | 0) + 1;   // (Matthew: "No max multiplier please")
+        S.jumpBoost = (S.jumpBoost | 0) + 1; trophy("constellations");   // (Matthew: "No max multiplier please")
         S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100 · jumps ${Math.pow(2, S.jumpBoost)}× as high`, t: now };
         for (const Q of K.stars) celebrate(Q.x, Q.y, 6, false); setTimeout(() => hornStab("all", K.k), 260); } }
   }
@@ -5946,6 +5947,36 @@
     k.right = dx > 0.25; k.left = dx < -0.25; k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;
   }
   function levelRunButtons() { for (const kind of Object.keys(LEVEL_RUNS)) { const b = $("run-" + kind); if (b) b.setAttribute("aria-pressed", LRUN.on && LRUN.kind === kind ? "true" : "false"); } }
+  // ---- (2026-12-04, ^ticket(966); Matthew: "a trophy button next to the settings button --- it gives a pop up showing: total
+  // constellations, over all dream sequences (even if our jump gets reset); total rings; total gems; total rainbows; total cat heads;
+  // Another other thing we can collect (not a power up, but a collectable that's given in multiples)"; "how many minutes of gameplay
+  // have happened for that save file too"; "the save file accumulates all of this stuff") The save's totals (S.trophies, in the save
+  // and the world this browser keeps, carried through doorways): rings, stars and constellations counted where taken; gems, cat heads,
+  // coins and rainbow clouds by watching each level's own counts go up step by step (the same whether Hazel or the page took them);
+  // and the steps played, for the minutes
+  const trophy = (k, n = 1) => { const T0 = S.trophies || (S.trophies = {}); T0[k] = (T0[k] | 0) + n; };
+  const TW = { level: null };
+  const PAGE_VERSION = () => ((document.querySelector('meta[name="version"]') || {}).content || ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/.*[?&]v=/, "") || "?");
+  function trophyWatch() {
+    if (!S.g) return;
+    const cat = (S.items || []).filter(t => t.kind === "cathead" && t.taken).length, coins = (S.coins || []).filter(C => C.taken).length, gems = S.found | 0;
+    if (TW.level !== S.level || TW.seed !== S.seed || S.frame < (TW.frame | 0)) { Object.assign(TW, { level: S.level, seed: S.seed, frame: S.frame, cat, coins, gems, rb: (S.rainbows || []).map(R => !!R.gone) }); return; }
+    if (gems > TW.gems) trophy("gems", gems - TW.gems); if (cat > TW.cat) trophy("catHeads", cat - TW.cat); if (coins > TW.coins) trophy("coins", coins - TW.coins);
+    (S.rainbows || []).forEach((R, i) => { if (R.gone && !TW.rb[i]) trophy("rainbows"); TW.rb[i] = !!R.gone; });
+    Object.assign(TW, { frame: S.frame, cat, coins, gems }); trophy("frames");
+    // (Matthew: "give a list of versions (and minutes for each). That could be helpful for me helping the kids, or just a fun way to
+    // remember our time, over time") the steps played in each version of the game, in this save
+    const T0 = S.trophies, vs = T0.versions || (T0.versions = {}), ver = PAGE_VERSION(); vs[ver] = (vs[ver] | 0) + 1;
+  }
+  function showTrophies() {
+    const T0 = S.trophies || {}, n = k => (T0[k] | 0).toLocaleString(), mins = Math.floor((T0.frames | 0) / 3600);
+    const text = [`⏱️ ${mins} minute${mins === 1 ? "" : "s"} of play in this save`, `✨ ${n("constellations")} constellations`, `⭐ ${n("stars")} stars`, `💍 ${n("rings")} rings`,
+      `💎 ${n("gems")} gems`, `🌈 ${n("rainbows")} rainbow clouds`, `🐱 ${n("catHeads")} cat heads`, `🪙 ${n("coins")} coins`].join(" · ")
+      + " · 🏷️ by version: " + (Object.entries(T0.versions || {}).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([v, f]) => `${v}: ${Math.round(f / 3600)} min`).join(", ") || "none yet");
+    const PZ = pauser(); if (PZ && PZ.say) { for (const k in S.keys) S.keys[k] = false; PZ.say({ title: "🏆 Trophies", text, read: readNote, close: () => {} }); }
+    else S.banner = { text: "🏆 " + text, t: performance.now() };
+  }
+  { const b = document.getElementById("trophy-btn"); if (b) b.addEventListener("click", () => { showTrophies(); b.blur(); }); }
   function drawWild(s, now, c0, c1, r0, r1) { wildLayer(s, now, c0, c1, r0, r1); }
   // ---- wild: begin (^ticket(908), 0.0.200: node/wild-check.mjs reads the page's wild from here to its end, with drawFrog and drawBug)
   // The frogs on land, the birds, the bugs: the all-JavaScript app's, the baseline the frogs and bugs in Hazel (world/draw/Wild.hz)
@@ -9188,7 +9219,7 @@
       jelly: { have: !!(S.jelly && S.jelly.have), on: !!(S.jelly && S.jelly.on), face: S.jelly && S.jelly.face < 0 ? -1 : 1 },   // (0.0.146; 0.0.152: had)
       tail: { have: !!(S.tail && S.tail.have), on: !!(S.tail && S.tail.on) },
       ...(S.rules === "plain" ? { rules: "plain" } : {}),
-      level: S.level, levelV: (levelOf(S.level) || {}).v | 0, away: S.away, points: S.points | 0, jumpBoost: S.jumpBoost | 0, sleep: S.sleep ? { ...S.sleep } : null, rainbows: (S.rainbows || []).map(R => [R.gone ? 1 : 0, R.back | 0]),
+      level: S.level, levelV: (levelOf(S.level) || {}).v | 0, away: S.away, points: S.points | 0, jumpBoost: S.jumpBoost | 0, sleep: S.sleep ? { ...S.sleep } : null, trophies: { ...(S.trophies || {}) }, rainbows: (S.rainbows || []).map(R => [R.gone ? 1 : 0, R.back | 0]),
       coins: (S.coins || []).map(C => (C.taken ? 1 : 0)).join(""),   // (0.0.147)   // (0.0.140)   // (0.0.133: ⚡, kept in the save once chosen)
       tiles: tileBytes() };
   }
@@ -9220,7 +9251,7 @@
         restore(h, { ...d.away["1"], level: "1", away, staleDone: true, hearts: d.hearts, points: d.points });
         travel(String(d.level)); return; } }
     S.frame = d.frame; S.seed = d.seed; S.level = levelOf(d.level) ? String(d.level) : "1"; build(h, S.seed);   // (0.0.140: the level the save was in)
-    S.away = d.away || {}; S.points = d.points | 0; S.jumpBoost = d.jumpBoost | 0; S.sleep = d.sleep || null; digButton();   // (2026-12-04; Matthew: "reload new version forgot my jump multiplier": kept now, and the dream slept in)
+    S.away = d.away || {}; S.points = d.points | 0; S.jumpBoost = d.jumpBoost | 0; S.sleep = d.sleep || null; S.trophies = { ...(d.trophies || {}) }; TW.level = null; digButton();   // (2026-12-04; Matthew: "reload new version forgot my jump multiplier": kept now, and the dream slept in)
     if (Array.isArray(d.rainbows)) d.rainbows.forEach(([gone, back], k) => { const R = S.rainbows[k]; if (R) { R.gone = !!gone; R.back = back | 0; } });
     if (typeof d.coins === "string" && d.coins.length === (S.coins || []).length) S.coins.forEach((C, k) => { C.taken = d.coins[k] === "1"; });   // (0.0.147)
     // (0.0.133 to 0.0.220 a save made with ⚡ on turned the plain rules on; since 0.0.221 the balance switch alone decides them)
