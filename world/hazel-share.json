@@ -1,19 +1,19 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.396",
- "base": 350377,
+ "version": "0.0.397",
+ "base": 350485,
  "baseBy": {
-  "glue": 167513,
+  "glue": 167514,
   "checks": 38607,
   "machinery": 14571,
   "input": 9586,
   "state": 7933,
   "files": 9799,
   "switches": 43821,
-  "helpers": 17795,
+  "helpers": 17876,
   "sound": 6244,
   "making": 165,
-  "drawing": 7060,
+  "drawing": 7086,
   "data": 1227,
   "update": 6379,
   "menus": 7433,
@@ -318,7 +318,7 @@
   "frame": {
    "label": "the frame: the camera, the sky's drift, what is in view, the stair tree's opening, the gnome's pose and its sparks, the order of every layer",
    "hazel": 20863,
-   "js": 10348,
+   "js": 10349,
    "cat": "drawing"
   },
   "takes": {
@@ -456,7 +456,7 @@
   "rabbits": {
    "label": "the rabbits, Clover",
    "hazel": 16450,
-   "js": 12659,
+   "js": 13127,
    "cat": "drawing"
   },
   "villagers": {
@@ -468,7 +468,7 @@
   "rides": {
    "label": "the carpet and the jellyfish",
    "hazel": 22161,
-   "js": 11733,
+   "js": 11792,
    "cat": "drawing"
   },
   "gnome": {

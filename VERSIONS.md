@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.397 (2026-12-04)
+
+- **Gnome world: the cat level's rides, all cats** (Matthew: "in cat level --- bunny Clover should be a cat bunny version. and we shouldn't become a gnome again just because we are on the bunny (Clover) -- same for carpet, and cat tail should keep our tail the same, but use the fire animation. Jellyfish is a cat jellyfish."). In the cat level Clover is a cat-bunny (her own drawing with a cat's pointed ears, a cat's long tail and whiskers, her saddle kept) and the cat rides her; the cat stands on the magic carpet; with the cat tail on, the cat flies by it with its own tail, fire streaming from the tip; and the flying jellyfish is a cat jellyfish, pink cat ears on its bell and teal whiskers.
+
 ## 0.0.396 (2026-12-04)
 
 - **Gnome world goes on in JavaScript when Hazel stops** (^ticket(965); Matthew, in Firefox: "when I spawn in the flying level, I'm stuck in some bushes?", his 🐞 report: "hazel: NOT ready, compiled, threw: out of memory"). A step that threw left the rules not ready, and the game stood still for good, the gnome in mid-air. Now the first time a step throws, every part of the game in Hazel goes back to its JavaScript twin and the rules to plain JavaScript, a banner says "⚠️ Hazel stopped (why): playing on in JavaScript", and the 🐞 report notes it; a second throw stops the game as before.

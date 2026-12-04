@@ -106,6 +106,9 @@
   // Also, want to be able to stalk like a cat, and climb trees like a cat") the hero a cat: in the cat level, on its own feet (not on
   // Clover, the carpet or a jellyfish)
   const catHero = () => isCatStyle() && !!S.g && !(S.ride && S.ride.on) && !(S.carpet && S.carpet.on) && !(S.jelly && S.jelly.on);
+  // (2026-12-04; Matthew: "we shouldn't become a gnome again just because we are on the bunny (Clover) -- same for carpet") drawn a
+  // cat in the cat level whatever it rides, but the jellyfish, which is a cat jellyfish (drawJelly)
+  const catRider = () => isCatStyle() && !!S.g && !(S.jelly && S.jelly.on);
   // ---- (0.0.115; ^ticket(852); Matthew: on the iPad, in Safari, "sometimes every foreground component (everything but the back
   // hills) disappears. Then it sometimes reappears again, or never does"; not on the Linux laptop, in Firefox; since the world
   // grew bigger and more detailed) The pictures the page keeps, as canvases: Safari has a cap on all of them together (about 384 MB
@@ -1917,7 +1920,7 @@
   const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
   function gnomeStep(h) { gnomeStep0(h); if (S.jumpBoost && S.g && S.g.ev === 2) S.g = { ...S.g, vy: Math.round(S.g.vy * Math.pow(Math.SQRT2, S.jumpBoost)) }; }   // (2026-12-04: a constellation's jump, each twice as high)
-  function gnomeStep0(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
+  function gnomeStep0(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && !(S.tail && S.tail.on) && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
   function gnomeStepJS(h) {
     if (S.jelly && S.jelly.on) { jellyStep(h); return; }
     if (S.carpet && S.carpet.on) { carpetStep(h); return; }
@@ -4971,7 +4974,19 @@
   // gathered short as it sinks; the rings of its pulses spreading below it
   // (^ticket(908), 0.0.205: drawJelly split in two: jellyRings, its pulses' rings forgotten as they fade, the page's; and the drawing,
   // jellyLayer, in JavaScript (jellyLayerJS) or in Hazel (world/draw/Rides.hz))
-  function drawJelly(g, now, s) { jellyRings(now); jellyLayer(g, now, s); }
+  function drawJelly(g, now, s) { jellyRings(now); jellyLayer(g, now, s); if (isCatStyle() && !LINE) catJellyMarks(g, now, s); }
+  // (2026-12-04; Matthew: "Jellyfish is a cat jellyfish") over the bell, turned with it as jellyLayerJS turns it: two cat ears,
+  // pink and pale pink, and teal whiskers out from its sides
+  function catJellyMarks(g, now, s) {
+    const J = S.jelly, vx = J.vx | 0, vy = J.vy | 0, sp = Math.min(1, Math.hypot(vx, vy) / 150), a = Math.atan2(J.lean | 0, 1000) * 0.8;
+    const fy = g.y / 1000 + (1 - sp) * Math.sin(now / 900) * 0.05, mx = g.x / 1000 + Math.sin(a) * 0.42, my = fy - Math.cos(a) * 0.42, c = ctx;
+    c.save(); c.translate(mx * s, my * s); c.rotate(a);
+    for (const sd of [-1, 1]) { c.fillStyle = CAT_PINK; c.beginPath(); c.moveTo(sd * 0.12 * s, -0.46 * s); c.lineTo(sd * 0.3 * s, -0.78 * s); c.lineTo(sd * 0.4 * s, -0.36 * s); c.closePath(); c.fill();
+      c.fillStyle = CAT_PALE; c.beginPath(); c.moveTo(sd * 0.19 * s, -0.46 * s); c.lineTo(sd * 0.29 * s, -0.66 * s); c.lineTo(sd * 0.34 * s, -0.42 * s); c.closePath(); c.fill(); }
+    c.strokeStyle = CAT_TEAL; c.lineWidth = Math.max(1, 0.025 * s); c.lineCap = "round";
+    for (const sd of [-1, 1]) for (const k of [-0.05, 0.05]) { c.beginPath(); c.moveTo(sd * 0.42 * s, (-0.2 + k) * s); c.lineTo(sd * 0.78 * s, (-0.24 + k * 2.4) * s); c.stroke(); }
+    c.restore();
+  }
   function jellyRings(now) { if (oddsHz()) { ODH.fn.jellyRings(oddsOf(), now); return; } jellyRingsJS(now); }
   function jellyRingsJS(now) { const J = S.jelly; J.rings = (J.rings || []).filter(R => { const age = (now - R.at) / 500; return !(age >= 1 || age < 0); }); }
   function jellyLayerJS(g, now, s) {
@@ -5422,7 +5437,7 @@
     const headX = pose === "nibble" ? 21 : 18 + 4 * st, headY = pose === "nibble" ? -11 : -25 + 3 * st, hx = -9 - 4 * st;
     const earA = pose === "hop" ? -1.05 + 0.25 * (1 - st) : pose === "swim" ? -1.25 : pose === "nibble" ? -0.6 : -0.3 + (o.ear || 0) * 0.6;
     // (Matthew: "why does the shadow not stay on the ground?") the shadow on the ground under her (o.gy), smaller and fainter the higher she is
-    if (pose !== "swim" && pose !== "climb") { const gy = o.gy ?? y, up = Math.max(0, (gy - y) / s), q = Math.max(0.25, 1 - up / 4);
+    if (pose !== "swim" && pose !== "climb" && !o.noShadow) { const gy = o.gy ?? y, up = Math.max(0, (gy - y) / s), q = Math.max(0.25, 1 - up / 4);
       c.fillStyle = `rgba(0,0,0,${(0.2 * q).toFixed(3)})`; c.beginPath(); c.ellipse(x, gy + 0.5 * s / 40 * k, (20 + 4 * st) * q * s / 40 * k, 3 * q * s / 40 * k, 0, 0, 7); c.fill(); }
     c.save(); c.translate(x, y); c.scale(f * s / 40 * k, s / 40 * k);
     // (0.0.106; Matthew: "it's not a jump, it's climbing up the implied earth wall, using its claws"; "with a rider, I think it
@@ -5510,7 +5525,7 @@
   function drawClover(c0, c1, now) {
     const s = T, M = S.mount;
     if (M && !S.ride.on && M.x / 1000 > c0 - 2 && M.x / 1000 < c1 + 2) { const J = M.hop, x = M.x / 1000 * s, y = (M.y / 1000 - (J ? Math.sin(Math.PI * J.t) * 0.45 : 0)) * s;   // (0.0.124: in a hop, up along its arc)
-      rabbitsLayer([{ x, y, o: { face: M.face, k: 1.15, pose: J ? "hop" : M.nib > 0 ? "nibble" : "sit", t: J ? J.t : 0, gy: M.y / 1000 * s, saddle: true, fur: RABBIT_FUR[0], ear: M.ear, now } }]);   // (^ticket(908), 0.0.203: in JavaScript or in Hazel)
+      rabbitsLayer([{ x, y, o: { face: M.face, k: 1.15, pose: J ? "hop" : M.nib > 0 ? "nibble" : "sit", t: J ? J.t : 0, gy: M.y / 1000 * s, saddle: true, fur: RABBIT_FUR[0], ear: M.ear, now, cat: isCatStyle() } }], isCatStyle() ? "js" : RBH.mode);   // (2026-12-04: a cat-bunny in the cat level)   // (^ticket(908), 0.0.203: in JavaScript or in Hazel)
       if (nearClover() && !LINE) { const word = M.tame ? "🐇 R: ride Clover" : S.carrots > 0 ? "🥕 R: give Clover a carrot" : "🐇 Clover would like a carrot 🥕";
         ctx.font = `bold ${Math.round(0.34 * s)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(word).width, ly = y - 1.75 * s;
         ctx.fillStyle = "rgba(30,20,8,0.72)"; ctx.beginPath(); ctx.roundRect(x - tw / 2 - s * 0.16, ly - s * 0.24, tw + s * 0.32, s * 0.48, s * 0.16); ctx.fill();
@@ -5520,7 +5535,7 @@
   // under a low roof)
   function drawRider(g, now) {
     if (sleeping()) { drawSleeper(g, now); return; }   // (2026-12-04: asleep in a bed, N's)
-    if (catHero()) { drawCatHero(g, now); return; }   // (2026-12-04: in the cat level, the hero a cat)
+    if (catRider() && !(S.ride && S.ride.on)) { if (S.carpet && S.carpet.on) drawCatOnCarpet(g, now); else drawCatHero(g, now); return; }   // (2026-12-04: in the cat level, the hero a cat)
     const s = T, gx = g.x / 1000, lp = ladderPush(gx, g.y / 1000, g.climb), x = (gx + lp) * s, y = g.y / 1000 * s, wet = g.swim || g.under, moving = Math.abs(g.vx) > 10;
     const fc = Math.floor(gx); let fr = Math.ceil(g.y / 1000 - 0.001); while (fr < g.y / 1000 + 14 && !floorAt(fc, fr) && !(inside(fc, fr) && wat[at(fc, fr)] >= 0.5)) fr++;   // (the ground, or the water, under her)
     // (in dug earth she can climb any way, but along a tunnel's floor she hops as ever: climbing, she is on the wall, with nothing under her)
@@ -5534,13 +5549,28 @@
     { const a = g.face * lean; HEADTOP.x = (ox + 0.83 * s * Math.sin(a)) / s; HEADTOP.y = Math.min(oy - 0.83 * s * Math.cos(a), oy - 0.4 * s) / s; }   // (0.0.138: the top of the rider, cap or shoulder, for the gem finder)
     const ha = g.face * lean, hx0 = 0.24 * s * g.face, hy0 = -0.08 * s, hx = ox + hx0 * Math.cos(ha) - hy0 * Math.sin(ha), hy = oy + hx0 * Math.sin(ha) + hy0 * Math.cos(ha);
     // (^ticket(908), 0.0.208: Clover, the rider over her and the reins, in JavaScript or in Hazel (world/draw/Rabbits.hz))
+    // (2026-12-04; Matthew: "in cat level --- bunny Clover should be a cat bunny version"; "we shouldn't become a gnome again just
+    // because we are on the bunny") in the cat level, Clover a cat-bunny (her own drawing with a cat's ears and tail), and on her
+    // saddle the cat, in JavaScript (the Hazel picture knows no cats)
+    if (isCatStyle()) { o.cat = true; riderLayer({ x, y, hx, hy, o }, () => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(g.face * lean);
+        drawRabbit(ctx, 0, 0.5 * s, s, { cat: true, fur: CAT_FUR, pose: "sit", face: g.face, k: 0.78, now, noShadow: true }); ctx.restore(); }, "js"); return; }
     riderLayer({ x, y, hx, hy, o }, () => { ctx.save(); ctx.translate(ox, oy); ctx.rotate(g.face * lean); gnomeProfile(ctx, 0, 0, s * 0.98, g.face, false, true, 0, now, g.gear, { ride: true }); ctx.restore(); });
   }
   // (2026-12-04, ^ticket(956)) the cat: Clover's drawing (drawRabbit) as a cat, in M's colours (a black cat, pink inside its ears,
   // teal eyes, a pink collar with a teal bell, a long tail): sitting, running in hops, leaping, climbing, swimming as she does;
   // stalking, low to the ground
   const CAT_FUR = ["#2b2b33", "#17171d", "#4a4a56"];
+  // (the cat standing on the carpet, as the gnome stands on it; Matthew: "same for carpet")
+  function drawCatOnCarpet(g, now) {
+    const s = T, C = S.carpet, gx = g.x / 1000, y = (g.y / 1000 + carpetBob(now)) * s;
+    HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - 1.05 + carpetBob(now);
+    drawRabbit(ctx, gx * s, y, s, { cat: true, fur: CAT_FUR, pose: Math.abs(C.vx) > 20 ? "hop" : "sit", t: 0.5, face: C.face || g.face, k: 1, now, noShadow: true });
+  }
   function drawCatHero(g, now) {
+    // (Matthew: "cat tail should keep our tail the same, but use the fire animation") with the cat tail on, flying: its own tail,
+    // fire streaming from its tip, as from the gnome's cat tail
+    if (S.tail && S.tail.on && S.tail.fly > 0 && !g.ground && !LINE && !S.faintAt) { const tx = g.x / 1000 - g.face * 0.75, ty = g.y / 1000 - 1.0;
+      for (let j = 0; j < 2; j++) S.parts.push({ fire: true, x: tx + (Math.random() - 0.5) * 0.12, y: ty + (Math.random() - 0.5) * 0.1, vx: -g.face * (0.01 + 0.02 * Math.random()) - g.vx / 4000, vy: -0.01 - 0.02 * Math.random(), life: 16 + Math.random() * 12, life0: 28, col: "#fde047" }); }
     const s = T, gx = g.x / 1000, lp = ladderPush(gx, g.y / 1000, g.climb), x = (gx + lp) * s, y = g.y / 1000 * s, wet = g.swim || g.under, moving = Math.abs(g.vx) > 10;
     const fc = Math.floor(gx); let fr = Math.ceil(g.y / 1000 - 0.001); while (fr < g.y / 1000 + 14 && !floorAt(fc, fr) && !(inside(fc, fr) && wat[at(fc, fr)] >= 0.5)) fr++;
     const onFloor = fr * 1000 - g.y < 80 && floorAt(fc, fr), stalk = !!(S.catRun && S.catRun.stalk);
@@ -8074,7 +8104,7 @@
       camSet: !!S.cam.set, camStepped: !!S.camStepped, camFix: !!S.camFix, fixX: S.camFix ? S.camFix.x : 0, fixY: S.camFix ? S.camFix.y : 0, vw: VW, vh: VH, ww: WW, wh: WH,
       storm: storminess(), skyAt: SKYC.at || now, wind: S.windNow || 0, painted: SPRITES.painted,
       vortex: !!S.vortex, coins: !!(S.coins && S.coins.length), villagers: !!S.villagers, frogs: !!S.frogs,
-      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catHero() || sleeping(),
+      hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catRider() || sleeping(),
       carpetVx: C ? C.vx || 0 : 0, carpetFace: C ? C.face : 1, tailFly: !!(S.tail && S.tail.on && S.tail.fly > 0),
       up: !!S.keys.up, down: !!S.keys.down, dig: !!S.keys.dig, frame: S.frame, party: !!S.party, partyT: S.party ? S.party.t : 0,
       strideAt: S.strideAt ?? now, stride: S.stride ?? now,
@@ -8223,7 +8253,7 @@
     HEADTOP.x = gx; HEADTOP.y = g.y / 1000 - 1.31 + (flying ? carpetBob(now) : 0);   // (the cap's tip as the gnome is drawn; on Clover, drawRider's)
     if (flying) drawCarpet(g, now, s);
     if (jellied) { HEADTOP.y = g.y / 1000 - 1.35; if (!blink) drawJelly(g, now, s); }   // (0.0.146: the gnome as a jellyfish)
-    else if (!S.faintAt && !blink && ((S.ride && S.ride.on) || catHero() || sleeping())) drawRider(g, now);
+    else if (!S.faintAt && !blink && ((S.ride && S.ride.on) || catRider() || sleeping())) drawRider(g, now);
     else if (!blink && flying) { const C = S.carpet, gy0 = (g.y / 1000 + carpetBob(now)) * s - 0.48 * s;   // (standing on it: in profile going across, facing us still)
       if (Math.abs(C.vx) > 20) gnomeProfile(ctx, gx * s, gy0, s * 0.98, C.face, false, true, 0, now, g.gear, null);
       else gnome(ctx, gx * s, gy0, s * 0.98, 2, true, false, now, g.gear, false, true, false, null); }
