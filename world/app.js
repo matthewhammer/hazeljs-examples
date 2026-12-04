@@ -5729,7 +5729,17 @@
       sweep(0.5 + Math.sin(t * 0.2) * 0.4, 0.15, 0.45, "color");   // (Matthew: "all is too dim at the moment behind that rainbow screen": the colour alone, which keeps each thing's brightness; the darkening overlay gone)
       for (let k = 0; k < 3; k++) { const bx = W * (0.5 + 0.4 * Math.sin(t * (0.3 + k * 0.13) + k * 2)), by = Hh * (0.5 + 0.35 * Math.cos(t * (0.25 + k * 0.11) + k)), r = Math.max(W, Hh) * 0.35;
         const rg = c.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, P[(k * 2 + 1) % P.length]); rg.addColorStop(1, "rgba(0,0,0,0)"); c.globalCompositeOperation = "soft-light"; c.globalAlpha = 0.3; c.fillStyle = rg; c.fillRect(0, 0, W, Hh); }
-      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; }
+      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+      // (2026-12-04; Matthew: "let's have fireflies in the dream levels --- rainbow colored ones") over the wash, so they glow at full
+      // brightness: drifting, each blinking on and off at its own pace, its colour going round the rainbow; moving a little with the view
+      const R = seededR(S.seed * 13 + 5), sc = Math.max(W, Hh) / 40, cx = S.cam.x * T * 0.5, cy = S.cam.y * T * 0.3;
+      for (let i = 0; i < 46; i++) { const blink = Math.sin(t * (0.8 + R(i + 300) * 1.4) + i * 2.3); if (blink < -0.2) continue;
+        const x = (((R(i) * W * 1.4 - cx + Math.sin(t * 0.37 + i) * W * 0.06) % W) + W) % W, y = (((R(i + 100) * Hh - cy + Math.cos(t * 0.29 + i * 1.7) * Hh * 0.05) % Hh) + Hh) % Hh;
+        const a = Math.min(1, (blink + 0.2) * 1.4), col = `hsl(${(t * 50 + i * 47) % 360},100%,65%)`, r = sc * (0.25 + 0.15 * R(i + 200));
+        const glow = c.createRadialGradient(x, y, 0, x, y, r * 4); glow.addColorStop(0, col); glow.addColorStop(1, "rgba(0,0,0,0)");
+        c.globalAlpha = a * 0.55; c.fillStyle = glow; c.beginPath(); c.arc(x, y, r * 4, 0, 7); c.fill();
+        c.globalAlpha = a; c.fillStyle = "#fffbe6"; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.fill(); }
+      c.globalAlpha = 1; }
     if (n > 0) { const k = n / NIGHT;
       c.globalAlpha = n; c.fillStyle = "#070b26"; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
       const R = seededR(4242); for (let i = 0; i < 60; i++) { const sx = R(i) * W, sy = R(i + 100) * Hh * 0.55, tw = 0.55 + 0.45 * Math.sin(now / (300 + 200 * R(i + 200)) + i);
@@ -5751,20 +5761,26 @@
     if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) { if (RINGS.boost !== boost) placeRings(boost); return RINGS.list; }
     const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
     for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
-      const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15 });
-      for (let i = 0; i < n; i++) list.push({ c, i, n, base, x: 0, y: 0, k: k++, taken: false, at: 0, hidden: false }); }
-    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups), boost: -1 }; placeRings(boost); return list;
+      const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15, n, base }); }
+    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups), boost: -1 }; placeRings(boost); return RINGS.list;
   }
   // (2026-12-04; Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current
   // multiplier', so the arcs are naturally the height of the gnome's jump, as an arc") each group of rings an arc as high as the
   // gnome jumps now: about two tiles, twice that for each constellation done; from the land at its start, up and down again across
   // the group. One that would be in the ground, in water or over the world's top is hidden until the arc moves again
   const JUMP_UP = 1.9;
+  // (Matthew: "they are hard when they get really big and spaced out --- add more rings in between, so we can trace them") as many
+  // rings along each arc as keep them about a tile apart, however high it goes; an arc made again is a fresh one, every ring in it new
   function placeRings(boost) {
-    const H = JUMP_UP * Math.pow(2, boost);
-    for (const Q of RINGS.list) { const t = Q.n > 1 ? Q.i / (Q.n - 1) : 0.5, x = Q.c + Q.i * 1.15 + 0.5, cx = Math.floor(x), y = Q.base - 0.55 - H * 4 * t * (1 - t), r = Math.floor(y);
-      Q.x = x; Q.y = y; Q.hidden = !inside(cx, r) || r < 1 || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5; }
-    RINGS.boost = boost;
+    const H = JUMP_UP * Math.pow(2, boost), list = []; let k = 0;
+    for (const G of RINGS.groups) { const w = (G.n - 1) * 1.15, P = t => [G.c + 0.5 + t * w, G.base - 0.55 - H * 4 * t * (1 - t)];
+      // (the arc walked in small steps, its length summed, and the rings set at equal lengths along it: no wider gaps where it is steep)
+      const N = 240, len = [0]; for (let j = 1; j <= N; j++) { const [x0, y0] = P((j - 1) / N), [x1, y1] = P(j / N); len.push(len[j - 1] + Math.hypot(x1 - x0, y1 - y0)); }
+      const L = len[N], m = Math.max(G.n, Math.ceil(L / 1.0) + 1); let j = 0;
+      for (let i = 0; i < m; i++) { const want = L * i / (m - 1); while (j < N && len[j + 1] < want) j++;
+        const f = j < N ? (want - len[j]) / Math.max(1e-9, len[j + 1] - len[j]) : 0, [x, y] = P(Math.min(1, (j + f) / N)), cx = Math.floor(x), r = Math.floor(y);
+        list.push({ c: G.c, i, n: m, base: G.base, x, y, k: k++, taken: false, at: 0, hidden: !inside(cx, r) || r < 1 || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5 }); } }
+    RINGS.list = list; RINGS.boost = boost;
   }
   // (2026-12-04; Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air
   // in between groups of rings") In the gap after each group of rings, a constellation, in turn the Big Dipper, Cassiopeia, Orion and

@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.405 (2026-12-04)
+
+- **Gnome world: rainbow fireflies in the dreams** (Matthew: "let's have fireflies in the dream levels --- rainbow colored ones"). Over the dream's rainbow wash, so they glow at full brightness: drifting, each blinking at its own pace, its colour going round the rainbow, moving a little with the view.
+- **The ring arcs traced easily however high** (Matthew: "they are hard when they get really big and spaced out --- add more rings in between, so we can trace them"). Each arc has as many rings as keep them under a tile apart, set at equal lengths along it (no wider gaps where it is steep): 8 on a plain jump's arc, 18 at 4×, 63 at 16×.
+
 ## 0.0.404 (2026-12-04)
 
 - **Gnome world: the dreams at night, brighter, with music of their own** (Matthew: "in the dream levels --- let's adjust the background to be nighttime, with stars and moon"; "let's make the stuff behind the rainbow brighter somehow, especially the power ups and the gnome, and other interactive elements"; "let's have a new dream time music that's dreamy, but still upbeat"). A dream's sky is night: deep blue to violet, twinkling stars, a big pale moon. Its rainbow wash is now the colour alone, which keeps each thing's brightness (the darkening overlay gone, the soft glow halved), so the gnome, the things to find and the rest stand out. And a new tune, Dream drift (shared/chip.js): a house groove at 116 under soft open chords in F major, its lead floating up in arpeggios, mixed in while in a dream.
