@@ -1,25 +1,25 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.409",
- "base": 362477,
+ "version": "0.0.410",
+ "base": 382158,
  "baseBy": {
-  "glue": 168585,
+  "glue": 168770,
   "checks": 38928,
   "machinery": 14619,
   "input": 9586,
   "state": 7933,
   "files": 9799,
-  "switches": 43873,
-  "helpers": 24306,
+  "switches": 43921,
+  "helpers": 33265,
   "sound": 6244,
   "making": 1235,
-  "data": 1772,
-  "drawing": 7882,
-  "update": 6962,
+  "data": 1915,
+  "drawing": 17160,
+  "update": 7992,
   "menus": 7433,
   "tour": 6834,
   "rides": 5448,
-  "page": 1038
+  "page": 1076
  },
  "parts": {
   "rules": {
@@ -319,19 +319,19 @@
   "frame": {
    "label": "the frame: the camera, the sky's drift, what is in view, the stair tree's opening, the gnome's pose and its sparks, the order of every layer",
    "hazel": 20870,
-   "js": 10356,
+   "js": 10379,
    "cat": "drawing"
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
    "hazel": 15402,
-   "js": 9865,
+   "js": 9888,
    "cat": "update"
   },
   "sky": {
    "label": "the sky",
    "hazel": 10202,
-   "js": 7556,
+   "js": 7592,
    "cat": "drawing"
   },
   "ground": {
@@ -481,7 +481,7 @@
   "houses": {
    "label": "the houses' pictures",
    "hazel": 54276,
-   "js": 39295,
+   "js": 39307,
    "cat": "drawing"
   },
   "trees": {
