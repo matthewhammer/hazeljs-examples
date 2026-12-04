@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.403 (2026-12-04)
+
+- **Gnome world: the dream's jump has no limit, and the rings arc to it** (Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current multiplier', so the arcs are naturally the height of the gnome's jump, as an arc"). Each whole constellation doubles the jump again, without end; every group of rings is an arc as high as the gnome now jumps (about two tiles, twice that for each constellation), from the land at its start up and down again, moved whenever the jump changes (a ring that would then be in the ground or water, or over the world's top, is hidden until it moves again).
+- **The jump kept across a reload** (Matthew: "reload new version forgot my jump multiplier"): the multiplier and the dream slept in are in the save the browser keeps (and a 💾 save), and go with the gnome through doorways.
+
 ## 0.0.402 (2026-12-04)
 
 - **Gnome world: no more freeze going from the cat level into the flying level** (^ticket(965); Matthew in Firefox: "frozen game --- does not let me take a snapshot", "oh, it unfroze, eventually", "stuck in bush again"). Under 🌰 Most Hazel, Hazel's travel (step/Travel.hz) took 13 seconds on that trip and ran out of memory, and the page's travel takes 0.3; every trip is now the page's (Hazel's again with ?travelhz) while Travel.hz is looked into. And after Hazel stops and the game goes on in JavaScript, a later throw skips that frame instead of stopping the game for good (the second one had frozen it, from a Hazel part still on); the 🐞 report counts them.

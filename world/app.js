@@ -2418,7 +2418,7 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on || !!S.quietTravel,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level; to = dreamWay(from, to); if (travelHz() && TRAVEL_HZ_OK) travelHzSafe(to); else travelJS(to); arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }
+  function travel(to) { const from = S.level, boost = S.jumpBoost | 0, sleep = S.sleep; to = dreamWay(from, to); if (travelHz() && TRAVEL_HZ_OK) travelHzSafe(to); else travelJS(to); S.jumpBoost = boost; S.sleep = sleep; arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }
   // (2026-12-04, ^ticket(965); Matthew's Firefox froze for seconds going from the cat level into the flying level, then ran out of
   // memory: Hazel's travel took 13 s and threw there, the page's 0.3 s. Every trip by the page's travelJS till Travel.hz is found out)
   const TRAVEL_HZ_OK = Q.has("travelhz");   // (2026-12-04: arriveBy, out by the doorway that leads back)
@@ -5727,14 +5727,24 @@
   let RINGS = { level: null };
   function ringsHere() {
     const LV = levelOf(S.level) || {}; if (!LV.dream) return [];
-    if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) return RINGS.list;
+    const boost = S.jumpBoost | 0;
+    if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) { if (RINGS.boost !== boost) placeRings(boost); return RINGS.list; }
     const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
     for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
-      const arc = R(c + 1) < 0.5, n = arc ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15 });
-      for (let i = 0; i < n; i++) { const x = c + i * 1.15 + 0.5, cx = Math.floor(x), up = arc ? 2.3 + Math.sin(Math.PI * i / (n - 1)) * 2.2 : 2.6, y = Math.min(top[cx], base) - up;
-        const r = Math.floor(y); if (!inside(cx, r) || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5) continue;
-        list.push({ x, y, k: k++, taken: false, at: 0 }); } }
-    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups) }; return list;
+      const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15 });
+      for (let i = 0; i < n; i++) list.push({ c, i, n, base, x: 0, y: 0, k: k++, taken: false, at: 0, hidden: false }); }
+    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups), boost: -1 }; placeRings(boost); return list;
+  }
+  // (2026-12-04; Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current
+  // multiplier', so the arcs are naturally the height of the gnome's jump, as an arc") each group of rings an arc as high as the
+  // gnome jumps now: about two tiles, twice that for each constellation done; from the land at its start, up and down again across
+  // the group. One that would be in the ground, in water or over the world's top is hidden until the arc moves again
+  const JUMP_UP = 1.9;
+  function placeRings(boost) {
+    const H = JUMP_UP * Math.pow(2, boost);
+    for (const Q of RINGS.list) { const t = Q.n > 1 ? Q.i / (Q.n - 1) : 0.5, x = Q.c + Q.i * 1.15 + 0.5, cx = Math.floor(x), y = Q.base - 0.55 - H * 4 * t * (1 - t), r = Math.floor(y);
+      Q.x = x; Q.y = y; Q.hidden = !inside(cx, r) || r < 1 || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5; }
+    RINGS.boost = boost;
   }
   // (2026-12-04; Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air
   // in between groups of rings") In the gap after each group of rings, a constellation, in turn the Big Dipper, Cassiopeia, Orion and
@@ -5757,7 +5767,7 @@
   function ringsStep() {
     const g = S.g; if (!g || S.faintAt || !(levelOf(S.level) || {}).dream) return;
     const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
-    for (const Q of ringsHere()) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
+    for (const Q of ringsHere()) { if (Q.taken || Q.hidden || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
       Q.taken = true; Q.at = now; S.points = (S.points | 0) + 10; S.ringsGot = (S.ringsGot | 0) + 1;
       popWord(`🌈 +10`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); }
     for (const K of RINGS.stars || []) { if (K.done) continue;
@@ -5765,9 +5775,9 @@
         Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
       if (K.stars.every(Q => Q.taken)) { K.done = true; K.at = now; S.points = (S.points | 0) + 100;   // (the whole constellation: its name, and a bonus)
         // (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and
-        // planets shooting out") each one doubles how high the gnome jumps (its take-off speed by √2), up to eight times, till it wakes
-        S.jumpBoost = Math.min(3, (S.jumpBoost | 0) + 1);
-        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100 · jumps ${1 << S.jumpBoost}× as high`, t: now };
+        // planets shooting out") each one doubles how high the gnome jumps (its take-off speed by √2), with no limit, till it wakes
+        S.jumpBoost = (S.jumpBoost | 0) + 1;   // (Matthew: "No max multiplier please")
+        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100 · jumps ${Math.pow(2, S.jumpBoost)}× as high`, t: now };
         for (const Q of K.stars) celebrate(Q.x, Q.y, 6, false); setTimeout(() => hornStab("all", K.k), 260); } }
   }
   // (2026-12-04; Matthew: "let's animate the collection action for each to celebrate getting a star, or ring") sparks flung out from
@@ -5783,7 +5793,7 @@
     const list = ringsHere(); if (!list.length) return;
     const c = ctx, r = 0.34 * s, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
     c.save(); c.lineCap = "round";
-    for (const Q of list) { const x = Q.x * s, y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s; if (x < x0 || x > x1) continue;
+    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s, y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s; if (x < x0 || x > x1) continue;
       if (Q.taken) { const a = (now - Q.at) / 650; if (a > 1) continue;   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
         if (a < 0.4) { const b = a / 0.4, rr = r * (1 + 0.8 * b), ry = y - b * 0.7 * s, w = Math.max(0.1, Math.abs(Math.cos(now / 60))) * rr;
           c.lineWidth = 0.14 * s; for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 3) % 360},95%,62%)`; c.beginPath(); c.ellipse(x, ry, w, rr, 0, j * 1.047, j * 1.047 + 1.1); c.stroke(); } continue; }
@@ -5853,7 +5863,7 @@
     const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
     if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
     else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
-    else { ringsHere().forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
+    else { ringsHere().forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
     return out;
   }
   function levelRunStart(kind) {
@@ -9141,7 +9151,7 @@
       jelly: { have: !!(S.jelly && S.jelly.have), on: !!(S.jelly && S.jelly.on), face: S.jelly && S.jelly.face < 0 ? -1 : 1 },   // (0.0.146; 0.0.152: had)
       tail: { have: !!(S.tail && S.tail.have), on: !!(S.tail && S.tail.on) },
       ...(S.rules === "plain" ? { rules: "plain" } : {}),
-      level: S.level, levelV: (levelOf(S.level) || {}).v | 0, away: S.away, points: S.points | 0, rainbows: (S.rainbows || []).map(R => [R.gone ? 1 : 0, R.back | 0]),
+      level: S.level, levelV: (levelOf(S.level) || {}).v | 0, away: S.away, points: S.points | 0, jumpBoost: S.jumpBoost | 0, sleep: S.sleep ? { ...S.sleep } : null, rainbows: (S.rainbows || []).map(R => [R.gone ? 1 : 0, R.back | 0]),
       coins: (S.coins || []).map(C => (C.taken ? 1 : 0)).join(""),   // (0.0.147)   // (0.0.140)   // (0.0.133: ⚡, kept in the save once chosen)
       tiles: tileBytes() };
   }
@@ -9173,7 +9183,7 @@
         restore(h, { ...d.away["1"], level: "1", away, staleDone: true, hearts: d.hearts, points: d.points });
         travel(String(d.level)); return; } }
     S.frame = d.frame; S.seed = d.seed; S.level = levelOf(d.level) ? String(d.level) : "1"; build(h, S.seed);   // (0.0.140: the level the save was in)
-    S.away = d.away || {}; S.points = d.points | 0; digButton();
+    S.away = d.away || {}; S.points = d.points | 0; S.jumpBoost = d.jumpBoost | 0; S.sleep = d.sleep || null; digButton();   // (2026-12-04; Matthew: "reload new version forgot my jump multiplier": kept now, and the dream slept in)
     if (Array.isArray(d.rainbows)) d.rainbows.forEach(([gone, back], k) => { const R = S.rainbows[k]; if (R) { R.gone = !!gone; R.back = back | 0; } });
     if (typeof d.coins === "string" && d.coins.length === (S.coins || []).length) S.coins.forEach((C, k) => { C.taken = d.coins[k] === "1"; });   // (0.0.147)
     // (0.0.133 to 0.0.220 a save made with ⚡ on turned the plain rules on; since 0.0.221 the balance switch alone decides them)
