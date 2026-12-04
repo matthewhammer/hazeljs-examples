@@ -54,7 +54,7 @@ const fnOf = name => { const k = app.indexOf("  function " + name + "("); if (k 
 const VIL = [grab(/const mixHex = [^\n]*\n[^\n]*\n/), grab(/const V_CAPS = [^\n]*\n/), grab(/const V_BEARD = [^\n]*\n/), grab(/const V_TUNIC = [^\n]*\n/), fnOf("drawVillager"), fnOf("drawVillagerProfile"), fnOf("drawBusy")].join("");
 const S = { frame: 5000 };
 const make = new Function("Q", "text", "TNOW", "S", "WW", "WH", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${VIL}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, VLH, villagersLayer, V_CAPS, V_WIFE, V_BEARD, V_HAIR, V_TUNIC, V_DRESS, V_PANTS, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const LINE = false, isCatStyle = () => false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${VIL}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, VLH, villagersLayer, V_CAPS, V_WIFE, V_BEARD, V_HAIR, V_TUNIC, V_DRESS, V_PANTS, setCtx: g => { ctx = g; } };`);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Villagers.hz", ROOT), "utf8");
 const result = { hazel: Hazel.build || null, views: [] };
 const tally = { views: 0, calls: 0, same: 0, sameF32: 0, numbers: 0, fills: 0, strokes: 0 };

@@ -1,22 +1,22 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.391",
- "base": 327219,
+ "version": "0.0.392",
+ "base": 330340,
  "baseBy": {
-  "glue": 163846,
+  "glue": 164626,
   "checks": 38496,
   "machinery": 14571,
   "input": 9586,
   "state": 7933,
   "files": 9799,
   "switches": 43772,
-  "helpers": 8863,
+  "helpers": 10914,
   "sound": 6244,
   "making": 165,
+  "data": 354,
   "menus": 7433,
   "tour": 6834,
   "drawing": 206,
-  "data": 64,
   "rides": 5410,
   "update": 3997
  },
@@ -204,7 +204,7 @@
   "village": {
    "label": "the villagers each step: their walks and reach, turning to the gnome, the greeting",
    "hazel": 11981,
-   "js": 3478,
+   "js": 3493,
    "cat": "update"
   },
   "travel": {

@@ -15,7 +15,7 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0, app.indexOf("\n  }\n", k0) + 5) + "\nreturn preambleFor;")();
-const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, VW = 16, AIR = 0, F_PLAT = 5, F_BRIDGE = 6, surf0 = "surf0", shape = "shape";
+const BODY = `const catFours = () => false; const log = W0.log, S = W0.S, WW = 40, WH = 30, VW = 16, AIR = 0, F_PLAT = 5, F_BRIDGE = 6, surf0 = "surf0", shape = "shape";
   let seedRand = 777; ${grab(/  const rand = [^\n]*\n/)}${grab(/  const ACT = [^\n]*\n/)}
   const inside = (c, r) => c >= 0 && r >= 0 && c < WW && r < WH, at = (c, r) => r * WW + c, fix = W0.fix, mat = W0.mat, wat = W0.wat;
   const landY = c => (log.push(["landY", c]), 10 + (c % 7 === 3 ? 1 : 0) + (c > 30 ? 2 : 0));

@@ -15,7 +15,7 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const WW = 120, WH = 60;
-const BODY = `const NN = WW * WH, VW = 40; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
+const BODY = `const catFours = () => false; const NN = WW * WH, VW = 40; let seedRand = 7; const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const surf0 = new Int32Array(WW), shape = new Uint8Array(NN); const S = { frame: 0, villagers: [], cam: { x: 0 }, g: null, talk: null };
   const villageHz = () => false; const frogsHz = () => !!FGH, folkH = () => null, villagerAway = v => false, villagerReach = v => [v.x - 2 - (v.id % 3), v.x + 1.5 + (v.id % 4) * 0.7];
   ${grab(/  const rand = \(\) => [^\n]*\n/)}${("var oddsHz = () => false;\n" + grab(/  const landY = [^\n]*\n/) + grab(/  const landYJS = [^\n]*\n/))}${grab(/  const ACT = [^\n]*\n/)}

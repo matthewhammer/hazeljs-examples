@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.392 (2026-12-04)
+
+- **Gnome world: the cat level's villagers are cat people** (^ticket(957); Matthew: "All of the NPCs are cat people too. Some are walking on all fours (we can do that) and some are standing upright to talk to us"). In the cat level a third of the villagers are cats on all fours, each in a coat of its own (ginger, grey, white, black, brown; Clover's drawing as a cat), sitting or padding about; they keep to themselves. The rest stand upright and talk as ever, as cat people: a tail behind, cat ears beside the cap, pink inside, a pink nose and teal whiskers, facing us or walking in profile. The villagers check, the village check and the walks check have the page's cat stand-ins.
+- **The world run green again** (0.0.390-0.0.391 failed it): with all Hazel the world is first made from the precompiled parts before Hazel has loaded, and Hazel's vortexAt could not place the new doorways then, so the first world was never made; the page places the doorways itself now. And with three levels, Hazel's travel could run out of stack restoring a level kept from a trip to the cat level; the page keeps the world as it was, and if Hazel's travel throws, puts it back and makes the trip with its own travel.
+
 ## 0.0.391 (2026-12-04)
 
 - **Gnome world: the cat level in cat style** (^ticket(955); Matthew: "each bush has pads of leaves shaped like triangles, placed like cat ears. There are cat eyes on the bushes (maybe?) --- ditto for all of the trees. Do you best to reuse the existing artwork, and extend it with isCatStyle flag"; "clouds also have an isCatStyle variant"; "let's connect the leaf-ear things a bit more"). With `isCatStyle()` (levels.json's `cat`), the existing pictures get their cat: each bush two big leafy ears, pink inside, little triangle leaf pads in pairs like ears, and two cat's eyes in M's teal that blink; each tree leafy ears on its crown, each standing on a mound of leaf pads, and big teal eyes in the crown, swaying with it; each cloud cat ears, pink inside, and a sleepy cat face with teal whiskers. M's colours, from Dress Up's black hole to the cat universe. The other levels draw as before.

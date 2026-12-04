@@ -543,10 +543,10 @@
   // (0.0.140) the doorway to the other level, a swirling vortex: where levels.json puts it, and where the gnome comes out when it
   // comes back through it; in a world from another seed (🌍 New world), the first level's by rule, past the end of the highest
   // limb on the right of the great tree farthest right, as it is in the seed's own world
-  function vortexOf(LV) {
+  function vortexOf(LV, jsOnly = false) {
     const V = LV && LV.vortex; if (!V || !levelOf(V.to)) return null;
     // (2026-12-01: placed in Hazel, make/Finish.hz vortexAt; -1 for what the level leaves out)
-    if (makeHz()) { const A = V.arrive, P = MKH.fn.vortexAt({ x: V.x, y: V.y, up: V.up != null ? V.up : -1, ax: A && A.x != null ? A.x : -1, ay: A && A.y != null ? A.y : -1, face: (A && A.face) || 1, onFirst: S.level === "1" && S.seed !== LV.seed },
+    if (makeHz() && !jsOnly) { const A = V.arrive, P = MKH.fn.vortexAt({ x: V.x, y: V.y, up: V.up != null ? V.up : -1, ax: A && A.x != null ? A.x : -1, ay: A && A.y != null ? A.y : -1, face: (A && A.face) || 1, onFirst: S.level === "1" && S.seed !== LV.seed },
         S.greats.map(G => ({ x: G.x, foot: G.foot, half: G.half, limbs: G.limbs.map(l => ({ side: l.side, y: l.y, len: l.len })) })), Int32Array.from(top), WW);
       return P.found ? { x: P.x, y: P.y, to: V.to, arrive: { x: P.ax, y: P.ay, face: P.face }, armed: false, told: false } : null; }
     let x = V.x, y = V.y, ax = V.arrive ? V.arrive.x : V.x + 3, ay = V.arrive ? V.arrive.y : null;
@@ -561,7 +561,7 @@
   // 1 and 3, 2 and 3, in different places that you choose and we adjust") A level's other doorways, beside its vortex: each placed as
   // the vortex is (vortexOf, at its own column and height in any seed), stepped into as the vortex is (vortexStepJS), and come out of
   // when the gnome comes from the level it leads to (arriveBy). S.vortex stays the level's first doorway, as the saves and checks read it
-  function portalsOf(LV) { return ((LV && LV.portals) || []).map(E => vortexOf({ vortex: E, seed: S.seed })).filter(Boolean); }
+  function portalsOf(LV) { return ((LV && LV.portals) || []).map(E => vortexOf({ vortex: E, seed: S.seed }, true)).filter(Boolean); }   // (placed by the page: with all Hazel the world is first made from the precompiled parts before Hazel has loaded, and vortexAt could not take a portal's place then: 0.0.390-0.0.391's world run stuck)
   function portalsStep() {
     const g = S.g; if (!S.portals || !S.portals.length || !g || S.faintAt || BOT.on) return;
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);
@@ -2412,7 +2412,15 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { const from = S.level; if (travelHz()) TVH.fn.travel(travelsOf(), to); else travelJS(to); arriveBy(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  function travel(to) { const from = S.level; if (travelHz()) travelHzSafe(to); else travelJS(to); arriveBy(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  // (2026-12-04) Through by Hazel, and if that throws (its stack ran out restoring a level kept from a trip to M's cat level, with
+  // all Hazel: "Stack_overflow"), the world as it was before the trip put back and the trip made again by the page's travelJS
+  function travelHzSafe(to) {
+    const keep = snapshot();
+    try { TVH.fn.travel(travelsOf(), to); }
+    catch (e) { console.warn("🌀 Hazel's travel stopped (" + (e && e.message || e) + "): the page's travel instead");
+      try { restore(H(), keep); } catch (e2) { console.error(e2); } travelJS(to); }
+  }
   function travelJS(to) {
     const h = H(), LV = levelOf(to); if (!h || !S.g || !LV) return;
     const from = S.level, g = S.g, carry = { hearts: S.hearts, carpet: !!S.carpet.have, carpetOn: !!S.carpet.on, tail: !!S.tail.have, tailOn: !!S.tail.on, jelly: !!(S.jelly && S.jelly.have), jellyOn: !!(S.jelly && S.jelly.on), points: S.points | 0, hero: S.hero };
@@ -3954,7 +3962,7 @@
     else for (const v of S.villagers) { if (Math.abs(v.x - mid) < VW) { if (fh) villagerMoveHazel(fh, v); else villagerMove(v); } if (v.mode !== "walk" && Math.abs(v.x - gx) < 4 && Math.abs(v.y - gy) < 2) v.face = gx > v.x ? 1 : -1; }
     if (S.talk && S.frame > S.talk.until && !S.talk.speaking) S.talk = null;
     if (S.frame % 6 || (S.talk && S.talk.speaking)) return;
-    let best = null, bd = 1e9; for (const v of S.villagers) { if (villagerAway(v)) continue; const dx = Math.abs(v.x - gx), dy = Math.abs(v.y - gy); if (dx < 1.7 && dy < 1.3 && dx < bd) { bd = dx; best = v; } }
+    let best = null, bd = 1e9; for (const v of S.villagers) { if (villagerAway(v) || catFours(v)) continue; const dx = Math.abs(v.x - gx), dy = Math.abs(v.y - gy); if (dx < 1.7 && dy < 1.3 && dx < bd) { bd = dx; best = v; } }
     if (!best || (S.talk && S.talk.v === best) || S.frame < best.nextAt || Math.abs(g.vx) > 40) return;
     if (typeof h.greet === "function") { let t = null; try { t = h.greet(best.id, best.kind, best.where, best.n, best.rank ?? 0, best.count ?? 1); } catch (e) { t = null; }
       if (t && t.line) { S.talk = { v: best, name: t.name, line: t.line, until: S.frame + 60 * 5 }; best.n++; best.nextAt = S.frame + 60 * 10; return; } }
@@ -6660,8 +6668,42 @@
     return VLH.at[0];
   }
   function villagersLayer(list, s, now, mode = VLH.mode) {
+    if (isCatStyle()) { catVillagersLayer(list, s, now, mode); return; }   // (2026-12-04: the cat level's cat people)
     if (mode === "js" || !VLH.fn) { villagersLayerJS(list, s, now); return; }
     const n = villagersCall(list, s, now); replayCalls(VLH.buf, n);
+  }
+  // (2026-12-04, ^ticket(957); Matthew: "All of the NPCs are cat people too. Some are walking on all fours (we can do that) and some
+  // are standing upright to talk to us") In the cat level: a third of the villagers are cats on all fours (Clover's drawing as a
+  // cat, in a coat of their own: ginger, grey, white, black, brown), sitting or padding about, and they do not stop to talk; the
+  // rest stand upright as ever and talk, cat people: a tail behind, cat ears beside the cap, pink inside, a pink nose, teal whiskers
+  const CAT_COATS = [["#e08a3c", "#b8692a", "#f4c48e"], ["#9aa0a8", "#6e747c", "#d8dce0"], ["#f5f1ea", "#d9d2c4", "#ffffff"], ["#2b2b33", "#17171d", "#4a4a56"], ["#8a5a3a", "#5e3c26", "#c89a72"]];
+  const catFours = v => isCatStyle() && v.mode !== "busy" && v.id % 3 === 2;
+  const catCoat = v => CAT_COATS[(v.id * 7 + 3) % CAT_COATS.length];
+  function catVillagersLayer(list, s, now, mode) {
+    const fours = list.filter(catFours), folk = list.filter(v => !catFours(v));
+    for (const v of fours) { const moving = v.mode === "walk", t = moving ? 0.5 + 0.5 * Math.sin((v.step || 0) * 0.28) : 0;
+      drawRabbit(ctx, v.x * s, v.y * s, s, { cat: true, fur: catCoat(v), pose: moving ? "hop" : "sit", t: moving ? 0.15 + 0.1 * t : 0, face: v.face || 1, now: now + v.id * 300, k: 0.9, gy: v.y * s }); }
+    for (const v of folk) catPersonTail(v, s, now);
+    if (mode === "js" || !VLH.fn) villagersLayerJS(folk, s, now); else { const n = villagersCall(folk, s, now); replayCalls(VLH.buf, n); }
+    for (const v of folk) catPersonFace(v, s, now);
+  }
+  function catPersonTail(v, s, now) {
+    const u = s * v.look.size, x = v.x * s, y = v.y * s, f = v.mode === "walk" ? (v.face || 1) : (v.id % 2 ? 1 : -1), w = Math.sin(now / 500 + v.id) * 0.06, c = ctx;
+    c.strokeStyle = catCoat(v)[0]; c.lineWidth = 0.07 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x - f * 0.12 * u, y - 0.22 * u);
+    c.quadraticCurveTo(x - f * 0.42 * u, y - 0.2 * u, x - f * (0.4 + w) * u, y - 0.55 * u); c.quadraticCurveTo(x - f * (0.38 + w) * u, y - 0.66 * u, x - f * (0.3 + w) * u, y - 0.64 * u); c.stroke(); c.lineCap = "butt";
+  }
+  function catPersonFace(v, s, now) {
+    const L = v.look, u = s * L.size, x = v.x * s, y = v.y * s, c = ctx, side = v.mode === "walk", f = v.face || 1, coat = catCoat(v);
+    const hy = side ? -0.6 : -0.6 + Math.sin(now / 700 + v.id) * 0.012, hx = side ? f * 0.02 : 0;
+    const tri = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(x + px * u, y + py * u) : c.moveTo(x + px * u, y + py * u)); c.closePath(); c.fill(); };
+    for (const e of side ? [-f] : [-1, 1]) { const ex = hx + e * 0.13;   // (an ear at each side of the head, under the cap's brim, pointing up and out)
+      tri([[ex - e * 0.05, hy - 0.06], [ex + e * 0.1, hy - 0.27], [ex + e * 0.07, hy - 0.02]], coat[1]);
+      tri([[ex - e * 0.01, hy - 0.07], [ex + e * 0.075, hy - 0.2], [ex + e * 0.055, hy - 0.05]], CAT_EAR); }
+    const nx = side ? x + f * 0.16 * u : x, ny = y + (hy + 0.02) * u;
+    c.fillStyle = CAT_PINK; c.beginPath(); c.moveTo(nx - 0.03 * u, ny - 0.015 * u); c.lineTo(nx + 0.03 * u, ny - 0.015 * u); c.lineTo(nx, ny + 0.02 * u); c.closePath(); c.fill();
+    c.strokeStyle = CAT_TEAL; c.lineWidth = Math.max(1, 0.012 * u); c.lineCap = "round";
+    for (const e of side ? [f] : [-1, 1]) for (const k of [-0.025, 0.02]) { c.beginPath(); c.moveTo(nx + e * 0.05 * u, ny + (0.02 + k) * u); c.lineTo(nx + e * 0.24 * u, ny + (0.01 + k * 2.2) * u); c.stroke(); }
+    c.lineCap = "butt";
   }
   // ---- villagers: end
   // ---- rabbits: begin (^ticket(908), 0.0.203: node/rabbits-check.mjs reads the page's rabbits from here to its end, with drawRabbit)
