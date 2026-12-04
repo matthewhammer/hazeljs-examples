@@ -957,8 +957,14 @@
   const treeAt = (c, r) => inside(c, r) && treeMask[at(c, r)] === 1;
   const boulderAt = (c, r) => oddsHz() ? ODH.fn.boulderAt(oddsOf(), c, r) : boulderAtJS(c, r);
   const boulderAtJS = (c, r) => S.boulders.some(b => b.c === c && (b.r === r || (b.falling && b.oy > 0 && b.r + 1 === r)));
+  // (2026-12-04; Matthew: "for the dream levels --- can we extend them vertically as we get more jump ability? ... the higher
+  // parabolas (256x jump and beyond) don't work, because of the vertical limit"; "the minimap can continue to cut off --- so long as
+  // we can scroll upward and see the gnome, against the parallax background/sky") a dream has no ceiling: over its top row, open air
+  // as high as the gnome jumps, and the view follows it up
+  const openSky = () => { const LV = levelOf(S.level); return !!(LV && LV.dream); };
+  const camTop = () => openSky() ? -1e6 : 0;
   function code(c, r) {
-    if (!inside(c, r)) return 8;   // (0.0.95: masonry, which nothing digs; it was granite, which the diggers dig)
+    if (!inside(c, r)) return r < 0 && c >= 0 && c < WW && openSky() ? 0 : 8;   // (0.0.95: masonry, which nothing digs; it was granite, which the diggers dig)
     const i = at(c, r), m = mat[i];
     if (m !== AIR) return (DIG_ON || m > 7 ? m : MASON) + 64 * shape[i];   // (0.0.152: no digging off the first level)
     // (what is there, its water and whether it can be climbed, each worked out apart and then added: a platform across a tree's
@@ -1919,7 +1925,31 @@
   let DRIVES = null;
   const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
-  function gnomeStep(h) { gnomeStep0(h); if (S.jumpBoost && S.g && S.g.ev === 2) S.g = { ...S.g, vy: Math.round(S.g.vy * Math.pow(Math.SQRT2, S.jumpBoost)) }; }   // (2026-12-04: a constellation's jump, each twice as high)
+  function gnomeStep(h) {
+    // (2026-12-04; Matthew: "the higher parabolas (256x jump and beyond) don't work") a jump 256 times as high leaves the ground at 16
+    // times the speed, over three tiles a step, and the gnome's own step sees only the three rows over its head: it took the unseen
+    // rows for rock and stopped about ten tiles up. Now, in a dream with the jump grown, a gnome in the air going faster than a tile a
+    // step is stepped at a slow speed (its own step's rules, gravity and all) and carried the rest of the way here, through the open
+    // air its column has, stopping two tiles short of anything; and its fall is not held to the usual top speed, so it comes down as
+    // fast as it went up
+    const g = S.g, fast = !!g && !!S.jumpBoost && !g.ground && !g.climb && !g.swim && Math.abs(g.vy) > FAST_VY && openSky() && !(S.carpet && S.carpet.on) && !(S.jelly && S.jelly.on) && !(S.ride && S.ride.on) && !(S.tail && S.tail.on);
+    if (!fast) { gnomeStep0(h); if (S.jumpBoost && S.g && S.g.ev === 2) S.g = { ...S.g, vy: Math.round(S.g.vy * Math.pow(Math.SQRT2, S.jumpBoost)) }; return; }   // (a constellation's jump, each twice as high)
+    const v = g.vy, dir = Math.sign(v), slow = dir * FAST_VY;
+    S.g = { ...g, vy: slow }; gnomeStep0(h); const n = S.g;
+    if (!n || n.ground || n.climb || n.swim || Math.abs(n.vy - slow) > 60) return;   // (it met something, or did something else: its own step's answer stands)
+    S.g = { ...n, y: n.y + clearRun(n, v - slow), vy: v + (n.vy - slow) };
+    // (the view, which eases after the gnome, fell behind so fast a climb that the gnome went off its top edge: kept four rows inside)
+    if (S.cam.set) { const gy = S.g.y / 1000; S.cam.y = Math.max(gy - VH + 3, Math.min(gy - 4, S.cam.y)); }
+  }
+  const FAST_VY = 200;
+  // (how far of dy, in thousandths of a tile, the gnome's column is open air, ending two tiles short of anything in the way)
+  function clearRun(g, dy) {
+    const cs = [Math.floor((g.x - 300) / 1000), Math.floor((g.x + 300) / 1000)], head = 1600, from = dy < 0 ? g.y - head : g.y, to = from + dy;
+    const blocked = r => r >= 0 && cs.some(c => !inside(c, r) || (code(c, r) & 31) !== 0);
+    const r0 = Math.floor(from / 1000), r1 = Math.floor(to / 1000), step = dy < 0 ? -1 : 1;
+    for (let r = r0 + step; dy < 0 ? r >= r1 - 2 : r <= r1 + 2; r += step) if (blocked(r)) { const room = Math.abs((dy < 0 ? (r + 1) * 1000 - from : r * 1000 - from)) - 2000; return room > 0 ? step * Math.min(Math.abs(dy), room) : 0; }
+    return dy;
+  }
   function gnomeStep0(h) { if (S.sleep && S.sleep.phase !== "dream") { sleepStep(); return; } if (sleepTry()) return; if (catHero() && !(S.tail && S.tail.on) && h && h.step) { catStep(h); return; } if (driveHz() && h) { DVH.fn.gnome(drivesOf(), h); return; } gnomeStepJS(h); }
   function gnomeStepJS(h) {
     if (S.jelly && S.jelly.on) { jellyStep(h); return; }
@@ -5717,10 +5747,13 @@
     gr.addColorStop(0, `hsla(${k * 30},100%,65%,0.6)`); gr.addColorStop(1, `hsla(${k * 30},100%,65%,0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(32, 32, 4.8, 0, 7); g.fill(); return (FIREFLY[k] = cv2);
   }
-  function dreamSky(now, W, Hh) {
+  function dreamSky(now, W, Hh, camX = 0, camY = 0, s = 1) {
     const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-    const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "#0b1033"); g.addColorStop(0.6, "#2a1b5e"); g.addColorStop(1, "#4c2a7a"); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
-    const R = seededR(777); for (let i = 0; i < 90; i++) { const sx = R(i) * W, sy = R(i + 100) * Hh * 0.8, tw = 0.5 + 0.5 * Math.sin(now / (280 + 220 * R(i + 200)) + i);
+    // (2026-12-04: the higher the view, the deeper the night: over the world's top it darkens toward black)
+    const hi = Math.max(0, Math.min(1, -camY / 120)), mix = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = (k, X) => (X >> k) & 255; return "rgb(" + [16, 8, 0].map(k => Math.round(f(k, A) + (f(k, B) - f(k, A)) * hi)).join(",") + ")"; };
+    const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, mix("#0b1033", "#02030d")); g.addColorStop(0.6, mix("#2a1b5e", "#0b1033")); g.addColorStop(1, mix("#4c2a7a", "#1a1450")); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
+    // (the stars in three depths that drift past at different speeds as the view moves, so a long climb shows: the near ones fastest)
+    const R = seededR(777), wrap = (v, m) => ((v % m) + m) % m; for (let i = 0; i < 120; i++) { const par = [0.04, 0.1, 0.22][i % 3], sx = wrap(R(i) * W - camX * s * par, W), sy = wrap(R(i + 100) * Hh - camY * s * par, Hh), tw = 0.5 + 0.5 * Math.sin(now / (280 + 220 * R(i + 200)) + i);
       c.globalAlpha = tw; c.fillStyle = i % 7 ? "#fffbe6" : "#a5f3fc"; c.beginPath(); c.arc(sx, sy, Math.max(0.8, Hh * 0.0028 * (1 + R(i + 300))), 0, 7); c.fill(); }
     const mx = W * 0.78, my = Hh * 0.18, mr = Hh * 0.075; c.globalAlpha = 1;
     const glow = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 3); glow.addColorStop(0, "rgba(255,250,220,0.4)"); glow.addColorStop(1, "rgba(255,250,220,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 3, 0, 7); c.fill();
@@ -5795,7 +5828,8 @@
       const L = len[N], m = Math.max(G.n, Math.ceil(L / 1.0) + 1); let j = 0;
       for (let i = 0; i < m; i++) { const want = L * i / (m - 1); while (j < N && len[j + 1] < want) j++;
         const f = j < N ? (want - len[j]) / Math.max(1e-9, len[j + 1] - len[j]) : 0, [x, y] = P(Math.min(1, (j + f) / N)), cx = Math.floor(x), r = Math.floor(y);
-        list.push({ c: G.c, i, n: m, base: G.base, x, y, k: k++, taken: false, at: 0, hidden: !inside(cx, r) || r < 1 || mat[at(cx, r)] !== AIR || wat[at(cx, r)] >= 0.5 }); } }
+        if (i === 0) G.from = list.length;
+        list.push({ c: G.c, i, n: m, base: G.base, x, y, k: k++, taken: false, at: 0, hidden: !(r < 0 ? cx >= 0 && cx < WW : inside(cx, r) && mat[at(cx, r)] === AIR && wat[at(cx, r)] < 0.5) }); } G.to = list.length; }
     RINGS.list = list; RINGS.boost = boost;
   }
   // (2026-12-04; Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air
@@ -5812,18 +5846,21 @@
       if (b - a < wide + 1) continue;
       const x0 = (a + b - wide) / 2; let land = 1e9; for (let c = Math.floor(x0); c <= Math.ceil(x0 + wide); c++) land = Math.min(land, top[c]);
       const stars = C.pts.map(([px, up], j) => ({ x: x0 + px, y: land - 2.2 - up, j, taken: false, at: 0 }));
-      if (stars.some(Q => { const c = Math.floor(Q.x), r = Math.floor(Q.y); return !inside(c, r) || mat[at(c, r)] !== AIR || wat[at(c, r)] >= 0.5; })) continue;
+      if (stars.some(Q => { const c = Math.floor(Q.x), r = Math.floor(Q.y); return r < 0 ? !(c >= 0 && c < WW) : !inside(c, r) || mat[at(c, r)] !== AIR || wat[at(c, r)] >= 0.5; })) continue;
       out.push({ C, stars, k: n, done: false }); n++; }
     return out;
   }
   function ringsStep() {
     const g = S.g; if (!g || S.faintAt || !(levelOf(S.level) || {}).dream) return;
-    const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now();
-    for (const Q of ringsHere()) { if (Q.taken || Q.hidden || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
+    const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now(), L = ringsHere();
+    // (a fast jump goes several tiles a step: what it passed on the way is caught, the span from where it was to where it is)
+    const py = RINGS.py !== undefined && Math.abs(RINGS.py - gy) < 40 ? RINGS.py : gy, ya = Math.min(py, gy) - 0.8, yb = Math.max(py, gy) + 0.8; RINGS.py = gy;
+    for (const G of RINGS.groups || []) { if (G.from === undefined || gx < G.c - 2 || gx > G.end + 3) continue;
+      for (let j = G.from; j < G.to; j++) { const Q = L[j]; if (Q.taken || Q.hidden || Math.abs(Q.x - gx) > 0.6 || Q.y < ya || Q.y > yb) continue;
       Q.taken = true; Q.at = now; S.points = (S.points | 0) + 10; S.ringsGot = (S.ringsGot | 0) + 1;
-      popWord(`🌈 +10`, Q.x, Q.y - 0.8); trophy("rings"); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); }
+      popWord(`🌈 +10`, Q.x, Q.y - 0.8); trophy("rings"); celebrate(Q.x, Q.y, 14, true); hornStab("ring", S.ringsGot); } }
     for (const K of RINGS.stars || []) { if (K.done) continue;
-      for (const Q of K.stars) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Math.abs(Q.y - gy) > 0.8) continue;
+      for (const Q of K.stars) { if (Q.taken || Math.abs(Q.x - gx) > 0.6 || Q.y < ya || Q.y > yb) continue;
         Q.taken = true; Q.at = now; S.points = (S.points | 0) + 20; popWord(`⭐ +20`, Q.x, Q.y - 0.8); trophy("stars"); celebrate(Q.x, Q.y, 12, false); hornStab("star", Q.j); }
       if (K.stars.every(Q => Q.taken)) { K.done = true; K.at = now; S.points = (S.points | 0) + 100;   // (the whole constellation: its name, and a bonus)
         // (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and
@@ -5848,7 +5885,8 @@
     const list = ringsHere(); if (!list.length) return;
     const c = ctx, r = 0.34 * s, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
     c.save(); c.lineCap = "round";
-    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s, y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s; if (x < x0 || x > x1) continue;
+    const ya = S.cam.y - 2, yb = S.cam.y + VH + 2;
+    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s; if (x < x0 || x > x1 || Q.y < ya || Q.y > yb) continue; const y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s;
       if (Q.taken) { const a = (now - Q.at) / 650; if (a > 1) continue;   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
         if (a < 0.4) { const b = a / 0.4, rr = r * (1 + 0.8 * b), ry = y - b * 0.7 * s, w = Math.max(0.1, Math.abs(Math.cos(now / 60))) * rr;
           c.lineWidth = 0.14 * s; for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 3) % 360},95%,62%)`; c.beginPath(); c.ellipse(x, ry, w, rr, 0, j * 1.047, j * 1.047 + 1.1); c.stroke(); } continue; }
@@ -6815,7 +6853,7 @@
   const skyView = (s, W, Hh, camX, camY, st) => ({ w: W, h: Hh, s, x: camX, y: camY, storm: st, drift: SKYC.drift });
   const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
   function skyLayer(now, s, W, Hh, camX, camY, st, mode = SKYH.mode) {
-    if ((levelOf(S.level) || {}).dream) { dreamSky(now, W, Hh); return; }   // (2026-12-04: a dream's sky is the night's)
+    if ((levelOf(S.level) || {}).dream) { dreamSky(now, W, Hh, camX, camY, s); return; }   // (2026-12-04: a dream's sky is the night's)
     if (mode === "js" || !SKYH.fn) return skyLayerJS(now, s, W, Hh, camX, camY, st);
     const v = skyView(s, W, Hh, camX, camY, st), k = skyOfSeed();
     if (mode === "list") skyPaintList(SKYH.fn.shapes(v, k), W, Hh);
@@ -7654,6 +7692,7 @@
     DKH.fn.paint({ c0, c1, r0, r1, ww: WW, wh: WH }, DKH.top, DKH.surf0, lights, DKH.bytes); DKH.calls++;
   }
   function darkLayer(s, c0, c1, r0, r1, gx, gy, mode = DKH.mode) {
+    if (r1 < r0) return;   // (2026-12-04: a dream's view wholly over the world's top: no ground in it, so no dark)
     if (mode === "js" || !DKH.fn) { darkLayerJS(s, c0, c1, r0, r1, gx, gy); return; }
     const lw = c1 - c0 + 3, lh = r1 - r0 + 3, img = darkImg(lw, lh);
     darkCall(c0, c1, r0, r1, gx, gy, img);
@@ -8292,7 +8331,7 @@
   function frameState(now, W, Hh, s) {
     const g = S.g, C = S.carpet;
     return { now, w: W, h: Hh, s, gx: g.x / 1000, gyRaw: g.y / 1000, face: g.face, vx: g.vx, vy: g.vy, climb: !!g.climb, ground: !!g.ground, swim: !!g.swim, under: !!g.under, gear: !!g.gear,
-      camSet: !!S.cam.set, camStepped: !!S.camStepped, camFix: !!S.camFix, fixX: S.camFix ? S.camFix.x : 0, fixY: S.camFix ? S.camFix.y : 0, vw: VW, vh: VH, ww: WW, wh: WH,
+      camSet: !!S.cam.set, camStepped: !!S.camStepped, camFix: !!S.camFix, fixX: S.camFix ? S.camFix.x : 0, fixY: S.camFix ? S.camFix.y : 0, camTop: camTop(), vw: VW, vh: VH, ww: WW, wh: WH,
       storm: storminess(), skyAt: SKYC.at || now, wind: S.windNow || 0, painted: SPRITES.painted,
       vortex: !!S.vortex, coins: !!(S.coins && S.coins.length), villagers: !!S.villagers, frogs: !!S.frogs,
       hurtAt: S.hurtAt, perfNow: performance.now(), carpetOn: !!(C && C.on), faint: !!S.faintAt, jellyOn: !!(S.jelly && S.jelly.on), rideOn: !!(S.ride && S.ride.on) || catRider() || sleeping(),
@@ -8337,7 +8376,7 @@
     // however many steps a frame runs; a draw with no steps before it (a test's, a paused game's) eases it once, as before
     if (!S.camStepped) { S.cam.x += (tx - S.cam.x) * 0.12; S.cam.y += (ty - S.cam.y) * 0.12; }
     S.camStepped = false;
-    S.cam.x = Math.max(0, Math.min(WW - VW, S.cam.x)); S.cam.y = Math.max(0, Math.min(WH - VH, S.cam.y));
+    S.cam.x = Math.max(0, Math.min(WW - VW, S.cam.x)); S.cam.y = Math.max(camTop(), Math.min(WH - VH, S.cam.y));
     if (S.camFix) { S.cam.x = S.camFix.x; S.cam.y = S.camFix.y; }   // (the tests' fixed view)
     const camX = Math.round(S.cam.x * s) / s, camY = Math.round(S.cam.y * s) / s;
     const c0 = Math.max(0, Math.floor(camX) - 1), c1 = Math.min(WW - 1, Math.ceil(camX + VW) + 1), r0 = Math.max(0, Math.floor(camY) - 1), r1 = Math.min(WH - 1, Math.ceil(camY + VH) + 1);
@@ -8875,7 +8914,7 @@
   }
   function lerpOffJS(k, a) {
     LERP.last = { cx: S.cam.x, cy: S.cam.y, gx: S.g ? S.g.x : 0, gy: S.g ? S.g.y : 0, a: k ? +a.toFixed(3) : null };   // (what was drawn)
-    if (!k) return; S.g = k.g; S.cam.x = Math.max(0, Math.min(WW - VW, k.cx)); S.cam.y = Math.max(0, Math.min(WH - VH, k.cy));
+    if (!k) return; S.g = k.g; S.cam.x = Math.max(0, Math.min(WW - VW, k.cx)); S.cam.y = Math.max(camTop(), Math.min(WH - VH, k.cy));
   }
   function frame(t) {
     requestAnimationFrame(frame);

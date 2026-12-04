@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.409 (2026-12-04)
+
+- **Gnome world: a dream has no ceiling** (Matthew: "can we extend them vertically as we get more jump ability? Currently, the higher parabolas (256x jump and beyond) don't work, because of the vertical limit"; "the minimap can continue to cut off --- so long as we can scroll upward and see the gnome, against the parallax background/sky"). In a dream, the air over the world's top row is open as high as the gnome jumps, and the view follows it up (its lowest row no longer 0: Frame.hz takes the top from the page, `camTop`). A jump 256 times as high left the ground at over three tiles a step, and the gnome's own step, which sees three rows over its head, stopped it about ten tiles up; now a fast gnome in a dream is stepped slowly by its own rules and carried the rest of each step through the open air of its column, stopping two tiles short of anything, and falls back as fast as it rose. At 256 times: up 502 tiles in five seconds, down safely, the gnome kept four rows inside the view. Rings and stars are caught along the whole span a step passes (221 of 221 in a straight climb), and placed over the top too. The night sky's stars drift by in three depths, and it darkens the higher the view.
+
 ## 0.0.408 (2026-12-04)
 
 - **Gnome world: the fireflies in the air** (Matthew: "why are the fireflies below ground?"): a firefly that would be under the land there is not shown.

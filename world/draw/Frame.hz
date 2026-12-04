@@ -22,7 +22,7 @@ let camGo : (Obj(FmDraws), FmView) -> Act(FmBox) = fun (d, v) ->
   let _ <- (if v.camStepped then pure(()) else (let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in let _ <- (field(c, "x") := (use Float in x + (tx - x) * 0.12)) in field(c, "y") := (use Float in y + (ty - y) * 0.12))) in
   let _ <- call(d, "camStepped", ()) in
   let x <- get(field(c, "x")) in let y <- get(field(c, "y")) in
-  let _ <- (field(c, "x") := (use Float in float_max(0, float_min(v.ww - v.vw, x)))) in let _ <- (field(c, "y") := (use Float in float_max(0, float_min(v.wh - v.vh, y)))) in
+  let _ <- (field(c, "x") := (use Float in float_max(0, float_min(v.ww - v.vw, x)))) in let _ <- (field(c, "y") := (use Float in float_max(v.camTop, float_min(v.wh - v.vh, y)))) in
   let _ <- (if v.camFix then (let _ <- (field(c, "x") := v.fixX) in field(c, "y") := v.fixY) else pure(())) in
   let x2 <- get(field(c, "x")) in let y2 <- get(field(c, "y")) in
   let s = v.s in let camX = (use Float in rnd(x2 * s) / s) in let camY = (use Float in rnd(y2 * s) / s) in

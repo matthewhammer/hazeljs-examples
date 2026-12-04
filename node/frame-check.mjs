@@ -34,7 +34,7 @@ const dk = app.indexOf("  const drawsOf = () => DRAWS || (DRAWS = {"), dtext = a
 const SHORT = [...new Set([...dtext.matchAll(/(?:\{|,)\s*([A-Za-z_$][\w$]*)\s*(?=,|\})/g)].map(m => m[1]))];   // (every bare name in the page's DRAWS table, wherever it sits)
 const DEFINED = new Set([...NAMES, "tunnelsLayer", "beaversPlaced", "storminess", "landY", "sway", "villagerAway", "carpetBob", "tailWag", "ladderPush", "tallBox", "greatBox", "bushSprite", "greatSprite", "rand", "fit"]);
 const OTHER = SHORT.filter(n => !DEFINED.has(n));
-const BODY = `const catHero = () => false, catRider = () => false, sleeping = () => false, drawBeds = () => {}, drawRings = () => {}, moodLayer = () => {}; const log = REC.log; let ctx = REC.g; const LINE = false, WW = 896, WH = 220; let VW = W0.VW, VH = W0.VH, T = W0.T;
+const BODY = `const camTop = () => 0, catHero = () => false, catRider = () => false, sleeping = () => false, drawBeds = () => {}, drawRings = () => {}, moodLayer = () => {}; const log = REC.log; let ctx = REC.g; const LINE = false, WW = 896, WH = 220; let VW = W0.VW, VH = W0.VH, T = W0.T;
   const S = W0.S, SKYC = W0.SKYC, VIEW = { y0: 0, y1: 0 }, HEADTOP = { x: 0, y: 0 }, SPRITES = { painted: W0.painted };
   const cv = { width: W0.W, height: W0.H }, fit = () => 0;
   const performance = { now: () => W0.clock }; let r1 = 7, r2 = 11;
