@@ -45,13 +45,16 @@ let carry : (Obj(TkOpq), Obj(TkOpq), Float, Bool, Bool, Bool, Bool, Bool, Bool) 
   let hj <- has(s, "jelly") in
   let _ <- (if hj then (let _ <- carried(s, "jelly", jl, jlOn) in let j <- objOf(s, "jelly") in let _ <- setF(j, "lean", 0.) in let _ <- setF(j, "beat", 0.) in let _ <- setF(j, "vy", 0.) in setF(j, "vx", 0.)) else pure(())) in
   let hr <- has(s, "ride") in if hr then (let r <- objOf(s, "ride") in setB(r, "on", false)) else pure(());
-# ---- the banner: home, or the level by its name (whose, and no digging where there is none) #
+# ---- the banner: home, the level's own hello (2026-12-04, M's cat level), or the level by its name (whose, and no digging where there is none) #
 let named : (Obj(TkOpq), String) -> Act(String) = fun (lv, to) ->
   let nm <- objOf(lv, "name") in let g <- host("globalThis") in let name <- call(g, "String", (nm, 0.)) in
   if to == "1" then pure("🌀 Home again: 🌍 " ++ name)
   else
+    (let hh <- has(lv, "hello") in
+     if hh then (let hl <- objOf(lv, "hello") in let ht <- call(g, "String", (hl, 0.)) in pure("🌀 " ++ ht))
+     else
     (let hb <- has(lv, "by") in let by <- (if hb then (let b <- objOf(lv, "by") in let parts <- call(b, "split", " ") in let p0 <- call(parts, "at", 0.) in pure(", " ++ p0 ++ "'s level")) else pure("")) in
-      let dg <- field_or(lv, "dig", true) in pure("🌀 🌈 " ++ name ++ by ++ (if dg then "" else ": no digging here. Fly!")));
+      let dg <- field_or(lv, "dig", true) in pure("🌀 🌈 " ++ name ++ by ++ (if dg then "" else ": no digging here. Fly!"))));
 let after : (Obj(TkOpq), Obj(TkOpq), String, Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, to, lv, hero) ->
   let heroes <- objOf(d, "heroes") in let ob <- host("Object") in let hs <- call(ob, "hasOwn", (heroes, hero)) in let cur <- objOf(s, "hero") in let same <- call(ob, "is", (cur, hero)) in
   let _ <- (if hs && !same then (let _ <- setO(s, "hero", hero) in let _ <- call(d, "keep", ("hero", hero)) in let _ <- call(d, "heroPicker", ()) in pure(())) else pure(())) in

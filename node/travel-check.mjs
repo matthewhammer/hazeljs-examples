@@ -17,13 +17,14 @@ const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(ap
 let clock = 0; Object.defineProperty(globalThis, "performance", { value: { now: () => clock }, configurable: true, writable: true });
 const BODY = `const log = W0.log, S = W0.S, SND = W0.SND, BOT = W0.BOT, top = W0.top;
   const HEROES = { dad: {}, mom: {}, kid: {} }, console = { error: e => log.push(["console.error", String(e && e.message || e)]) };
-  const LEVELS = { "1": { v: 1, seed: 7, name: "Home" }, "2": { v: 3, seed: 11, name: "Sky Garden", by: "N the maker", dig: false, welcome: { label: "🐙", text: "Fly!" } }, "3": { v: 1, seed: 13, name: "Deep", by: "M" }, "4": { v: 2, seed: 99, name: "Broken" } };
+  const LEVELS = { "1": { v: 1, seed: 7, name: "Home" }, "2": { v: 3, seed: 11, name: "Sky Garden", by: "N the maker", dig: false, welcome: { label: "🐙", text: "Fly!" } }, "3": { v: 1, seed: 13, name: "Deep", by: "M", hello: "🐱 The cat level, its own hello" }, "4": { v: 2, seed: 99, name: "Broken" } };
   const H = () => W0.rules, levelOf = k => (log.push(["levelOf", k]), LEVELS[k] || null);
   const snapshot = () => { log.push(["snapshot", S.level]); return { level: S.level, seed: S.seed, levelV: (LEVELS[S.level] || {}).v, g: { ...S.g }, away: S.away, note: "kept " + S.level }; };
   const restore = (h, d) => { log.push(["restore", d.level, d.note, Object.keys(d).join(",")]); if (d.level === "4") throw new Error("level 4 would not come back"); S.level = d.level; S.seed = d.seed; S.g = { ...d.g }; S.away = d.away; S.vortex = d.level === "1" ? { arrive: { x: 3.4, y: 9, face: -1 } } : null; if (d.level === "3") S.hero = "kid"; };
   const build = (h, seed) => { log.push(["build", seed, S.level]); if (seed === 99) throw "a world that would not be made"; S.g = { x: 1, y: 1, tool: 0, fresh: seed }; S.vortex = seed === 11 ? { arrive: { x: 2.5, y: 4, face: 0 }, armed: true } : null; S.start = { x: 12500 + seed * 1000 }; if (seed === 13) S.jelly = null; if (seed === 11) S.hero = "mom"; };
   const keep = (k, v) => log.push(["keep", k, v]), heroPicker = () => log.push(["heroPicker"]), digButton = () => log.push(["digButton"]), keepWorld = () => log.push(["keepWorld"]);
   const powerNote = (k, o) => log.push(["powerNote", k, JSON.stringify(o)]);
+  const arriveBy = (from, to) => log.push(["arriveBy", from, to]);   // (2026-12-04: the page's, out by another doorway; here only noted)
   const TVH = { fn: TV, mode: TV ? "act" : "js" }; const travelHz = () => !!TVH.fn;
   ${grab(/  let TRAVELS = null;\n  const travelsOf = [^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  function travel\(to\) [^\n]*\n/)}${fn("travelJS")}
   return { travel };`;

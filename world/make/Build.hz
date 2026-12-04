@@ -121,16 +121,16 @@ let rides : (Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, hand) ->
   if hand then pure(())
   else (let best <- call(d, "finder", ()) in let hb <- truthy(best) in
     if hb then (let c <- numOr(best, "c", 0.) in let r <- numOr(best, "r", 0.) in let items <- objOf(s, "items") in let _ <- call(items, "push", obj((kind = "finder", x = (use Float in c + 0.5), y = (use Float in r + 0.5), taken = false))) in pure(())) else pure(()));
-# ---- the level's own things, the rivers held, the land's top, the vortex, the water woken, the drying tiles #
+# ---- the level's own things, the rivers held, the land's top, the vortex and the other doorways (2026-12-04), the water woken, the drying tiles #
 let settle : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, h, s, lv, hand) ->
   let _ <- fresh(s, "rainbows") in let _ <- fresh(s, "beams") in let _ <- setAny(s, "catNeed", 0.) in let _ <- fresh(s, "coins") in let _ <- setAny(s, "coinTotal", 0.) in
   let _ <- (if hand then (let _ <- call(d, "handMade", (lv, h)) in pure(())) else pure(())) in
   let rvs <- objOf(s, "rivers") in let _ <- eachOf(rvs, fun r -> let _ <- call(d, "holdRiver", r) in pure(())) in
   let ww <- numOr(d, "ww", 0.) in let top <- objOf(d, "top") in let _ <- each(0, int_of_float(ww), fun c -> let t <- call(d, "topOf", float_of_int(c)) in setAt(top, float_of_int(c), t)) in
-  let vx <- call(d, "vortexOf", lv) in let _ <- setAny(s, "vortex", vx) in let _ <- page(d, "wakeAll") in
+  let vx <- call(d, "vortexOf", lv) in let _ <- setAny(s, "vortex", vx) in let pt <- call(d, "portalsOf", lv) in let _ <- setAny(s, "portals", pt) in let _ <- page(d, "wakeAll") in
   let _ <- setAny(d, "sweep", 1.) in let _ <- setAny(d, "wetFrom", 0.) in let dry <- call(d, "dry", ()) in setAny(s, "dry", dry);
 # ---- where things are, by name #
-let places : Obj(GtOpq) -> Act(()) = fun s ->
+let places : (Obj(GtOpq), Bool) -> Act(()) = fun (s, hand) ->
   let out <- list(()) in let rvs <- objOf(s, "rivers") in
   let _ <- eachOf(rvs, fun r -> let x <- numOr(r, "x", 0.) in let w <- numOr(r, "w", 0.) in let nm <- objOf(r, "name") in let g <- host("globalThis") in let name <- call(g, "String", (nm, 0.)) in let hd <- has(r, "dam") in
       let _ <- call(out, "push", obj((x0 = (use Float in x - 3), x1 = (use Float in x + w + 3), name = (if hd then name ++ " and the beavers' dam" else name)))) in pure(())) in
@@ -139,7 +139,7 @@ let places : Obj(GtOpq) -> Act(()) = fun s ->
       let _ <- call(out, "push", obj((x0 = (use Float in x - 9), x1 = (use Float in x + 9), name = (if (use Float in k == 31) then "the stair tree" else "a great tree, its ladders")))) in pure(())) in
   let lv <- field_or(s, "level", "") in let vs <- objOf(s, "villages") in
   let _ <- eachOf(vs, fun v -> let a <- numOr(v, "x0", 0.) in let b <- numOr(v, "x1", 0.) in let wh <- has(v, "which") in
-      let _ <- call(out, "push", obj((x0 = (use Float in a - 2), x1 = (use Float in b + 2), name = (if !(lv == "1") then "the gnome house" else if wh then "the hamlet" else "the gnomes' village"), under = true))) in pure(())) in
+      let _ <- call(out, "push", obj((x0 = (use Float in a - 2), x1 = (use Float in b + 2), name = (if hand then "the gnome house" else if wh then "the hamlet" else "the gnomes' village"), under = true))) in pure(())) in
   setAny(s, "places", out);
 # ---- the gnome at the start; the gems counted; the hearts; the world's state fresh #
 let start : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
@@ -160,7 +160,7 @@ let state : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, l
   state2(d, s, lv, hand);
 # ---- the world made #
 let build : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, h, seed) ->
-  let s <- objOf(d, "world") in let lv <- level(d, s) in let l <- field_or(s, "level", "") in let hand = !(l == "1") in
+  let s <- objOf(d, "world") in let lv <- level(d, s) in let l <- field_or(s, "level", "") in let nat <- has(lv, "natural") in let hand = !(l == "1") && !nat in
   let p <- begin(d, h, s, seed, lv, hand) in let _ <- call(d, "land", p) in let _ <- waters(d, h, s, p, hand) in let _ <- dams(d, h, s, p) in
   let _ <- villages(d, h, s, p, lv, hand) in let _ <- living(d, s) in let _ <- roots(d, s) in let _ <- deep(d, s, p, lv, hand) in let _ <- rides(d, s, hand) in
-  let _ <- settle(d, h, s, lv, hand) in let _ <- places(s) in let _ <- start(d, s) in state(d, s, lv, hand)
+  let _ <- settle(d, h, s, lv, hand) in let _ <- places(s, hand) in let _ <- start(d, s) in state(d, s, lv, hand)

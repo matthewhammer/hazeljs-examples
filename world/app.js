@@ -247,12 +247,12 @@
     caverns: () => makeHz() ? makeCaverns() : cavernsJS(), gems: q => { if (makeHz()) makeGems(q); else gemsJS(q); }, stones: seed => { if (makeHz()) MKH.fn.stones(WW, WH, seed, mat, gem, stone, surf0); else stonesJS(seed); },
     boulders: q => makeHz() ? makeBoulders(q) : bouldersJS(q), wet: (p, t) => { if (makeHz()) makeWet(p, t); else wetJS(p, t); }, ponds: () => { if (makeHz()) makePonds(); else pondsJS(); },
     superSpot: () => makeHz() ? MKH.fn.superSpot(WW, WH, mat, bg, wat, gem, stone, root, shape, CAVE, new Int32Array(8)) : superSpotJS(), placeGear: hand => placeGear(hand), finder: () => makeHz() ? makeFinder() : finderJS(),
-    handMade: (LV, h) => handMade(LV, h), holdRiver: R => holdRiver(R), topOf: c => topOf(c), vortexOf: LV => vortexOf(LV), wakeAll: () => wakeAll(), dry: () => makeHz() ? makeDry() : dryJS(),
+    handMade: (LV, h) => handMade(LV, h), holdRiver: R => holdRiver(R), topOf: c => topOf(c), vortexOf: LV => vortexOf(LV), portalsOf: LV => portalsOf(LV), wakeAll: () => wakeAll(), dry: () => makeHz() ? makeDry() : dryJS(),
     gemCount: () => makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(), placeHearts: () => placeHearts(), hushTalk: () => hushTalk() });
   function build(h, seed) { if (buildHz() && h) { BLD.fn.build(buildsOf(), h, seed); return; } buildJS(h, seed); }
   function buildJS(h, seed) {
     // (0.0.140) the level this world is: the first, as it always was; or one placed by hand from levels.json (N's, the second)
-    const LV = levelOf(S.level) || levelOf("1") || {}, hand = S.level !== "1";
+    const LV = levelOf(S.level) || levelOf("1") || {}, hand = S.level !== "1" && !LV.natural;   // (2026-12-04: M's cat level, the third, is a whole world from its seed, as the first is: not placed by hand)
     const p = lowered(h.plan(seed), hand ? LV.lower | 0 : 0); S.plan = p; seedRand = seed * 7 + 3;
     for (let k = 0; k <= 9; k++) { const gr = h.ground(k); PORES[k] = gr.pores / 100; FLOW[k] = gr.flow / 1000; CLING[k] = gr.cling / 100; DIG[k] = gr.dig;
       for (let t = 0; t < 4; t++) [60, WH - 3, WH - 1].forEach((r, b) => { DIGT[(t * 10 + k) * 3 + b] = h.dig_steps ? h.dig_steps(k, r, t) : t === 0 && b < 2 && k <= 5 ? gr.dig : 0; });
@@ -332,6 +332,7 @@
     for (const R of S.rivers) holdRiver(R);
     for (let c = 0; c < WW; c++) top[c] = topOf(c);
     S.vortex = vortexOf(LV);   // (0.0.140: the doorway to the other level)
+    S.portals = portalsOf(LV);   // (2026-12-04: and the level's other doorways, levels.json's "portals": to and from M's cat level)
     wakeAll();   // (0.0.131: all the water's blocks awake, to settle)
     sweep = 1; wetFrom = 0;   // (0.0.132: the water's way across, the first step, the same in every world made: it went on from the page's steps before, and two runs of one world parted by it, ^ticket(873))
     S.dry = makeHz() ? makeDry() : dryJS();   // (2026-12-01: in Hazel, make/Finish.hz dryTiles)
@@ -339,7 +340,7 @@
     S.places = [
       ...S.rivers.map(R => ({ x0: R.x - 3, x1: R.x + R.w + 3, name: R.dam ? `${R.name} and the beavers' dam` : R.name })),
       ...S.greats.map(g => ({ x0: g.x - 9, x1: g.x + 9, name: g.kind === 31 ? "the stair tree" : "a great tree, its ladders" })),
-      ...S.villages.map(v => ({ x0: v.x0 - 2, x1: v.x1 + 2, name: S.level !== "1" ? "the gnome house" : v.which ? "the hamlet" : "the gnomes' village", under: true })),
+      ...S.villages.map(v => ({ x0: v.x0 - 2, x1: v.x1 + 2, name: hand ? "the gnome house" : v.which ? "the hamlet" : "the gnomes' village", under: true })),
     ];
     const g0 = { x: 12500, y: top[12] * 1000 };
     S.start = g0;
@@ -548,6 +549,25 @@
       if (!L) return null; const end = G.x + G.half + L.len, row = G.foot - L.y; x = end + 1.3; y = row - 1; ax = end - 2.5; ay = row; }
     if (ay == null) ay = top[Math.floor(ax)];
     return { x, y, to: V.to, arrive: { x: ax, y: ay, face: (V.arrive && V.arrive.face) || 1 }, armed: false, told: false };
+  }
+  // (2026-12-04; Matthew: "M has asked to design her own level of Gnome World that will become level 3. We can have portals between
+  // 1 and 3, 2 and 3, in different places that you choose and we adjust") A level's other doorways, beside its vortex: each placed as
+  // the vortex is (vortexOf, at its own column and height in any seed), stepped into as the vortex is (vortexStepJS), and come out of
+  // when the gnome comes from the level it leads to (arriveBy). S.vortex stays the level's first doorway, as the saves and checks read it
+  function portalsOf(LV) { return ((LV && LV.portals) || []).map(E => vortexOf({ vortex: E, seed: S.seed })).filter(Boolean); }
+  function portalsStep() {
+    const g = S.g; if (!S.portals || !S.portals.length || !g || S.faintAt || BOT.on) return;
+    const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);
+    for (const P of S.portals) { const r = vortexStepJS(P, gx, gy, riding);
+      if (r === 1) S.banner = { text: "🐇 Clover will not go into the vortex: hop off (R), then in you go", t: performance.now() };
+      else if (r === 2) { travel(P.to); return; } }
+  }
+  // (the gnome come through to a level by one of its other doorways: out by that one, not by the level's vortex)
+  function arriveBy(from, to) {
+    if (from === to || S.level !== to || !S.g) return;
+    const P = (S.portals || []).find(q => q.to === from); if (!P) return;
+    const A = P.arrive; S.g.x = Math.round(A.x * 1000); S.g.y = Math.round(A.y * 1000); S.g.face = A.face || 1; S.g.vx = 0; S.g.vy = 0;
+    P.armed = false; S.cam.set = false; keepWorld();
   }
   // (0.0.152; N and Matthew: "digging in this level is globally disabled, even with clover, no matter the power ups"; "only the
   // first of the two levels permits any digging in the ground") Digging is the first level's alone. Elsewhere the gnome's step
@@ -2085,21 +2105,32 @@
     // (2026-12-01; Matthew: "do those other things you said to get to 100%") drawn by Hazel when the magic is, Magic.hz's vortex, with
     // the new buffer calls (63 the blend, 64 the font, 65 the text's alignment, 66 a string the page hands over); the label's width
     // measured here, in its font, as drawVortexJS measures it
-    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.vortex === "function") {
+    // (2026-12-04; Matthew: "the spiral portal has some cat ears, and whiskers"; "the cat style of the portal is for those leading to
+    // the new cat level --- the portals back again look ordinary"; "that color theme is important to M": Dress Up's cat black hole)
+    // a doorway to the cat level is drawn in JavaScript, in M's pink and teal, with a cat's ears and whiskers
+    const toCat = !!(levelOf(V.to) || {}).cat;
+    if (!LINE && !toCat && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.vortex === "function") {
       const L = levelOf(V.to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "";
       let tw = 0; if (label) { ctx.save(); ctx.font = `bold ${Math.round(0.5 * s)}px sans-serif`; tw = ctx.measureText(label).width; ctx.restore(); }
       const P = magicPic(); REPLAY_STRS = [label]; try { hzPaint(ctx, P, () => MGH.fn.vortex(V.x, V.y, s, now, S.cam.x, S.cam.y, VW, VH, !!label, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; }
       return; }
     drawVortexJS(V, s, now);
   }
+  // (M's cat colours, from Dress Up's black hole to the cat universe: pink and teal gas, black ears pink inside, teal whiskers)
+  const CAT_PINK = "#ff6fae", CAT_TEAL = "#7ef9ff", CAT_PALE = "#ffe0f0", CAT_EAR = "#ff8fc8";
   function drawVortexJS(V, s, now) {
-    const x = V.x * s, y = V.y * s, R = s * 1.7, t = now / 1000, c = ctx;
+    const x = V.x * s, y = V.y * s, R = s * 1.7, t = now / 1000, c = ctx, cat = !!(levelOf(V.to) || {}).cat, rh = R * 0.62;
     if (x < (S.cam.x - 3) * s || x > (S.cam.x + VW + 3) * s || y < (S.cam.y - 3) * s || y > (S.cam.y + VH + 3) * s) return;
     c.save(); c.translate(x, y);
-    const glow = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.5); glow.addColorStop(0, "rgba(76,29,149,0.95)"); glow.addColorStop(0.45, "rgba(124,58,237,0.5)"); glow.addColorStop(1, "rgba(167,139,250,0)");
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, R * 1.5);
+    if (cat) { glow.addColorStop(0, "rgba(90,10,60,0.95)"); glow.addColorStop(0.45, "rgba(255,111,174,0.45)"); glow.addColorStop(1, "rgba(126,249,255,0)"); }
+    else { glow.addColorStop(0, "rgba(76,29,149,0.95)"); glow.addColorStop(0.45, "rgba(124,58,237,0.5)"); glow.addColorStop(1, "rgba(167,139,250,0)"); }
     c.fillStyle = glow; c.beginPath(); c.arc(0, 0, R * 1.5, 0, 7); c.fill();
+    if (cat) for (const sd of [-1, 1]) {   // (the ears, behind the swirl, as the black hole's: black, pink inside)
+      c.fillStyle = "#000"; c.beginPath(); c.moveTo(sd * rh * 0.3, -rh * 0.92); c.lineTo(sd * rh * 0.85, -rh * 1.6); c.lineTo(sd * rh * 0.95, -rh * 0.45); c.closePath(); c.fill();
+      c.globalAlpha = 0.8; c.fillStyle = CAT_EAR; c.beginPath(); c.moveTo(sd * rh * 0.48, -rh * 0.92); c.lineTo(sd * rh * 0.82, -rh * 1.38); c.lineTo(sd * rh * 0.86, -rh * 0.7); c.closePath(); c.fill(); c.globalAlpha = 1; }
     c.globalCompositeOperation = "lighter"; c.lineCap = "round";
-    const ARMS = ["#a78bfa", "#60a5fa", "#f472b6", "#22d3ee", "#c084fc"];
+    const ARMS = cat ? [CAT_PINK, CAT_TEAL, CAT_PALE, CAT_EAR, CAT_TEAL] : ["#a78bfa", "#60a5fa", "#f472b6", "#22d3ee", "#c084fc"];
     for (let a = 0; a < 5; a++) { c.strokeStyle = ARMS[a]; c.lineWidth = Math.max(1.5, s * 0.16); c.globalAlpha = 0.75; c.beginPath();
       for (let k = 0; k <= 28; k++) { const f = k / 28, ang = -t * 2.6 + a * 1.2566 + f * 5.2, rr = R * (1 - f * 0.88); const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr * 0.92; if (k) c.lineTo(px, py); else c.moveTo(px, py); }
       c.stroke(); }
@@ -2109,13 +2140,16 @@
     c.globalCompositeOperation = "source-over";
     const eye = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.42); eye.addColorStop(0, "rgba(10,4,30,1)"); eye.addColorStop(1, "rgba(46,16,101,0)");
     c.fillStyle = eye; c.beginPath(); c.arc(0, 0, R * 0.42, 0, 7); c.fill();
+    if (cat) { c.strokeStyle = CAT_TEAL; c.lineWidth = Math.max(1, rh * 0.05); c.lineCap = "round"; c.globalAlpha = 0.85;   // (the whiskers, three a side)
+      for (const sd of [-1, 1]) for (const k of [-0.18, 0, 0.18]) { c.beginPath(); c.moveTo(sd * rh * 0.7, rh * (0.15 + k)); c.quadraticCurveTo(sd * rh * 1.6, rh * (0.03 + k * 1.6), sd * rh * 2.6, rh * (0.15 + k * 2.4)); c.stroke(); }
+      c.globalAlpha = 1; }
     // (0.0.147; Matthew: "label the portal from 'digging' (initial) level to 'flying' level, in both directions") over it, in words,
     // the level it goes to
     const T = levelOf(V.to);
     if (T && T.label) { const label = (T.icon ? T.icon + " " : "") + T.label, fy = -R * 1.3 + Math.sin(t * 1.6) * s * 0.06;
       c.font = `bold ${Math.round(0.5 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; const tw = c.measureText(label).width;
-      c.fillStyle = "rgba(46,16,101,0.82)"; c.beginPath(); c.roundRect(-tw / 2 - s * 0.25, fy - s * 0.36, tw + s * 0.5, s * 0.72, s * 0.25); c.fill();
-      c.strokeStyle = "#c4b5fd"; c.lineWidth = Math.max(1, s / 20); c.stroke(); c.fillStyle = "#f5f3ff"; c.fillText(label, 0, fy); }
+      c.fillStyle = cat ? "rgba(90,10,60,0.85)" : "rgba(46,16,101,0.82)"; c.beginPath(); c.roundRect(-tw / 2 - s * 0.25, fy - s * 0.36, tw + s * 0.5, s * 0.72, s * 0.25); c.fill();
+      c.strokeStyle = cat ? CAT_EAR : "#c4b5fd"; c.lineWidth = Math.max(1, s / 20); c.stroke(); c.fillStyle = "#f5f3ff"; c.fillText(label, 0, fy); }
     c.restore();
   }
   // (0.0.140) the rainbow clouds, in front: puffs washed in the rainbow's colours, a soft bob; and a burst's beams of rainbow light
@@ -2333,6 +2367,7 @@
   // may dig), and out by that level's vortex. The vortex waits until the gnome has stepped away from it before it takes it
   // again; not on Clover (she stays in her world), and not in the speed run
   function vortexStep() {
+    portalsStep();   // (2026-12-04: the level's other doorways first)
     const V = S.vortex, g = S.g; if (!V || !g || S.faintAt || BOT.on) return;
     // (2026-12-01) armed, told, or through, in Hazel (step/Takes.hz) or JavaScript; then the banner or the journey
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);   // (a gnome walking by, its middle half a tile up, touches it)
@@ -2358,7 +2393,7 @@
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
     topAt: c => top[c], keep: (k, v) => keep(k, v), heroPicker: () => heroPicker(), digButton: () => digButton(), keepWorld: () => keepWorld(), botOn: () => !!BOT.on,
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
-  function travel(to) { if (travelHz()) { TVH.fn.travel(travelsOf(), to); return; } travelJS(to); }
+  function travel(to) { const from = S.level; if (travelHz()) TVH.fn.travel(travelsOf(), to); else travelJS(to); arriveBy(from, to); }   // (2026-12-04: arriveBy, out by the doorway that leads back)
   function travelJS(to) {
     const h = H(), LV = levelOf(to); if (!h || !S.g || !LV) return;
     const from = S.level, g = S.g, carry = { hearts: S.hearts, carpet: !!S.carpet.have, carpetOn: !!S.carpet.on, tail: !!S.tail.have, tailOn: !!S.tail.on, jelly: !!(S.jelly && S.jelly.have), jellyOn: !!(S.jelly && S.jelly.on), points: S.points | 0, hero: S.hero };
@@ -2378,7 +2413,7 @@
     if (HEROES[carry.hero] && S.hero !== carry.hero) { S.hero = carry.hero; keep("hero", S.hero); heroPicker(); }
     if (V) V.armed = false;
     S.cam.set = false; digButton();
-    S.banner = { text: to === "1" ? "🌀 Home again: 🌍 " + LV.name : `🌀 🌈 ${LV.name}${LV.by ? ", " + LV.by.split(" ")[0] + "'s level" : ""}${LV.dig === false ? ": no digging here. Fly!" : ""}`, t: performance.now() };
+    S.banner = { text: to === "1" ? "🌀 Home again: 🌍 " + LV.name : LV.hello ? "🌀 " + LV.hello : `🌀 🌈 ${LV.name}${LV.by ? ", " + LV.by.split(" ")[0] + "'s level" : ""}${LV.dig === false ? ": no digging here. Fly!" : ""}`, t: performance.now() };
     if (SND) SND.gem(); keepWorld();
     // (0.0.147; Matthew: "when we load the flying level, pause game and have an on-screen popup explain what to do: collect cat
     // heads, find the power ups, activate the jelly fish power, somehow")
@@ -7457,8 +7492,10 @@
   const pointersHz = () => PTR.mode !== "js" && !!PTR.fn;
   function drawPointers(s, now, camX, camY) {
     if (pointersHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0, V = S.vortex;
-      PTR.fn.pointers(ctx, FX, { s, now, camX, camY, vw: VW, vh: VH, gx: S.g.x / 1000, gy: S.g.y / 1000, vortex: !!V, vx: V ? V.x : 0, vy: V ? V.y : 0, gem: gemOn, gemX: gc + 0.5, gemY: gemOn ? (gi - gc) / WW + 0.5 : 0 }, S.items); return; }
-    drawPointersJS(s, now, camX, camY);
+      PTR.fn.pointers(ctx, FX, { s, now, camX, camY, vw: VW, vh: VH, gx: S.g.x / 1000, gy: S.g.y / 1000, vortex: !!V, vx: V ? V.x : 0, vy: V ? V.y : 0, gem: gemOn, gemX: gc + 0.5, gemY: gemOn ? (gi - gc) / WW + 0.5 : 0 }, S.items); }
+    else drawPointersJS(s, now, camX, camY);
+    for (const P of S.portals || []) { const cat = !!(levelOf(P.to) || {}).cat;   // (2026-12-04: the other doorways, off the screen)
+      edgePointerJS(s, now, camX, camY, P.x, P.y, cat ? "🐱" : "🌀", cat ? CAT_EAR : "#c4b5fd", cat ? "rgba(90,10,60,0.8)" : "rgba(46,16,101,0.78)"); }
   }
   // (the words floating up where something happened, fading as they rise over 1.2 s, newest drawn first; the faded ones dropped)
   function drawWordsJS(s, now) {
@@ -7643,7 +7680,7 @@
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => drawVortex(S.vortex, s, now),
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -7762,6 +7799,7 @@
     // going round it, drawn half again as large, bobbing, a sign over it with its name (and in the dark it glows: the lights,
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
+    if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)

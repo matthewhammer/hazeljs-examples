@@ -47,7 +47,19 @@
     }
    },
    "label": "Digging level",
-   "icon": "⛏️"
+   "icon": "⛏️",
+   "portals": [
+    {
+     "about": "(Matthew, 2026-12-04: \"portals between 1 and 3, 2 and 3, in different places that you choose and we adjust\") To M's cat level: at the far left, a few steps left of where the gnome begins, on the land. In any seed's world, the same column",
+     "x": 3.5,
+     "up": 1.3,
+     "to": "3",
+     "arrive": {
+      "x": 7.0,
+      "face": 1
+     }
+    }
+   ]
   },
   "2": {
    "name": "Flying level",
@@ -595,7 +607,54 @@
      "villagers": "9fbdf241",
      "level": "c9ee6860"
     }
-   }
+   },
+   "portals": [
+    {
+     "about": "(2026-12-04) To M's cat level: at the far right of the flying level, on the land",
+     "x": 889.5,
+     "up": 1.3,
+     "to": "3",
+     "arrive": {
+      "x": 885.5,
+      "face": -1
+     }
+    }
+   ]
+  },
+  "3": {
+   "name": "The cat level",
+   "by": "M",
+   "seed": 333,
+   "dig": false,
+   "natural": true,
+   "cat": true,
+   "since": "0.0.390",
+   "about": "(Matthew, 2026-12-04: \"M has asked to design her own level of Gnome World that will become level 3\"; \"M wants her level to be 'the cat level'\") A whole world from its seed, as the first level is (natural: not placed by hand), with villages and caves; no digging, as in the flying level. Its things, its name and its land are M's to choose: what is here so far is the start. Its cat style (bushes, trees, clouds, the gnome a cat, the villagers cat people) is ^ticket(955) to ^ticket(957). The seed, 333, picked for the start; M may choose another",
+   "vortex": {
+    "about": "The way back to the first level: at the far left, a little left of where the gnome begins (an ordinary vortex: only the doorways into the cat level look like cats)",
+    "x": 5.5,
+    "up": 1.3,
+    "to": "1",
+    "arrive": {
+     "x": 9.5,
+     "face": 1
+    }
+   },
+   "portals": [
+    {
+     "about": "The way to N's flying level: at the far right, on the land",
+     "x": 889.5,
+     "up": 1.3,
+     "to": "2",
+     "arrive": {
+      "x": 885.5,
+      "face": -1
+     }
+    }
+   ],
+   "label": "Cat level",
+   "icon": "🐱",
+   "hello": "🐱 The cat level, M's level: no digging here, but lots to explore"
   }
  }
 }
