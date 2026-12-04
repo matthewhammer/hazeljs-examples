@@ -5752,6 +5752,7 @@
       const R = seededR(S.seed * 13 + 5), sc = Math.max(W, Hh) / 40, cx = S.cam.x * T * 0.5, cy = S.cam.y * T * 0.3;
       for (let i = 0; i < 28; i++) { const blink = Math.sin(t * (0.8 + R(i + 300) * 1.4) + i * 2.3); if (blink < -0.2) continue;
         const x = (((R(i) * W * 1.4 - cx + Math.sin(t * 0.37 + i) * W * 0.06) % W) + W) % W, y = (((R(i + 100) * Hh - cy + Math.cos(t * 0.29 + i * 1.7) * Hh * 0.05) % Hh) + Hh) % Hh;
+        { const wc = Math.max(0, Math.min(WW - 1, Math.floor(S.cam.x + x / T))); if (y > (top[wc] - S.cam.y - 0.6) * T) continue; }   // (Matthew: "why are the fireflies below ground?": only in the air over the land)
         const a = Math.min(1, (blink + 0.2) * 1.4), r = sc * (0.25 + 0.15 * R(i + 200)), spr = fireflySprite(Math.floor(((t * 50 + i * 47) % 360) / 30));
         c.globalAlpha = a; c.drawImage(spr, x - r * 4, y - r * 4, r * 8, r * 8); }
       c.globalAlpha = 1; }

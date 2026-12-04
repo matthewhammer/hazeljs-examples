@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.408 (2026-12-04)
+
+- **Gnome world: the fireflies in the air** (Matthew: "why are the fireflies below ground?"): a firefly that would be under the land there is not shown.
+
 ## 0.0.407 (2026-12-04)
 
 - **Gnome world: the dreams fast again** (Matthew: "the dream level looks really good, but now it's way too slow ... under 10FPS"; "or maybe it's the sound event system --- it chokes on the huge coin rings"; "make them less frequent?"). The rainbow wash, three or four full-screen blends drawn each frame and most of a dream's cost, is now a layer over the canvas that the browser's compositor blends (CSS mix-blend-mode: color, moved by a CSS animation): no drawing at all (it now tints the HUD too, its brightness kept). The fireflies are stamped from twelve glows made once (28 of them, not 46); each ring is one colour going round the rainbow, not a gradient made each frame; a ring's horn stab sounds at most every 120 ms, and many taken at once throw fewer sparks. A dream's drawing measured 3.4 ms a frame in the browser pane, from 18-33 ms.
