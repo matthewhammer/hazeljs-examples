@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.448 (2026-12-05)
+
+- **Gnome world: the rides' state in Hazel** (^ticket(979)). page/RideState.hz, a fourth program of the input part, decides which ride is on, which are had, whether Clover is near, which rides can be taken and which comes next (her carrot first), and what the arrows held ask for. It also handles a pick from the rides' menu, whether the carpet or the jellyfish would be in something at a place, and the carpet after a trip. The rides' toggles and menu ask the page for these as before and now get Hazel's answers. A new check, node/ridestate-check.mjs, compares 4,000 answers over 400 made-up worlds, all the same; the toggles check still passes. The rides now have no JavaScript of their own left but their twins, the browser's (the menu's open test, the run button's look, the ride kept in this browser) and the glue.
+
 ## 0.0.447 (2026-12-05)
 
 - **Gnome world: Clover's step in Hazel** (^ticket(979)). Riding Clover, her step is step/Ride.hz, a second program of the drive part: her keys and state, the rules' own Ride.pre and Ride.post round the gnome's step, the window of tiles she sees (a wall of water beside her climbed; dug earth, ladders, stairs and hatches climbed, and on the cat level any tree), the ground ahead she digs rather than hops into, and her refusal to swim without the diving kit. The drive check now rides her too, on the cat level as well: 700 steps and 4,072 calls the same both ways.

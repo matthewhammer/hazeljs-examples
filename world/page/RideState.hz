@@ -1,0 +1,63 @@
+# The rides' state, in Hazel (2026-12-05, ^ticket(979); Matthew: "okay -- let's do them", of the rides): the page's rideOn, rideHave, nearClover, ridesCan, nextRide, rideWanted, ridePick, carpetHits, jellyHits and carpetAfterTrip. Which ride is on ("" for none), which are had, Clover near, what can be taken and what comes next (her carrot first), what the arrows held ask for; a pick from the rides' menu; whether the carpet or the jellyfish would be in something at a place (the world's edge, ground, a boulder, and for the carpet water at its foot); the carpet after a trip, a tile up or put away. A program of the input part, beside page/Toggles.hz and RideMenu.hz, which ask the page for these as before and now get Hazel's #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(RdOpq), String, Float) -> Act(Float) = fun (o, k, v) -> field_or(o, k, v);
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let numAt : (Obj(RdOpq), Float) -> Act(Float) = fun (a, i) -> let r <- host("Reflect") in let v <- call(r, "get", (a, i)) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
+# a field of one of the world's records (the ride, the carpet, the tail, the jellyfish, the mount), false when the record is missing #
+let sub : (Obj(RdOpq), String, String) -> Act(Bool) = fun (s, part, k) -> let h <- has(s, part) in if h then (let o <- objOf(s, part) in has(o, k)) else pure(false);
+let rideOn : Obj(RdOpq) -> Act(String) = fun d ->
+  let s <- objOf(d, "world") in let a <- sub(s, "ride", "on") in if a then pure("clover") else
+  (let b <- sub(s, "carpet", "on") in if b then pure("carpet") else (let c <- sub(s, "tail", "on") in if c then pure("tail") else (let j <- sub(s, "jelly", "on") in pure(if j then "jelly" else ""))));
+let rideHave : (Obj(RdOpq), String) -> Act(Bool) = fun (d, which) ->
+  let s <- objOf(d, "world") in
+  if which == "carpet" then sub(s, "carpet", "have") else if which == "tail" then sub(s, "tail", "have") else if which == "jelly" then sub(s, "jelly", "have") else sub(s, "mount", "tame");
+let nearClover : Obj(RdOpq) -> Act(Bool) = fun d ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let hm <- has(s, "mount") in let on <- sub(s, "ride", "on") in
+  if hg && hm && !on then (let g <- objOf(s, "g") in let m <- objOf(s, "mount") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let mx <- numOr(m, "x", 0.) in let my <- numOr(m, "y", 0.) in
+    pure((use Float in mx - gx < 1700 && gx - mx < 1700) && (use Float in my - gy < 1500 && gy - my < 1500))) else pure(false);
+# Clover can be taken: near, and won over or with a carrot for her #
+let cloverCan : Obj(RdOpq) -> Act(Bool) = fun d ->
+  let n <- nearClover(d) in if !n then pure(false) else
+  (let s <- objOf(d, "world") in let hm <- has(s, "mount") in let tame <- sub(s, "mount", "tame") in let cr <- numOr(s, "carrots", 0.) in pure(hm && (tame || (use Float in cr > 0))));
+let ridesCan : Obj(RdOpq) -> Act(Obj(RdOpq)) = fun d ->
+  let cl <- cloverCan(d) in let ca <- rideHave(d, "carpet") in let ta <- rideHave(d, "tail") in let je <- rideHave(d, "jelly") in pure(obj((clover = cl, carpet = ca, tail = ta, jelly = je)));
+let nextRide : Obj(RdOpq) -> Act(String) = fun d ->
+  let s <- objOf(d, "world") in let cl <- cloverCan(d) in let tame <- sub(s, "mount", "tame") in
+  if cl && !tame then pure("clover") else
+  (let ca <- sub(s, "carpet", "have") in let ta <- sub(s, "tail", "have") in let je <- sub(s, "jelly", "have") in let hu <- defined(s, "use") in let gl <- host("globalThis") in let u <- (if hu then (let v <- objOf(s, "use") in call(gl, "String", (v, 0.))) else pure("")) in
+   let okU = (u == "clover" && cl) || (u == "carpet" && ca) || (u == "tail" && ta) || (u == "jelly" && je) in
+   pure(if okU then u else if cl then "clover" else if ca then "carpet" else if ta then "tail" else if je then "jelly" else "clover"));
+let rideWanted : Obj(RdOpq) -> Act(String) = fun d ->
+  let s <- objOf(d, "world") in let k <- objOf(s, "keys") in let l <- has(k, "left") in let r <- has(k, "right") in let u <- has(k, "up") in let dn <- has(k, "down") in
+  pure(if l && !r then "clover" else if r && !l then "carpet" else if u && !dn then "tail" else if dn && !u then "jelly" else "");
+# a pick from the rides' menu: one not at hand says why and the menu stays; else the menu shuts and it is got on #
+let ridePick : (Obj(RdOpq), String) -> Act(()) = fun (d, which) ->
+  let op <- call(d, "ridePopOpen", ()) in let ob <- truthy(op) in if !ob then pure(()) else
+  (let can <- ridesCan(d) in let ok <- has(can, which) in
+   let _ <- (if ok then (let _ <- call(d, "ridePop", false) in pure(())) else pure(())) in let _ <- call(d, "rideOnto", which) in pure(()));
+# whether a rider at (x, y), in tiles, would be in something: the world's edge, ground, a boulder; with wet, water at its foot too #
+let hitsAt : (Obj(RdOpq), Float, Float, Bool) -> Act(Bool) = fun (d, x, y, wet) ->
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let mat <- objOf(d, "mat") in let wat <- objOf(d, "wat") in
+  let rb = (use Float in floor(y + 0.28)) in let c1 = (use Float in floor(x + 0.38)) in let r0 = (use Float in floor(y - 0.92)) in
+  let tile : (Float, Float) -> Act(Bool) = fun (c, r) ->
+    if (use Float in c < 0 || r < 0 || c >= ww || r >= wh) then pure(true) else
+    (let i = (use Float in r * ww + c) in let m <- numAt(mat, i) in if (use Float in m != 0) then pure(true) else
+     (let b <- call(d, "boulderAt", (c, r)) in let bb <- truthy(b) in if bb then pure(true) else
+      (if wet && (use Float in r == rb) then (let w <- numAt(wat, i) in pure(use Float in w >= 0.5)) else pure(false)))) in
+  let rows : (Float, Float) -> Act(Bool) = fun (c, r) -> if (use Float in r > rb) then pure(false) else (let t <- tile(c, r) in if t then pure(true) else rows(c, (use Float in r + 1))) in
+  let cols : Float -> Act(Bool) = fun c -> if (use Float in c > c1) then pure(false) else (let t <- rows(c, r0) in if t then pure(true) else cols((use Float in c + 1))) in
+  cols((use Float in floor(x - 0.38)));
+let carpetHits : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, x, y) -> hitsAt(d, x, y, true);
+let jellyHits : (Obj(RdOpq), Float, Float) -> Act(Bool) = fun (d, x, y) -> hitsAt(d, x, y, false);
+# the carpet after a trip, still on: a little up, at rest; put away if it would be in something there #
+let afterTrip : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let on <- sub(s, "carpet", "on") in let hg <- has(s, "g") in
+  if !on || !hg then pure(()) else
+  (let c <- objOf(s, "carpet") in let g <- objOf(s, "g") in let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let y = (use Float in gy / 1000 - 0.35) in
+   let hit <- carpetHits(d, (use Float in gx / 1000), y) in
+   if hit then (let _ <- setAny(c, "on", false) in let _ <- setAny(c, "vy", 0.) in setAny(c, "vx", 0.))
+   else (let _ <- setAny(c, "vy", 0.) in let _ <- setAny(c, "vx", 0.) in let mt <- host("Math") in let yr <- call(mt, "round", (use Float in y * 1000)) in
+     let ob <- host("Object") in let e <- construct(ob, ()) in let g2 <- call(ob, "assign", (e, g)) in
+     let _ <- setAny(g2, "y", yr) in let _ <- setAny(g2, "vx", 0.) in let _ <- setAny(g2, "vy", 0.) in let _ <- setAny(g2, "ground", false) in let _ <- setAny(g2, "climb", false) in setAny(s, "g", g2)))

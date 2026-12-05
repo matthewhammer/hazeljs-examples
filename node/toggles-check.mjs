@@ -16,15 +16,16 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const line = n => grab(new RegExp("  const " + n + " = [^\\n]*\\n"));
-const SRC = ["rideOn", "RIDE_TOGGLE", "rideHave", "ridesCan", "rideWanted", "nearClover", "ridesHz"].map(line).join("")
-  + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/)
+// (2026-12-05, ^ticket(979): each of the rides' state a dispatcher to page/RideState.hz, and its JS twin)
+const SRC = ["rsHz", "rideOn", "rideOnJS", "RIDE_TOGGLE", "rideHave", "rideHaveJS", "ridesCan", "ridesCanJS", "rideWanted", "rideWantedJS", "nearClover", "nearCloverJS", "ridesHz"].map(line).join("")
+  + grab(/  let RIDETBL = null;\n[\s\S]*?rideOnto: k => rideOnto\(k\) \}\);[^\n]*\n/)
   + ["carpetToggle", "jellyToggle", "rideOnto", "mountToggle", "rideToggle"].map(fn).join("");   // (each its dispatcher, then its JS twin)
 const BODY = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
   const carpetHits = (x, y) => (log.push(["carpetHits", x, y]), W0.blocked()), jellyHits = (x, y) => (log.push(["jellyHits", x, y]), W0.blocked());
   function jellyPoof(g) { log.push(["poof", g.x, g.y, g.vx, g.ground]); }
   function useRide(which) { S.use = which; log.push(["use", which]); }
   const ridePop = b => log.push(["ridePop", b]), nextRide = () => W0.next(), RIDEPOP = {}, RIDES = {}, ridePick = k => log.push(["ridePick", k]), ridePopOpen = () => false;   // (the menu: tried on its own below)
-  const WW = 40, WH = 30, AIR = 0, mat = W0.mat, at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
+  const WW = 40, WH = 30, AIR = 0, mat = W0.mat, wat = new Float32Array(WW * WH), at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH;
   const floorAt = (c, r) => (log.push(["floorAt", c, r]), W0.floor()), SND = { gem: () => log.push(["gem"]) };
   const tailToggle = () => { log.push(["tailToggle"]); if (S.tail) S.tail.on = !S.tail.on; };
   ${SRC}
@@ -80,10 +81,10 @@ class E { constructor(tag) { this.tagName = tag; this.className = ""; this.kids 
   select() { this.selected = (this.selected || 0) + 1; } setPointerCapture(id) { if (id === 99) throw new Error("a synthetic press"); this.caps.push(id); } getBoundingClientRect() { return { left: 100, top: 200, width: 120, height: 120 }; }
   showModal() { this.open = true; } close() { if (!this.open) return; this.open = false; this.fire("close", {}); } fire(t, e) { for (const f of this.on[t] || []) f(e); }
   toJSON() { return [this.tagName, this.className, this.type, this.disabled, this.textContent, this.attrs, this.open, this.classList.list(), Object.keys(this.on).map(k => k + this.on[k].length).join(","), this.dataset, this.caps, this.hidden, this.value, this.selected, this.kids]; } }
-const SRC2 = ["RIDES", "RIDEPOP", "ridePopOpen", "rideHave", "ridesCan", "nearClover", "ridesHz", "rideOn", "RIDE_TOGGLE"].map(line).join("")
-  + grab(/  let RIDETBL = null;\n[\s\S]*?ridePopOpen: \(\) => ridePopOpen\(\) \}\);[^\n]*\n/) + ["ridePick", "ridePop"].map(fn).join("");
+const SRC2 = ["RIDES", "RIDEPOP", "ridePopOpen", "rsHz", "rideHave", "rideHaveJS", "ridesCan", "ridesCanJS", "nearClover", "nearCloverJS", "ridesHz", "rideOn", "rideOnJS", "RIDE_TOGGLE"].map(line).join("")
+  + grab(/  let RIDETBL = null;\n[\s\S]*?rideOnto: k => rideOnto\(k\) \}\);[^\n]*\n/) + ["ridePick", "ridePop"].map(fn).join("");
 const BODY2 = `const log = W0.log, S = W0.S, BOT = W0.BOT, KEYH = { installed: !!W0.HN, fn: W0.HN };
-  const rideOnto = which => log.push(["rideOnto", which]), useRide = k => log.push(["use", k]);
+  const rideOnto = which => log.push(["rideOnto", which]), useRide = k => log.push(["use", k]), WW = 40, WH = 30, mat = new Uint8Array(WW * WH), wat = new Float32Array(WW * WH);
   ${SRC2}
   return { ridePop, RIDEPOP };`;
 const runMenu = HN => {

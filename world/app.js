@@ -4967,7 +4967,12 @@
     else if (g.ev === 4) hurt("😵 out of breath");
     pickups();
   }
-  const nearClover = () => { const g = S.g, M = S.mount; return !!(g && M && !S.ride.on && Math.abs(M.x - g.x) < 1700 && Math.abs(M.y - g.y) < 1500); };
+  // (2026-12-05, ^ticket(979); Matthew: "okay -- let's do them") the rides' state in Hazel, page/RideState.hz (a program of the input part,
+  // when the input is Hazel's): which ride is on, had, near, can be taken, comes next, is wanted; a pick from the menu; what the carpet and
+  // the jellyfish would hit; the carpet after a trip. The JavaScript as it was, their twins
+  const rsHz = () => { try { return KEYH.installed && !!KEYH.fn && !!KEYH.fn.rsOn; } catch (e) { return false; } };   // (KEYH is declared further down: false before then)
+  const nearClover = () => rsHz() ? KEYH.fn.rsNear(ridesOf()) : nearCloverJS();
+  const nearCloverJS = () => { const g = S.g, M = S.mount; return !!(g && M && !S.ride.on && Math.abs(M.x - g.x) < 1700 && Math.abs(M.y - g.y) < 1500); };
   function rideToggle() { if (ridesHz()) { KEYH.fn.cloverToggle(ridesOf()); return; } rideToggleJS(); }   // (^ticket(942) rides batch 2: page/Toggles.hz cloverToggle, when the input is Hazel's)
   function rideToggleJS() {
     const g = S.g, R = S.ride, M = S.mount; if (!g || !M || S.faintAt || BOT.on) return;
@@ -4993,7 +4998,8 @@
   // boulder or into the water (it skims the top)
   const CARPET = { fast: 233, up: 150 };   // (thousandths of a tile a step: across, up or down; Fly.step's)
   // (the lift's check when the carpet is unrolled, in tiles)
-  const carpetHits = (x, y) => { const rb = Math.floor(y + 0.28);
+  const carpetHits = (x, y) => rsHz() ? KEYH.fn.rsCarpetHits(ridesOf(), x, y) : carpetHitsJS(x, y);
+  const carpetHitsJS = (x, y) => { const rb = Math.floor(y + 0.28);
     for (let c = Math.floor(x - 0.38); c <= Math.floor(x + 0.38); c++) for (let r = Math.floor(y - 0.92); r <= rb; r++) {
       if (!inside(c, r)) return true; const i = at(c, r); if (mat[i] !== AIR || boulderAt(c, r) || (r === rb && wat[i] >= 0.5)) return true; }
     return false; };
@@ -5104,7 +5110,8 @@
     if (SND && SND.flash) SND.flash();
   }
   // (the room it needs, as the carpet's lift checks it, in tiles: but the water is no bar to a jellyfish)
-  const jellyHits = (x, y) => { const rb = Math.floor(y + 0.28);
+  const jellyHits = (x, y) => rsHz() ? KEYH.fn.rsJellyHits(ridesOf(), x, y) : jellyHitsJS(x, y);
+  const jellyHitsJS = (x, y) => { const rb = Math.floor(y + 0.28);
     for (let c = Math.floor(x - 0.38); c <= Math.floor(x + 0.38); c++) for (let r = Math.floor(y - 0.92); r <= rb; r++) {
       if (!inside(c, r)) return true; const i = at(c, r); if (mat[i] !== AIR || boulderAt(c, r)) return true; }
     return false; };
@@ -5236,7 +5243,8 @@
     Object.assign(T, { on: true, meter: 0, fly: 0, lift: 0, flut: 0, rep: 0 }); say("🐈 The cat tail! Jump, and keep pressing jump in the air, or hold it, to fly up (R to take it off)");
   }
   // (Clover not yet won over, near, with a carrot in hand: R gives it to her, whatever is chosen, as 🎒 cannot choose her till then)
-  const nextRide = () => { const M = S.mount, ok = { clover: nearClover() && !!M && (M.tame || S.carrots > 0), carpet: !!(S.carpet && S.carpet.have), tail: !!(S.tail && S.tail.have), jelly: !!(S.jelly && S.jelly.have) };
+  const nextRide = () => rsHz() ? KEYH.fn.rsNext(ridesOf()) : nextRideJS();
+  const nextRideJS = () => { const M = S.mount, ok = { clover: nearClover() && !!M && (M.tame || S.carrots > 0), carpet: !!(S.carpet && S.carpet.have), tail: !!(S.tail && S.tail.have), jelly: !!(S.jelly && S.jelly.have) };
     if (ok.clover && !M.tame) return "clover";   // (her carrot first)
     if (ok[S.use]) return S.use;
     return ok.clover ? "clover" : ok.carpet ? "carpet" : ok.tail ? "tail" : ok.jelly ? "jelly" : "clover"; };
@@ -5250,8 +5258,10 @@
   // (0.0.152; N and Matthew: "integrate with the direction arrow pad plus 'ride' button ... isn't there an unused arrow?") ▼ and the
   // ride button: the flying jellyfish, once found. ▼ alone still digs on the ground, in the first level; with the ride button it is
   // the jellyfish's, and the jellyfish lifts off at once
-  const rideHave = which => (which === "carpet" ? !!(S.carpet && S.carpet.have) : which === "tail" ? !!(S.tail && S.tail.have) : which === "jelly" ? !!(S.jelly && S.jelly.have) : !!(S.mount && S.mount.tame));
-  const rideOn = () => (S.ride && S.ride.on ? "clover" : S.carpet && S.carpet.on ? "carpet" : S.tail && S.tail.on ? "tail" : S.jelly && S.jelly.on ? "jelly" : null);
+  const rideHave = which => rsHz() ? KEYH.fn.rsHave(ridesOf(), String(which)) : rideHaveJS(which);
+  const rideHaveJS = which => (which === "carpet" ? !!(S.carpet && S.carpet.have) : which === "tail" ? !!(S.tail && S.tail.have) : which === "jelly" ? !!(S.jelly && S.jelly.have) : !!(S.mount && S.mount.tame));
+  const rideOn = () => rsHz() ? (KEYH.fn.rsOn(ridesOf()) || null) : rideOnJS();
+  const rideOnJS = () => (S.ride && S.ride.on ? "clover" : S.carpet && S.carpet.on ? "carpet" : S.tail && S.tail.on ? "tail" : S.jelly && S.jelly.on ? "jelly" : null);
   const RIDE_TOGGLE = { clover: () => rideToggle(), carpet: () => carpetToggle(), tail: () => tailToggle(), jelly: () => jellyToggle() };
   // (^ticket(942) rides batch 1) the rides' table handed to page/Toggles.hz: the world, the bot, the banner, what the carpet and the jellyfish
   // would hit, the jellyfish's poof, which ride is on ("" for none), each ride's own toggle by name, a ride had, Clover near, the rides
@@ -5262,8 +5272,10 @@
     jellyPoof: g => jellyPoof(g), rideOn: () => rideOn() || "", toggle: k => RIDE_TOGGLE[k](), rideHave: k => rideHave(k), nearClover: () => nearClover(), ridesCan: () => ridesCan(),
     ridePop: b => ridePop(b), nextRide: () => nextRide(), useRide: k => useRide(k),
     airAt: (c, r) => inside(c, r) && mat[at(c, r)] === AIR, floorAt: (c, r) => floorAt(c, r), gem: () => { if (SND) SND.gem(); }, num: (o, k) => +o[k], copy: (a, k, b, k2) => { b[k2] = a[k]; },   // (batch 2: Clover's; copy keeps a raw undefined undefined)
-    ridepop: RIDEPOP, rides: RIDES, ridePick: k => ridePick(k), ridePopOpen: () => ridePopOpen() });   // (batch 3: the rides' menu, page/RideMenu.hz)
-  const rideWanted = () => { const k = S.keys; return k.left && !k.right ? "clover" : k.right && !k.left ? "carpet" : k.up && !k.down ? "tail" : k.down && !k.up ? "jelly" : null; };
+    ridepop: RIDEPOP, rides: RIDES, ridePick: k => ridePick(k), ridePopOpen: () => ridePopOpen(),
+    mat, wat, ww: WW, wh: WH, boulderAt: (c, r) => boulderAt(c, r), rideOnto: k => rideOnto(k) });   // (^ticket(979): page/RideState.hz's)   // (batch 3: the rides' menu, page/RideMenu.hz)
+  const rideWanted = () => rsHz() ? (KEYH.fn.rsWanted(ridesOf()) || null) : rideWantedJS();
+  const rideWantedJS = () => { const k = S.keys; return k.left && !k.right ? "clover" : k.right && !k.left ? "carpet" : k.up && !k.down ? "tail" : k.down && !k.up ? "jelly" : null; };
   function rideOnto(which) { if (ridesHz()) { KEYH.fn.rideOnto(ridesOf(), which); return; } rideOntoJS(which); }   // (^ticket(942) rides batch 1: page/Toggles.hz, when the input is Hazel's)
   function rideOntoJS(which) {
     const say = text => { S.banner = { text, t: performance.now() }; };
@@ -5280,10 +5292,12 @@
   // took as a choice), or that way on the keyboard or a controller, gets on it at once; the ride button again, B, start or
   // Escape shuts it. With one at hand, the button gets on it; with none, says why
   const RIDES = { clover: ["🐇", "Clover", "◀"], carpet: ["🧞", "the magic carpet", "▶"], tail: ["🐈", "the cat tail", "▲"], jelly: ["🪼", "the flying jellyfish", "▼"] };
-  const ridesCan = () => { const M = S.mount; return { clover: nearClover() && !!M && (M.tame || S.carrots > 0), carpet: rideHave("carpet"), tail: rideHave("tail"), jelly: rideHave("jelly") }; };
+  const ridesCan = () => rsHz() ? KEYH.fn.rsCan(ridesOf()) : ridesCanJS();
+  const ridesCanJS = () => { const M = S.mount; return { clover: nearClover() && !!M && (M.tame || S.carrots > 0), carpet: rideHave("carpet"), tail: rideHave("tail"), jelly: rideHave("jelly") }; };
   const RIDEPOP = { dlg: null, at: 0, down: null, btns: {} };
   const ridePopOpen = () => !!(RIDEPOP.dlg && RIDEPOP.dlg.open);
-  function ridePick(which) {
+  function ridePick(which) { if (rsHz()) KEYH.fn.rsPick(ridesOf(), String(which)); else ridePickJS(which); }
+  function ridePickJS(which) {
     if (!ridePopOpen()) return;
     if (!ridesCan()[which]) { rideOnto(which); return; }   // (not at hand: its banner says why; the screen stays)
     ridePop(false); rideOnto(which);
@@ -5829,7 +5843,8 @@
   // (2026-12-04; found by the fly run, and likely what players met flying through a doorway on the carpet: the carpet came along,
   // the gnome was set down on the ground, and the carpet, in the ground, could not move. Now, the carpet out, the gnome lifted
   // onto it as unrolling it does; with no room there, the carpet rolled up)
-  function carpetAfterTrip() {
+  function carpetAfterTrip() { if (rsHz()) KEYH.fn.rsAfterTrip(ridesOf()); else carpetAfterTripJS(); }
+  function carpetAfterTripJS() {
     const C = S.carpet, g = S.g; if (!C || !C.on || !g) return;
     const y = g.y / 1000 - 0.35;
     if (carpetHits(g.x / 1000, y)) { C.on = false; C.vx = C.vy = 0; return; }
@@ -9441,6 +9456,7 @@
     else if (e.key === "l" || e.key === "L") { e.preventDefault(); if (S.note) readNote(); else listen(); }
   }
   function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
+  const RS_TAIL = "(rsOn = RideState.rideOn, rsHave = RideState.rideHave, rsNear = RideState.nearClover, rsCan = RideState.ridesCan, rsNext = RideState.nextRide, rsWanted = RideState.rideWanted, rsPick = RideState.ridePick, rsCarpetHits = RideState.carpetHits, rsJellyHits = RideState.jellyHits, rsAfterTrip = RideState.afterTrip)";
   const KEYH = { on: Q.get("keys") === "hazel" || modeOf("input") === "act", installed: false, err: "" };   // (2026-12-02, ^ticket(942): page/Input.hz, the game's Input type and its router; ?input=act, or 🌰 Most Hazel)
   const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), buildHere: () => buildHere(),
     mount: () => mountToggle(), mountCarpet: () => mountToggle("carpet"), listen: () => { if (S.note) readNote(); else listen(); }, listenOnly: () => listen(),
@@ -9458,6 +9474,9 @@
     // (0.0.385) the ⚙️ menu, page/Menus.hz, a third program, by jitPart (so compiled ahead of time once the parts job has it); not built: the page's twins stay
     try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel)" });
       if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
+    // (2026-12-05, ^ticket(979)) the rides' state, page/RideState.hz, a fourth program, by jitPart; not built: the page's twins stay
+    try { const rs = await text("page/RideState.hz?v=" + Date.now()), J4 = jitPart({ preamble: preambleFor(pre, rs), modules: [{ name: "RideState", text: rs }], tail: RS_TAIL });
+      if (J4 && J4.ok && J4.value && typeof J4.value.rsOn === "function") KEYH.fn = { ...KEYH.fn, ...J4.value }; } catch (e) { console.warn("Gnome world: the rides' state in Hazel:", e && e.message || e); }
     J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
