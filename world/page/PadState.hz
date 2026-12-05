@@ -3,10 +3,11 @@ let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- hos
 let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
 let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
 let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+# (layouts from before: the carpet's, the items' and the jellyfish's buttons none, as the page's) #
 let padUse : (Obj(RdOpq), String, Obj(RdOpq)) -> Act(()) = fun (d, id, kept) ->
   let pad <- objOf(d, "pad") in let tid <- field_or(d, "touchId", "") in let usual <- objOf(d, (if id == tid then "touchUsual" else "padUsual")) in
   let ob <- host("Object") in let e <- construct(ob, ()) in let b <- call(ob, "assign", (e, usual, kept)) in let _ <- setAny(pad, "buttons", b) in let _ <- setAny(pad, "id", id) in
-  let r <- host("Reflect") in let _ <- call(r, "deleteProperty", (b, "carpet")) in let _ <- call(r, "deleteProperty", (b, "items")) in let _ <- call(r, "deleteProperty", (b, "jelly")) in pure(());   # (layouts from before: the carpet's, the items' and the jellyfish's buttons none, as the page's) #
+  let r <- host("Reflect") in let _ <- call(r, "deleteProperty", (b, "carpet")) in let _ <- call(r, "deleteProperty", (b, "items")) in let _ <- call(r, "deleteProperty", (b, "jelly")) in pure(());
 let padLetGo : Obj(RdOpq) -> Act(()) = fun d ->
   let pad <- objOf(d, "pad") in let s <- objOf(d, "world") in let keys <- objOf(s, "keys") in let held <- objOf(pad, "held") in
   let ob <- host("Object") in let names <- call(ob, "keys", held) in let n <- field_or(names, "length", 0.) in let g <- host("globalThis") in

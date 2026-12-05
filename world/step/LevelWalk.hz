@@ -1,8 +1,9 @@
 # The level runs' step and walk, in Hazel (2026-12-05, ^ticket(978); Matthew: "okay -- let's do them"): the page's levelRunStep, levelRunWalk, levelRunOut and levelRunWalkStep: the nearest left chosen (on the cat run everything over the land first), steered to by the keys, up a while when no nearer, walked to by the dig run's own way and hands, up out of the ground first where the way would dig and the level has no digging, passed by after ten seconds. step/LevelRun.hz has what is left to take, the run's stop, the carpet and the end, asked for through the page (lrTargets, lrStop, lrCarpet, lrFinish), as one program they needed over 850 KB of stack to compile. The page's records read and written in place, every value read through String, Number or Boolean #
 let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
 let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+# (field_or: a field missing or undefined is false, as in JavaScript; through Reflect it came in as something true) #
 let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
-let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);   # (field_or: a field missing or undefined is false, as in JavaScript; through Reflect it came in as something true) #
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
 let numOf : (Obj(TkOpq), String) -> Act(Float) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
 let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let v <- nth(a, i) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
 let strOf : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "String", (v, 0.));

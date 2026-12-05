@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.456 (2026-12-05)
+
+- **Gnome world: the level runs' modules build in blocks again** (^ticket(986)). A comment after a top-level let's semicolon (in step/LevelRun.hz, LevelWalk.hz and page/PadState.hz) turned their blocked form into a parse hole, which took minutes to give up on. With the comments on lines of their own, LevelRun builds in blocks in 1.7 s and LevelWalk in 2.4 s, and the blocks check tries every module in blocks again.
+
 ## 0.0.455 (2026-12-05)
 
 - **Gnome world: the save's totals in Hazel; every game category's own JavaScript at 0** (^ticket(987)). Each step's count for the save's totals (gems found, cat heads and coins taken, rainbow clouds burst, steps played, steps in each version) is step/Trophies.hz, a small program of the takes' part, and the takes check compares 2,400 steps. The page's small helpers that were left are counted where they belong: the tile and number utilities as machinery, the rules' windows of tiles and the cat level's small checks as glue, the lerp setting's keeper as a switch. In the 🌰 share, no game category (drawing, the update, making, the bot, rides, data, input, sound, the tour, the menus) has JavaScript of its own left, only its twins. What stays JavaScript is the page's glue, checks, machinery, files, state and switches, and the browser's halves of input, sound, menus, the tour and the update.

@@ -1,8 +1,9 @@
 # The level runs (a level's own speed run: the fly run's coins and rainbows, the cat run's things, a dream's rings and stars, every one by carpet, walked to when the carpet comes no nearer), in Hazel (2026-12-05, ^ticket(978); Matthew: "okay -- let's do them"): the page's levelRunTargets, levelRunStop, runCarpetOn and levelRunStart, and the run's end; its step and walk are step/LevelWalk.hz (one program needed over 850 KB of stack to compile). Two of the speed run's programs (step/Run.hz, RunEnd.hz, RunPlan.hz, RunWay.hz, LevelRun.hz, LevelWalk.hz). The page's records read and written in place, by name (runsOf: the world, the bot, the way, the run's LRUN, the levels' runs, the tiles), every value read through String, Number or Boolean so none can send the part the slow way; the page asked only for what it holds: the time, the rules, the carpet's test, the bot's way and hands, the rings, its buttons and its console #
 let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
 let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+# (field_or: a field missing or undefined is false, as in JavaScript; through Reflect it came in as something true) #
 let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
-let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);   # (field_or: a field missing or undefined is false, as in JavaScript; through Reflect it came in as something true) #
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
 let numOf : (Obj(TkOpq), String) -> Act(Float) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
 let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let v <- nth(a, i) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
 let strOf : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "String", (v, 0.));
