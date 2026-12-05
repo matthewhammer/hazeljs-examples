@@ -146,6 +146,17 @@ let tent : (Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, s, bf
 let sign : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (bx, by, s, tw, bf, at) -> use Float in
   putC(bf, at, [14., 64., round(0.42 * s), 1., 65., 1., 1., 2., 30., 27., 75., 850., 6., 27., bx - tw / 2 - 0.2 * s, by - 0.3 * s, tw + 0.4 * s, 0.6 * s, 0.2 * s, 10., 1., 14739455., 66., 0., bx, by, 16.]);
 
+# ---- (2026-12-05, ^ticket(975)) the beds' layer, whole (the page's bedsLayerJS): the tents in view, and the sign over the bed the gnome stands by, bobbing #
+let tentsAll : ([Float], Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ts, s, xa, xb, bf, at) -> use Float in
+  case ts
+  | x :: y :: more => let _ <- (if x * s < xa || x * s > xb then pure(()) else tent(x * s, y * s, s, bf, at)) in tentsAll(more, s, xa, xb, bf, at)
+  | _ => pure(())
+  end;
+# The tents (x and the land's row, in tiles), the tile, the camera's x and the view's width (in tiles); the sign (1 to show it), the bed's middle and floor (in tiles), the clock, the label's width #
+let beds : ([Float], Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ts, s, camX, vw, sg, bx, bedY, now, tw, bf, at) -> use Float in
+  let _ <- tentsAll(ts, s, (camX - 3) * s, (camX + vw + 3) * s, bf, at) in
+  if sg == 1 then sign(bx * s, (bedY - 1.9) * s + sin(now / 300) * 0.06 * s, s, tw, bf, at) else pure(());
+
 # ---- (2026-12-05, ^ticket(908)) the dreams' rainbow rings (the page's drawRingJS, drawRingPopJS): a colour of the rainbow by its hue, as CSS's hsl makes it, packed; a ring spinning and bobbing; a ring taken, swelling and spinning up, then bursting into widening rainbow arcs #
 let fabs : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
 let wrap : (Float, Float) -> Float = fun (a, b) -> use Float in a - floor(a / b) * b;
@@ -347,5 +358,27 @@ let constAll : ([Float], Float, Float, Float, Float, Float, Floats32, Ints32) ->
 # A dream's rings and constellations, the whole layer: the rings (ringsAll's numbers), the constellations (constAll's), the tile, the clock, the view, pi #
 let dream : ([Float], [Float], Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (qs, ks, s, now, x0, x1, ya, yb, pi, bf, at) ->
   let _ <- putC(bf, at, [14., 32., 1.]) in let _ <- ringsAll(qs, s, now, x0, x1, ya, yb, pi, bf, at) in
-  let _ <- putC(bf, at, [16., 14.]) in let _ <- constAll(ks, s, now, x0, x1, pi, bf, at) in putC(bf, at, [16.])
+  let _ <- putC(bf, at, [16., 14.]) in let _ <- constAll(ks, s, now, x0, x1, pi, bf, at) in putC(bf, at, [16.]);
+
+# ---- (2026-12-05, ^ticket(975)) a dream's night sky (the page's dreamSkyJS): deeper toward black the higher the view; stars at three depths drifting past as the view moves, twinkling; the moon, its glow and its craters #
+let dmix : (Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (r0, g0, b0, r1, g1, b1, hi) -> use Float in [round(r0 + (r1 - r0) * hi), round(g0 + (g1 - g0) * hi), round(b0 + (b1 - b0) * hi)];
+# The stars: four seeded numbers each (where across, where down, how fast it twinkles, how big), its number i #
+let dreamStars : ([Float], Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (rs, i, now, w, hh, camX, camY, s) -> use Float in
+  case rs
+  | r0 :: r1 :: r2 :: r3 :: more =>
+    let m3 = i - floor(i / 3) * 3 in let par = (if m3 == 0 then 0.04 else if m3 == 1 then 0.1 else 0.22) in
+    let sx = float_mod(float_mod(r0 * w - camX * s * par, w) + w, w) in let sy = float_mod(float_mod(r1 * hh - camY * s * par, hh) + hh, hh) in
+    let tw = 0.5 + 0.5 * sin(now / (280 + 220 * r2) + i) in
+    [20., tw, 1., (if i - floor(i / 7) * 7 == 0 then 10875900. else 16776166.), 6., 28., sx, sy, float_max(0.8, hh * 0.0028 * (1 + r3)), 0., 7., 10.] @ dreamStars(more, i + 1, now, w, hh, camX, camY, s)
+  | _ => []
+  end;
+# A dream's sky: the clock, the view's size, the camera (in tiles), the tile, the stars' seeded numbers #
+let dreamNight : (Float, Float, Float, Float, Float, Float, [Float], Floats32, Ints32) -> Act(()) = fun (now, w, hh, camX, camY, s, rs, bf, at) -> use Float in
+  let hi = float_max(0, float_min(1, (0 - camY) / 120)) in let mx = w * 0.78 in let my = hh * 0.18 in let mr = hh * 0.075 in
+  putC(bf, at, [14., 62., 1., 0., 0., 1., 0., 0., 61., 0., 0., 0., 0., hh, 3., 0.] @ dmix(11., 16., 51., 2., 3., 13., hi) @ [1000., 600.] @ dmix(42., 27., 94., 11., 16., 51., hi) @ [1000., 1000.] @ dmix(76., 42., 122., 26., 20., 80., hi) @ [1000., 5., 0., 0., w, hh]
+    @ dreamStars(rs, 0., now, w, hh, camX, camY, s)
+    @ [20., 1., 61., 1., mx, my, mr * 0.8, mx, my, mr * 3, 2., 0., 255., 250., 220., 400., 1000., 255., 250., 220., 0., 6., 28., mx, my, mr * 3, 0., 7., 10.,
+       1., 16315608., 6., 28., mx, my, mr, 0., 7., 10., 2., 180., 175., 150., 450.,
+       6., 28., mx + (0 - 0.3) * mr, my + (0 - 0.2) * mr, 0.22 * mr, 0., 7., 10., 6., 28., mx + 0.25 * mr, my + 0.1 * mr, 0.16 * mr, 0., 7., 10.,
+       6., 28., mx + (0 - 0.05) * mr, my + 0.38 * mr, 0.12 * mr, 0., 7., 10., 6., 28., mx + 0.35 * mr, my + (0 - 0.35) * mr, 0.09 * mr, 0., 7., 10., 16.])
 

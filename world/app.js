@@ -5805,24 +5805,22 @@
   }
   // (the tents, on the land where the level puts them: an A of striped canvas, its door open on a sleeping bag; and over a bed the
   // gnome stands by, a 😴 ↓ to say what ↓ does there)
-  function drawBeds(s, now) {
+  // (2026-12-05, ^ticket(975): the beds' layer drawn by Hazel, Sky.hz beds: the tents in view and the bobbing sign; bedsLayerJS its
+  // twin. The page says which bed the gnome stands by, and measures the sign's words)
+  function bedsLayer(s, now) {
     const LV = levelOf(S.level) || {}; if (!LV.sleep) return;
-    const c = ctx;
-    for (const P of LV.tents || []) { const x = P.x * s, y = top[Math.floor(P.x)] * s;
-      if (x < (S.cam.x - 3) * s || x > (S.cam.x + VW + 3) * s) continue;
-      drawTent(c, x, y, s); }
-    const g = S.g; if (!g || S.sleep) return;
-    const B = bedNear(g); if (!B || !g.ground) return;
-    const bx = (B.x0 + B.x1) / 2 * s, by = (B.y - 1.9) * s + Math.sin(now / 300) * 0.06 * s, label = "😴 ↓ sleep";
-    c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; const tw = c.measureText(label).width; c.restore();
-    drawSleepSign(c, bx, by, s, label, tw);
+    const ts = []; for (const P of LV.tents || []) ts.push(P.x, top[Math.floor(P.x)]);
+    const g = S.g, B = g && !S.sleep ? bedNear(g) : null, sg = B && g.ground ? 1 : 0, label = "😴 ↓ sleep", bx = sg ? (B.x0 + B.x1) / 2 : 0, bedY = sg ? B.y : 0;
+    let tw = 0; if (sg) { ctx.save(); ctx.font = `bold ${Math.round(0.42 * s)}px sans-serif`; tw = ctx.measureText(label).width; ctx.restore(); }
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.beds === "function") { const P = skyPic(); REPLAY_STRS = [label]; try { hzPaint(ctx, P, () => SKYH.fn.beds(ts, s, S.cam.x, VW, sg, bx, bedY, now, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; } return; }
+    bedsLayerJS(ctx, ts, s, S.cam.x, VW, sg, bx, bedY, now, label, tw);
+  }
+  function bedsLayerJS(c, ts, s, camX, vw, sg, bx, bedY, now, label, tw) {
+    for (let i = 0; i + 1 < ts.length; i += 2) { const x = ts[i] * s, y = ts[i + 1] * s; if (x < (camX - 3) * s || x > (camX + vw + 3) * s) continue; drawTentJS(c, x, y, s); }
+    if (sg === 1) drawSleepSignJS(c, bx * s, (bedY - 1.9) * s + Math.sin(now / 300) * 0.06 * s, s, label, tw);
   }
   // (2026-12-05: the tents and the sleep sign drawn by Hazel, Sky.hz tent and sign; these their JavaScript twins)
   const skyPic = () => SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 });
-  function drawTent(c, x, y, s) {
-    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.tent === "function") { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.tent(x, y, s, P.buf, P.at)); return; }
-    drawTentJS(c, x, y, s);
-  }
   function drawTentJS(c, x, y, s) {
     const w = 1.25 * s, h = 1.55 * s;
     c.save(); c.strokeStyle = "#6b4f2a"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w * 1.5, y); c.moveTo(x, y - h); c.lineTo(x + w * 1.5, y); c.stroke();
@@ -5832,10 +5830,6 @@
     c.fillStyle = "#3b1d0a"; c.beginPath(); c.moveTo(x, y - h * 0.62); c.lineTo(x - w * 0.42, y); c.lineTo(x + w * 0.42, y); c.closePath(); c.fill();
     c.fillStyle = "#2563eb"; c.beginPath(); c.roundRect(x - w * 0.36, y - 0.22 * s, w * 0.72, 0.22 * s, 0.08 * s); c.fill();
     c.fillStyle = "#fde68a"; c.beginPath(); c.arc(x, y - h - 0.04 * s, 0.07 * s, 0, 7); c.fill(); c.restore();
-  }
-  function drawSleepSign(c, bx, by, s, label, tw) {
-    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.sign === "function") { const P = skyPic(); REPLAY_STRS = [label]; try { hzPaint(c, P, () => SKYH.fn.sign(bx, by, s, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; } return; }
-    drawSleepSignJS(c, bx, by, s, label, tw);
   }
   function drawSleepSignJS(c, bx, by, s, label, tw) {
     c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
@@ -5897,8 +5891,16 @@
     c.beginPath(); c.ellipse(0, u * 0.04, u * 0.14, u * 0.2, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-u * 0.1, -u * 0.12); c.lineTo(-u * 0.06, -u * 0.26); c.lineTo(0, -u * 0.14); c.lineTo(u * 0.06, -u * 0.26); c.lineTo(u * 0.1, -u * 0.12); c.fill();
     c.restore();
   }
-  function dreamSky(now, W, Hh, camX = 0, camY = 0, s = 1) {
-    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  // (2026-12-05, ^ticket(975): a dream's sky drawn by Hazel, Sky.hz dreamNight; dreamSkyJS its twin. Its stars' seeded numbers made
+  // once, four for each star in the order it reads them)
+  let DREAM_RS = null;
+  const dreamSkyRs = () => DREAM_RS || (DREAM_RS = (R => { const a = []; for (let i = 0; i < 120; i++) a.push(R(i), R(i + 100), R(i + 200), R(i + 300)); return a; })(seededR(777)));
+  function dreamSkyLayer(now, W, Hh, camX = 0, camY = 0, s = 1) {
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.dreamNight === "function") { const P = skyPic(); hzPaint(ctx, P, () => SKYH.fn.dreamNight(now, W, Hh, camX, camY, s, dreamSkyRs(), P.buf, P.at)); return; }
+    dreamSkyJS(ctx, now, W, Hh, camX, camY, s);
+  }
+  function dreamSkyJS(c, now, W, Hh, camX, camY, s) {
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     // (2026-12-04: the higher the view, the deeper the night: over the world's top it darkens toward black)
     const hi = Math.max(0, Math.min(1, -camY / 120)), mix = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = (k, X) => (X >> k) & 255; return "rgb(" + [16, 8, 0].map(k => Math.round(f(k, A) + (f(k, B) - f(k, A)) * hi)).join(",") + ")"; };
     const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, mix("#0b1033", "#02030d")); g.addColorStop(0.6, mix("#2a1b5e", "#0b1033")); g.addColorStop(1, mix("#4c2a7a", "#1a1450")); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
@@ -7192,7 +7194,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars, dream = Sky.dream)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -7202,7 +7204,7 @@
   const skyView = (s, W, Hh, camX, camY, st) => ({ w: W, h: Hh, s, x: camX, y: camY, storm: st, drift: SKYC.drift });
   const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
   function skyLayer(now, s, W, Hh, camX, camY, st, mode = SKYH.mode) {
-    if ((levelOf(S.level) || {}).dream) { dreamSky(now, W, Hh, camX, camY, s); return; }   // (2026-12-04: a dream's sky is the night's)
+    if ((levelOf(S.level) || {}).dream) { dreamSkyLayer(now, W, Hh, camX, camY, s); return; }   // (2026-12-04: a dream's sky is the night's)
     if (isCatStyle()) { catSky(now, s, W, Hh, camX, camY, st); return; }   // (2026-12-04, ^ticket(967): the cat level's Halloween night)
     if (mode === "js" || !SKYH.fn) return skyLayerJS(now, s, W, Hh, camX, camY, st);
     const v = skyView(s, W, Hh, camX, camY, st), k = skyOfSeed();
@@ -8707,7 +8709,7 @@
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); dreamLayer(s, now); drawHalloween(s, now); },
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); bedsLayer(s, now); dreamLayer(s, now); drawHalloween(s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -8827,7 +8829,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
-    if (!LINE) { drawBeds(s, now); dreamLayer(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
+    if (!LINE) { bedsLayer(s, now); dreamLayer(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)
