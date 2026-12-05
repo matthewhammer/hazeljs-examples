@@ -6101,23 +6101,38 @@
   }
   function drawRings(s, now) {
     const list = ringsHere(); if (!list.length) return;
-    const c = ctx, r = 0.34 * s, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
+    const c = ctx, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
     c.save(); c.lineCap = "round";
-    const ya = S.cam.y - 2, yb = S.cam.y + VH + 2;
-    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s; if (x < x0 || x > x1 || Q.y < ya || Q.y > yb) continue; const y = (Q.y + Math.sin(now / 500 + Q.k) * 0.06) * s;
+    const ya = S.cam.y - 2, yb = S.cam.y + VH + 2, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.ring === "function";
+    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s; if (x < x0 || x > x1 || Q.y < ya || Q.y > yb) continue;
       if (Q.taken) { const a = (now - Q.at) / 650; if (a > 1) continue;   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
-        if (a < 0.4) { const b = a / 0.4, rr = r * (1 + 0.8 * b), ry = y - b * 0.7 * s, w = Math.max(0.1, Math.abs(Math.cos(now / 60))) * rr;
-          c.lineWidth = 0.14 * s; for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 3) % 360},95%,62%)`; c.beginPath(); c.ellipse(x, ry, w, rr, 0, j * 1.047, j * 1.047 + 1.1); c.stroke(); } continue; }
-        const b = (a - 0.4) / 0.6, ry = y - 0.7 * s; c.globalAlpha = 1 - b; c.lineWidth = Math.max(1, 0.07 * s * (1 - b) + 0.02 * s);
-        for (let j = 0; j < 6; j++) { c.strokeStyle = `hsl(${(j * 60 + now / 4) % 360},95%,62%)`; c.beginPath(); c.arc(x, ry, r * (1.8 + b * 2.6) + j * 0.04 * s, j * 1.047, j * 1.047 + 0.8); c.stroke(); }
-        c.globalAlpha = 1; continue; }
-      const spin = Math.cos(now / 380 + Q.k * 0.7), w = Math.max(0.12, Math.abs(spin)) * r, h0 = (now / 12 + Q.k * 37) % 360;
-      const gr = `hsl(${Math.round(h0)},95%,60%)`;   // (2026-12-04: one colour a ring, going round the rainbow, instead of a gradient made for each ring each frame)
-      c.globalAlpha = 0.25; c.strokeStyle = gr; c.lineWidth = 0.26 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();   // (a soft glow)
-      c.globalAlpha = 1; c.lineWidth = 0.12 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();
-      c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 0.035 * s; c.beginPath(); c.ellipse(x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke(); }
+        if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.ringPop(x, Q.y, s, now, Q.k, a, P.buf, P.at)); } else drawRingPopJS(c, x, Q.y, s, now, Q.k, a); continue; }
+      if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.ring(x, Q.y, s, now, Q.k, Math.PI, P.buf, P.at)); } else drawRingJS(c, x, Q.y, s, now, Q.k); }
     c.restore();
     drawStars(s, now, x0, x1);
+  }
+  // (2026-12-05: the rings drawn by Hazel, Sky.hz ring and ringPop; these their JavaScript twins. A colour of the rainbow by its hue, as CSS's
+  // hsl makes it, packed, worked out the same way both sides: the rings' hsl() strings were the one thing Hazel's buffer could not say)
+  const hueWrap = (a, b) => a - Math.floor(a / b) * b;
+  function hslPacked(h, sat, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * sat, hp = hueWrap(h, 360) / 60, x = c * (1 - Math.abs(hueWrap(hp, 2) - 1)), m = l - c / 2, k = Math.floor(hp);
+    const r1 = k === 0 || k === 5 ? c : k === 1 || k === 4 ? x : 0, g1 = k === 1 || k === 2 ? c : k === 0 || k === 3 ? x : 0, b1 = k === 3 || k === 4 ? c : k === 2 || k === 5 ? x : 0;
+    return (Math.round((r1 + m) * 255) * 256 + Math.round((g1 + m) * 255)) * 256 + Math.round((b1 + m) * 255);
+  }
+  function drawRingJS(c, x, qy, s, now, k) {
+    const r = 0.34 * s, y = (qy + Math.sin(now / 500 + k) * 0.06) * s, spin = Math.cos(now / 380 + k * 0.7), w = Math.max(0.12, Math.abs(spin)) * r;
+    const col = rgbText(hslPacked(Math.round(hueWrap(now / 12 + k * 37, 360)), 0.95, 0.6));   // (one colour a ring, going round the rainbow)
+    c.globalAlpha = 0.25; c.strokeStyle = col; c.lineWidth = 0.26 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();   // (a soft glow)
+    c.globalAlpha = 1; c.lineWidth = 0.12 * s; c.beginPath(); c.ellipse(x, y, w, r, 0, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.75)"; c.lineWidth = 0.035 * s; c.beginPath(); c.ellipse(x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0, Math.PI * 1.1, Math.PI * 1.6); c.stroke();
+  }
+  function drawRingPopJS(c, x, qy, s, now, k, a) {
+    const r = 0.34 * s, y = (qy + Math.sin(now / 500 + k) * 0.06) * s;
+    if (a < 0.4) { const b = a / 0.4, rr = r * (1 + 0.8 * b), ry = y - b * 0.7 * s, w = Math.max(0.1, Math.abs(Math.cos(now / 60))) * rr;
+      c.lineWidth = 0.14 * s; for (let j = 0; j < 6; j++) { c.strokeStyle = rgbText(hslPacked(Math.round(hueWrap(j * 60 + now / 3, 360)), 0.95, 0.62)); c.beginPath(); c.ellipse(x, ry, w, rr, 0, j * 1.047, j * 1.047 + 1.1); c.stroke(); } return; }
+    const b = (a - 0.4) / 0.6, ry = y - 0.7 * s; c.globalAlpha = 1 - b; c.lineWidth = Math.max(1, 0.07 * s * (1 - b) + 0.02 * s);
+    for (let j = 0; j < 6; j++) { c.strokeStyle = rgbText(hslPacked(Math.round(hueWrap(j * 60 + now / 4, 360)), 0.95, 0.62)); c.beginPath(); c.arc(x, ry, r * (1.8 + b * 2.6) + j * 0.04 * s, j * 1.047, j * 1.047 + 0.8); c.stroke(); }
+    c.globalAlpha = 1;
   }
   // (each constellation: its lines, faint, between the stars still there; each star five-pointed and golden, turning about its
   // upright as a coin does, twinkling; taken, a burst of little stars)
@@ -7133,7 +7148,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

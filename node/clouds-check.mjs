@@ -20,8 +20,8 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
 const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, setStrs: a => { REPLAY_STRS = a; } };`)();
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -55,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -79,6 +79,13 @@ for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i 
   const label = "😴 ↓ sleep", tw = label.length * Math.round(0.42 * s) * 0.55 + i, by = y - 70 + Math.sin(i) * 0.06 * s;
   const c = recorder(); P.drawSleepSignJS(c.g, x, by, s, label, tw); const d = recorder(); P.setStrs([label]); hazel(() => J.value.sign(x, by, s, tw, buf, at), d); P.setStrs([]); pics++; calls += c.log.length;
   if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER sign", s, i, JSON.stringify(c.log).slice(0, 400), JSON.stringify(d.log).slice(0, 400)); } }
+// (2026-12-05) the dreams' rings, spinning through the rainbow, and taken, swelling then bursting
+for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i < 60; i++) { const x = 30 + i * 13.7, qy = 20 + (i % 9) * 1.3, now = 7000 + i * 613.37, k = i * 3 + 1;
+  const a = recorder(); P.drawRingJS(a.g, x, qy, s, now, k); const b = recorder(); hazel(() => J.value.ring(x, qy, s, now, k, Math.PI, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER ring", s, i, JSON.stringify(a.log).slice(0, 400), JSON.stringify(b.log).slice(0, 400)); }
+  const t = (i % 20) / 19;
+  const c = recorder(); P.drawRingPopJS(c.g, x, qy, s, now, k, t); const d = recorder(); hazel(() => J.value.ringPop(x, qy, s, now, k, t, buf, at), d); pics++; calls += c.log.length;
+  if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER ringPop", s, i, t, JSON.stringify(c.log).slice(0, 400), JSON.stringify(d.log).slice(0, 400)); } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

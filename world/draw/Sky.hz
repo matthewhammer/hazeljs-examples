@@ -144,4 +144,32 @@ let tent : (Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, s, bf
     1., 3874058., 6., 7., x, y - h * 0.62, 8., x - w * 0.42, y, 8., x + w * 0.42, y, 9., 10.,
     1., 2450411., 6., 27., x - w * 0.36, y - 0.22 * s, w * 0.72, 0.22 * s, 0.08 * s, 10., 1., 16639626., 6., 28., x, y - h - 0.04 * s, 0.07 * s, 0., 7., 10., 16.]);
 let sign : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (bx, by, s, tw, bf, at) -> use Float in
-  putC(bf, at, [14., 64., round(0.42 * s), 1., 65., 1., 1., 2., 30., 27., 75., 850., 6., 27., bx - tw / 2 - 0.2 * s, by - 0.3 * s, tw + 0.4 * s, 0.6 * s, 0.2 * s, 10., 1., 14739455., 66., 0., bx, by, 16.])
+  putC(bf, at, [14., 64., round(0.42 * s), 1., 65., 1., 1., 2., 30., 27., 75., 850., 6., 27., bx - tw / 2 - 0.2 * s, by - 0.3 * s, tw + 0.4 * s, 0.6 * s, 0.2 * s, 10., 1., 14739455., 66., 0., bx, by, 16.]);
+
+# ---- (2026-12-05, ^ticket(908)) the dreams' rainbow rings (the page's drawRingJS, drawRingPopJS): a colour of the rainbow by its hue, as CSS's hsl makes it, packed; a ring spinning and bobbing; a ring taken, swelling and spinning up, then bursting into widening rainbow arcs #
+let fabs : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
+let wrap : (Float, Float) -> Float = fun (a, b) -> use Float in a - floor(a / b) * b;
+let hsl : (Float, Float, Float) -> Float = fun (h, sat, l) -> use Float in
+  let c = (1 - fabs(2 * l - 1)) * sat in let hp = wrap(h, 360) / 60 in let x = c * (1 - fabs(wrap(hp, 2) - 1)) in let m = l - c / 2 in let k = floor(hp) in
+  let r1 = (if k == 0 || k == 5 then c else if k == 1 || k == 4 then x else 0) in
+  let g1 = (if k == 1 || k == 2 then c else if k == 0 || k == 3 then x else 0) in
+  let b1 = (if k == 3 || k == 4 then c else if k == 2 || k == 5 then x else 0) in
+  (round((r1 + m) * 255) * 256 + round((g1 + m) * 255)) * 256 + round((b1 + m) * 255);
+# A ring: where (x, its row qy), the tile (s), the page's clock, its own number (k), pi #
+let ring : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, qy, s, now, k, pi, bf, at) -> use Float in
+  let r = 0.34 * s in let y = (qy + sin(now / 500 + k) * 0.06) * s in let spin = cos(now / 380 + k * 0.7) in let w = float_max(0.12, fabs(spin)) * r in
+  let col = hsl(round(wrap(now / 12 + k * 37, 360)), 0.95, 0.6) in
+  putC(bf, at, [20., 0.25, 24., col, 4., 0.26 * s, 6., 29., x, y, w, r, 0., 0., 7., 11., 20., 1., 4., 0.12 * s, 6., 29., x, y, w, r, 0., 0., 7., 11.,
+    3., 255., 255., 255., 750., 4., 0.035 * s, 6., 29., x - spin * 0.02 * s, y, w * 0.8, r * 0.8, 0., pi * 1.1, pi * 1.6, 11.]);
+let popArc : (Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, ry, w, rr, s, now, j, swell) -> use Float in
+  if swell == 1 then [24., hsl(round(wrap(j * 60 + now / 3, 360)), 0.95, 0.62), 6., 29., x, ry, w, rr, 0., j * 1.047, j * 1.047 + 1.1, 11.]
+  else [24., hsl(round(wrap(j * 60 + now / 4, 360)), 0.95, 0.62), 6., 28., x, ry, rr + j * 0.04 * s, j * 1.047, j * 1.047 + 0.8, 11.];
+let popArcs : (Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, ry, w, rr, s, now, swell) ->
+  popArc(x, ry, w, rr, s, now, 0., swell) @ popArc(x, ry, w, rr, s, now, 1., swell) @ popArc(x, ry, w, rr, s, now, 2., swell) @ popArc(x, ry, w, rr, s, now, 3., swell) @ popArc(x, ry, w, rr, s, now, 4., swell) @ popArc(x, ry, w, rr, s, now, 5., swell);
+# A ring taken: where (x, qy), the tile, the clock, its own number, how far along (a, 0 to 1) #
+let ringPop : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, qy, s, now, k, a, bf, at) -> use Float in
+  let r = 0.34 * s in let y = (qy + sin(now / 500 + k) * 0.06) * s in
+  if a < 0.4 then (let b = a / 0.4 in let rr = r * (1 + 0.8 * b) in let ry = y - b * 0.7 * s in let w = float_max(0.1, fabs(cos(now / 60))) * rr in
+    putC(bf, at, [4., 0.14 * s] @ popArcs(x, ry, w, rr, s, now, 1.)))
+  else (let b = (a - 0.4) / 0.6 in let ry = y - 0.7 * s in
+    putC(bf, at, [20., 1 - b, 4., float_max(1, 0.07 * s * (1 - b) + 0.02 * s)] @ popArcs(x, ry, 0., r * (1.8 + b * 2.6), s, now, 0.) @ [20., 1.]))

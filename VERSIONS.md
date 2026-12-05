@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.417 (2026-12-05)
+
+- **Gnome world: the dreams' rainbow rings drawn by Hazel** (^ticket(908)). A ring spinning and bobbing through the rainbow, and a ring taken, swelling and spinning up then bursting into widening rainbow arcs, are drawn by draw/Sky.hz (ring, ringPop). Their colours were CSS hsl() strings, which Hazel's buffer cannot say; now both sides work the hue out into red, green and blue by CSS's own rule (hsl in Sky.hz, hslPacked in the page), whole numbers either way. node/clouds-check.mjs: 600 rings and bursts more, every call the same.
+
 ## 0.0.416 (2026-12-05)
 
 - **Gnome world: the flying level's tents and the sleep sign drawn by Hazel** (^ticket(908)). The orange tents on the land (N's beds, "perhaps in tents, above ground") and the "😴 ↓ sleep" sign over a bed the gnome stands by are drawn by draw/Sky.hz (tent, sign); the page keeps which tents are in view and measures the sign's words. node/clouds-check.mjs: 120 tents and signs more, every call the same.
