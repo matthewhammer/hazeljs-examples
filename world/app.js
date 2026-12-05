@@ -6152,29 +6152,38 @@
     c.restore();
   }
   function drawStars(s, now, x0, x1) {
-    const c = ctx; c.save();
+    const c = ctx, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.star === "function"; c.save();
     for (const K of RINGS.stars || []) {
       if (K.stars[K.stars.length - 1].x * s < x0 - 6 * s || K.stars[0].x * s > x1 + 6 * s) continue;
-      c.strokeStyle = "rgba(255,250,210,0.45)"; c.lineWidth = Math.max(1, 0.04 * s); c.setLineDash([0.12 * s, 0.1 * s]);
-      for (const [a, b] of K.C.lines) { const A = K.stars[a], B = K.stars[b]; if (A.taken || B.taken) continue; c.beginPath(); c.moveTo(A.x * s, A.y * s); c.lineTo(B.x * s, B.y * s); c.stroke(); }
-      c.setLineDash([]);
+      const xs = []; for (const [a, b] of K.C.lines) { const A = K.stars[a], B = K.stars[b]; if (A.taken || B.taken) continue; xs.push(A.x, A.y, B.x, B.y); }
+      if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.starLines(xs, s, P.buf, P.at)); } else starLinesJS(c, xs, s);
       if (K.done && now - K.at < 1800) celebrateSky(K, s, now);
       for (const Q of K.stars) { const x = Q.x * s, y = (Q.y + Math.sin(now / 600 + Q.j + K.k) * 0.05) * s;
         if (Q.taken) { const a = (now - Q.at) / 700; if (a > 1) continue;   // (taken: it grows and whirls, glowing, then little stars shoot out)
-          const star = (cx, cy, R, rot) => { c.beginPath(); for (let i = 0; i < 10; i++) { const an = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); else c.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } c.closePath(); };
-          if (a < 0.35) { const b = a / 0.35; c.globalAlpha = 0.4; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(x, y, 0.34 * s * (1.4 + b), 0, 7); c.fill(); c.globalAlpha = 1;
-            c.fillStyle = "#fde047"; c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, 0.05 * s); star(x, y, 0.34 * s * (1 + b), b * 6); c.fill(); c.stroke(); continue; }
-          const b = (a - 0.35) / 0.65; c.globalAlpha = 1 - b; c.fillStyle = "#fde047";
-          for (let j = 0; j < 8; j++) { const an = j * Math.PI / 4 + b; star(x + Math.cos(an) * b * 1.4 * s, y + Math.sin(an) * b * 1.4 * s, 0.13 * s * (1 - b * 0.5), b * 4); c.fill(); }
-          c.globalAlpha = 1; continue; }
-        const turn = Math.cos(now / 520 + Q.j * 0.9 + K.k), w = Math.max(0.15, Math.abs(turn)), R = 0.34 * s, tw = 0.75 + 0.25 * Math.sin(now / 230 + Q.j * 2.1);
-        c.save(); c.translate(x, y); c.scale(w, 1);
-        c.globalAlpha = 0.3 * tw; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(0, 0, R * 1.3, 0, 7); c.fill(); c.globalAlpha = 1;
-        const gr = c.createLinearGradient(0, -R, 0, R); gr.addColorStop(0, turn > 0 ? "#fef08a" : "#fcd34d"); gr.addColorStop(1, turn > 0 ? "#f59e0b" : "#d97706");
-        c.fillStyle = gr; c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = Math.max(1, 0.04 * s); c.beginPath();
-        for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); else c.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
-        c.closePath(); c.fill(); c.stroke(); c.restore(); } }
+          if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.starPop(x, y, s, a, Math.PI, P.buf, P.at)); } else drawStarPopJS(c, x, y, s, a); continue; }
+        if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.star(x, y, s, now, Q.j, K.k, Math.PI, P.buf, P.at)); } else drawStarJS(c, x, y, s, now, Q.j, K.k); } }
     c.restore();
+  }
+  // (2026-12-05: the constellations drawn by Hazel, Sky.hz starLines, star and starPop; these their JavaScript twins)
+  function starLinesJS(c, xs, s) {
+    c.strokeStyle = "rgba(255,250,210,0.45)"; c.lineWidth = Math.max(1, 0.04 * s); c.setLineDash([0.12 * s, 0.1 * s]);
+    for (let i = 0; i + 3 < xs.length; i += 4) { c.beginPath(); c.moveTo(xs[i] * s, xs[i + 1] * s); c.lineTo(xs[i + 2] * s, xs[i + 3] * s); c.stroke(); }
+    c.setLineDash([]);
+  }
+  function starPathJS(c, cx, cy, R, rot) { c.beginPath(); for (let i = 0; i < 10; i++) { const an = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R; if (i) c.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); else c.moveTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr); } c.closePath(); }
+  function drawStarPopJS(c, x, y, s, a) {
+    if (a < 0.35) { const b = a / 0.35; c.globalAlpha = 0.4; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(x, y, 0.34 * s * (1.4 + b), 0, 7); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = "#fde047"; c.strokeStyle = "#fff"; c.lineWidth = Math.max(1, 0.05 * s); starPathJS(c, x, y, 0.34 * s * (1 + b), b * 6); c.fill(); c.stroke(); return; }
+    const b = (a - 0.35) / 0.65; c.globalAlpha = 1 - b; c.fillStyle = "#fde047";
+    for (let j = 0; j < 8; j++) { const an = j * Math.PI / 4 + b; starPathJS(c, x + Math.cos(an) * b * 1.4 * s, y + Math.sin(an) * b * 1.4 * s, 0.13 * s * (1 - b * 0.5), b * 4); c.fill(); }
+    c.globalAlpha = 1;
+  }
+  function drawStarJS(c, x, y, s, now, j, k) {
+    const turn = Math.cos(now / 520 + j * 0.9 + k), w = Math.max(0.15, Math.abs(turn)), R = 0.34 * s, tw = 0.75 + 0.25 * Math.sin(now / 230 + j * 2.1);
+    c.save(); c.translate(x, y); c.scale(w, 1);
+    c.globalAlpha = 0.3 * tw; c.fillStyle = "#fef9c3"; c.beginPath(); c.arc(0, 0, R * 1.3, 0, 7); c.fill(); c.globalAlpha = 1;
+    const gr = c.createLinearGradient(0, -R, 0, R); gr.addColorStop(0, turn > 0 ? "#fef08a" : "#fcd34d"); gr.addColorStop(1, turn > 0 ? "#f59e0b" : "#d97706");
+    c.fillStyle = gr; c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = Math.max(1, 0.04 * s); starPathJS(c, 0, 0, R, 0); c.fill(); c.stroke(); c.restore();
   }
   // ---- (2026-12-04, ^ticket(963); Matthew: "an extended speed run bot that goes through all levels and collects all collectables
   // (all rainbows, all coins, all things in each dream land). Let's have that as another speedrun button/plan. One for each level
@@ -7148,7 +7157,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -7774,6 +7783,7 @@
         case 68: ctx.clearRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;                  // one of those the page hands over; 68 a clearing; 69 one of
         case 69: ctx.drawImage(REPLAY_CVS[b[i + 1]], b[i + 2], b[i + 3]); i += 4; break;                // them laid at x, y; 70 a transform whose shift is two pairs)
         case 70: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5] + b[i + 6], b[i + 7] + b[i + 8]); i += 9; break;
+        case 71: ctx.setLineDash(b[i + 1] ? [b[i + 1], b[i + 2]] : []); i += 3; break;   // (2026-12-05: 71 the line's dash, a dash and a gap, or none)
         case 62: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // (2026-12-01, the sky's flash: 62 setTransform)
         case 60: ctx.roundRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4], [b[i + 5], b[i + 6], b[i + 7], b[i + 8]]); i += 9; break;   // (2026-12-01, the houses: 60 a box, each corner its own
         case 61: { const rad = b[i + 1] === 1, j0 = i + 2, gr = rad ? ctx.createRadialGradient(b[j0], b[j0 + 1], b[j0 + 2], b[j0 + 3], b[j0 + 4], b[j0 + 5])   // round; 61 a fill fading

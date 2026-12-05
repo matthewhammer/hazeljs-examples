@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.418 (2026-12-05)
+
+- **Gnome world: the dreams' constellations drawn by Hazel** (^ticket(908)). The dashed lines between the stars not yet taken, each star turning and twinkling, and a taken star growing, whirling and bursting into little stars are drawn by draw/Sky.hz (starLines, star, starPop); the buffer gains a call for a line's dash (71). The page keeps which constellations are in view, which lines are left, and the sky's celebration when one is done. node/clouds-check.mjs: 600 lines, stars and bursts more, every call the same.
+
 ## 0.0.417 (2026-12-05)
 
 - **Gnome world: the dreams' rainbow rings drawn by Hazel** (^ticket(908)). A ring spinning and bobbing through the rainbow, and a ring taken, swelling and spinning up then bursting into widening rainbow arcs, are drawn by draw/Sky.hz (ring, ringPop). Their colours were CSS hsl() strings, which Hazel's buffer cannot say; now both sides work the hue out into red, green and blue by CSS's own rule (hsl in Sky.hz, hslPacked in the page), whole numbers either way. node/clouds-check.mjs: 600 rings and bursts more, every call the same.

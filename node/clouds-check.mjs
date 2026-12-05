@@ -20,8 +20,8 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
 const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, setStrs: a => { REPLAY_STRS = a; } };`)();
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -44,7 +44,7 @@ function recorder() {
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
-    font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic",
+    font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic", setLineDash(d) { log.push({ op: "dash", d: d.slice() }); },
     fillText(t, x, y) { log.push({ op: "text", t, x, y, font: this.font, align: this.textAlign, base: this.textBaseline, fill: style(this.fillStyle) }); },
   };
   return { g, log };
@@ -55,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -86,6 +86,16 @@ for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i 
   const t = (i % 20) / 19;
   const c = recorder(); P.drawRingPopJS(c.g, x, qy, s, now, k, t); const d = recorder(); hazel(() => J.value.ringPop(x, qy, s, now, k, t, buf, at), d); pics++; calls += c.log.length;
   if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER ringPop", s, i, t, JSON.stringify(c.log).slice(0, 400), JSON.stringify(d.log).slice(0, 400)); } }
+// (2026-12-05) the constellations: their dashed lines, a star turning (either face), a star taken growing then bursting
+for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i < 40; i++) { const x = 30 + i * 13.7, y = 200 + (i % 9) * 17.3, now = 9000 + i * 437.71, j = i % 11, k = i % 4;
+  const xs = Array.from({ length: 4 * (i % 6) }, (_, q) => 10 + q * 1.37 + i * 0.1);
+  const a = recorder(); P.starLinesJS(a.g, xs, s); const b = recorder(); hazel(() => J.value.starLines(xs, s, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER starLines", s, i, JSON.stringify(a.log).slice(0, 400), JSON.stringify(b.log).slice(0, 400)); }
+  const c = recorder(); P.drawStarJS(c.g, x, y, s, now, j, k); const d = recorder(); hazel(() => J.value.star(x, y, s, now, j, k, Math.PI, buf, at), d); pics++; calls += c.log.length;
+  if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER star", s, i, JSON.stringify(c.log).slice(0, 400), JSON.stringify(d.log).slice(0, 400)); }
+  const t = (i % 20) / 19;
+  const e = recorder(); P.drawStarPopJS(e.g, x, y, s, t); const f = recorder(); hazel(() => J.value.starPop(x, y, s, t, Math.PI, buf, at), f); pics++; calls += e.log.length;
+  if (f32(e.log) !== f32(f.log)) { bad++; if (bad <= 3) console.log("DIFFER starPop", s, i, t, JSON.stringify(e.log).slice(0, 400), JSON.stringify(f.log).slice(0, 400)); } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;
