@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.446 (2026-12-05)
+
+- **Gnome world: the level runs' targets never come back null** (^ticket(985)). Hazel's library turns an empty array a compiled part answers into null (a fix is on the trial branch trial/985-obj-arrays); the page's levelRunTargets now gives an empty list then. The blocks check builds the level runs' two modules plainly only: in blocks of eight they took minutes, and the page never builds them so (^ticket(986)).
+
 ## 0.0.445 (2026-12-05)
 
 - **Gnome world: the level runs in Hazel** (^ticket(978)). A level's own speed run (the fly run's coins and rainbows, the cat run's things, a dream's rings and stars, every one by carpet) is two new Hazel programs of the run's part. step/LevelRun.hz has what is left to take, the run's start, its stop, the carpet and the end's report. step/LevelWalk.hz has the step: the nearest left chosen, steered to by the keys, walked to by the bot when the carpet comes no nearer, up out of the ground first where the way would dig, and passed by after ten seconds. Where the gnome comes out of a doorway is in step/Travel.hz, and the step through a level's other doorways is in step/Takes.hz. A new check, node/levelrun-check.mjs, runs the fly, cat and dream runs to their ends, a stop by hand, a trip away and a fainted gnome: 2,555 steps the same both ways, walks, a way out and a walk given up included. The 🌰 share counted the vortex's step whole as replaced, which hid the level runs (about 9k of JavaScript) from the count; it now counts that step as the page's glue. The bot is again at 0 JavaScript of its own.

@@ -6306,7 +6306,7 @@
   // (2026-12-05, ^ticket(978); Matthew: "okay -- let's do them") the level runs in Hazel (step/LevelRun.hz: what is left, the stop, the
   // carpet, the start, the end; step/LevelWalk.hz: the step and the walk), part of the run's bot; the JavaScript as it was, the twins
   const lrHz = () => runHz() && !!RUH.fn.lrStep;
-  function levelRunTargets(kind) { return lrHz() ? RUH.fn.lrTargets(runsOf(), String(kind)) : levelRunTargetsJS(kind); }
+  function levelRunTargets(kind) { return lrHz() ? RUH.fn.lrTargets(runsOf(), String(kind)) || [] : levelRunTargetsJS(kind); }   // (|| []: an empty array answered by Hazel comes out null till the library takes ^ticket(985)'s fix)
   function levelRunStart(kind) { if (lrHz()) RUH.fn.lrStart(runsOf(), String(kind)); else levelRunStartJS(kind); }
   function levelRunStop(say) { if (lrHz()) RUH.fn.lrStop(runsOf(), say ? String(say) : "", !!say); else levelRunStopJS(say); }
   function levelRunStep() { if (!LRUN.on) return; if (lrHz()) RUH.fn.lrStep(runsOf()); else levelRunStepJS(); }

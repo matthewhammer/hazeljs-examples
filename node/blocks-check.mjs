@@ -37,7 +37,10 @@ for (const pf of ["draw/preamble.hz", "make/preamble.hz", "step/preamble.hz", "s
 for (const [dir, preFile, pf] of sets) for (const f of fs.readdirSync(new URL(dir, ROOT)).filter(f => /^[A-Z].*\.hz$/.test(f) && !/Call/.test(f))) {   // (BirdsCall*.hz need call, hazelgrove/hazel#2875)
   const text = read(dir + "/" + f), mod = f.replace(/\.hz$/, ""), OWN = { "Fall.hz": "step/fall-preamble.hz", "Frogs.hz": "step/frog-preamble.hz", "Bunnies.hz": "step/bunny-preamble.hz", "Villagers.hz": "step/villager-preamble.hz", "Dig.hz": "step/dig-preamble.hz", "Pickups.hz": "step/dig-preamble.hz", "Bot.hz": "step/bot-preamble.hz", "Birds.hz": "step/bird-preamble.hz", "Party.hz": "step/party-preamble.hz", "Dreams.hz": "step/dreams-preamble.hz", "Dreamland.hz": "make/dreamland-preamble.hz", "Dreamstars.hz": "make/dreamland-preamble.hz" }, preText = OWN[f] && OWN[f].startsWith(dir + "/") ? read(OWN[f]) : read(preFile), trim = PAGE_TRIM.has(dir + "/" + f) ? PAGE_TRIM.get(dir + "/" + f) : pf, pre = trim ? preambleFor(preText, text) : preText;
   const tail = `(${names(text).slice(-3).map(n => n + " = " + mod + "." + n).join(", ")})`;
-  const A = build(pre, mod, text, tail), B = build(pre, mod, inBlocks(text, 8), tail);
+  // (2026-12-05, ^ticket(986): step/LevelRun.hz and LevelWalk.hz build plainly in 1.5-2 s, but in blocks of eight past two minutes
+  // (LevelRun's first 16 lets: 6 s); the page builds them plainly, under 80 lets. Plainly only here, till that is found out)
+  const SLOW_BLOCKS = new Set(["LevelRun.hz", "LevelWalk.hz"]);
+  const A = build(pre, mod, text, tail), B = SLOW_BLOCKS.has(f) ? A : build(pre, mod, inBlocks(text, 8), tail);
   // (2026-12-05, ^ticket(975): a module past 80 lets, which the page builds only in blocks (blockedSpec), may overflow plainly, as the
   // trees' two modules as one do below: Magic.hz at 84. Then only its blocks must build)
   const pageBlocks = names(text).length > 80 && !okOf(A) && /Stack_overflow/.test(String((A && A.reason) || ""));
