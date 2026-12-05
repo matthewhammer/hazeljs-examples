@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.414 (2026-12-05)
+
+- **Gnome world: the cat level's Halloween drawn by Hazel** (^ticket(908), the drawing back toward all Hazel). The jack-o'-lanterns, glowing and flickering with their carved cat faces, the black cat faces that pop out of a checker cloud, and the checker clouds' own pictures are drawn by draw/Magic.hz (lantern, catface, checker), as the coins, rainbow clouds and vortex are; the page's painters stay as their JavaScript twins, the lanterns' glow now in thousandths of opacity as Hazel's buffer gives it. node/magic-check.mjs compares every canvas call both ways: 365 lanterns, cat faces and checker clouds of every size the level has, the same as 32-bit floats.
+
 ## 0.0.413 (2026-12-05)
 
 - **Gnome world: the 🐱 cat run takes 10 of its 12 things, in 0:51** (it took 5; ^ticket(963)). The things under the land, in the houses there, the carpet could only hover over. Now a thing the carpet comes no nearer to for three seconds is walked to, by the dig run's own way-finding and hands: through doors, down ladders and stairs, up trees as the cat climbs them; and everything over the land is taken first, since a way down into those houses can be a drop with no way back up. The two it cannot reach, the ⚒️ super digger and the 🧭 gem finder, are buried in ground, and the cat level has no digging: no player can reach them either, and the run says so ("2 with no way but digging, and no digging here").

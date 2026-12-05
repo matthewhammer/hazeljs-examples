@@ -18,8 +18,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawVortexJS")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls };`)();
+const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; const CAT_PINK = "#ff6fae"; let T = 32; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawLanternJS")}${fn("drawCatFaceJS")}${fn("checkerPaintJS")}${fn("drawVortexJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls, drawLanternJS, drawCatFaceJS, checkerPaintJS, setT: t => { T = t; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -45,6 +45,7 @@ function recorder() {
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin, alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
+    clip() { log.push({ op: "clip", path: path.slice() }); }, strokeRect(...args) { log.push({ op: "strokeRect", args, line: style(this.strokeStyle), width: this.lineWidth }); },
   };
   return { g, log };
 }
@@ -53,7 +54,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's magic
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker)" });
 if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 11); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -71,6 +72,17 @@ for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332]) for (let i = 0; i < 40
   const L = P.levelOf(to), label = L && L.label ? (L.icon ? L.icon + " " : "") + L.label : "", tw = [...label].length * Math.round(0.5 * s) * 0.55;
   const ra = recorder(); P.setCtx(ra.g); P.drawVortexJS(V, s, now); VSEEN[0] += ra.log.length > 0; VSEEN[1] += ra.log.some(e => e.op === "fillText");
   cmp({ vortex: s, i }, g => P.drawVortexJS(V, s, now), () => { P.setStrs([label]); return J.value.vortex(V.x, V.y, s, now, cx, cy, 25, 14, !!label, tw, buf, at); }); }
+// ---- (2026-12-05) the cat level's Halloween: jack-o'-lanterns at many moments, the popping cat faces fading, checker clouds' pictures of every
+// width and check the level has, at several tile sizes
+let HW = 0;
+for (const u of [25 * 0.9, 32.5 * 0.9, 56 * 1.3 * 0.9, 17.333333333333332]) for (let i = 0; i < 40; i++) { const now = 1000 + i * 977.3, k = i % 9 + 0.37 * i;
+  cmp({ lantern: u, i }, g => P.drawLanternJS(g, 100 + i * 3.7, 300 - i * 1.3, u, k, now), () => J.value.lantern(100 + i * 3.7, 300 - i * 1.3, u, k, now, buf, at));
+  const r = u * (0.18 + (i % 5) * 0.05), al = Math.max(0, 1 - (i % 7) / 6);
+  cmp({ catface: u, i }, g => P.drawCatFaceJS(g, 50 + i * 9.1, 80 + i * 2.3, r, al), () => J.value.catface(50 + i * 9.1, 80 + i * 2.3, r, al, buf, at)); HW += 2; }
+for (const T0 of [25, 32, 37, 56, 17.333333333333332]) for (const w of [3, 4.5, 6]) for (const ck of [0.5, 0.34, 0.22]) {
+  P.setT(T0); const Wp = Math.ceil(w * T0), Hp = Math.ceil(w * 0.62 * T0);
+  cmp({ checker: [T0, w, ck] }, g => P.checkerPaintJS(g, Wp, Hp, ck), () => J.value.checker(Wp, Hp, T0, ck, Math.PI, buf, at)); HW++; }
+console.log(`${HW} lanterns, cat faces and checker clouds among them`);
 console.log(`${n} compasses, cat heads and vortices (${VSEEN[0]} in view, ${VSEEN[1]} labelled) drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `MAGIC-CHECK: ${bad} DIFFER` : "MAGIC-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

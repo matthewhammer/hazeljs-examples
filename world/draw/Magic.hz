@@ -234,5 +234,59 @@ let vortex : (Float, Float, Float, Float, Float, Float, Float, Float, Bool, Floa
         putM(bf, at, [64., round(0.5 * s), 1., 65., 1., 1., 2., 46., 16., 101., 820., 6., 27., (0 - tw) / 2 - s * 0.25, fy - s * 0.36, tw + s * 0.5, s * 0.72, s * 0.25, 10.,
           3., 196., 181., 253., 1000., 4., float_max(1, s / 20), 11., 1., 16118783., 66., 0., 0., fy]))
       else pure(())) in
-    putM(bf, at, [16.]))
+    putM(bf, at, [16.]));
 
+# ---- the cat level's Halloween (2026-12-05, ^ticket(908)'s drawing back to all Hazel; the page's drawLantern, drawCatFace, checkerArt): a jack-o'-lantern glowing and flickering, a cat's face carved in it, ears and whiskers too; a black cat's face with M's pink ears, eyes, nose and whiskers, popping out of a checker cloud; a checker cloud's picture, black and pink checks in four puffs and a base, kept by the page #
+let lanternGlow : (Float, Float, Float, Float) -> [Float] = fun (x, cy, u, fl) -> use Float in
+  [61., 1., x, cy, u * 0.2, x, cy, u * 1.7, 2., 0., 255., 170., 50., round(0.42 * fl * 1000), 1000., 255., 150., 40., 0., 6., 28., x, cy, u * 1.7, 0., 7., 10.,
+    1., 15234330., 6., 29., x + (0 - 0.24) * u, cy, 0.3 * u, 0.36 * u, 0., 0., 7., 10., 6., 29., x + 0.24 * u, cy, 0.3 * u, 0.36 * u, 0., 0., 7., 10., 6., 29., x + 0 * u, cy, 0.32 * u, 0.36 * u, 0., 0., 7., 10.,
+    24., 11883020., 4., float_max(1, u * 0.03), 6., 29., x + (0 - 0.24) * u * 0.6, cy, 0.14 * u, 0.35 * u, 0., 0., 7., 11., 6., 29., x + 0.24 * u * 0.6, cy, 0.14 * u, 0.35 * u, 0., 0., 7., 11.,
+    1., 5073706., 5., x - 0.04 * u, cy - 0.46 * u, 0.08 * u, 0.13 * u];
+let lanternEar : (Float, Float, Float, Float) -> [Float] = fun (x, cy, u, sd) -> use Float in
+  [6., 7., x + sd * 0.3 * u, cy - 0.16 * u, 8., x + sd * 0.3 * u, cy - 0.33 * u, 8., x + sd * 0.16 * u, cy - 0.2 * u, 9., 10.];
+let lanternEye : (Float, Float, Float, Float) -> [Float] = fun (x, cy, u, sd) -> use Float in
+  let ex = x + sd * 0.15 * u in let ey = cy - 0.05 * u in
+  [6., 7., ex - 0.09 * u, ey, 19., ex, ey - 0.1 * u, ex + 0.09 * u, ey, 19., ex, ey + 0.1 * u, ex - 0.09 * u, ey, 10.];
+let lanternWhisker : (Float, Float, Float, Float, Float) -> [Float] = fun (x, cy, u, sd, kk) -> use Float in
+  [6., 7., x + sd * 0.12 * u, cy + 0.12 * u, 8., x + sd * 0.27 * u, cy + (0.1 + kk * 0.04) * u, 11.];
+# A jack-o'-lantern: where it stands (x, y), its size (u), its own flicker (k), the page's clock #
+let lantern : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, u, k, now, bf, at) -> use Float in
+  let fl = 0.82 + 0.18 * sin(now / 90 + k * 2.1) * sin(now / 37 + k) in let cy = y - u * 0.36 in
+  let g = 200 + round(40 * fl) in let a = round((0.75 + 0.25 * fl) * 1000) in
+  let face = [2., 255., g, 90., a] @ lanternEar(x, cy, u, 0 - 1) @ lanternEar(x, cy, u, 1) @ lanternEye(x, cy, u, 0 - 1) @ lanternEye(x, cy, u, 1)
+    @ [6., 7., x - 0.05 * u, cy + 0.07 * u, 8., x + 0.05 * u, cy + 0.07 * u, 8., x, cy + 0.13 * u, 9., 10.,
+       3., 255., g, 90., a, 4., float_max(1, u * 0.03), 6., 7., x - 0.1 * u, cy + 0.17 * u, 19., x - 0.05 * u, cy + 0.22 * u, x, cy + 0.16 * u, 19., x + 0.05 * u, cy + 0.22 * u, x + 0.1 * u, cy + 0.17 * u, 11.]
+    @ lanternWhisker(x, cy, u, 0 - 1, 0 - 1) @ lanternWhisker(x, cy, u, 0 - 1, 1) @ lanternWhisker(x, cy, u, 1, 0 - 1) @ lanternWhisker(x, cy, u, 1, 1) in
+  let _ <- putM(bf, at, lanternGlow(x, cy, u, fl)) in putM(bf, at, face);
+let catEarPair : (Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (r, sd, a, b, c, d, e, f) -> use Float in
+  [6., 7., sd * r * a, (0 - r) * b, 8., sd * r * c, (0 - r) * d, 8., sd * r * e, (0 - r) * f, 9., 10.];
+let catFaceEye : (Float, Float) -> [Float] = fun (r, sd) -> use Float in
+  let ex = sd * r * 0.38 in let ey = (0 - r) * 0.12 in
+  [6., 7., ex - r * 0.2, ey, 19., ex, ey - r * 0.22, ex + r * 0.2, ey, 19., ex, ey + r * 0.22, ex - r * 0.2, ey, 10.];
+let catWhisker : (Float, Float, Float) -> [Float] = fun (r, sd, k) -> use Float in [6., 7., sd * r * 0.3, r * 0.3, 8., sd * r * 1.15, r * (0.25 + k * 0.14), 11.];
+# A cat's face popping out: where (x, y), its size (r), how clear it is still (al) #
+let catface : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, r, al, bf, at) -> use Float in
+  let body = [1., 1183766.] @ catEarPair(r, 0 - 1, 0.85, 0.35, 0.75, 1.25, 0.2, 0.8) @ catEarPair(r, 1, 0.85, 0.35, 0.75, 1.25, 0.2, 0.8)
+    @ [1., 16740270.] @ catEarPair(r, 0 - 1, 0.72, 0.5, 0.68, 1.02, 0.36, 0.75) @ catEarPair(r, 1, 0.72, 0.5, 0.68, 1.02, 0.36, 0.75)
+    @ [1., 1183766., 6., 28., 0., 0., r, 0., 7., 10., 1., 16740270.] @ catFaceEye(r, 0 - 1) @ catFaceEye(r, 1)
+    @ [6., 7., (0 - r) * 0.12, r * 0.2, 8., r * 0.12, r * 0.2, 8., 0., r * 0.34, 9., 10., 24., 16740270., 4., float_max(1, r * 0.05)]
+    @ catWhisker(r, 0 - 1, 0 - 1) @ catWhisker(r, 0 - 1, 1) @ catWhisker(r, 1, 0 - 1) @ catWhisker(r, 1, 1) @ [16.] in
+  let _ <- putM(bf, at, [14., 51.]) in let _ <- wpM(bf, at, al) in let _ <- putM(bf, at, [38.]) in let _ <- wpM(bf, at, x) in let _ <- wpM(bf, at, y) in
+  putM(bf, at, body);
+# a checker cloud's puffs, the k-th of four: its circle as a ring (mode 0), as part of the clip (1), its gloss (2) #
+let ckPuff : (Float, Float, Float, Float, Float) -> [Float] = fun (wp, hp, pi, k, mode) -> use Float in
+  let t = (k + 0.5) / 4 in let rr = hp * (0.24 + 0.16 * sin(pi * t)) in let x = wp * (0.16 + 0.68 * t) in let y = hp * 0.86 - rr * 0.75 in
+  if mode == 0 then [6., 28., x, y, rr, 0., 7., 11.] else if mode == 1 then [7., x + rr, y, 28., x, y, rr, 0., 7.] else [6., 28., x - rr * 0.3, y - rr * 0.35, rr * 0.4, 0., 7., 10.];
+let ckPuffs : (Float, Float, Float, Float) -> [Float] = fun (wp, hp, pi, mode) -> ckPuff(wp, hp, pi, 0., mode) @ ckPuff(wp, hp, pi, 1., mode) @ ckPuff(wp, hp, pi, 2., mode) @ ckPuff(wp, hp, pi, 3., mode);
+let ckCells : (Floats32, Ints32, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, wp, q, xx, yy, i, j) -> use Float in
+  if xx < wp then (let col = (if (i + j) - floor((i + j) / 2) * 2 == 1 then 16740270 else 1511455) in
+    let _ <- putM(bf, at, [1., col, 5., xx, yy, q + 0.5, q + 0.5]) in ckCells(bf, at, wp, q, xx + q, yy, i + 1, j))
+  else pure(());
+let ckRows : (Floats32, Ints32, Float, Float, Float, Float, Float) -> Act(()) = fun (bf, at, wp, hp, q, yy, j) -> use Float in
+  if yy < hp then (let _ <- ckCells(bf, at, wp, q, 0, yy, 0, j) in ckRows(bf, at, wp, hp, q, yy + q, j + 1)) else pure(());
+# A checker cloud's picture: its size in pixels (wp, hp), the tile's (tl), its checks' size in tiles (ck), pi #
+let checker : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (wp, hp, tl, ck, pi, bf, at) -> use Float in
+  let base = hp * 0.86 in let rect = [wp * 0.14, base - hp * 0.2, wp * 0.72, hp * 0.2] in
+  let _ <- putM(bf, at, [24., 854034., 4., float_max(2, tl * 0.1)] @ ckPuffs(wp, hp, pi, 0.) @ [50.] @ rect @ [14., 6.] @ ckPuffs(wp, hp, pi, 1.) @ [47.] @ rect @ [15.]) in
+  let _ <- ckRows(bf, at, wp, hp, ck * tl, 0, 0) in
+  putM(bf, at, [20., 0.22, 1., 16777215.] @ ckPuffs(wp, hp, pi, 2.) @ [16.])

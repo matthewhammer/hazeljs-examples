@@ -6016,15 +6016,24 @@
   const CHK_ART = new Map();
   function checkerArt(w, ck) {
     const key = w + ":" + ck + ":" + T; let a = CHK_ART.get(key); if (a) return a;
-    const Wp = Math.ceil(w * T), Hp = Math.ceil(w * 0.62 * T), cv2 = newCanvas(Wp, Hp), g = cv2.getContext("2d"), base = Hp * 0.86, n = 4, P = [];
+    const Wp = Math.ceil(w * T), Hp = Math.ceil(w * 0.62 * T), cv2 = newCanvas(Wp, Hp), g = cv2.getContext("2d");
+    if (MGH.mode !== "js" && MGH.fn && typeof MGH.fn.checker === "function") { const P0 = magicPic(); hzPaint(g, P0, () => MGH.fn.checker(Wp, Hp, T, ck, Math.PI, P0.buf, P0.at)); } else checkerPaintJS(g, Wp, Hp, ck);
+    a = { cv: cv2, w: Wp, h: Hp }; CHK_ART.set(key, a); if (CHK_ART.size > 24) { const k0 = CHK_ART.keys().next().value; dropCanvas(CHK_ART.get(k0).cv); CHK_ART.delete(k0); } return a;
+  }
+  function checkerPaintJS(g, Wp, Hp, ck) {
+    const base = Hp * 0.86, n = 4, P = [];
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.24 + 0.16 * Math.sin(Math.PI * t)); P.push([Wp * (0.16 + 0.68 * t), base - rad * 0.75, rad]); }
     const path = () => { g.beginPath(); for (const [x, y, rr] of P) { g.moveTo(x + rr, y); g.arc(x, y, rr, 0, 7); } g.rect(Wp * 0.14, base - Hp * 0.2, Wp * 0.72, Hp * 0.2); };
     g.strokeStyle = "#0d0812"; g.lineWidth = Math.max(2, T * 0.1); for (const [x, y, rr] of P) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); } g.strokeRect(Wp * 0.14, base - Hp * 0.2, Wp * 0.72, Hp * 0.2);
     g.save(); path(); g.clip(); const q = ck * T; for (let yy = 0, j = 0; yy < Hp; yy += q, j++) for (let xx = 0, i = 0; xx < Wp; xx += q, i++) { g.fillStyle = (i + j) % 2 ? CAT_PINK : "#17101f"; g.fillRect(xx, yy, q + 0.5, q + 0.5); }
     g.globalAlpha = 0.22; g.fillStyle = "#ffffff"; for (const [x, y, rr] of P) { g.beginPath(); g.arc(x - rr * 0.3, y - rr * 0.35, rr * 0.4, 0, 7); g.fill(); } g.restore();
-    a = { cv: cv2, w: Wp, h: Hp }; CHK_ART.set(key, a); if (CHK_ART.size > 24) { const k0 = CHK_ART.keys().next().value; dropCanvas(CHK_ART.get(k0).cv); CHK_ART.delete(k0); } return a;
   }
+  // (2026-12-05: the Halloween's painters in Hazel, Magic.hz lantern, catface, checker; these their JavaScript twins)
   function drawCatFace(c, x, y, r, al) {
+    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catface === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.catface(x, y, r, al, P.buf, P.at)); return; }
+    drawCatFaceJS(c, x, y, r, al);
+  }
+  function drawCatFaceJS(c, x, y, r, al) {
     c.save(); c.globalAlpha = al; c.translate(x, y);
     c.fillStyle = "#121016"; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.85, -r * 0.35); c.lineTo(sd * r * 0.75, -r * 1.25); c.lineTo(sd * r * 0.2, -r * 0.8); c.closePath(); c.fill(); }
     c.fillStyle = CAT_PINK; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.72, -r * 0.5); c.lineTo(sd * r * 0.68, -r * 1.02); c.lineTo(sd * r * 0.36, -r * 0.75); c.closePath(); c.fill(); }
@@ -6037,12 +6046,16 @@
   // (a jack-o'-lantern at (x, y) on the ground, u across: its ribs, its stem, and carved in it a cat's face, ears and all, lit from
   // inside and flickering, a glow round it)
   function drawLantern(c, x, y, u, k, now) {
+    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.lantern === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.lantern(x, y, u, k, now, P.buf, P.at)); return; }
+    drawLanternJS(c, x, y, u, k, now);
+  }
+  function drawLanternJS(c, x, y, u, k, now) {
     const fl = 0.82 + 0.18 * Math.sin(now / 90 + k * 2.1) * Math.sin(now / 37 + k), cy = y - u * 0.36;
-    const gl = c.createRadialGradient(x, cy, u * 0.2, x, cy, u * 1.7); gl.addColorStop(0, `rgba(255,170,50,${0.42 * fl})`); gl.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = gl; c.beginPath(); c.arc(x, cy, u * 1.7, 0, 7); c.fill();
+    const gl = c.createRadialGradient(x, cy, u * 0.2, x, cy, u * 1.7); gl.addColorStop(0, `rgba(255,170,50,${Math.round(0.42 * fl * 1000) / 1000})`); gl.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = gl; c.beginPath(); c.arc(x, cy, u * 1.7, 0, 7); c.fill();
     c.fillStyle = "#e8751a"; for (const [ox, rx] of [[-0.24, 0.3], [0.24, 0.3], [0, 0.32]]) { c.beginPath(); c.ellipse(x + ox * u, cy, rx * u, 0.36 * u, 0, 0, 7); c.fill(); }
     c.strokeStyle = "#b5520c"; c.lineWidth = Math.max(1, u * 0.03); for (const ox of [-0.24, 0.24]) { c.beginPath(); c.ellipse(x + ox * u * 0.6, cy, 0.14 * u, 0.35 * u, 0, 0, 7); c.stroke(); }
     c.fillStyle = "#4d6b2a"; c.fillRect(x - 0.04 * u, cy - 0.46 * u, 0.08 * u, 0.13 * u);
-    c.fillStyle = `rgba(255,${200 + Math.round(40 * fl)},90,${0.75 + 0.25 * fl})`;
+    c.fillStyle = `rgba(255,${200 + Math.round(40 * fl)},90,${Math.round((0.75 + 0.25 * fl) * 1000) / 1000})`;   // (its opacity in thousandths, as Hazel's buffer gives it)
     for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 0.3 * u, cy - 0.16 * u); c.lineTo(x + sd * 0.3 * u, cy - 0.33 * u); c.lineTo(x + sd * 0.16 * u, cy - 0.2 * u); c.closePath(); c.fill(); }   // (its carved ears)
     for (const sd of [-1, 1]) { const ex = x + sd * 0.15 * u, ey = cy - 0.05 * u; c.beginPath(); c.moveTo(ex - 0.09 * u, ey); c.quadraticCurveTo(ex, ey - 0.1 * u, ex + 0.09 * u, ey); c.quadraticCurveTo(ex, ey + 0.1 * u, ex - 0.09 * u, ey); c.fill(); }
     c.beginPath(); c.moveTo(x - 0.05 * u, cy + 0.07 * u); c.lineTo(x + 0.05 * u, cy + 0.07 * u); c.lineTo(x, cy + 0.13 * u); c.closePath(); c.fill();
@@ -7807,7 +7820,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));
