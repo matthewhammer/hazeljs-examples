@@ -1,16 +1,16 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.423",
- "base": 367599,
+ "version": "0.0.424",
+ "base": 368067,
  "baseBy": {
-  "glue": 169296,
+  "glue": 169326,
   "checks": 39214,
   "machinery": 14619,
   "input": 9586,
   "state": 7962,
   "files": 9799,
   "switches": 43921,
-  "helpers": 26956,
+  "helpers": 27394,
   "sound": 6244,
   "making": 1235,
   "data": 1918,
@@ -241,7 +241,7 @@
   "build": {
    "label": "the world's making in its order: the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh",
    "hazel": 4671,
-   "js": 7010,
+   "js": 6630,
    "cat": "making"
   },
   "hands": {
