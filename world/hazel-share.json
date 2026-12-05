@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.436",
- "base": 351902,
+ "version": "0.0.437",
+ "base": 350537,
  "baseBy": {
-  "glue": 183035,
+  "glue": 183131,
   "checks": 39214,
   "machinery": 15112,
   "input": 5692,
@@ -13,8 +13,8 @@
   "helpers": 2239,
   "input:browser": 3894,
   "sound:browser": 1596,
-  "update": 909,
-  "making": 4233,
+  "update": 932,
+  "making": 2749,
   "bot": 3367,
   "data": 1618,
   "menus:browser": 8695,
@@ -107,8 +107,8 @@
   },
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
-   "hazel": 108553,
-   "js": 51552,
+   "hazel": 112323,
+   "js": 53605,
    "cat": "making"
   },
   "frogs": {
