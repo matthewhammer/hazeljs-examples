@@ -5431,16 +5431,22 @@
       c.fillStyle = "rgba(220,235,255,0.45)"; for (const [wx, a] of [[0.02, -0.5 + f * 0.35], [-0.04, -0.6 - f * 0.35]]) { c.save(); c.translate(wx * u, -0.02 * u); c.rotate(a); c.beginPath(); c.ellipse(0, -0.2 * u, 0.06 * u, 0.22 * u, 0, 0, 7); c.fill(); c.restore(); }
       c.strokeStyle = b.col; c.lineWidth = Math.max(1, 0.04 * u); c.lineCap = "round"; c.beginPath(); c.moveTo(-0.05 * u, 0); c.lineTo(-0.5 * u, 0.02 * u); c.stroke();
       c.strokeStyle = "rgba(0,0,0,0.5)"; c.lineWidth = Math.max(1, 0.02 * u); c.beginPath(); for (let i = 1; i < 7; i++) { const sx = -0.05 * u - i * 0.065 * u; c.moveTo(sx, -0.02 * u); c.lineTo(sx, 0.025 * u); } c.stroke();
-      c.fillStyle = b.col; c.beginPath(); c.ellipse(0.02 * u, 0, 0.07 * u, 0.045 * u, 0, 0, 7); c.fill(); c.fillStyle = "#1a2a3a"; c.beginPath(); c.arc(0.1 * u, -0.01 * u, 0.04 * u, 0, 7); c.fill(); c.lineCap = "butt"; c.restore(); return; }
+      c.fillStyle = b.col; c.beginPath(); c.ellipse(0.02 * u, 0, 0.07 * u, 0.045 * u, 0, 0, 7); c.fill(); c.fillStyle = "#1a2a3a"; c.beginPath(); c.arc(0.1 * u, -0.01 * u, 0.04 * u, 0, 7); c.fill(); c.lineCap = "butt";
+      if (isCatStyle()) catBits(c, u, 0.1, -0.03, 0.1, null, null, b.col, now, b.id | 0);   // (2026-12-05, ^ticket(964): a cat-dragonfly, ears of its own colour on its head)
+      c.restore(); return; }
     if (b.kind === "bee") { const u = s * 0.26, f = Math.sin(now / 15 + b.id);
       c.fillStyle = "rgba(230,240,255,0.6)"; c.beginPath(); c.ellipse(-0.05 * u, -0.35 * u, 0.18 * u, (0.25 + 0.1 * f) * u, -0.3, 0, 7); c.fill();
       c.fillStyle = "#f2b81e"; c.beginPath(); c.ellipse(0, 0, 0.42 * u, 0.3 * u, 0, 0, 7); c.fill(); c.fillStyle = "#1a1a1a"; for (const bx of [-0.18, 0.08]) c.fillRect(bx * u, -0.3 * u, 0.1 * u, 0.6 * u);
-      c.beginPath(); c.arc(0.4 * u, -0.02 * u, 0.17 * u, 0, 7); c.fill(); c.restore(); return; }
+      c.beginPath(); c.arc(0.4 * u, -0.02 * u, 0.17 * u, 0, 7); c.fill();
+      if (isCatStyle()) catBits(c, u, 0.4, -0.06, 0.26, -0.4, -0.04, "#f2b81e", now, b.id | 0);   // (2026-12-05, ^ticket(964): a cat-bee, golden ears and tail)
+      c.restore(); return; }
     const [w, k, d] = BFLY[b.col] || BFLY.monarch, u = s * 0.42, open = b.rest > 0 ? 0.55 + 0.45 * Math.sin(now / 500 + b.id) : Math.abs(Math.sin(now / 70 + b.id));
     c.fillStyle = "#2a2018"; c.beginPath(); c.ellipse(0, 0, 0.2 * u, 0.04 * u, 0, 0, 7); c.fill();
     for (const [sy, sc] of [[-1, 1], [1, 0.75]]) { c.save(); c.scale(1, -sy * Math.max(0.08, open)); c.fillStyle = w; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(0.35 * u, -0.6 * u * sc, -0.1 * u, -0.75 * u * sc, -0.15 * u, -0.1 * u); c.closePath(); c.fill();
       c.strokeStyle = k; c.lineWidth = Math.max(1, 0.04 * u); c.stroke(); c.fillStyle = d; c.beginPath(); c.arc(0.05 * u, -0.45 * u * sc, 0.04 * u, 0, 7); c.fill(); c.restore(); }
-    c.strokeStyle = "#2a2018"; c.lineWidth = Math.max(1, 0.02 * u); c.beginPath(); c.moveTo(0.18 * u, -0.02 * u); c.lineTo(0.3 * u, -0.14 * u); c.stroke(); c.restore();
+    c.strokeStyle = "#2a2018"; c.lineWidth = Math.max(1, 0.02 * u); c.beginPath(); c.moveTo(0.18 * u, -0.02 * u); c.lineTo(0.3 * u, -0.14 * u); c.stroke();
+    if (isCatStyle()) catBits(c, u, 0.17, -0.03, 0.12, -0.2, 0, w, now, b.id | 0);   // (2026-12-05, ^ticket(964): a cat-butterfly, ears and tail of its wings' colour)
+    c.restore();
   }
   // (a bird from the side, facing right, its kind's size and colors: standing, perched or swimming, or flying, its wings beating;
   // the hawk soaring on still wings, a beat now and then)
@@ -7214,6 +7220,7 @@
     ctx.fillStyle = "#fbfbff"; ctx.beginPath(); ctx.ellipse(0, 0, u * 0.55, u * 0.2, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,228,236,0.8)"; ctx.beginPath(); ctx.moveTo(-u * 0.1, -u * 0.17); ctx.quadraticCurveTo(-u * 0.25, -u * 0.36, -u * 0.38, -u * 0.12); ctx.fill();   // (the fin on its back)
     ctx.strokeStyle = "#f9a8d4"; ctx.lineWidth = Math.max(1, u * 0.05); ctx.beginPath(); ctx.arc(u * 0.25, 0, u * 0.12, -1.1, 1.1); ctx.stroke();   // (pink gills: blind, no eyes)
+    if (isCatStyle()) catBits(ctx, u, 0.32, -0.06, 0.16, null, null, "#fbfbff", now, f.ph * 100 | 0);   // (2026-12-05, ^ticket(964): a cat-fish, M's pink in its ears)
     ctx.restore();
   }
   // (^ticket(908), 0.0.199: drawCaves split in two: cavesStep, the bats and fish moving, by the page's own dice, still the page's;
@@ -7523,6 +7530,7 @@
     return CVH.at[0];
   }
   function cavesLayer(s, c0, c1, r0, r1, now, lives, mode = CVH.mode) {
+    if (isCatStyle()) mode = "js";   // (2026-12-05, ^ticket(964): the cat level's cat-fish, drawn by the page)
     if (mode === "js" || !CVH.fn) { cavesLayerJS(s, c0, c1, r0, r1, now, lives); return; }
     CAVEFX.lights.length = 0;
     const n = cavesCall(s, c0, c1, r0, r1, now, lives); replayCalls(CVH.buf, n);

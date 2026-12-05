@@ -67,7 +67,7 @@ const lifeOf = () => caves.map((C, k) => ({
   fish: Array.from({ length: 1 + Math.floor(rnd() * 4) }, (_, j) => ({ x: C.cx + (rnd() - 0.5) * C.rx * 2, y: C.cy + C.ry * rnd(), vx: (rnd() < 0.5 ? -1 : 1) * (0.6 + 0.5 * rnd()), ph: j * 2.1 })) }));
 const S = {};
 const make = new Function("Q", "text", "TNOW", "WW", "WH", "NN", "mat", "shape", "fix", "bg", "CAVE", "wat", "at", "S", "top", "surf0", "T",
-  `let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${CAVES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, CVH, cavesLayer, CAVEFX, caveHash, setCtx: g => { ctx = g; } };`);
+  `const isCatStyle = () => false; let ctx = null; const LINE = false; const kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js"; ${HELPERS}${BACK}${CAVES}\n${app.slice(a, b)}\n${app.slice(wa, wb)}\nreturn { preambleFor, CVH, cavesLayer, CAVEFX, caveHash, setCtx: g => { ctx = g; } };`);
 const P = make(new URLSearchParams(""), async () => "", () => performance.now(), WW, WH, NN, mat, new Uint8Array(NN), new Uint8Array(NN), bg, CAVE, wat, (c, r) => r * WW + c, S, new Int16Array(WW), new Int16Array(WW), 32);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Caves.hz", ROOT), "utf8");
 const t0 = performance.now();

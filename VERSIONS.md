@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.412 (2026-12-05)
+
+- **Gnome world: the cat level's bugs and cave fish are cats too** (^ticket(964); M: each animal a hybrid cat version of itself). Bees wear golden cat ears and a curling cat's tail; dragonflies, ears the colour of their bodies; butterflies, ears and a tail the colour of their wings; and the blind white cave fish, white cat ears with M's pink inside. The caverns are drawn by the page in the cat level, as its other hybrid animals are. Also: the wild check runs again (a stand-in it lacked).
+
 ## 0.0.411 (2026-12-04)
 
 - **Gnome world: the things to find compile within a browser's stack again** (^ticket(973)). Hazel checks a run of `let _ <- m in` steps one inside the next, three levels to a step at about 2 KB of stack each, so the shoe's 27 steps in a row, the flippers' 24 and the climbing claws' 23 took most of a browser's stack (984 KB) to check, and a slightly bigger checker frame since #2873's by-type `m; e` pushed Items over it. Each now draws its first part as one action of its own inside the rest (the same calls, in the same order); Items checks within 800 KB.
