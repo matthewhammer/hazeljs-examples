@@ -3743,16 +3743,21 @@
   // (2026-12-04, M's cat level, ^ticket(955); Matthew: "each bush has pads of leaves shaped like triangles, placed like cat ears.
   // There are cat eyes on the bushes (maybe?)") the bush as it is, then its cat: two big leafy ears on top, pink inside, pairs
   // of little triangle leaf pads over it like ears, and two cat's eyes in M's teal, blinking now and then (in its sprite: 40 to a tile)
-  const catBushSprite = b => sprite(`bush:${b.x}:${b.v}:cat`, 9, 6, 4.5, 5.6, (g, u) => { g.save(); bushPaintJS(g, u, b); g.restore(); g.save(); g.scale(u / 40, u / 40); catBushMarks(g, b); g.restore(); });
+  // (2026-12-05, ^ticket(975): the bush itself painted by Hazel's trees when they are, Trees.hz bush, as any bush is; its marks over it)
+  const catBushSprite = b => sprite(`bush:${b.x}:${b.v}:cat${treesHz() ? ":hz" : ""}`, 9, 6, 4.5, 5.6, (g, u) => { g.save(); if (treesHz()) treesPaint(g, () => TRH.fn.bush(u, Math.PI, b.x, b.v, TRH.buf, TRH.at)); else bushPaintJS(g, u, b); g.restore(); g.save(); g.scale(u / 40, u / 40); catBushMarks(g, b); g.restore(); });
+  // (2026-12-05, ^ticket(975): a cat-level bush's marks drawn by Hazel, Magic.hz catBush: its ears and leaf pads, a cobweb at its foot;
+  // catBushJS its twin. The page hands over its greens and seeded numbers)
   function catBushMarks(g, b) {
     const r = seededR(b.x * 13 + b.v * 5 + 3), G = BUSH_GREENS[b.v % 3], rs = [];
     for (let i = 0; i < 6; i++) rs.push(r(i), r(i + 10), r(i + 20));
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catBush === "function") { const P = magicPic(), pk = k => parseInt(G[k].slice(1), 16); hzPaint(g, P, () => MGH.fn.catBush(pk(1), pk(2), pk(3), pk(4), pk(5), rs, b.x, Math.PI, P.buf, P.at)); return; }
+    catBushJS(g, G, rs, b.x);
+  }
+  function catBushJS(g, G, rs, bx) {
     // (2026-12-04, ^ticket(968); M: "ears on bushes and trees and clouds should look like the material of those things"; "No eyes on
     // trees or bushes") the two big ears of the bush's own leaves, layered up to a point; little leaf pads in pairs over it; no eyes
-    // (2026-12-05: drawn by Hazel, Sky.hz bushMarks; catBushMarksJS its twin)
-    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.bushMarks === "function") { const P = skyPic(), pk = k => parseInt(G[k].slice(1), 16); hzPaint(g, P, () => SKYH.fn.bushMarks(pk(1), pk(2), pk(3), pk(4), pk(5), rs, Math.PI, P.buf, P.at)); }
-    else catBushMarksJS(g, G, rs);
-    if (b.x % 3 === 0) drawWeb(g, (b.x % 2 ? 1 : -1) * 96, -8, 44, b.x % 2 ? -1 : 1, -1, b.x);   // (^ticket(970): a cobweb at its foot)
+    catBushMarksJS(g, G, rs);
+    if (bx % 3 === 0) drawWebJS(g, (bx % 2 ? 1 : -1) * 96, -8, 44, Math.atan2(-1, bx % 2 ? -1 : 1) - Math.PI / 4, bx % 2);   // (^ticket(970): a cobweb at its foot)
   }
   function catBushMarksJS(g, G, rs) {
     for (const sd of [-1, 1]) for (let j = 0; j < 7; j++) { const f = j / 6, px = sd * (58 + 6 * f), py = -122 - 86 * f, rr = 30 - 23 * f;
@@ -5853,16 +5858,19 @@
   // background, in front of the moon") the cat level's sky: twilight purple, the full moon, bats wheeling in front of it and crossing
   // the sky, the black clouds at their three depths among two dark hills
   function catSky(now, s, W, Hh, camX, camY, st) {
-    const c = ctx, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.catNight === "function";
-    if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.catNight(now, W, Hh, P.buf, P.at)); } else catNightJS(c, now, W, Hh);
-    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
     // (the two far hills stand on the land under the view, not at the sky's own height, so the moon and the bats are above them
-    // wherever the gnome is)
+    // wherever the gnome is) (2026-12-05, ^ticket(975): the whole sky drawn by Hazel, Sky.hz catSkyAll, its clouds placed as the sky's
+    // own; catSkyJS its twin)
     const land = surf0[Math.max(0, Math.min(WW - 1, Math.floor(camX + W / s / 2)))];
-    const hill = (par, col, amp, up) => { if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.catHill(par, col, amp, up, land, s, W, Hh, camX, camY, P.buf, P.at)); } else catHillJS(c, par, col, amp, up, land, s, W, Hh, camX, camY); };
-    hill(0.25, 0x33204d, 2.5, 5);
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.catSkyAll === "function") { const P = skyPic(); hzPaint(ctx, P, () => SKYH.fn.catSkyAll(skyView(s, W, Hh, camX, camY, st), skyOfSeed(), now, land, P.buf, P.at)); return; }
+    catSkyJS(ctx, now, s, W, Hh, camX, camY, st, land);
+  }
+  function catSkyJS(c, now, s, W, Hh, camX, camY, st, land) {
+    catNightJS(c, now, W, Hh);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
+    catHillJS(c, 0.25, 0x33204d, 2.5, 5, land, s, W, Hh, camX, camY);
     drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
-    hill(0.5, 0x261640, 2, 2.5);
+    catHillJS(c, 0.5, 0x261640, 2, 2.5, land, s, W, Hh, camX, camY);
     drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
   }
   // (2026-12-05: the cat level's night drawn by Hazel, Sky.hz catNight, bat and catHill; these their JavaScript twins)
@@ -5927,24 +5935,37 @@
       el.style.backgroundImage = `linear-gradient(115deg, ${[...P, ...P, P[0]].join(", ")})`; el.style.display = "block"; DREAM_WASH.kind = kind; }
     const box = `${r.left}|${r.top}|${r.width}|${r.height}`; if (DREAM_WASH.box !== box) { DREAM_WASH.box = box; Object.assign(el.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); }
   }
+  // (2026-12-05, ^ticket(975): the mood over the picture drawn by Hazel, Sky.hz mood: a dream's rainbow fireflies, only in the air over the
+  // land; a night's tint, its stars and moon; moodLayerJS its twin. The dream's rainbow wash is a page element, the browser's: set here.
+  // The page hands over the seeded numbers, made once, and the land's rows across the view; the fireflies' twelve glows, painted once)
+  let MOOD_FS = null, MOOD_NS = null;
   function moodLayer(now) {
     const n = S.night || 0, LV = levelOf(S.level) || {}; if (!LV.dream) dreamWash(""); if (n <= 0 && !LV.dream) return;
-    const c = ctx, W = cv.width, Hh = cv.height; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     dreamWash(LV.dream);   // (2026-12-04; Matthew: "now it's way too slow ... Can we do it cheaper somehow?": the rainbow wash by the browser's compositor)
-    if (LV.dream) { const t = now / 1000;
+    const W = cv.width, Hh = cv.height, dream = LV.dream ? 1 : 0;
+    if (!MOOD_FS || MOOD_FS.seed !== S.seed) { const R = seededR(S.seed * 13 + 5), a = []; for (let i = 0; i < 28; i++) a.push(R(i), R(i + 100), R(i + 200), R(i + 300)); MOOD_FS = { seed: S.seed, a }; }
+    if (!MOOD_NS) { const R = seededR(4242); MOOD_NS = []; for (let i = 0; i < 60; i++) MOOD_NS.push(R(i), R(i + 100), R(i + 200), R(i + 300)); }
+    const cA = Math.max(0, Math.floor(S.cam.x)), cB = Math.min(WW - 1, Math.floor(S.cam.x + W / T) + 1), tops = []; if (dream) for (let c = cA; c <= cB; c++) tops.push(top[c]);
+    const sprs = []; if (dream) for (let k = 0; k < 12; k++) sprs.push(fireflySprite(k));
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.mood === "function") { const P = skyPic(); REPLAY_CVS = sprs; try { hzPaint(ctx, P, () => SKYH.fn.mood(now, W, Hh, n, NIGHT, dream, MOOD_FS.a, MOOD_NS, S.cam.x, S.cam.y, T, tops, cA, WW, P.buf, P.at)); } finally { REPLAY_CVS = []; } return; }
+    moodLayerJS(ctx, now, W, Hh, n, NIGHT, dream, MOOD_FS.a, MOOD_NS, S.cam.x, S.cam.y, T, tops, cA, WW, sprs);
+  }
+  function moodLayerJS(c, now, W, Hh, n, night, dream, fs, ns, camX, camY, T, tops, cA, ww, sprs) {
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (dream) { const t = now / 1000;
       // (2026-12-04; Matthew: "let's have fireflies in the dream levels --- rainbow colored ones") over the wash, so they glow at full
       // brightness: drifting, each blinking on and off at its own pace, its colour going round the rainbow; moving a little with the view
-      const R = seededR(S.seed * 13 + 5), sc = Math.max(W, Hh) / 40, cx = S.cam.x * T * 0.5, cy = S.cam.y * T * 0.3;
-      for (let i = 0; i < 28; i++) { const blink = Math.sin(t * (0.8 + R(i + 300) * 1.4) + i * 2.3); if (blink < -0.2) continue;
-        const x = (((R(i) * W * 1.4 - cx + Math.sin(t * 0.37 + i) * W * 0.06) % W) + W) % W, y = (((R(i + 100) * Hh - cy + Math.cos(t * 0.29 + i * 1.7) * Hh * 0.05) % Hh) + Hh) % Hh;
-        { const wc = Math.max(0, Math.min(WW - 1, Math.floor(S.cam.x + x / T))); if (y > (top[wc] - S.cam.y - 0.6) * T) continue; }   // (Matthew: "why are the fireflies below ground?": only in the air over the land)
-        const a = Math.min(1, (blink + 0.2) * 1.4), r = sc * (0.25 + 0.15 * R(i + 200)), spr = fireflySprite(Math.floor(((t * 50 + i * 47) % 360) / 30));
-        c.globalAlpha = a; c.drawImage(spr, x - r * 4, y - r * 4, r * 8, r * 8); }
+      const sc = Math.max(W, Hh) / 40, cx = camX * T * 0.5, cy = camY * T * 0.3;
+      for (let i = 0; i < 28; i++) { const R0 = fs[4 * i], R1 = fs[4 * i + 1], R2 = fs[4 * i + 2], R3 = fs[4 * i + 3], blink = Math.sin(t * (0.8 + R3 * 1.4) + i * 2.3); if (blink < -0.2) continue;
+        const x = (((R0 * W * 1.4 - cx + Math.sin(t * 0.37 + i) * W * 0.06) % W) + W) % W, y = (((R1 * Hh - cy + Math.cos(t * 0.29 + i * 1.7) * Hh * 0.05) % Hh) + Hh) % Hh;
+        { const wc = Math.max(0, Math.min(ww - 1, Math.floor(camX + x / T))); if (y > (tops[wc - cA] - camY - 0.6) * T) continue; }   // (Matthew: "why are the fireflies below ground?": only in the air over the land)
+        const a = Math.min(1, (blink + 0.2) * 1.4), r = sc * (0.25 + 0.15 * R2);
+        c.globalAlpha = a; c.drawImage(sprs[Math.floor(((t * 50 + i * 47) % 360) / 30)], x - r * 4, y - r * 4, r * 8, r * 8); }
       c.globalAlpha = 1; }
-    if (n > 0) { const k = n / NIGHT;
+    if (n > 0) { const k = n / night;
       c.globalAlpha = n; c.fillStyle = "#070b26"; c.fillRect(0, 0, W, Hh); c.globalAlpha = 1;
-      const R = seededR(4242); for (let i = 0; i < 60; i++) { const sx = R(i) * W, sy = R(i + 100) * Hh * 0.55, tw = 0.55 + 0.45 * Math.sin(now / (300 + 200 * R(i + 200)) + i);
-        c.globalAlpha = k * tw; c.fillStyle = "#fffbe6"; c.beginPath(); c.arc(sx, sy, Math.max(0.8, Hh * 0.0025 * (1 + R(i + 300))), 0, 7); c.fill(); }
+      for (let i = 0; i < 60; i++) { const sx = ns[4 * i] * W, sy = ns[4 * i + 1] * Hh * 0.55, tw = 0.55 + 0.45 * Math.sin(now / (300 + 200 * ns[4 * i + 2]) + i);
+        c.globalAlpha = k * tw; c.fillStyle = "#fffbe6"; c.beginPath(); c.arc(sx, sy, Math.max(0.8, Hh * 0.0025 * (1 + ns[4 * i + 3])), 0, 7); c.fill(); }
       const mx = W * 0.8, my = Hh * 0.17, mr = Hh * 0.06; c.globalAlpha = k;
       const glow = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 2.6); glow.addColorStop(0, "rgba(255,250,220,0.35)"); glow.addColorStop(1, "rgba(255,250,220,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 2.6, 0, 7); c.fill();
       c.fillStyle = "#f8f4d8"; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
@@ -7203,7 +7224,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, catCloud = Sky.catCloud, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds, mood = Sky.mood, catSkyAll = Sky.catSkyAll)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -7831,7 +7852,9 @@
         case 66: ctx.fillText(REPLAY_STRS[b[i + 1]] ?? "", b[i + 2], b[i + 3]); i += 4; break;                                                   // 66 the page's string k, written at x, y)
         case 67: { const cv = REPLAY_CVS[b[i + 1]]; if (cv) ctx = cv.getContext("2d"); i += 2; break; }   // (2026-12-01, the roots' patches: 67 the canvas to draw on,
         case 68: ctx.clearRect(b[i + 1], b[i + 2], b[i + 3], b[i + 4]); i += 5; break;                  // one of those the page hands over; 68 a clearing; 69 one of
-        case 69: ctx.drawImage(REPLAY_CVS[b[i + 1]], b[i + 2], b[i + 3]); i += 4; break;                // them laid at x, y; 70 a transform whose shift is two pairs)
+        case 69: ctx.drawImage(REPLAY_CVS[b[i + 1]], b[i + 2], b[i + 3]); i += 4; break;
+        case 72: ctx.drawImage(REPLAY_CVS[b[i + 1]], b[i + 2], b[i + 3], b[i + 4], b[i + 5]); i += 6; break;
+        case 73: ctx.globalAlpha = b[i + 6]; ctx.drawImage(cloudArt(b[i + 1], b[i + 2], b[i + 3] === 1).cv, b[i + 4], b[i + 5]); i += 7; break;   // (2026-12-05, ^ticket(975): 73 a cloud's kept picture at x, y, at an opacity: the cat sky's)   // (2026-12-05, ^ticket(975): 72 one of them laid at x, y, w by h: the fireflies)                // them laid at x, y; 70 a transform whose shift is two pairs)
         case 70: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5] + b[i + 6], b[i + 7] + b[i + 8]); i += 9; break;
         case 71: ctx.setLineDash(b[i + 1] ? [b[i + 1], b[i + 2]] : []); i += 3; break;   // (2026-12-05: 71 the line's dash, a dash and a gap, or none)
         case 62: ctx.setTransform(b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6]); i += 7; break;   // (2026-12-01, the sky's flash: 62 setTransform)
@@ -7922,7 +7945,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree, catHouse = Magic.catHouse, catFolk = Magic.catFolk)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree, catHouse = Magic.catHouse, catFolk = Magic.catFolk, bushMarks = Magic.bushMarks, catBush = Magic.catBush)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));

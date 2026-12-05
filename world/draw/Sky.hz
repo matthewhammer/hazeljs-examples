@@ -248,26 +248,6 @@ let hillPts : (Float, Float, Float, Float, Float, Float, Float, Float, Float) ->
 let catHill : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (par, col, amp, up, land, s, w, hh, camX, camY, bf, at) -> use Float in
   putC(bf, at, [1., col, 6., 7., 0., hh] @ hillPts(par, amp, up, land, s, w, camX, camY, 0) @ [8., w, hh, 10.]);
 
-# ---- (2026-12-05, ^ticket(908)) a cat-level bush's marks (the page's catBushMarksJS; drawn in the bush picture's own units): two big ears of its own leaves, layered up to a point, and little leaf pads in pairs over it; its five greens and its seeded numbers the page's #
-let bushEar : (Float, Float, Float, Float, Float) -> [Float] = fun (sd, j, g1, g2, g3) -> use Float in
-  let f = j / 6 in let px = sd * (58 + 6 * f) in let py = 0 - 122 - 86 * f in let rr = 30 - 23 * f in let odd = j - floor(j / 2) * 2 == 1 in
-  let col = (if wrap(j, 3) == 0 then g1 else if wrap(j, 3) == 1 then g2 else g3) in let dx = (if odd then 5 else 0 - 4) in let tilt = (if odd then 1 else 0 - 1) in
-  [1., col, 6., 29., px + sd * dx, py, rr * 1.1, rr * 0.8, sd * 0.4 * tilt, 0., 7., 10.];
-let bushEars : (Float, Float, Float, Float, Float) -> [Float] = fun (sd, j, g1, g2, g3) -> use Float in
-  if j < 7 then bushEar(sd, j, g1, g2, g3) @ bushEars(sd, j + 1, g1, g2, g3) else [];
-let bushPads : ([Float], Float, Float, Float, Float, Float) -> [Float] = fun (rs, pi, g3, g4, g5, i) -> use Float in
-  case rs
-  | ra :: rb :: rc :: more =>
-    (let ang = pi * (0.15 + 0.7 * ra) in let rad = 0.35 + 0.5 * rb in let cx = cos(ang) * 110 * rad in let cy = (0 - sin(ang)) * 130 * rad - 6 in let z = 9 + 5 * rc in
-     let col = (if wrap(i, 3) == 0 then g3 else if wrap(i, 3) == 1 then g4 else g5) in
-     [1., col, 6., 29., cx + (0 - 1) * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, (0 - 1) * 0.6, 0., 7., 10., 6., 29., cx + 1 * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, 1 * 0.6, 0., 7., 10.]
-     @ bushPads(more, pi, g3, g4, g5, i + 1))
-  | _ => []
-  end;
-# A bush's marks: its greens (the 2nd to 6th of its kind's), its seeded numbers (three a pad: angle, reach, size), pi #
-let bushMarks : (Float, Float, Float, Float, Float, [Float], Float, Floats32, Ints32) -> Act(()) = fun (g1, g2, g3, g4, g5, rs, pi, bf, at) -> use Float in
-  putC(bf, at, bushEars(0 - 1, 0, g1, g2, g3) @ bushEars(1, 0, g1, g2, g3) @ bushPads(rs, pi, g3, g4, g5, 0));
-
 # ---- (2026-12-05, ^ticket(908)) a cat cloud's picture (the page's catCloudPaintJS; the page works out its puffs, the ears' piled puffs among them): each puff ringed in M's pink, then all filled black-purple, then each a little lighter on top #
 let ccRings : [Float] -> [Float] = fun ps -> case ps | x :: y :: rr :: more => [6., 28., x, y, rr, 0., 7., 11.] @ ccRings(more) | _ => [] end;
 let ccPath : [Float] -> [Float] = fun ps -> use Float in case ps | x :: y :: rr :: more => [7., x + rr, y, 28., x, y, rr, 0., 7.] @ ccPath(more) | _ => [] end;
@@ -360,5 +340,53 @@ let dreamNight : (Float, Float, Float, Float, Float, Float, [Float], Floats32, I
     @ [20., 1., 61., 1., mx, my, mr * 0.8, mx, my, mr * 3, 2., 0., 255., 250., 220., 400., 1000., 255., 250., 220., 0., 6., 28., mx, my, mr * 3, 0., 7., 10.,
        1., 16315608., 6., 28., mx, my, mr, 0., 7., 10., 2., 180., 175., 150., 450.,
        6., 28., mx + (0 - 0.3) * mr, my + (0 - 0.2) * mr, 0.22 * mr, 0., 7., 10., 6., 28., mx + 0.25 * mr, my + 0.1 * mr, 0.16 * mr, 0., 7., 10.,
-       6., 28., mx + (0 - 0.05) * mr, my + 0.38 * mr, 0.12 * mr, 0., 7., 10., 6., 28., mx + 0.35 * mr, my + (0 - 0.35) * mr, 0.09 * mr, 0., 7., 10., 16.])
+       6., 28., mx + (0 - 0.05) * mr, my + 0.38 * mr, 0.12 * mr, 0., 7., 10., 6., 28., mx + 0.35 * mr, my + (0 - 0.35) * mr, 0.09 * mr, 0., 7., 10., 16.]);
+
+# ---- (2026-12-05, ^ticket(975)) the mood over the picture (the page's moodLayerJS): a dream's rainbow fireflies drifting and blinking, only in the air over the land (their glows the page's pictures, call 72); a night's tint over everything, its stars twinkling, its moon #
+# The fireflies: four seeded numbers each (across, down, its size, its blinking's pace), its number i; the clock in seconds, the view's size, the drift, the camera (tiles), the tile, the land's rows from column cA, the world's width #
+let fireflies : ([Float], Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, [Float], Float, Float) -> [Float] = fun (fs, i, t, w, hh, cx, cy, camX, camY, tl, sc, tops, cA, ww) -> use Float in
+  case fs
+  | r0 :: r1 :: r2 :: r3 :: more =>
+    let rest = fireflies(more, i + 1, t, w, hh, cx, cy, camX, camY, tl, sc, tops, cA, ww) in
+    let blink = sin(t * (0.8 + r3 * 1.4) + i * 2.3) in
+    if blink < 0 - 0.2 then rest else (
+      let x = float_mod(float_mod(r0 * w * 1.4 - cx + sin(t * 0.37 + i) * w * 0.06, w) + w, w) in let y = float_mod(float_mod(r1 * hh - cy + cos(t * 0.29 + i * 1.7) * hh * 0.05, hh) + hh, hh) in
+      let wc = float_max(0, float_min(ww - 1, floor(camX + x / tl))) in
+      if y > (nthF(tops, wc - cA) - camY - 0.6) * tl then rest else (
+        let a = float_min(1, (blink + 0.2) * 1.4) in let r = sc * (0.25 + 0.15 * r2) in
+        [20., a, 72., floor(float_mod(t * 50 + i * 47, 360) / 30), x - r * 4, y - r * 4, r * 8, r * 8] @ rest))
+  | _ => []
+  end;
+# The night's stars: four seeded numbers each, its number i; the night's depth (k), the clock, the view's size #
+let nightStars : ([Float], Float, Float, Float, Float, Float) -> [Float] = fun (ns, i, k, now, w, hh) -> use Float in
+  case ns
+  | r0 :: r1 :: r2 :: r3 :: more => [20., k * (0.55 + 0.45 * sin(now / (300 + 200 * r2) + i)), 1., 16776166., 6., 28., r0 * w, r1 * hh * 0.55, float_max(0.8, hh * 0.0025 * (1 + r3)), 0., 7., 10.] @ nightStars(more, i + 1, k, now, w, hh)
+  | _ => []
+  end;
+# The mood: the clock, the view's size, how deep the night (n) of its deepest (night), 1 in a dream, the fireflies' and stars' seeded numbers, the camera (tiles), the tile, the land's rows from column cA, the world's width #
+let mood : (Float, Float, Float, Float, Float, Float, [Float], [Float], Float, Float, Float, [Float], Float, Float, Floats32, Ints32) -> Act(()) = fun (now, w, hh, n, night, dream, fs, ns, camX, camY, tl, tops, cA, ww, bf, at) -> use Float in
+  let mx = w * 0.8 in let my = hh * 0.17 in let mr = hh * 0.06 in let k = n / night in
+  putC(bf, at, [14., 62., 1., 0., 0., 1., 0., 0.]
+    @ (if dream == 1 then fireflies(fs, 0., now / 1000, w, hh, camX * tl * 0.5, camY * tl * 0.3, camX, camY, tl, float_max(w, hh) / 40, tops, cA, ww) @ [20., 1.] else [])
+    @ (if n > 0 then [20., n, 1., 461606., 5., 0., 0., w, hh, 20., 1.] @ nightStars(ns, 0., k, now, w, hh)
+        @ [20., k, 61., 1., mx, my, mr * 0.8, mx, my, mr * 2.6, 2., 0., 255., 250., 220., 350., 1000., 255., 250., 220., 0., 6., 28., mx, my, mr * 2.6, 0., 7., 10.,
+           1., 16315608., 6., 28., mx, my, mr, 0., 7., 10., 2., 180., 175., 150., 450.,
+           6., 28., mx + (0 - 0.3) * mr, my + (0 - 0.2) * mr, 0.22 * mr, 0., 7., 10., 6., 28., mx + 0.25 * mr, my + 0.1 * mr, 0.16 * mr, 0., 7., 10.,
+           6., 28., mx + (0 - 0.05) * mr, my + 0.38 * mr, 0.12 * mr, 0., 7., 10., 6., 28., mx + 0.35 * mr, my + (0 - 0.35) * mr, 0.09 * mr, 0., 7., 10.] else [])
+    @ [16.]);
+
+# ---- (2026-12-05, ^ticket(975)) the cat level's sky, whole (the page's catSkyJS): the Halloween night (catNight), its clouds at three depths among its two dark hills, each cloud placed as the sky's own (shapes), its kept picture the page's (call 73) #
+# A depth's clouds, as calls: each a kept picture (its shape, width, stormy or not) at x, y and an opacity #
+let catClouds : (View, [Cloud], Float) -> [Float] = fun (v, cs, par) -> use Float in
+  let st = v.storm in let wide = v.w / v.s + 12 in let deep = v.h / v.s + 6 in
+  fold_left(cs, fun (acc, c) -> (if c.par == par then (let x = cx(v, c) in let y = c.y - v.y * c.par in
+      if x < 0 - c.w * 1.4 - 2 || x > wide || y < 0 - 5 || y > deep then acc
+      else (let w = width(c) in let px = round(x * v.s) in let py = round(y * v.s) in
+        acc @ (if c.storm then [73., c.shape, w, 1., px, py, st] else (if st < 1 then [73., c.shape, w, 0., px, py, c.a * (1 - st * 0.85)] else []) @ (if st > 0 then [73., c.shape, w, 1., px, py, st] else []))))
+    else acc), []) @ [20., 1.];
+# The cat level's sky: the view, the clouds, the clock, the land's row under the view's middle #
+let catSkyAll : (View, Sky, Float, Float, Floats32, Ints32) -> Act(()) = fun (v, k, now, land, bf, at) ->
+  let _ <- catNight(now, v.w, v.h, bf, at) in let _ <- putC(bf, at, catClouds(v, k.fair, 0.3)) in
+  let _ <- catHill(0.25, 3350605., 2.5, 5., land, v.s, v.w, v.h, v.x, v.y, bf, at) in let _ <- putC(bf, at, catClouds(v, k.fair, 0.5)) in
+  let _ <- catHill(0.5, 2496064., 2., 2.5, land, v.s, v.w, v.h, v.x, v.y, bf, at) in putC(bf, at, catClouds(v, k.fair, 0.72))
 

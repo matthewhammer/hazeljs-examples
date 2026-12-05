@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.431 (2026-12-05)
+
+- **Gnome world: all of the drawing in Hazel** (^ticket(975), ^ticket(908): the drawing category's JavaScript with no Hazel counterpart, 0). The last pieces: the mood over the picture (Sky.hz mood: a dream's rainbow fireflies, only in the air over the land, and a night's tint with its stars and moon), the cat level's whole sky (Sky.hz catSkyAll: the Halloween night, its clouds at three depths among its two dark hills, each cloud placed as the sky's own), a cat-level bush's marks with its cobweb (Magic.hz catBush, its body painted by Hazel's trees as any bush is). Two new buffer calls: 72, a kept picture at a size (the fireflies' glows); 73, a cloud's kept picture at an opacity. Each checked against its JavaScript twin, every call the same. The blocks check now takes a module past 80 definitions as the page builds it, in blocks only (Magic.hz, at 92).
+
 ## 0.0.430 (2026-12-05)
 
 - **Gnome world: the cat level's houses' ears and cat people drawn by Hazel** (^ticket(975)). Magic.hz catHouse sets a house's two cat ears by its roof's own shape and slope (the roof's nine kinds worked out in Hazel), each a little askew, darker inside, with a cobweb under the eaves of one house in two. Magic.hz catFolk draws the cat people's tails curling up behind them, and over them their ears, pink noses and teal whiskers, side on when walking. Checked against their JavaScript twins: 120 houses and 120 groups of people, every call the same.

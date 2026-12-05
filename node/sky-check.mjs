@@ -44,13 +44,13 @@ const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^
 // ---- the page's sky, run here: the region's code with the page's names it reads
 const S = { seed: 0, rain: 0 }, env = { ctx: null };
 const make = new Function("env", "S", "newCanvas", "dropCanvas", "Q", "text", "TNOW", "WW", "SKY", "TCAP", "T",
-  `let ctx = null; const levelOf = () => null, isCatStyle = () => false, kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nconst skyClouds = skyCloudsJS, skyLightning = typeof skyLightningJS === "function" ? skyLightningJS : () => {};   /* (2026-12-02: the misc part dispatches them; their JavaScript here) */\nreturn { SKYC, SKYH, skyClouds, skyLayerJS, skyPaintList, skyPaintBuf, skyView, skyLayer, setCtx: g => { ctx = g; } };`);
+  `let ctx = null; const levelOf = () => null, isCatStyle = () => false, kept = (k, d) => d, modeOf = k => ["act", "js"].includes(Q.get(k)) ? Q.get(k) : kept(k, "js") === "act" ? "act" : "js";   /* (0.0.180: the page's kept choices, here none) */ ${HELPERS}\n${app.slice(a, b)}\nconst skyClouds = skyCloudsJS, skyLightning = typeof skyLightningJS === "function" ? skyLightningJS : () => {};   /* (2026-12-02: the misc part dispatches them; their JavaScript here) */\nreturn { SKYC, SKYH, skyClouds, drawSkyClouds, cloudArt, skyLayerJS, skyPaintList, skyPaintBuf, skyView, skyLayer, setCtx: g => { ctx = g; } };`);
 const P = make(env, S, newCanvas, () => {}, new URLSearchParams(""), async () => "", () => performance.now(), 896, 80, 56, 32);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 // (0.0.381) built as the page builds it: with only the preamble's types the module names (world/app.js preambleFor); the whole preamble had grown near a browser's stack
 const k0p = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0p, app.indexOf("\n  }\n", k0p) + 5) + "\nreturn preambleFor;")();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, catClouds = Sky.catClouds)" });
 const buildMs = performance.now() - t0;
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: ((J && J.errors) || []).slice(0, 5).map(e => e.message) })); process.exitCode = 1; throw new Error("Sky.hz did not build"); }
 P.SKYH.fn = J.value;
@@ -90,6 +90,17 @@ for (const v of views) {
 }
 result.tally = tally;
 console.log(`${tally.views} views, ${tally.calls} drawing calls in all: the display list the same call for call in ${tally.listSame} (as 32-bit floats ${tally.listSameF32}); the command buffer in ${tally.bufSame} (as 32-bit floats ${tally.bufSameF32})`);
+// ---- 2b. (2026-12-05, ^ticket(975)) the cat level's clouds at each of their depths, placed by Hazel (Sky.catClouds, calls 73 and 20, played
+// here as the page's replayCalls plays them) against the page's drawSkyClouds: the same pictures at the same places and opacities
+{ let cats = 0, catCalls = 0;
+  for (const v of views) for (const par of [0.3, 0.5, 0.72]) {
+    S.seed = 12345; P.SKYC.list = null; P.SKYC.drift = v.drift; P.SKYH.seed = -1;
+    const a = recorder(); P.setCtx(a.g); P.drawSkyClouds(0, 32, v.W, v.Hh, v.camX, v.camY, par, v.st);
+    const view = { w: v.W, h: v.Hh, s: 32, x: v.camX, y: v.camY, storm: v.st, drift: v.drift }, xs = J.value.catClouds(view, J.value.clouds(12345).fair, par), b = recorder(), F = Float32Array.from(xs);
+    for (let i = 0; i < F.length;) { if (F[i] === 73) { b.g.globalAlpha = F[i + 6]; b.g.drawImage(P.cloudArt(F[i + 1], F[i + 2], F[i + 3] === 1).cv, F[i + 4], F[i + 5]); i += 7; } else if (F[i] === 20) { b.g.globalAlpha = F[i + 1]; i += 2; } else { bad++; console.log("cat clouds: a call not 73 or 20:", F[i]); break; } }
+    cats++; catCalls += a.log.length;
+    if (!same(f32(a.log), f32(b.log))) { bad++; console.log("DIFFER cat clouds", JSON.stringify(v), par, JSON.stringify(a.log).slice(0, 300), JSON.stringify(b.log).slice(0, 300)); } }
+  console.log(`${cats} depths of the cat level's clouds, ${catCalls} pictures: placed by Hazel as by the page`); }
 // ---- 3. a rough time in Node (not the browser's: the runner's job measures those)
 const time = (f, n) => { for (let i = 0; i < 20; i++) f(); const t = performance.now(); for (let i = 0; i < n; i++) f(); return (performance.now() - t) / n; };
 { S.seed = 12345; P.SKYH.seed = -1; P.SKYC.drift = 100; const nul = recorder().g; const noop = () => {}; for (const k of Object.keys(nul)) if (typeof nul[k] === "function" && k !== "createLinearGradient") nul[k] = noop;
