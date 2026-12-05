@@ -6763,18 +6763,24 @@
   function catHouseMarks(H0, st, x, y) {
     const c = ctx, s = T, Gm = houseGeom(st), R = st.roof, roofc = hexOf(st.roofc), trim = hexOf(st.trim), dark = mixHex(roofc, "#000000", 0.38), r = seededR(H0.x * 7 + H0.row * 3);
     const round = R === 3 || R === 4 || R === 6 || R > 7, tall = R === 1 || R === 5 ? 1.25 : round ? 0.8 : 1, d = 1.05 + 0.2 * r(1);
+    const hz = !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catEar === "function";
     for (const sd of [-1, 1]) { const dx = sd * d, by = y + Gm.roofAt(dx) * s, slope = (Gm.roofAt(dx + 0.05) - Gm.roofAt(dx - 0.05)) / 0.1, ang = Math.max(-0.6, Math.min(0.6, Math.atan(slope))) + sd * 0.12 * r(2 + sd);
-      const w = 0.32 * s, h = 0.62 * s * tall * (0.9 + 0.2 * r(4 + sd));
-      c.save(); c.translate(x + dx * s, by + 0.06 * s); c.rotate(ang);
-      const ear = k => { c.beginPath(); c.moveTo(-w * k, 0); if (round) { c.quadraticCurveTo(-w * k * 0.9, -h * k * 0.95, 0, -h * k); c.quadraticCurveTo(w * k * 0.9, -h * k * 0.95, w * k, 0); } else { c.lineTo(-w * k * 0.15, -h * k); c.quadraticCurveTo(0, -h * k * 1.06, w * k * 0.15, -h * k); c.lineTo(w * k, 0); } c.closePath(); };
-      c.fillStyle = roofc; ear(1); c.fill(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.035); c.stroke();
-      c.save(); ear(1); c.clip(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.02);
-      if (round) for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(i * w * 0.22, 0); c.lineTo(i * w * 0.12, -h); c.stroke(); }   // (thatch)
-      else for (let j = 1; j < 4; j++) { const yy = -h * j / 4; c.beginPath(); c.moveTo(-w, yy); c.lineTo(w, yy); c.stroke(); for (let i = -2; i <= 2; i++) { const xx = (i + (j % 2) * 0.5) * w * 0.45; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + h / 4); c.stroke(); } }   // (shingle courses)
-      c.restore();
-      c.globalAlpha = 0.45; c.fillStyle = trim; ear(0.5); c.fill(); c.globalAlpha = 1;
-      c.restore(); }
+      const w = 0.32 * s, h = 0.62 * s * tall * (0.9 + 0.2 * r(4 + sd)), ex = x + dx * s, ey = by + 0.06 * s;
+      if (hz) { const P = magicPic(); hzPaint(c, P, () => MGH.fn.catEar(ex, ey, ang, w, h, round ? 1 : 0, st.roofc, parseInt(dark.slice(1), 16), st.trim, s, P.buf, P.at)); }
+      else catEarJS(c, ex, ey, ang, w, h, round, roofc, dark, trim, s); }
     if (H0.x % 2 === 0) { const sd = H0.row % 2 ? 1 : -1; drawWeb(c, x + sd * Gm.hw * s, y + Gm.top0 * s, 0.85 * s, -sd, 1, H0.x); }
+  }
+  // (2026-12-05: a roof ear drawn by Hazel, Magic.hz catEar; this its JavaScript twin)
+  function catEarJS(c, ex, ey, ang, w, h, round, roofc, dark, trim, s) {
+    c.save(); c.translate(ex, ey); c.rotate(ang);
+    const ear = k => { c.beginPath(); c.moveTo(-w * k, 0); if (round) { c.quadraticCurveTo(-w * k * 0.9, -h * k * 0.95, 0, -h * k); c.quadraticCurveTo(w * k * 0.9, -h * k * 0.95, w * k, 0); } else { c.lineTo(-w * k * 0.15, -h * k); c.quadraticCurveTo(0, -h * k * 1.06, w * k * 0.15, -h * k); c.lineTo(w * k, 0); } c.closePath(); };
+    c.fillStyle = roofc; ear(1); c.fill(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.035); c.stroke();
+    c.save(); ear(1); c.clip(); c.strokeStyle = dark; c.lineWidth = Math.max(1, s * 0.02);
+    if (round) for (let i = -4; i <= 4; i++) { c.beginPath(); c.moveTo(i * w * 0.22, 0); c.lineTo(i * w * 0.12, -h); c.stroke(); }   // (thatch)
+    else for (let j = 1; j < 4; j++) { const yy = -h * j / 4; c.beginPath(); c.moveTo(-w, yy); c.lineTo(w, yy); c.stroke(); for (let i = -2; i <= 2; i++) { const xx = (i + (j % 2) * 0.5) * w * 0.45; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + h / 4); c.stroke(); } }   // (shingle courses)
+    c.restore();
+    c.globalAlpha = 0.45; c.fillStyle = trim; ear(0.5); c.fill(); c.globalAlpha = 1;
+    c.restore();
   }
   function drawHouseFront(H0, x, y) {
     const c = ctx, s = T;
@@ -7854,7 +7860,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));

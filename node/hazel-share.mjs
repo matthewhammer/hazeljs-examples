@@ -76,7 +76,7 @@ const C = [
   ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
   ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
   ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS|confettiJS|drawPebblesJS|stoneTile|edges|tex|rootChunk|strokeLines|drawStone|stonePath|stoneShape|STONE_COLS)$/],
-  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS)$/],
+  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS|catEarJS)$/],
   ["caves", "the caverns, bats, fish", ["draw/Caves.hz"], /^(cavesLayerJS|drawCaves|drawBat|drawCaveFish|caveShrooms|stalactite|stalagmite)$/],
   ["wild", "frogs and bugs", ["draw/Wild.hz"], /^(wildLayerJS|drawWild|drawFrog|drawBug)$/], ["birds", "the birds", ["draw/Birds.hz"], /^(birdsLayerJS|skyBirdsLayerJS|birdBody|drawBird|skyBirds)$/],
   ["critters", "squirrels and beavers", ["draw/Critters.hz"], /^(squirrelsLayerJS|beaversLayerJS|squirrelBody|drawBeaver|drawSquirrels)$/],

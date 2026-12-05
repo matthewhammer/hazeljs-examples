@@ -18,8 +18,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; const CAT_PINK = "#ff6fae"; let T = 32; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawLanternJS")}${fn("drawCatFaceJS")}${fn("checkerPaintJS")}${fn("drawOwlJS")}${fn("drawWebJS")}${fn("drawVortexJS")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls, drawLanternJS, drawCatFaceJS, checkerPaintJS, drawOwlJS, drawWebJS, setT: t => { T = t; } };`)();
+const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; const CAT_PINK = "#ff6fae"; let T = 32; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawLanternJS")}${fn("drawCatFaceJS")}${fn("checkerPaintJS")}${fn("drawOwlJS")}${fn("drawWebJS")}${fn("catEarJS")}${fn("drawVortexJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls, drawLanternJS, drawCatFaceJS, checkerPaintJS, drawOwlJS, drawWebJS, catEarJS, setT: t => { T = t; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -54,7 +54,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's magic
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar)" });
 if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 11); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -87,7 +87,12 @@ for (const u of [25 * 0.42, 32.5 * 0.55, 56 * 0.6, 17.333333333333332 * 0.5]) fo
   cmp({ owl: u, i }, g => P.drawOwlJS(g, x, y, u, hoot, shut), () => J.value.owl(x, y, u, hoot ? 1 : 0, shut ? 1 : 0, buf, at)); HW++;
   const [dx, dy] = [[1, 1], [-1, 1], [1, -1], [-1, -1]][i % 4], a0 = Math.atan2(dy, dx) - Math.PI / 4, r = u * (1.2 + (i % 3) * 0.7), seed = i * 7 + 3;
   cmp({ web: u, i }, g => P.drawWebJS(g, x, y, r, a0, seed % 2), () => J.value.web(x, y, r, a0, seed % 2 ? 1 : 0, Math.PI, buf, at)); HW++; }
-console.log(`${HW} lanterns, cat faces, checker clouds, owls and cobwebs among them`);
+// (the tree houses' roof ears, thatched and shingled, at many tilts and sizes, in many roofs' colours)
+const hex = n => "#" + n.toString(16).padStart(6, "0");
+for (const s of [25, 37, 56, 17.333333333333332]) for (let i = 0; i < 24; i++) { const round = i % 2 === 0, ang = -0.6 + i * 0.05, w = 0.32 * s, h = 0.62 * s * (round ? 0.8 : 1.25) * (0.9 + 0.01 * i);
+  const roofc = 0x8b4513 + i * 0x010203, dark = 0x3a1d08 + i * 0x000101, trim = 0xf5deb3 - i * 0x020100, x = 100 + i * 11.3, y = 300 - i * 3.7;
+  cmp({ catEar: s, i }, g => P.catEarJS(g, x, y, ang, w, h, round, hex(roofc), hex(dark), hex(trim), s), () => J.value.catEar(x, y, ang, w, h, round ? 1 : 0, roofc, dark, trim, s, buf, at)); HW++; }
+console.log(`${HW} lanterns, cat faces, checker clouds, owls, cobwebs and roof ears among them`);
 console.log(`${n} compasses, cat heads and vortices (${VSEEN[0]} in view, ${VSEEN[1]} labelled) drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `MAGIC-CHECK: ${bad} DIFFER` : "MAGIC-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

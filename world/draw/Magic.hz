@@ -326,4 +326,20 @@ let web : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()
   let a2 = a0 + (pi / 2) * 2 / (5 - 1) in let rs = r * 0.55 in let sx = x + cos(a2) * rs in let sy = y + sin(a2) * rs in
   let legs = (if spider == 1 then webSpider(sx, sy, r) else []) in
   let _ <- putM(bf, at, [14., 3., 236., 234., 248., 620., 4., float_max(1, r * 0.022), 32., 1.] @ webSpoke(x, y, r, a0, pi, 0.) @ webSpoke(x, y, r, a0, pi, 1.) @ webSpoke(x, y, r, a0, pi, 2.) @ webSpoke(x, y, r, a0, pi, 3.) @ webSpoke(x, y, r, a0, pi, 4.)) in
-  putM(bf, at, webRing(x, y, r, a0, pi, 0.25) @ webRing(x, y, r, a0, pi, 0.5) @ webRing(x, y, r, a0, pi, 0.75) @ webRing(x, y, r, a0, pi, 1.) @ legs @ [16.])
+  putM(bf, at, webRing(x, y, r, a0, pi, 0.25) @ webRing(x, y, r, a0, pi, 0.5) @ webRing(x, y, r, a0, pi, 0.75) @ webRing(x, y, r, a0, pi, 1.) @ legs @ [16.]);
+
+# ---- (2026-12-05, ^ticket(908)) a tree house's cat ear of its own roof (the page's catEarJS; the page works out where on the roof, its tilt and size): its outline, rounded for thatch, pointed for shingles; thatch strokes or shingle courses clipped inside it; the inner ear in the trim's colour #
+let earPath : (Float, Float, Float, Float) -> [Float] = fun (w, h, k, round) -> use Float in
+  if round == 1 then [6., 7., (0 - w) * k, 0., 19., (0 - w) * k * 0.9, (0 - h) * k * 0.95, 0., (0 - h) * k, 19., w * k * 0.9, (0 - h) * k * 0.95, w * k, 0., 9.]
+  else [6., 7., (0 - w) * k, 0., 8., (0 - w) * k * 0.15, (0 - h) * k, 19., 0., (0 - h) * k * 1.06, w * k * 0.15, (0 - h) * k, 8., w * k, 0., 9.];
+let thatch : (Float, Float, Float) -> [Float] = fun (w, h, i) -> use Float in if i <= 4 then [6., 7., i * w * 0.22, 0., 8., i * w * 0.12, 0 - h, 11.] @ thatch(w, h, i + 1) else [];
+let shingleCuts : (Float, Float, Float, Float, Float) -> [Float] = fun (w, h, yy, j, i) -> use Float in
+  if i <= 2 then (let xx = (i + (j - floor(j / 2) * 2) * 0.5) * w * 0.45 in [6., 7., xx, yy, 8., xx, yy + h / 4, 11.] @ shingleCuts(w, h, yy, j, i + 1)) else [];
+let shingles : (Float, Float, Float) -> [Float] = fun (w, h, j) -> use Float in
+  if j < 4 then (let yy = (0 - h) * j / 4 in [6., 7., 0 - w, yy, 8., w, yy, 11.] @ shingleCuts(w, h, yy, j, 0 - 2) @ shingles(w, h, j + 1)) else [];
+# A roof ear: where (x, y), its tilt, its width and height, round (1, thatch) or not, the roof's colour, its dark, the trim's, the tile #
+let catEar : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, ang, w, h, round, roofc, dark, trim, s, bf, at) -> use Float in
+  let marks = (if round == 1 then thatch(w, h, 0 - 4) else shingles(w, h, 1)) in
+  let _ <- putM(bf, at, [14., 38.]) in let _ <- wpM(bf, at, x) in let _ <- wpM(bf, at, y) in let _ <- putM(bf, at, [39.]) in let _ <- wpM(bf, at, ang) in
+  putM(bf, at, [1., roofc] @ earPath(w, h, 1, round) @ [10., 24., dark, 4., float_max(1, s * 0.035), 11., 14.] @ earPath(w, h, 1, round) @ [15., 24., dark, 4., float_max(1, s * 0.02)]
+    @ marks @ [16., 20., 0.45, 1., trim] @ earPath(w, h, 0.5, round) @ [10., 20., 1., 16.])

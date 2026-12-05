@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.420 (2026-12-05)
+
+- **Gnome world: the tree houses' cat ears drawn by Hazel** (^ticket(908)). Each ear of the house's own roof, thatched or shingled, with its paler inner ear, is drawn by draw/Magic.hz (catEar); the page still works out where on the roof each sits and how it tilts. node/magic-check.mjs: 96 ears more, every call the same.
+
 ## 0.0.419 (2026-12-05)
 
 - **Gnome world: the cat level's night drawn by Hazel** (^ticket(908)). Its twilight purple sky, the full moon with its glow and craters, the bats wheeling in front of the moon and crossing the sky, and the two far hills on the land are drawn by draw/Sky.hz (catNight, bat, catHill); the page still lays the clouds between them. node/clouds-check.mjs: 120 nights at four screen sizes and 240 hills, every call the same. Also gone: two painters nothing called any more (the cat clouds' old faces, and cat eyes, since M asked for none).
