@@ -1,21 +1,20 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.444",
- "base": 356510,
+ "version": "0.0.445",
+ "base": 349852,
  "baseBy": {
-  "glue": 185888,
+  "glue": 187979,
   "checks": 39214,
   "machinery": 15578,
   "input": 5692,
-  "state": 8486,
+  "state": 8492,
   "files": 9799,
   "switches": 43952,
   "helpers": 3443,
   "input:browser": 3894,
   "sound:browser": 1596,
-  "update": 470,
-  "bot": 9113,
-  "menus:browser": 8695,
+  "update": 610,
+  "menus:browser": 8913,
   "tour": 3602,
   "sound": 3817,
   "rides": 5762,
@@ -214,8 +213,8 @@
   },
   "travel": {
    "label": "through the vortex: what the gnome carries, the level left kept, the level gone to made again or fresh, the gnome at the way out",
-   "hazel": 8620,
-   "js": 2387,
+   "hazel": 10139,
+   "js": 2757,
    "cat": "update"
   },
   "watertail": {
@@ -256,8 +255,8 @@
   },
   "runbot": {
    "label": "the speed run's bot round its steps: its step, its next target, its targets and the rules' planning, its way, its report and its end",
-   "hazel": 45953,
-   "js": 10978,
+   "hazel": 76868,
+   "js": 18905,
    "cat": "bot"
   },
   "misc": {
@@ -328,8 +327,8 @@
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
-   "hazel": 31376,
-   "js": 15926,
+   "hazel": 31586,
+   "js": 16235,
    "cat": "update"
   },
   "sky": {
