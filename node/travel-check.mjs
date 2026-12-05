@@ -31,7 +31,7 @@ const BODY = `const log = W0.log, S = W0.S, SND = W0.SND, BOT = W0.BOT, top = W0
 const page = (TV, W0) => new Function("TV", "W0", BODY)(TV, W0);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Travel.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Travel", text: mod }], tail: "(travel = Travel.travel)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Travel", text: mod }], tail: "(travel = Travel.travel, arriveBy = Travel.arriveBy)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 let seed = 2; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -58,4 +58,14 @@ const run = TV => {
 const A = run(null), B = run(J.value); let bad = 0;
 for (const k of ["log", "out"]) if (A[k] !== B[k]) { bad++; let i = 0; while (A[k][i] === B[k][i]) i++; console.log(k, "differs at", i, "\n JS " + A[k].slice(Math.max(0, i - 400), i + 300) + "\n HZ " + B[k].slice(Math.max(0, i - 400), i + 300)); }
 console.log("60 trips,", A.n, "calls (", A.kinds, "):", bad ? bad + " differ" : "all the same");
+// (2026-12-05, ^ticket(978): out by the doorway that leads back, the page's arriveByJS against Travel.hz arriveBy: the doorway to the level
+// come from, if any; not when the trip went nowhere, to another level, with no gnome or no doorways)
+{ const AJS = new Function("S", "keepWorld", fn("arriveByJS") + "return arriveByJS;");
+  const P0 = () => [{ to: "1", x: 3, arrive: { x: 4.5, y: 19.2, face: -1 }, armed: true }, { to: "3", x: 50, arrive: { x: 48.25, y: 18 }, armed: true }, { x: 9, arrive: { x: 1, y: 1 } }, { to: "1", x: 60, arrive: { x: 9, y: 9 }, armed: true }];
+  let k = 0;
+  for (const [from, to, level, ps, g] of [["1", "2", "2", P0(), true], ["3", "2", "2", P0(), true], ["5", "2", "2", P0(), true], ["2", "2", "2", P0(), true], ["1", "2", "4", P0(), true], ["1", "2", "2", P0(), false], ["1", "2", "2", undefined, true], ["3", "2", "2", [], true]]) {
+    const mk = () => ({ level, portals: ps && JSON.parse(JSON.stringify(ps)), g: g ? { x: 7, y: 8, vx: 3, vy: 4, face: 1, ground: true } : null, cam: { set: true, x: 1 } }), SA = mk(), SB = mk(), la = [], lb = [];
+    AJS(SA, () => la.push("keepWorld"))(from, to); J.value.arriveBy({ world: SB, keepWorld: () => lb.push("keepWorld") }, from, to); k++;
+    const x = JSON.stringify([SA, la]), y = JSON.stringify([SB, lb]); if (x !== y) { bad++; console.log("out by the doorway", from, to, level, "\n JS " + x + "\n HZ " + y); } }
+  console.log(k, "ways out by a doorway:", bad ? "DIFFER" : "all the same"); }
 process.exit(bad ? 1 : 0);

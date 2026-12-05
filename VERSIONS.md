@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.445 (2026-12-05)
+
+- **Gnome world: the level runs in Hazel** (^ticket(978)). A level's own speed run (the fly run's coins and rainbows, the cat run's things, a dream's rings and stars, every one by carpet) is two new Hazel programs of the run's part. step/LevelRun.hz has what is left to take, the run's start, its stop, the carpet and the end's report. step/LevelWalk.hz has the step: the nearest left chosen, steered to by the keys, walked to by the bot when the carpet comes no nearer, up out of the ground first where the way would dig, and passed by after ten seconds. Where the gnome comes out of a doorway is in step/Travel.hz, and the step through a level's other doorways is in step/Takes.hz. A new check, node/levelrun-check.mjs, runs the fly, cat and dream runs to their ends, a stop by hand, a trip away and a fainted gnome: 2,555 steps the same both ways, walks, a way out and a walk given up included. The 🌰 share counted the vortex's step whole as replaced, which hid the level runs (about 9k of JavaScript) from the count; it now counts that step as the page's glue. The bot is again at 0 JavaScript of its own.
+
 ## 0.0.444 (2026-12-05)
 
 - **Gnome world: Hazel's travel between levels is back on** (^ticket(965)). It was turned off on 12-04 when the trip from the cat level to the flying level crashed Matthew's browser; that crash was the HUD's powerNote handed a null (fixed in 0.0.442), not Travel.hz. On the live page with every part in Hazel, seven trips among levels 1, 2 and 3 by Hazel's travel took 0.09-0.12 s each, with none thrown and the heap near 0.2 GB; the page's own took 0.12-0.28 s. `?travelhz=0` takes the page's.

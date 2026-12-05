@@ -77,4 +77,16 @@ let trip : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) =
 let travel : (Obj(TkOpq), String) -> Act(()) = fun (d, to) ->
   let h <- call(d, "H", ()) in let lv <- call(d, "levelOf", to) in let s <- objOf(d, "world") in
   let hh <- truthy(h) in let hg <- has(s, "g") in let hl <- truthy(lv) in
-  if !hh || !hg || !hl then pure(()) else trip(d, h, s, to, lv)
+  if !hh || !hg || !hl then pure(()) else trip(d, h, s, to, lv);
+# out by the doorway that leads back (a level's portals: the one to the level come from), the gnome still, the doorway waiting till it steps away, the camera to it, the world kept (2026-12-05, ^ticket(978): was the page's arriveBy) #
+let portalTo : (Obj(TkOpq), String, Float, Float) -> Act(Obj(TkOpq)) = fun (ps, from, i, n) -> if (use Float in i >= n) then nul(()) else
+  (let r <- host("Reflect") in let q <- call(r, "get", (ps, i)) in let ht <- has(q, "to") in let t <- strOr(q, "to", "") in if ht && t == from then pure(q) else portalTo(ps, from, (use Float in i + 1), n));
+let arriveAt : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, p) ->
+  let a <- objOf(p, "arrive") in let ax <- numOr(a, "x", 0.) in let ay <- numOr(a, "y", 0.) in let hf <- has(a, "face") in let af <- numOr(a, "face", 1.) in let mt <- host("Math") in
+  let x <- call(mt, "round", (use Float in ax * 1000)) in let y <- call(mt, "round", (use Float in ay * 1000)) in let g <- objOf(s, "g") in
+  let _ <- setF(g, "x", x) in let _ <- setF(g, "y", y) in let _ <- setF(g, "face", (if hf then af else 1.)) in let _ <- setF(g, "vx", 0.) in let _ <- setF(g, "vy", 0.) in
+  let _ <- setB(p, "armed", false) in let cam <- objOf(s, "cam") in let _ <- setB(cam, "set", false) in let _ <- call(d, "keepWorld", ()) in pure(());
+let arriveBy : (Obj(TkOpq), String, String) -> Act(()) = fun (d, from, to) ->
+  let s <- objOf(d, "world") in let lv <- strOr(s, "level", "") in let hg <- has(s, "g") in let hp <- has(s, "portals") in
+  if from == to || lv != to || !hg || !hp then pure(()) else
+  (let ps <- objOf(s, "portals") in let n <- numOr(ps, "length", 0.) in let p <- portalTo(ps, from, 0., n) in let found <- truthy(p) in if found then arriveAt(d, s, p) else pure(()))

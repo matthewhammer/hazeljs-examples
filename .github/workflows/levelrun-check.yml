@@ -1,0 +1,22 @@
+# Gnome world's level runs (^ticket(978)): a level's own speed run, the fly, cat and dream runs, the page's own JavaScript and world/step/LevelRun.hz
+# with LevelWalk.hz running them, on a small world: every frame's world, run record, bot and call of the page the same. Node only.
+name: level run check
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["world/step/LevelRun.hz", "world/step/LevelWalk.hz", "world/step/preamble.hz", "world/app.js", "node/levelrun-check.mjs", ".github/workflows/levelrun-check.yml"]
+jobs:
+  levelrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The level runs, both ways, in Node
+        run: |
+          set -o pipefail
+          curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/levelrun-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

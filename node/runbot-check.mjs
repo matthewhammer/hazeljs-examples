@@ -24,6 +24,7 @@ const SRC = [grab(/  const planH = [^\n]*\n/), grab(/  const planOrderJS = [\s\S
 const BODY = `const log = W0.log, WW = 24, WH = 16, NN = WW * WH, S = W0.S, mat = W0.mat, gem = W0.gem, shape = W0.shape, dist = new Float64Array(NN).fill(Infinity);
   const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a, (k, v) => v instanceof Set ? [...v] : ArrayBuffer.isView(v) ? "#" + v.length : typeof v === "function" ? "fn" : v)]); return f(...a); };
   const AIR = 0, at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, modeOf = () => "js", partsBuild = () => null, botHz = () => W0.hz;
+  const LRUN = { on: false }, LEVEL_RUNS = {}, surf0 = new Int32Array(WW);   // (2026-12-05: the level runs' records, which runsOf hands over too)
   const BOT = W0.BOT, REACH = W0.REACH, WAY = W0.WAY, PLAN = W0.PLAN, SEARCH = W0.SEARCH, DIGS = W0.DIGS, NUMF = { format: n => "#" + n };
   const ITEM = { shoes: { what: "👟 the running shoes" }, good: { what: "⛏️ the good digger" }, gear: { what: "🤿 the diving gear" } };
   const H = () => W0.HR, SND = W0.SND, $ = id => W0.els[id] || null, tmark = rec("tmark", () => 0);

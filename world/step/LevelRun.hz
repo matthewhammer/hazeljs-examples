@@ -1,0 +1,101 @@
+# The level runs (a level's own speed run: the fly run's coins and rainbows, the cat run's things, a dream's rings and stars, every one by carpet, walked to when the carpet comes no nearer), in Hazel (2026-12-05, ^ticket(978); Matthew: "okay -- let's do them"): the page's levelRunTargets, levelRunStop, runCarpetOn and levelRunStart, and the run's end; its step and walk are step/LevelWalk.hz (one program needed over 850 KB of stack to compile). Two of the speed run's programs (step/Run.hz, RunEnd.hz, RunPlan.hz, RunWay.hz, LevelRun.hz, LevelWalk.hz). The page's records read and written in place, by name (runsOf: the world, the bot, the way, the run's LRUN, the levels' runs, the tiles), every value read through String, Number or Boolean so none can send the part the slow way; the page asked only for what it holds: the time, the rules, the carpet's test, the bot's way and hands, the rings, its buttons and its console #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let nth : (Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (a, i) -> let r <- host("Reflect") in call(r, "get", (a, i));
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);   # (field_or: a field missing or undefined is false, as in JavaScript; through Reflect it came in as something true) #
+let numOf : (Obj(TkOpq), String) -> Act(Float) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
+let numAt : (Obj(TkOpq), Float) -> Act(Float) = fun (a, i) -> let v <- nth(a, i) in let g <- host("globalThis") in call(g, "Number", (v, 0.));
+let strOf : (Obj(TkOpq), String) -> Act(String) = fun (o, k) -> let v <- objOf(o, k) in let g <- host("globalThis") in call(g, "String", (v, 0.));
+let strAt : (Obj(TkOpq), Float) -> Act(String) = fun (a, i) -> let v <- nth(a, i) in let g <- host("globalThis") in call(g, "String", (v, 0.));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let nul : () -> Act(Obj(TkOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let fresh : String -> Act(Obj(TkOpq)) = fun c -> let k <- host(c) in construct(k, ());
+let nowOf : Obj(TkOpq) -> Act(Float) = fun d -> call(d, "now", ());
+let fix1 : Float -> Act(Float) = fun x -> let g <- host("globalThis") in let o <- call(g, "Object", (x, 0.)) in let t <- call(o, "toFixed", 1.) in call(g, "Number", (t, 0.));
+let eachIn : (Obj(TkOpq), Float -> Obj(TkOpq) -> Act(())) -> Act(()) = fun (a, f) -> let n <- numOf(a, "length") in each(0, int_of_float(n), fun i -> let x <- nth(a, float_of_int(i)) in f(float_of_int(i))(x));
+# ---- the page's banner and keys #
+let say : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (d, s, text) -> let t <- nowOf(d) in setAny(s, "banner", obj((text = text, t = t)));
+let keysOff : Obj(TkOpq) -> Act(()) = fun s ->
+  let ks <- objOf(s, "keys") in let ob <- host("Object") in let names <- call(ob, "keys", ks) in eachIn(names, fun i -> fun x -> let k <- strAt(names, i) in setAny(ks, k, false));
+# ---- what is left to take, in the page's order (levelRunTargets): each with its key, what it is and where #
+let targets : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (d, kind) ->
+  let s <- objOf(d, "world") in let lr <- objOf(d, "lrun") in let done <- objOf(lr, "done") in let out <- fresh("Array") in
+  let add : (String, String, Obj(TkOpq), Bool) -> Act(()) = fun (key, what, q, gone) ->
+    if gone then pure(()) else (let dn <- call(done, "has", key) in if dn then pure(()) else (let x <- numOf(q, "x") in let y <- numOf(q, "y") in let _ <- call(out, "push", obj((key = key, what = what, x = x, y = y))) in pure(()))) in
+  let named : (String, String, String, String) -> Act(()) = fun (field, pre, what, goneBy) ->
+    let h <- has(s, field) in if h then (let l <- objOf(s, field) in eachIn(l, fun i -> fun q -> let gone <- has(q, goneBy) in let w <- (if what == "" then strOf(q, "kind") else pure(what)) in add(pre ++ string_of_int(int_of_float(i)), w, q, gone))) else pure(()) in
+  let rings : () -> Act(()) = fun () ->
+    let rs <- call(d, "ringsHere", ()) in let _ <- eachIn(rs, fun i -> fun q -> let t <- has(q, "taken") in let hd <- has(q, "hidden") in add("g" ++ string_of_int(int_of_float(i)), "ring", q, t || hd)) in
+    let rg <- call(d, "rings", ()) in let hs <- has(rg, "stars") in
+    if hs then (let ks <- objOf(rg, "stars") in eachIn(ks, fun k -> fun c -> let st <- objOf(c, "stars") in
+      eachIn(st, fun j -> fun q -> let t <- has(q, "taken") in add("s" ++ string_of_int(int_of_float(k)) ++ "." ++ string_of_int(int_of_float(j)), "star", q, t)))) else pure(()) in
+  let _ <- (if kind == "fly" then (let _ <- named("coins", "c", "coin", "taken") in named("rainbows", "r", "rainbow", "gone")) else if kind == "cat" then named("items", "i", "", "taken") else rings(())) in
+  pure(out);
+# ---- the run stopped (levelRunStop): the walk let go, the keys up, what it says said, the buttons #
+let stopRun : (Obj(TkOpq), String, Bool) -> Act(()) = fun (d, text, told) ->
+  let s <- objOf(d, "world") in let lr <- objOf(d, "lrun") in let _ <- setAny(lr, "on", false) in let w <- has(lr, "walk") in
+  let _ <- (if w then (let n <- nul(()) in let _ <- setAny(lr, "walk", n) in let b <- objOf(d, "bot") in setAny(b, "cur", n)) else pure(())) in
+  let _ <- keysOff(s) in let _ <- (if told then say(d, s, text) else pure(())) in let _ <- call(d, "buttons", ()) in pure(());
+# ---- onto the carpet (runCarpetOn): a tile up first if the carpet would be in something #
+let gFlying : (Obj(TkOpq), Float) -> Act(()) = fun (g2, yr) ->
+  let _ <- setAny(g2, "y", yr) in let _ <- setAny(g2, "vx", 0.) in let _ <- setAny(g2, "vy", 0.) in let _ <- setAny(g2, "ground", false) in let _ <- setAny(g2, "climb", false) in let _ <- setAny(g2, "swim", false) in
+  let _ <- setAny(g2, "under", false) in let _ <- setAny(g2, "dc", (use Float in 0 - 1)) in let _ <- setAny(g2, "dr", (use Float in 0 - 1)) in setAny(g2, "dt", 0.);
+let carpetRide : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (s, c, g, g2, y) ->
+  let _ <- setAny(c, "on", true) in let _ <- setAny(c, "vy", 0.) in let _ <- setAny(c, "vx", 0.) in let f <- numOf(g, "face") in let _ <- setAny(c, "face", (if (use Float in f < 0) then (use Float in 0 - 1) else 1.)) in
+  let mt <- host("Math") in let yr <- call(mt, "round", (use Float in y * 1000)) in let _ <- gFlying(g2, yr) in setAny(s, "g", g2);
+let carpetUp : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, c) ->
+  let _ <- setAny(c, "have", true) in let g <- objOf(s, "g") in let gx <- numOf(g, "x") in let gy <- numOf(g, "y") in let gr <- has(g, "ground") in let cl <- has(g, "climb") in
+  let y = (use Float in gy / 1000 - (if gr || cl then 0.35 else 0)) in let hit <- call(d, "carpetHits", ((use Float in gx / 1000), y)) in
+  let ob <- host("Object") in let e <- fresh("Object") in let g2 <- call(ob, "assign", (e, g)) in
+  if hit then (let _ <- setAny(g2, "y", (use Float in gy - 1000)) in let _ <- setAny(g2, "vx", 0.) in let _ <- setAny(g2, "vy", 0.) in setAny(s, "g", g2))
+  else carpetRide(s, c, g, g2, y);
+let carpetOn : Obj(TkOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "world") in let hc <- has(s, "carpet") in let hg <- has(s, "g") in
+  if hc && hg then (let c <- objOf(s, "carpet") in let on <- has(c, "on") in if on then pure(()) else carpetUp(d, s, c)) else pure(());
+# ---- a run begun (levelRunStart): the bot stopped, the sleeper woken, to the run's level, every ride off but the carpet; the run's record fresh, what there is to take counted #
+let fresh2 : (Obj(TkOpq), String, Float) -> Act(()) = fun (d, kind, now) ->
+  let lr <- objOf(d, "lrun") in let n <- nul(()) in
+  let _ <- (let _ <- setAny(lr, "on", true) in let _ <- setAny(lr, "kind", kind) in let _ <- setAny(lr, "cur", n) in let _ <- setAny(lr, "best", (use Float in 1000 * 1000 * 1000)) in let _ <- setAny(lr, "still", 0.) in let _ <- setAny(lr, "frames", 0.) in setAny(lr, "t0", now)) in
+  let got <- fresh("Object") in let ms <- fresh("Array") in let dn <- fresh("Set") in let tot <- fresh("Object") in let wd <- fresh("Set") in
+  let _ <- (let _ <- setAny(lr, "got", got) in let _ <- setAny(lr, "missed", ms) in let _ <- setAny(lr, "done", dn) in let _ <- setAny(lr, "climb", 0.) in let _ <- setAny(lr, "total", tot) in let _ <- setAny(lr, "walk", n) in setAny(lr, "walked", wd)) in
+  let _ <- setAny(lr, "walks", 0.) in let _ <- setAny(lr, "outFrom", (use Float in 0 - 1)) in
+  let ts <- targets(d, kind) in eachIn(ts, fun i -> fun t -> let w <- strOf(t, "what") in let hw <- has(tot, w) in let c <- numOf(tot, w) in setAny(tot, w, (if hw then (use Float in c + 1) else 1.)));
+let startPrep : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (d, s, rl) ->
+  let b <- objOf(d, "bot") in let bo <- has(b, "on") in let _ <- (if bo then (let _ <- call(d, "stopBot", ()) in pure(())) else pure(())) in
+  let sl <- has(s, "sleep") in let n <- nul(()) in let _ <- (if sl then (let _ <- setAny(s, "sleep", n) in setAny(s, "night", 0.)) else pure(())) in
+  let lv <- strOf(s, "level") in if lv != rl then (let _ <- call(d, "travel", rl) in pure(())) else pure(());
+let offIf : (Obj(TkOpq), String) -> Act(()) = fun (s, k) -> let hk <- has(s, k) in if hk then (let x <- objOf(s, k) in setAny(x, "on", false)) else pure(());
+let startGo : (Obj(TkOpq), Obj(TkOpq), String, String) -> Act(()) = fun (d, s, kind, rn) ->
+  let n <- nul(()) in let _ <- setAny(s, "note", n) in let c <- objOf(s, "carpet") in let _ <- setAny(c, "have", true) in
+  let _ <- offIf(s, "ride") in let _ <- offIf(s, "jelly") in let _ <- offIf(s, "tail") in let _ <- carpetOn(d) in
+  let now <- nowOf(d) in let _ <- fresh2(d, kind, now) in let _ <- say(d, s, rn ++ ": every one, by carpet") in let _ <- call(d, "buttons", ()) in pure(());
+let start : (Obj(TkOpq), String) -> Act(()) = fun (d, kind) ->
+  let s <- objOf(d, "world") in let runs <- objOf(d, "lruns") in let hr <- has(runs, kind) in let h <- call(d, "rules", ()) in let hh <- truthy(h) in let hg <- has(s, "g") in
+  if hr && hh && hg then (let r <- objOf(runs, kind) in let rl <- strOf(r, "level") in let rn <- strOf(r, "name") in let _ <- startPrep(d, s, rl) in startGo(d, s, kind, rn)) else pure(());
+# ---- the run's end (in levelRunStep): what was taken, of each kind, and what was not reached; the time; the console told what was missed #
+let countBy : (Obj(TkOpq), String, String) -> Act(Float) = fun (ms, field, want) ->
+  let n <- numOf(ms, "length") in
+  let go : (Float, Float) -> Act(Float) = fun (i, acc) -> if (use Float in i >= n) then pure(acc) else (let m <- nth(ms, i) in let ok <- (if want == "" then has(m, field) else (let w <- strOf(m, field) in pure(w == want))) in go((use Float in i + 1), (if ok then (use Float in acc + 1) else acc))) in go(0., 0.);
+let plural : (Float, String) -> String = fun (n, k) -> let l = string_length(k) in let s = (l > 0 && string_sub(k, l - 1, 1) == "s") in string_of_int(int_of_float(n)) ++ " " ++ k ++ (if (use Float in n == 1) || s then "" else "s");
+let gotOf : (Obj(TkOpq), Obj(TkOpq)) -> Act(String) = fun (lr, ms) ->
+  let tot <- objOf(lr, "total") in let got <- objOf(lr, "got") in let ob <- host("Object") in
+  let tk <- call(ob, "keys", tot) in let _ <- eachIn(tk, fun i -> fun x -> let k <- strAt(tk, i) in let n <- numOf(tot, k) in let m <- countBy(ms, "what", k) in setAny(got, k, (use Float in n - m))) in
+  let gk <- call(ob, "keys", got) in let parts <- fresh("Array") in
+  let _ <- eachIn(gk, fun i -> fun x -> let k <- strAt(gk, i) in let n <- numOf(got, k) in if (use Float in n > 0) then (let _ <- call(parts, "push", plural(n, k)) in pure(())) else pure(())) in
+  call(parts, "join", ", ");
+let resultOf : (Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (lr, ms, secs) ->
+  let got <- objOf(lr, "got") in let ob <- host("Object") in let res <- fresh("Object") in let e <- fresh("Object") in let g2 <- call(ob, "assign", (e, got)) in let m2 <- call(ms, "slice", ()) in
+  let kind <- strOf(lr, "kind") in let fr <- numOf(lr, "frames") in
+  let _ <- setAny(res, "kind", kind) in let _ <- setAny(res, "got", g2) in let _ <- setAny(res, "missed", m2) in let _ <- setAny(res, "frames", fr) in let _ <- setAny(res, "secs", secs) in setAny(lr, "result", res);
+let timeOf : Float -> Act(String) = fun secs ->
+  let mt <- host("Math") in let mins = (use Float in floor(secs / 60)) in let rest <- call(mt, "round", (use Float in secs - 60 * floor(secs / 60))) in
+  let ss = string_of_int(int_of_float(rest)) in pure(string_of_int(int_of_float(mins)) ++ ":" ++ (if (use Float in rest < 10) then "0" ++ ss else ss));
+let finish : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (d, s, lr, rn) ->
+  let now <- nowOf(d) in let t0 <- numOf(lr, "t0") in let secs = (use Float in (now - t0) / 1000) in let ms <- objOf(lr, "missed") in
+  let gs <- gotOf(lr, ms) in let _ <- resultOf(lr, ms, secs) in
+  let ml <- numOf(ms, "length") in let _ <- (if (use Float in ml > 0) then (let _ <- call(d, "warn", (rn ++ ": not reached", ms)) in pure(())) else pure(())) in
+  let bu <- countBy(ms, "buried", "") in let tm <- timeOf(secs) in
+  let notReached = (if (use Float in ml > 0) then " · " ++ string_of_int(int_of_float(ml)) ++ " not reached" else "") in
+  let buried = (if (use Float in bu > 0) then " (" ++ string_of_int(int_of_float(bu)) ++ " with no way but digging, and no digging here)" else "") in
+  stopRun(d, "🏁 " ++ rn ++ ": " ++ (if gs == "" then "nothing left" else gs) ++ " in " ++ tm ++ notReached ++ buried, true);
+let finishOut : (Obj(TkOpq), String) -> Act(()) = fun (d, rn) -> let s <- objOf(d, "world") in let lr <- objOf(d, "lrun") in finish(d, s, lr, rn)

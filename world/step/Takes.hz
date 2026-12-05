@@ -97,6 +97,14 @@ let rainbowsBurst : (Obj(TakeFx), Obj(TakeWorld), SkyView, [Obj(Rainbow)], Int) 
 let vortexGo : (Obj(TakeFx), Obj(Vortex), Float, Float, Bool) -> Act(()) = fun (fx, v, gx, gy, riding) ->
   let r <- vortex(v, gx, gy, riding) in
   if r == 1 then banner(fx, "🐇 Clover will not go into the vortex: hop off (R), then in you go") else if r == 2 then (let _ <- call(fx, "travelVortex", ()) in pure(())) else pure(());
+# A level's other doorways (levels.json's portals), each as the vortex is, in their order: the first gone through takes the gnome to its level, and no more (2026-12-05, ^ticket(978): was the page's portalsStep) #
+let portalsGo : (Obj(TakeFx), [Obj(Vortex)], Float, Float, Bool) -> Act(()) = fun (fx, ps, gx, gy, riding) ->
+  case ps
+  | [] => pure(())
+  | p :: more => (let r <- vortex(p, gx, gy, riding) in
+      if r == 2 then (let to <- field_or(p, "to", "") in let _ <- call(fx, "travelTo", to) in pure(()))
+      else (let _ <- (if r == 1 then banner(fx, "🐇 Clover will not go into the vortex: hop off (R), then in you go") else pure(())) in portalsGo(fx, more, gx, gy, riding)))
+  end;
 # A heart lost (the page's hurt), why, the gnome at (gx, gy) in thousandths: none within a second and a half of the last; a sound, its word over the gnome; with none left, it faints. The clock asked each time, as the page reads it #
 let hurtNow : (Obj(TakeFx), Obj(HurtWorld), String, Float, Float) -> Act(()) = fun (fx, w, why, gx, gy) ->
   let now <- call(fx, "now", ()) in let at <- get(field(w, "hurtAt")) in

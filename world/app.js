@@ -581,12 +581,16 @@
   function portalsStep() {
     const g = S.g; if (!S.portals || !S.portals.length || !g || S.faintAt || BOT.on) return;
     const gx = g.x / 1000, gy = g.y / 1000 - 0.5, riding = !!(S.ride && S.ride.on);
+    if (takesHz() && TKH.fn.portalsGo) TKH.fn.portalsGo(FX, S.portals, gx, gy, riding); else portalsStepJS(gx, gy, riding);   // (2026-12-05, ^ticket(978): in Hazel, step/Takes.hz portalsGo)
+  }
+  function portalsStepJS(gx, gy, riding) {
     for (const P of S.portals) { const r = vortexStepJS(P, gx, gy, riding);
       if (r === 1) S.banner = { text: "🐇 Clover will not go into the vortex: hop off (R), then in you go", t: performance.now() };
       else if (r === 2) { travel(P.to); return; } }
   }
   // (the gnome come through to a level by one of its other doorways: out by that one, not by the level's vortex)
-  function arriveBy(from, to) {
+  function arriveBy(from, to) { if (travelHz()) TVH.fn.arriveBy(travelsOf(), String(from), String(to)); else arriveByJS(from, to); }   // (2026-12-05, ^ticket(978): in Hazel, step/Travel.hz arriveBy)
+  function arriveByJS(from, to) {
     if (from === to || S.level !== to || !S.g) return;
     const P = (S.portals || []).find(q => q.to === from); if (!P) return;
     const A = P.arrive; S.g.x = Math.round(A.x * 1000); S.g.y = Math.round(A.y * 1000); S.g.face = A.face || 1; S.g.vx = 0; S.g.vy = 0;
@@ -1339,7 +1343,7 @@
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
-    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
+    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, portalsGo = Takes.portalsGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
       { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay, forgetDreams = Dreams.forgetDreams)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
@@ -1512,7 +1516,9 @@
     return partsBuild(RUH, [{ pre: "step/preamble.hz", mod: "step/Run.hz", name: "Run", tail: "(step = Run.step, next = Run.next, skip = Run.skip)", trim: true, needs: ["step", "next", "skip"] },
       { pre: "step/preamble.hz", mod: "step/RunEnd.hz", name: "RunEnd", tail: "(report = RunEnd.reportOut, runDone = RunEnd.runDone, finish = RunEnd.finish)", trim: true, needs: ["report", "runDone", "finish"] },
       { pre: "step/preamble.hz", mod: "step/RunPlan.hz", name: "RunPlan", tail: "(targets = RunPlan.targetsOut, order = RunPlan.orderOut, trees = RunPlan.treesOut)", trim: true, needs: ["targets", "order", "trees"] },
-      { pre: "step/preamble.hz", mod: "step/RunWay.hz", name: "RunWay", tail: "(plan = RunWay.planOut, old = RunWay.planOldOut)", trim: true, needs: ["plan", "old"] }]);
+      { pre: "step/preamble.hz", mod: "step/RunWay.hz", name: "RunWay", tail: "(plan = RunWay.planOut, old = RunWay.planOldOut)", trim: true, needs: ["plan", "old"] },
+      { pre: "step/preamble.hz", mod: "step/LevelRun.hz", name: "LevelRun", tail: "(lrTargets = LevelRun.targets, lrStop = LevelRun.stopRun, lrCarpet = LevelRun.carpetOn, lrStart = LevelRun.start, lrFinish = LevelRun.finishOut)", trim: true, needs: ["lrTargets", "lrStop", "lrCarpet", "lrStart", "lrFinish"] },   // (2026-12-05, ^ticket(978): the level runs)
+      { pre: "step/preamble.hz", mod: "step/LevelWalk.hz", name: "LevelWalk", tail: "(lrStep = LevelWalk.step)", trim: true, needs: ["lrStep"] }]);
   }
   const runHz = () => RUH.mode !== "js" && !!RUH.fn;
   let RUNS = null;
@@ -1520,7 +1526,11 @@
     el: id => $(id), get snd() { return SND; }, now: () => performance.now(), rules: () => H(), hz: () => botHz(), tmark: k => tmark(k), digSteps: (m, r, t) => digSteps(m, r, t),
     digChunk: () => digChunk(), digCount: () => digCount(), hands: (t, g, gc, gr, gr0, here) => botHands(t, g, gc, gr, gr0, here), targets: ph => botTargets(ph), finish: () => botFinish(),
     runDone: () => botRunDone(), planWay: (tc, tr, bx) => botPlan(tc, tr, bx.a),
-    wayJS: (f, w, h, s, t, av, lim) => wayJS(f, w, h, s, t, av, lim), planSearch: (tc, tr, bx) => botPlanSearch(tc, tr, bx.a), itemOrder: (l, gc, gr) => botItemOrder(l, gc, gr), treeTargets: gc => botTreeTargetsJS(gc), out: null });
+    wayJS: (f, w, h, s, t, av, lim) => wayJS(f, w, h, s, t, av, lim), planSearch: (tc, tr, bx) => botPlanSearch(tc, tr, bx.a), itemOrder: (l, gc, gr) => botItemOrder(l, gc, gr), treeTargets: gc => botTreeTargetsJS(gc), out: null,
+    // (2026-12-05, ^ticket(978): the level runs, step/LevelRun.hz and LevelWalk.hz: their record, the levels' runs, the land's top; what the page holds)
+    lrun: LRUN, lruns: LEVEL_RUNS, surf0, ringsHere: () => ringsHere(), rings: () => RINGS, carpetHits: (x, y) => carpetHits(x, y), digOK: () => digOK(), isCat: () => isCatStyle(), stopBot: () => stopBot(),
+    travel: k => travel(k), buttons: () => levelRunButtons(), warn: (m, x) => console.warn(m, x), lrTargets: k => levelRunTargets(k), lrStop: (t, told) => levelRunStop(told ? t : undefined), lrCarpet: () => runCarpetOn(),
+    lrFinish: rn => RUH.fn.lrFinish(runsOf(), rn) });
   function botStep() { if (runHz()) { RUH.fn.step(runsOf()); return; } botStepJS(); }
   function botNext() { return runHz() ? RUH.fn.next(runsOf()) : botNextJS(); }
   function botTargets(phase) { if (!runHz()) return botTargetsJS(phase); const d = runsOf(); RUH.fn.targets(d, phase); return d.out; }
@@ -2481,7 +2491,7 @@
   // level left kept, the level gone to made again or fresh (and, if that throws, the level left back), the gnome at the way out;
   // travelJS as it was. node/travel-check.mjs
   const TVH = { mode: modeOf("travel"), fn: null, ms: 0, err: "", src: null };
-  function travelBuild() { return partBuild(TVH, "step/preamble.hz", "step/Travel.hz", "Travel", "(travel = Travel.travel)", true, ["travel"]); }
+  function travelBuild() { return partBuild(TVH, "step/preamble.hz", "step/Travel.hz", "Travel", "(travel = Travel.travel, arriveBy = Travel.arriveBy)", true, ["travel", "arriveBy"]); }
   const travelHz = () => TVH.mode !== "js" && !!TVH.fn;
   let TRAVELS = null;
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
@@ -6293,14 +6303,22 @@
   // every thing to find in the cat level. Fast, as the dig run is (the frame loop's steps while it runs)
   const LEVEL_RUNS = { fly: { level: "2", name: "✈️ Fly run" }, cat: { level: "3", name: "🐱 Cat run" }, dream1: { level: "4", name: "💭 Dream 1 run" }, dream2: { level: "5", name: "💭 Dream 2 run" } };
   const LRUN = { on: false, kind: "", cur: null, best: 1e9, still: 0, frames: 0, t0: 0, got: {}, missed: [], done: new Set(), climb: 0 };
-  function levelRunTargets(kind) {
+  // (2026-12-05, ^ticket(978); Matthew: "okay -- let's do them") the level runs in Hazel (step/LevelRun.hz: what is left, the stop, the
+  // carpet, the start, the end; step/LevelWalk.hz: the step and the walk), part of the run's bot; the JavaScript as it was, the twins
+  const lrHz = () => runHz() && !!RUH.fn.lrStep;
+  function levelRunTargets(kind) { return lrHz() ? RUH.fn.lrTargets(runsOf(), String(kind)) : levelRunTargetsJS(kind); }
+  function levelRunStart(kind) { if (lrHz()) RUH.fn.lrStart(runsOf(), String(kind)); else levelRunStartJS(kind); }
+  function levelRunStop(say) { if (lrHz()) RUH.fn.lrStop(runsOf(), say ? String(say) : "", !!say); else levelRunStopJS(say); }
+  function levelRunStep() { if (!LRUN.on) return; if (lrHz()) RUH.fn.lrStep(runsOf()); else levelRunStepJS(); }
+  function runCarpetOn() { if (lrHz()) RUH.fn.lrCarpet(runsOf()); else runCarpetOnJS(); }
+  function levelRunTargetsJS(kind) {
     const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
     if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
     else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
     else { ringsHere().forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
     return out;
   }
-  function levelRunStart(kind) {
+  function levelRunStartJS(kind) {
     const R = LEVEL_RUNS[kind], h = H(); if (!R || !h || !S.g) return;
     if (BOT.on) stopBot();
     if (S.sleep) { S.sleep = null; S.night = 0; }
@@ -6312,15 +6330,15 @@
     S.banner = { text: `${R.name}: every one, by carpet`, t: performance.now() }; levelRunButtons();
   }
   // (the carpet unrolled as R unrolls it, the gnome lifted onto it; with no room there, a tile up first)
-  function runCarpetOn() {
+  function runCarpetOnJS() {
     const C = S.carpet, g = S.g; if (!C || !g || C.on) return; C.have = true;
     const y = g.y / 1000 - (g.ground || g.climb ? 0.35 : 0);
     if (carpetHits(g.x / 1000, y)) { S.g = { ...g, y: g.y - 1000, vx: 0, vy: 0 }; return; }
     C.on = true; C.vx = C.vy = 0; C.face = g.face < 0 ? -1 : 1;
     S.g = { ...g, y: Math.round(y * 1000), vx: 0, vy: 0, ground: false, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
   }
-  function levelRunStop(say) { LRUN.on = false; if (LRUN.walk) { LRUN.walk = null; BOT.cur = null; } for (const k in S.keys) S.keys[k] = false; if (say) S.banner = { text: say, t: performance.now() }; levelRunButtons(); }
-  function levelRunStep() {
+  function levelRunStopJS(say) { LRUN.on = false; if (LRUN.walk) { LRUN.walk = null; BOT.cur = null; } for (const k in S.keys) S.keys[k] = false; if (say) S.banner = { text: say, t: performance.now() }; levelRunButtons(); }
+  function levelRunStepJS() {
     if (!LRUN.on || !S.g || S.faintAt) return;
     const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.5, R = LEVEL_RUNS[LRUN.kind]; LRUN.frames++;
     if (S.level !== R.level) { levelRunStop(`${R.name} stopped: left its level`); return; }

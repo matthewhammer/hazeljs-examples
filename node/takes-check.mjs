@@ -10,7 +10,7 @@ require(fs.realpathSync(process.argv[2]));
 const Hazel = globalThis.Hazel;
 const ROOT = new URL("../world/", import.meta.url);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Takes.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Takes", text: mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Takes", text: mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, portalsGo = Takes.portalsGo)" });
 if (!(J && J.ok && J.compiled)) { console.log("Takes.hz did not build:", JSON.stringify({ ok: J && J.ok, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 // (the page's own functions, taken as they are)
@@ -38,5 +38,15 @@ for (let w = 0; w < 12; w++) { seed = 777 + w; const A = world(); seed = 777 + w
     took += A.coins.filter(C => C.taken).length - t0; const g1 = A.rainbows.filter(R => R.gone).length; if (g1 > g0) burst += g1 - g0; else back += g0 - g1;
     if (JSON.stringify(A) !== JSON.stringify(B)) { bad++; if (bad <= 2) { const ka = JSON.stringify(A), kb = JSON.stringify(B); let q = 0; while (ka[q] === kb[q]) q++; console.log("DIFFER", w, k, ka.slice(Math.max(0, q - 120), q + 80), "\n  vs  ", kb.slice(Math.max(0, q - 120), q + 80)); } break; } } }
 console.log(`${steps} steps both ways (${took} coins taken, rainbows: ${burst} burst, ${back} back; the vortex: ${answers[0]} nothing, ${answers[1]} told, ${answers[2]} through; ${heartsBack} hearts back), every field compared after each: ${bad ? bad + " worlds DIFFER" : "all the same"}`);
+// (2026-12-05, ^ticket(978): a level's other doorways, the page's portalsStepJS against Takes.hz portalsGo: each as the vortex is, a
+// told banner and on to the next, the first gone through a trip and no more)
+{ const P = new Function("S", "travel", "performance", `${hyp}\n${fn("vortexStepJS")}\n${fn("portalsStepJS")}\nreturn portalsStepJS;`); let pb = 0, trips = 0;
+  for (let w = 0; w < 6; w++) { seed = 500 + w; const mk = () => ({ portals: Array.from({ length: 3 }, (_, i) => ({ x: 10 + i * 4 + rnd(), y: 15 + rnd() * 2, to: String(i + 1), armed: rnd() < 0.6, told: false, arrive: { x: 1, y: 2 } })), banner: null });
+    const SA = mk(); seed = 500 + w; const SB = mk(); const la = [], lb = []; let clk = 2000; const perf = { now: () => clk };
+    const jsStep = P(SA, k => la.push(["travel", k]), perf), fx = { world: () => SB, now: () => clk, travelTo: k => lb.push(["travel", k]) }; seed = 900 + w;
+    for (let k = 0; k < 400; k++) { const gx = 8 + rnd() * 14, gy = 14 + rnd() * 4, riding = rnd() < 0.3; jsStep(gx, gy, riding); J.value.portalsGo(fx, SB.portals, gx, gy, riding); clk += 16.7; pb++;
+      const a = JSON.stringify([SA, la]), b = JSON.stringify([SB, lb]); if (a !== b) { bad++; console.log("DIFFER portals", w, k, "\n JS " + a.slice(0, 400) + "\n HZ " + b.slice(0, 400)); break; } }
+    trips += la.length; }
+  console.log(`${pb} steps by a level's other doorways (${trips} trips): ${bad ? "DIFFER" : "all the same"}`); }
 console.log(bad ? `TAKES-CHECK: ${bad} DIFFER` : "TAKES-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;
