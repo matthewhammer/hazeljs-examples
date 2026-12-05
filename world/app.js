@@ -8790,7 +8790,7 @@
       { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
       { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
       { pre: "draw/preamble.hz", mod: "draw/HudMain.hz", name: "HudMain", tail: "(hud = HudMain.hud, popWord = HudMain.popWord, toggleMap = HudMain.toggleMap, powerNote = HudMain.powerNote)", trim: true, needs: ["hud", "popWord", "toggleMap", "powerNote"] },   // (0.0.384: the HUD each frame, a fifth)
-      { pre: "draw/preamble.hz", mod: "draw/HudTour.hz", name: "HudTour", tail: "(tourWatch = HudTour.tourWatch)", trim: true, needs: ["tourWatch"] },   // (0.0.389: the tour's eye, a seventh)
+      { pre: "draw/preamble.hz", mod: "draw/HudTour.hz", name: "HudTour", tail: "(tourWatch = HudTour.tourWatch, tourReset = HudTour.tourReset)", trim: true, needs: ["tourWatch", "tourReset"] },   // (0.0.389: the tour's eye, a seventh)
       { pre: "draw/preamble.hz", mod: "draw/HudAgenda.hz", name: "HudAgenda", tail: "(agenda = HudAgenda.agenda)", trim: true, needs: ["agenda"] },   // (0.0.388: the speed run's agenda, a sixth)
       { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
@@ -11002,11 +11002,15 @@
     TOUR.was = { items, felled, felledIn, found, roots, cur: BOT.cur };
     if (TOUR.queue.length && performance.now() - TOUR.at > 7000) tourShow(TOUR.queue.shift());
   }
+  // (2026-12-05, ^ticket(982)) the tour's record begun or ended by draw/HudTour.hz tourReset when the HUD is Hazel's (tourResetJS its twin);
+  // the rest of tourOn is the page's: its eye each step, the buttons' words, the code beside the world, the water's way, the run button
+  function tourReset(on) { if (hudHz() && HDH.fn.tourReset) HDH.fn.tourReset(TOUR, S, on); else tourResetJS(on); }
+  function tourResetJS(on) { TOUR.on = on; S.tourSlow = on ? 2 : 0; if (on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; } }
   function tourOn(on) {
-    TOUR.on = !!on; S.tourWatch = TOUR.on ? tourWatch : null; S.tourSlow = TOUR.on ? 2 : 0;
+    tourReset(!!on); S.tourWatch = TOUR.on ? tourWatch : null;
     for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) { x.setAttribute("aria-pressed", String(TOUR.on)); x.textContent = TOUR.on ? "🧭 Stop the tour" : id === "tour-btn" ? "🧭 Tour" : "🧭 Tour: the speed run, its Hazel beside it"; } }
     // (0.0.173: the tour's water is WaterAct's, the code it shows; the water's way put back after)
-    if (TOUR.on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; if (!TOUR.water) TOUR.water = { act: WATER.act, hazel: WATER.hazel }; WATER.act = true; WATER.hazel = false; waterActOK(); codeView(true); if (!BOT.on) $("run").click(); }
+    if (TOUR.on) { if (!TOUR.water) TOUR.water = { act: WATER.act, hazel: WATER.hazel }; WATER.act = true; WATER.hazel = false; waterActOK(); codeView(true); if (!BOT.on) $("run").click(); }
     else { tourSay.hidden = true; if (window.CSS && CSS.highlights) CSS.highlights.delete("gw-tour"); if (TOUR.water) { WATER.act = TOUR.water.act; WATER.hazel = TOUR.water.hazel; TOUR.water = null; } }
   }
   // (2026-12-05: the tour's buttons and the test hooks each a function of their own, so the 🌰 share counts them as what they are, not as tourOn)

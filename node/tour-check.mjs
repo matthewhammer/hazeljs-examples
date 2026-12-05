@@ -23,7 +23,7 @@ const BODY = `const W = W0, log = W.log, HDH = { fn: W.HN }, hudHz = () => !!HDH
   return { tourWatch };`;
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/HudTour.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "HudTour", text: mod }], tail: "(tourWatch = HudTour.tourWatch)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "HudTour", text: mod }], tail: "(tourWatch = HudTour.tourWatch, tourReset = HudTour.tourReset)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); }
 console.log("compiled HudTour in", Date.now() - t0, "ms");
 let q = 43; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
@@ -59,3 +59,10 @@ if (bad) console.log("first differs at step", first, "\n JS ", A[first].slice(0,
 const shows = A.reduce((n, s) => n + JSON.parse(s)[0].filter(e => e[0] === "tourShow").length, 0), stops = new Set(A.flatMap(s => JSON.parse(s)[5])).size;
 console.log("🧭 the tour's eye: 3000 steps,", shows, "stops shown,", stops, "kinds of stop,", bad ? bad + " DIFFER" : "all the same");
 process.exitCode = bad ? 1 : 0;
+// (2026-12-05, ^ticket(982): the tour's record begun and ended, the page's tourResetJS against HudTour.hz tourReset)
+{ const RJS = new Function("TOUR", "S", app.slice(app.indexOf("  function tourResetJS("), app.indexOf("\n", app.indexOf("  function tourResetJS("))) + "\nreturn tourResetJS;"); let rbad = 0;
+  for (const [on, was] of [[true, false], [false, true], [true, true], [false, false]]) {
+    const mk = () => ({ T: { on: was, shown: new Set(["a", "b"]), queue: ["x"], at: 4, was: { k: 1 }, water: null }, S: { frame: 9, tourSlow: was ? 2 : 0 } }), A = mk(), B = mk();
+    RJS(A.T, A.S)(on); J.value.tourReset(B.T, B.S, on);
+    const j = o => JSON.stringify(o, (k, v) => v instanceof Set ? ["Set", ...v] : v); if (j(A) !== j(B)) { rbad++; console.log("tourReset", on, was, "\n JS " + j(A) + "\n HZ " + j(B)); } }
+  console.log("the tour begun and ended, 4 ways:", rbad ? "DIFFER" : "all the same"); if (rbad) process.exitCode = 1; }

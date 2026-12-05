@@ -40,7 +40,7 @@ const C = [
   ["hollow", "the stair tree's hollow", ["draw/Hollow.hz"], /^drawHollowJS$/],
   ["pointers", "the pointers at the edge of the view, the words floating up, the gnome's swimming marks and the beavers asleep in their lodges", ["draw/Pointers.hz"], /^(edgePointerJS|drawPointersJS|drawWordsJS|drawSwimMarksJS|lodgeBeaversJS)$/],
   ["hud", "the HUD: the overview map and its marks, the banner, the status lines, the cell's words, the air bar, the notes and the 📊 Developer box; the cell's words", ["draw/Hud.hz", "draw/HudText.hz", "draw/HudShare.hz", "draw/HudPerf.hz", "draw/HudMain.hz"], /^(hudMapMarksJS|hudMapJS|hudBannerJS|hudStatusJS|hudCellJS|hudAirJS|hudNotesJS|perfBoxJS|cellWordsJS|hudWordsJS|gemWords|statusWordsJS|shareBubbleJS|drawPerfJS|hazelShareByJS|hazelShareJS|hudJS|popWordJS|toggleMapJS|powerNoteJS)$/],
-  ["tour", "the tour and the speed run's agenda: the tour's eye (each step, the stops it sees) and the agenda above the 📊 box (built with the HUD's part)", ["draw/HudTour.hz", "draw/HudAgenda.hz"], /^(tourWatchJS|agendaDrawJS)$/],
+  ["tour", "the tour and the speed run's agenda: the tour's eye (each step, the stops it sees) and the agenda above the 📊 box (built with the HUD's part)", ["draw/HudTour.hz", "draw/HudAgenda.hz"], /^(tourWatchJS|tourResetJS|agendaDrawJS)$/],
   ["pick", "the diggers' picture", ["draw/Pick.hz"], /^pickJS$/],
   ["clover", "Clover's way to dry land", ["step/Clover.hz"], /^dryLandJS$/],
   ["sprites", "placing the pictures: the trees swaying, opening and falling, the houses opening, the roots, every picture in its bands", ["draw/Sprites.hz"], /^(drawTreeJS|drawHouseJS|drawRootChunksJS|drawSwayingJS|drawSpriteJS|underTree)$/],
@@ -112,7 +112,7 @@ const BASE_CATS = [
   ["input:browser", /^(touchPlace|touchLabels|TOUCH|touchShow|touchSet|touchWant|padSync|padStart|IOS|digButton)$/],
   ["sound:browser", /^(readNote|listen|SPEECH|SND|SAYS_FEMALE|SAYS_MALE)$/], ["files", /^(KEY)$/], ["page", /^(PAGE_VERSION)$/],   // (2026-12-05: the voices' names to choose among the browser's; this browser's storage's prefix)
   ["menus:browser", /^(codeView|P|fsAnchor|heroPicker|fit|unzoom|hudPlace|hudBox|FS|vpMeta|devCap)$/],
-  ["tour:browser", /^(tourCode|tourShow|tourSay|AGENDA|tourButtons|tourEsc)$/], ["checks", /^(testHooks)$/], ["files", /^(stamp)$/], ["glue", /^(heroLook)$/], ["state", /^(TOUR|PAD|DJ)$/], ["glue", /^(musicStep)$/],   // (2026-12-05: each where it belongs: the tour's buttons and its HTML escaping the browser's, the test hooks the checks', a save's time stamp the files', a hero's look handed to the drawing)
+  ["tour:browser", /^(tourCode|tourShow|tourSay|AGENDA|tourButtons|tourEsc)$/], ["checks", /^(testHooks)$/], ["files", /^(stamp)$/], ["glue", /^(heroLook)$/], ["state", /^(TOUR|PAD|DJ)$/], ["glue", /^(musicStep)$/], ["glue", /^(tourReset|restartNow|pauser)$/], ["tour:browser", /^(tourOn)$/], ["menus:browser", /^(fsWrap)$/],   // (2026-12-05: each where it belongs: the tour's buttons and its HTML escaping the browser's, the test hooks the checks', a save's time stamp the files', a hero's look handed to the drawing)
   ["update:browser", /^(frameBody|timedDraw)$/],
   // (the same day, ^ticket(974): what had fallen to helpers, by what it is: the cat level's and dreams' drawing (^ticket(975)), their
   // sleeping and waking (^ticket(976)), placing their things (^ticket(977)), the speed run's level runs (^ticket(978)), their music;

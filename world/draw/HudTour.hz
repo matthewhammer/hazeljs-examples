@@ -88,4 +88,10 @@ let watch : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq)) -> Act(()) = fun (d, s, tour) -
 # ---- the tour's eye (the page's tourWatchJS): nothing without a gnome or with the tour off #
 let tourWatch : Obj(FmOpq) -> Act(()) = fun d ->
   let s <- objOf(d, "s") in let tour <- objOf(d, "tour") in let hg <- has(s, "g") in let on <- has(tour, "on") in
-  if hg && on then watch(d, s, tour) else pure(())
+  if hg && on then watch(d, s, tour) else pure(());
+# the tour begun or ended (2026-12-05, ^ticket(982): the record's part of the page's tourOn): on or off; the world slowed while on; begun, nothing shown yet, the speed run's plan and step first, from the first stop #
+let tourReset : (Obj(FmOpq), Obj(FmOpq), Bool) -> Act(()) = fun (tour, s, on) ->
+  let r <- host("Reflect") in let _ <- call(r, "set", (tour, "on", on)) in let _ <- setNum(s, "tourSlow", (if on then 2. else 0.)) in
+  if !on then pure(()) else
+  (let sh <- objOf(tour, "shown") in let _ <- call(sh, "clear", ()) in let a <- host("Array") in let q <- construct(a, ()) in let _ <- call(q, "push", "plan") in let _ <- call(q, "push", "step") in
+   let _ <- setObj(tour, "queue", q) in let _ <- setNum(tour, "at", 0.) in let ob <- host("Object") in let w <- construct(ob, ()) in setObj(tour, "was", w))

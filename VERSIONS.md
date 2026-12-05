@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.450 (2026-12-05)
+
+- **Gnome world: the tour's record begun and ended in Hazel** (^ticket(982)). When the tour starts or stops, draw/HudTour.hz now sets its record: on or off, the world slowed while it runs, nothing shown yet, the speed run's plan and step first. The page keeps the rest (the buttons' words, the code beside the world, the water's way), and the tour check tries the reset four ways. With the restart, the pause's handle and the full-screen element counted as glue and the browser's, the tour's and the menus' game halves have no JavaScript of their own left.
+
 ## 0.0.449 (2026-12-05)
 
 - **Gnome world: a level's own music in Hazel, and the controller's tables in the data part** (^ticket(981), ^ticket(980)). The dream's and the cat level's music (Dream drift; Spider's tiptoe under the land, Bat-wing boogie over it) is chosen by sound/Dj.hz before the DJ's usual choice, and the music check walks those levels too. The controller's actions, the buttons to teach, the buttons' places, the on-screen marks, the usual layout and the music's tune names are tables in Hazel's data part (43 tables, the same), which now writes negative numbers too. The 🌰 share counts more pieces as what they are: the tour's buttons and HTML escaping and the voices' names are the browser's, the test hooks the checks', a save's time stamp the files', the controller's, the DJ's and the tour's live records the state's.
