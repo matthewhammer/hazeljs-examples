@@ -1954,11 +1954,15 @@
   // pad, the rules run (Hazel's, or their JavaScript twins where asked), the answer put back, timed, and what it tells done; the
   // JavaScript twins as they were. node/drive-check.mjs
   const DVH = { mode: modeOf("drive"), fn: null, ms: 0, err: "", src: null };
-  function driveBuild() { return partBuild(DVH, "step/preamble.hz", "step/Drive.hz", "Drive", "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet)", true, ["gnome", "jelly", "carpet"]); }
+  function driveBuild() { return partsBuild(DVH, [{ pre: "step/preamble.hz", mod: "step/Drive.hz", name: "Drive", tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet)", trim: true, needs: ["gnome", "jelly", "carpet"] },
+      { pre: "step/preamble.hz", mod: "step/Ride.hz", name: "Ride", tail: "(ride = Ride.ride)", trim: true, needs: ["ride"] }]); }   // (2026-12-05, ^ticket(979): Clover's step, step/Ride.hz)
   const driveHz = () => DVH.mode !== "js" && !!DVH.fn;
   let DRIVES = null;
-  const drivesOf = () => DRIVES || (DRIVES = { world: S, snd: SND, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
-    tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); } });
+  const drivesOf = () => DRIVES || (DRIVES = { world: S, get snd() { return SND; }, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
+    tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); },
+    // (2026-12-05, ^ticket(979): Clover's step, step/Drive.hz ride: the tiles' codes, the dig test, the back walls, fixtures and water, the cat level's trees; rideJS as Ride's fallback)
+    code: (c, r) => code(c, r), digSteps: (m, r, t) => digSteps(m, r, t), bg, fix, wat, ww: WW, wh: WH, isCat: () => isCatStyle(), treeAt: (c, r) => treeAt(c, r),
+    ridePreJS: (g, k, c) => rideJS.pre(g, k, c), ridePostJS: (g, k, c, l, w) => rideJS.post(g, k, c, l, w), get noRide() { return Q.has("jsride"); } });
   function gnomeStep(h) {
     // (2026-12-04; Matthew: "the higher parabolas (256x jump and beyond) don't work") a jump 256 times as high leaves the ground at 16
     // times the speed, over three tiles a step, and the gnome's own step sees only the three rows over its head: it took the unseen
@@ -4943,7 +4947,8 @@
     else if (g.ev === 4) hurt("😵 out of breath");
     pickups();
   }
-  function rideStep(h) {
+  function rideStep(h) { if (driveHz() && h) { DVH.fn.ride(drivesOf(), h); return; } rideStepJS(h); }   // (2026-12-05, ^ticket(979): in Hazel, step/Drive.hz ride)
+  function rideStepJS(h) {
     const k = S.keys, R = S.ride, g0 = S.g, keys = { dx: (k.right ? 1 : 0) - (k.left ? 1 : 0), up: !!k.up, down: !!k.down, jump: !!S.jumpQueued, dig: !!k.dig, dash: !!k.dash };   // (2026-12-01: ⇧ dash, Clover three times as fast, hopping higher)
     const c0 = { want: R.want | 0, leapt: !!R.leapt, hop: !!R.hop, leap: !!R.leap, safe: !!R.safe, sx: R.safe ? R.safe.x : 0, sy: R.safe ? R.safe.y : 0, wall: rideWall(g0, keys.dx) };
     const byHazel = !!(h && h.ride_pre) && !Q.has("jsride"), t0 = performance.now();

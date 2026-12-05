@@ -45,7 +45,7 @@ const C = [
   ["clover", "Clover's way to dry land", ["step/Clover.hz"], /^dryLandJS$/],
   ["sprites", "placing the pictures: the trees swaying, opening and falling, the houses opening, the roots, every picture in its bands", ["draw/Sprites.hz"], /^(drawTreeJS|drawHouseJS|drawRootChunksJS|drawSwayingJS|drawSpriteJS|underTree)$/],
   ["tick", "the step: what happens each step and in what order, a faint and its waking, a chimney's smoke", ["step/Tick.hz"], /^(tickJS|driftEarlyJS|driftLateJS)$/],
-  ["drive", "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish and the carpet, the answer put back", ["step/Drive.hz"], /^(gnomeStepJS|jellyStepJS|carpetStepJS)$/],
+  ["drive", "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish, the carpet and Clover, the answer put back", ["step/Drive.hz", "step/Ride.hz"], /^(gnomeStepJS|jellyStepJS|carpetStepJS|rideStepJS|rideNear|rideWall)$/],
   ["mount", "Clover not ridden (her hop out of the water, settling, nibbling, her ears) and the wild bunnies each step", ["step/Mount.hz"], /^(bunniesStepJS)$/],
   ["village", "the villagers each step: their walks and reach, turning to the gnome, the greeting", ["step/Village.hz"], /^(villagersStepJS|villagerMoveJS|villagerReachJS|villagerInitJS)$/],
   ["travel", "through the vortex: what the gnome carries, the level left kept, the level gone to made again or fresh, the gnome at the way out", ["step/Travel.hz"], /^(travelJS|arriveByJS)$/],
@@ -124,7 +124,7 @@ const BASE_CATS = [
   ["glue", /^(gnomeStep0|catStep|travelHzSafe)$/], ["menus:browser", /^(dreamWash)$/], ["glue", /^(prepaintNear|confettoCol|dreamSkyRs|checkerArt|drawWeb|fireflySprite)$/], ["state", /^(MOOD_FS|MOOD_NS|FIREFLY)$/], ["state", /^(darkCv|DREAM_RS)$/], ["rides", /^(carpetAfterTrip)$/],
   ["update", /^(sleepTry|wokeUp)$/],
   // (2026-12-05, ^ticket(978): the level runs in Hazel; their dispatchers glue, the buttons' pressed look the browser's, clearRun the gnome's fast flight's, gnomeStep's)
-  ["glue", /^(levelRunTargets|levelRunStart|levelRunStop|levelRunStep|runCarpetOn|lrHz|arriveBy|portalsStep)$/], ["menus:browser", /^(levelRunButtons)$/], ["update", /^(clearRun)$/],
+  ["glue", /^(levelRunTargets|levelRunStart|levelRunStop|levelRunStep|runCarpetOn|lrHz|arriveBy|portalsStep|rideStep)$/], ["menus:browser", /^(levelRunButtons)$/], ["update", /^(clearRun)$/],
   ["sound", /^(catMusic|dreamMusic|owlHoot|hornStab|bandAt)$/],
   ["glue", /^(songStep|skyPic)$/], ["machinery", /^(hazelStopped)$/],
   // (2026-12-02: the speed run's bot's dispatchers, its part's builder and switch and its hand-over: glue, as every part's; the ⏱ measuring, which drives the page's buttons and

@@ -1,0 +1,86 @@
+# Clover's step, in Hazel (2026-12-05, ^ticket(979); Matthew: "okay -- let's do them", of the rides): the page's rideStep, rideNear and rideWall. Her keys as a pad and her state; the rules' Ride.pre (or the page's rideJS), the gnome's step with the window of tiles she sees, Ride.post; her state back, a splash and why when she will not swim. The second program of the drive part (step/Drive.hz asks the page for her step, which comes here; one program of both overflowed the compile's stack) #
+let objOf : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let numOr : (Obj(TkOpq), String, Float) -> Act(Float) = fun (o, k, d) -> field_or(o, k, d);
+let truthy : Obj(TkOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(TkOpq), String) -> Act(Bool) = fun (o, k) -> let v <- field_or(o, k, false) in truthy(v);
+let setO : (Obj(TkOpq), String, Obj(TkOpq)) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setS : (Obj(TkOpq), String, String) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let setB : (Obj(TkOpq), String, Bool) -> Act(()) = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let now : () -> Act(Float) = fun () -> let pf <- host("performance") in call(pf, "now", ());
+let copy : Obj(TkOpq) -> Act(Obj(TkOpq)) = fun o -> let ob <- host("Object") in let e <- construct(ob, ()) in call(ob, "assign", (e, o));
+let gnomeFrom : (Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (r, g) ->
+  let rg <- objOf(r, "gnome") in let g0 <- copy(rg) in let pk <- has(g, "climbPack") in let _ <- (if pk then setB(g0, "climbPack", true) else pure(())) in pure(g0);
+let stepTimed : (Obj(TkOpq), Float) -> Act(()) = fun (s, t0) ->
+  let t1 <- now(()) in let ms <- objOf(s, "stepMs") in let _ <- call(ms, "push", (use Float in t1 - t0)) in let ln <- numOr(ms, "length", 0.) in
+  if (use Float in ln > 120) then (let _ <- call(ms, "shift", ()) in pure(())) else pure(());
+# ---- Clover's step (2026-12-05, ^ticket(979): was the page's rideStep, rideNear and rideWall). A tile's code as the page makes it (code): its kind in the low four bits, water 16, climbable 32, a shape 64 and up #
+let bit : (Float, Float) -> Bool = fun (v, b) -> (use Float in floor(v / b) - 2 * floor(v / (2 * b)) == 1);
+# ground she could dig just ahead of her, at her feet or her head (the rules' own test, dig_steps of the tile's kind with the gnome's digger): then she does not hop #
+let rideWall : (Obj(TkOpq), Obj(TkOpq), Float) -> Act(Bool) = fun (d, g, dx) ->
+  if (use Float in dx == 0) then pure(false) else
+  (let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let tl <- numOr(g, "tool", 0.) in let c = (use Float in floor(gx / 1000) + dx) in
+   let digs : Float -> Act(Bool) = fun r -> let v <- call(d, "code", (c, r)) in let n <- call(d, "digSteps", ((use Float in v - 16 * floor(v / 16)), r, tl)) in pure(use Float in n > 0) in
+   let a <- digs((use Float in floor((gy - 1) / 1000))) in if a then pure(true) else digs((use Float in floor((gy - 880) / 1000))));
+# a wall of water beside her, up to twelve rows down, stopped by ground: climbed as a wall #
+let wallBy : (Obj(TkOpq), Float, Float, Float) -> Act(Bool) = fun (d, cx, cy, dd) ->
+  let go : Float -> Act(Bool) = fun r -> if (use Float in r > cy + 12) then pure(false) else
+    (let v <- call(d, "code", ((use Float in cx + dd), r)) in
+     if bit(v, 16.) && (use Float in v < 64) then pure(true)
+     else (let lo = (use Float in v - 16 * floor(v / 16)) in if (use Float in r > cy) && (use Float in lo >= 1) && (use Float in lo <= 10) then pure(false) else go((use Float in r + 1)))) in
+  go((use Float in cy - 1));
+# a tile as she sees it: a wall beside her climbed; what she climbs is dug earth, ladders, stairs and hatches (and on the cat level any tree), not other climbable things #
+let rideTile : (Obj(TkOpq), Float, Float, Bool, Bool, Float, Float) -> Act(Float) = fun (d, c, r, wl, wr, cx, cy) ->
+  if (((use Float in c == cx - 1) && wl) || ((use Float in c == cx + 1) && wr)) && (use Float in r <= cy) then pure(10.) else
+  (let v <- call(d, "code", (c, r)) in
+   if (use Float in v < 64) && bit(v, 32.) then
+   (let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let inside = (use Float in c >= 0 && r >= 0 && c < ww && r < wh) in
+    let mine <- (if inside then (let i = (use Float in r * ww + c) in let bg <- objOf(d, "bg") in let fx <- objOf(d, "fix") in let r2 <- host("Reflect") in let b <- call(r2, "get", (bg, i)) in let f <- call(r2, "get", (fx, i)) in
+       pure((use Float in b == 1) || (use Float in f == 1) || (use Float in f == 3) || (use Float in f == 5))) else pure(false)) in
+    if mine then pure(v) else (let cat <- call(d, "isCat", ()) in let tree <- (if cat then call(d, "treeAt", (c, r)) else pure(false)) in pure(if tree then v else (use Float in v - 32))))
+   else pure(v));
+let rideNear : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, s, g) ->
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let cx = (use Float in floor(gx / 1000)) in let cy = (use Float in floor((gy - 1) / 1000)) in
+  let rd <- objOf(s, "ride") in let ge <- has(g, "gear") in let lp <- has(rd, "leap") in let sw <- has(g, "swim") in let un <- has(g, "under") in let looks = !ge && !lp && !sw && !un in
+  let wl <- (if looks then wallBy(d, cx, cy, (use Float in 0 - 1)) else pure(false)) in let wr <- (if looks then wallBy(d, cx, cy, 1.) else pure(false)) in
+  let row : Float -> Act(Float) = fun r -> let a <- rideTile(d, (use Float in cx - 1), r, wl, wr, cx, cy) in let b <- rideTile(d, cx, r, wl, wr, cx, cy) in let c <- rideTile(d, (use Float in cx + 1), r, wl, wr, cx, cy) in pure(use Float in a + 512 * b + 262144 * c) in
+  let r0 <- row((use Float in cy - 3)) in let r1 <- row((use Float in cy - 2)) in let r2 <- row((use Float in cy - 1)) in let r3 <- row(cy) in let r4 <- row((use Float in cy + 1)) in
+  pure(obj((cx = cx, cy = cy, r0 = r0, r1 = r1, r2 = r2, r3 = r3, r4 = r4)));
+# her state as the rules take it, and her keys as a pad: the jump queued, digging wherever it is pressed, the dash #
+let rideIn : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(Obj(TkOpq)) = fun (d, s, g) ->
+  let k <- objOf(s, "keys") in let r <- has(k, "right") in let l <- has(k, "left") in let dx = (use Float in (if r then 1 else 0) - (if l then 1 else 0)) in
+  let up <- has(k, "up") in let dn <- has(k, "down") in let jq <- has(s, "jumpQueued") in let dg <- has(k, "dig") in let ds <- has(k, "dash") in
+  let rd <- objOf(s, "ride") in let w0 <- numOr(rd, "want", 0.) in let mt <- host("Math") in let want <- call(mt, "trunc", w0) in
+  let lt <- has(rd, "leapt") in let hp <- has(rd, "hop") in let lp <- has(rd, "leap") in let sf <- has(rd, "safe") in
+  let sx <- (if sf then (let o <- objOf(rd, "safe") in numOr(o, "x", 0.)) else pure(0.)) in let sy <- (if sf then (let o <- objOf(rd, "safe") in numOr(o, "y", 0.)) else pure(0.)) in
+  let wall <- rideWall(d, g, dx) in
+  pure(obj((keys = obj((dx = dx, up = up, down = dn, jump = jq, dig = dg, dash = ds)), c0 = obj((want = want, leapt = lt, hop = hp, leap = lp, safe = sf, sx = sx, sy = sy, wall = wall)))));
+# the water reached her safe place: none then #
+let safeWet : (Obj(TkOpq), Obj(TkOpq)) -> Act(Bool) = fun (d, rd) ->
+  let sf <- has(rd, "safe") in if !sf then pure(false) else
+  (let o <- objOf(rd, "safe") in let x <- numOr(o, "x", 0.) in let y <- numOr(o, "y", 0.) in let c = (use Float in floor(x / 1000)) in let r = (use Float in floor((y - 450) / 1000)) in
+   let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+   if (use Float in c >= 0 && r >= 0 && c < ww && r < wh) then (let wt <- objOf(d, "wat") in let r2 <- host("Reflect") in let w <- call(r2, "get", (wt, (use Float in r * ww + c))) in pure(use Float in w >= 0.5)) else pure(false));
+# her state back from the rules; out of water without her kit, a splash and why #
+let rideOut : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, s, b) ->
+  let rd <- objOf(s, "ride") in let c <- objOf(b, "clover") in let put2 = fun k -> (let v <- objOf(c, k) in setO(rd, k, v)) in
+  let _ <- put2("want") in let _ <- put2("leapt") in let _ <- put2("hop") in let _ <- put2("leap") in let sf <- has(c, "safe") in
+  let _ <- (if sf then (let x <- numOr(c, "sx", 0.) in let y <- numOr(c, "sy", 0.) in setO(rd, "safe", obj((x = x, y = y)))) else (let j <- host("JSON") in let n <- call(j, "parse", "null") in setO(rd, "safe", n))) in
+  let bk <- has(b, "back") in
+  if bk then (let snd <- objOf(d, "snd") in let sn <- truthy(snd) in let _ <- (if sn then (let _ <- call(snd, "splash", ()) in pure(())) else pure(())) in
+    let t <- now(()) in setO(s, "banner", obj((text = "🐇 Clover won't swim without her diving kit 🤿", t = t)))) else pure(());
+let rideAfter : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, g) ->
+  let ev <- numOr(g, "ev", 0.) in let dc <- numOr(g, "dc", 0.) in let snd <- objOf(d, "snd") in let sn <- truthy(snd) in
+  let _ <- (if (use Float in ev == 1) && (use Float in dc >= 0) then (let dr <- numOr(g, "dr", 0.) in let _ <- call(d, "digOut", (dc, dr)) in pure(()))
+    else if (use Float in ev == 3) && sn then (let _ <- call(snd, "splash", ()) in pure(()))
+    else if (use Float in ev == 4) then (let _ <- call(d, "hurt", "😵 out of breath") in pure(()))
+    else pure(())) in
+  let _ <- call(d, "pickups", ()) in pure(());
+let ride : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let g0 <- objOf(s, "g") in let ki <- rideIn(d, s, g0) in let keys <- objOf(ki, "keys") in let c0 <- objOf(ki, "c0") in
+  let hp <- has(h, "ride_pre") in let no <- has(d, "noRide") in let by = hp && !no in let t0 <- now(()) in
+  let a <- (if by then call(h, "ride_pre", (g0, keys, c0)) else call(d, "ridePreJS", (g0, keys, c0))) in let _ <- setB(s, "jumpQueued", false) in
+  let n <- rideNear(d, s, g0) in let pad <- objOf(a, "pad") in let g1 <- call(h, "step", (g0, n, pad)) in let g <- copy(g1) in
+  let rd <- objOf(s, "ride") in let wet <- safeWet(d, rd) in let cl <- objOf(a, "clover") in let lp <- has(a, "leap") in
+  let b <- (if by then call(h, "ride_post", (g, keys, cl, lp, wet)) else call(d, "ridePostJS", (g, keys, cl, lp, wet))) in
+  let _ <- stepTimed(s, t0) in let _ <- setS(s, "rideBy", (if by then "Hazel" else "JS")) in
+  let g2 <- gnomeFrom(b, g0) in let _ <- rideOut(d, s, b) in let _ <- setO(s, "g", g2) in rideAfter(d, g2)

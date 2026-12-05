@@ -19,18 +19,25 @@ let clock = 0; Object.defineProperty(globalThis, "performance", { value: { now: 
 const BODY = `const catHero = () => false, sleepTry = () => false; const log = W0.log, S = W0.S, Q = W0.Q, SND = W0.SND; const digOK = () => S.level === "1";
   const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a)]); return f ? f(...a) : undefined; };
   const near = rec("near", g => ({ cx: Math.floor(g.x / 1000), cy: 3 })), nearWide = rec("nearWide", g => ({ wide: Math.floor(g.x / 1000) }));
-  const digOut = rec("digOut"), hurt = rec("hurt"), pickups = rec("pickups"), jellyPulsed = rec("jellyPulsed"), rideStep = rec("rideStep");
+  const digOut = rec("digOut"), hurt = rec("hurt"), pickups = rec("pickups"), jellyPulsed = rec("jellyPulsed");
+  // (2026-12-05, ^ticket(979): Clover's step, both ways: the page's rideStep, rideNear, rideWall and rideJS against Drive.hz ride; the tiles' codes, the dig test and the trees written down)
+  const WW = 200, WH = 100, B_DUG = 1, F_LADDER = 1, F_STAIR = 3, F_HATCH = 5, inside = (c, r) => c >= 0 && c < WW && r >= 0 && r < WH, at = (c, r) => r * WW + c;
+  const bg = new Uint8Array(WW * WH).map((_, i) => i % 5 === 0 ? 1 : 0), fix = new Uint8Array(WW * WH).map((_, i) => [0, 1, 0, 3, 5, 0, 2][i % 7]), wat = new Float32Array(WW * WH).map((_, i) => i % 3 === 0 ? 0.7 : 0);
+  const code = rec("code", (c, r) => ((c * 7 + r * 13) % 128 + 128) % 128), digSteps = rec("digSteps", (m, r, t) => (m + r + (t | 0)) % 3), treeAt = rec("treeAt", (c, r) => (c + r) % 4 === 0), isCatStyle = () => S.level === "3";
   const tailJS = rec("tailJS", W0.tail("js")), jellyJS = rec("jellyJS", W0.jelly("js")), flyJS = rec("flyJS", W0.fly("js"));
   const DVH = { fn: DV, mode: DV ? "act" : "js" }; const driveHz = () => !!DVH.fn;
-  ${grab(/  let DRIVES = null;\n  const drivesOf = [^\n]*\n[^\n]*\n/)}  const FAST_FALL = { vy: 200 }, openSky = () => false;
+  ${grab(/  let DRIVES = null;\n  const drivesOf = [\s\S]*?\}\);\n/)}${grab(/  function rideStep\(h\) [^\n]*\n/)}${fn("rideStepJS")}${fn("rideNear")}${grab(/  const rideWall = [^\n]*\n[^\n]*\n/)}${grab(/  const rideJS = \{[\s\S]*?\n  \};\n/)}  const FAST_FALL = { vy: 200 }, openSky = () => false;
 ${fn("gnomeStep")}${grab(/  function gnomeStep0\(h\) [^\n]*\n/)}${fn("gnomeStepJS")}
   ${grab(/  function jellyStep\(h\) [^\n]*\n/)}${fn("jellyStepJS")}${grab(/  function carpetStep\(h\) [^\n]*\n/)}${fn("carpetStepJS")}
   return { gnomeStep };`;
 const page = (DV, W0) => new Function("DV", "W0", BODY)(DV, W0);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Drive.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Drive", text: mod }], tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet)" });
-if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
+const rmod = fs.readFileSync(new URL("step/Ride.hz", ROOT), "utf8");
+const J1 = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Drive", text: mod }], tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet)" });
+const J2 = Hazel.jitProgram({ preamble: preambleFor(pre, rmod), modules: [{ name: "Ride", text: rmod }], tail: "(ride = Ride.ride)" });   // (2026-12-05, ^ticket(979): Clover's step, the part's second program)
+for (const J of [J1, J2]) if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
+const J = { value: { ...J1.value, ...J2.value } };
 console.log("compiled in", Date.now() - t0, "ms");
 // the rules: answers from what they are given, each its own way, so a call with other arguments shows
 const evs = [0, 0, 1, 3, 4, 5, 0, 2];
@@ -45,17 +52,19 @@ const run = DV => {
   const log = [], rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a)]); return f(...a); };
   const W = { log, Q: new Set(), SND: { splash: () => log.push(["splash"]), low: () => log.push(["low"]) }, tail: stepWho => tailR("tailJS"), jelly: () => jellyR("jellyJS"), fly: () => flyR("flyJS"),
     S: { g: { x: 5000, y: 3000, face: 1, climbPack: false, gear: false, tool: 1, kit: 0 }, keys: { left: false, right: false, up: false, down: false, dig: false, dash: false }, jumpQueued: false, level: "1", stepMs: [],
-      tail: { on: false, meter: 3 }, jelly: { on: false }, carpet: { on: false, vx: 0 }, ride: { on: false } } };
+      tail: { on: false, meter: 3 }, jelly: { on: false }, carpet: { on: false, vx: 0 }, ride: { on: false, want: 0, leapt: false, hop: false, leap: false, safe: null } } };
   const P = page(DV, W), S = W.S, out = [];
-  const h = { step: rec("h.step", stepR("hz")), tail: rec("h.tail", tailR("hz")), jelly: rec("h.jelly", jellyR("hz")), fly: rec("h.fly", flyR("hz")) };
+  const ridePre = (g, k, c) => ({ pad: { dx: k.dx * 2, up: k.up, down: k.down, jump: k.jump || c.wall, dig: k.dig, dash: false }, leap: k.up && !!g.ground, clover: { ...c, want: c.want + 1 } });
+  const ridePost = (g, k, c, leap, wet) => ({ gnome: { ...g, vy: leap ? -360 : g.vy }, clover: { want: c.want % 40, leapt: leap, hop: !leap && k.dx !== 0, leap, safe: !wet && g.x % 2 === 0, sx: g.x, sy: g.y }, back: wet && g.x % 3 === 0 });
+  const h = { step: rec("h.step", stepR("hz")), tail: rec("h.tail", tailR("hz")), jelly: rec("h.jelly", jellyR("hz")), fly: rec("h.fly", flyR("hz")), ride_pre: rec("h.ride_pre", ridePre), ride_post: rec("h.ride_post", ridePost) };
   const hNoTail = { step: h.step, jelly: h.jelly, fly: h.fly };
   for (let i = 0; i < 700; i++) {
     clock += 16.5;
     const r = rnd(); const k = S.keys; k.left = r < 0.3; k.right = r > 0.6; k.up = rnd() < 0.3; k.down = rnd() < 0.2; k.dig = rnd() < 0.25; k.dash = rnd() < 0.3; S.jumpQueued = rnd() < 0.2;
-    if (i % 50 === 0) S.level = ["1", "2", "1"][(i / 50) % 3];
-    if (i % 97 === 10) S.tail.on = !S.tail.on; if (i % 131 === 30) S.jelly.on = !S.jelly.on; if (i % 113 === 60) S.carpet.on = !S.carpet.on; if (i % 173 === 90) S.ride.on = !S.ride.on;
+    if (i % 50 === 0) S.level = ["1", "2", "1", "3"][(i / 50) % 4];
+    if (i % 97 === 10) S.tail.on = !S.tail.on; if (i % 131 === 30) S.jelly.on = !S.jelly.on; if (i % 113 === 60) S.carpet.on = !S.carpet.on; if (i % 43 === 20) S.ride.on = !S.ride.on; if (i % 61 === 7) { S.g.gear = !S.g.gear; S.ride.leap = !S.ride.leap; }
     if (i % 89 === 5) S.g.climbPack = !S.g.climbPack; if (i === 300) S.jelly = null; if (i === 360) S.jelly = { on: true, vx: 2, face: -1 };
-    if (i === 450) S.tail = { on: true }; if (i % 211 === 100) { if (W.Q.has("jstail")) W.Q.clear(); else ["jstail", "jsjelly", "jsfly"].forEach(x => W.Q.add(x)); }
+    if (i === 450) S.tail = { on: true }; if (i % 211 === 100) { if (W.Q.has("jstail")) W.Q.clear(); else ["jstail", "jsjelly", "jsfly", "jsride"].forEach(x => W.Q.add(x)); }
     P.gnomeStep(i % 7 === 3 ? hNoTail : h);
     out.push(JSON.stringify(S));
   }

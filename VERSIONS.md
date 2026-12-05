@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.447 (2026-12-05)
+
+- **Gnome world: Clover's step in Hazel** (^ticket(979)). Riding Clover, her step is step/Ride.hz, a second program of the drive part: her keys and state, the rules' own Ride.pre and Ride.post round the gnome's step, the window of tiles she sees (a wall of water beside her climbed; dug earth, ladders, stairs and hatches climbed, and on the cat level any tree), the ground ahead she digs rather than hops into, and her refusal to swim without the diving kit. The drive check now rides her too, on the cat level as well: 700 steps and 4,072 calls the same both ways.
+
 ## 0.0.446 (2026-12-05)
 
 - **Gnome world: the level runs' targets never come back null** (^ticket(985)). Hazel's library turns an empty array a compiled part answers into null (a fix is on the trial branch trial/985-obj-arrays); the page's levelRunTargets now gives an empty list then. The blocks check builds the level runs' two modules plainly only: in blocks of eight they took minutes, and the page never builds them so (^ticket(986)).
