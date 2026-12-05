@@ -108,5 +108,46 @@ let tentBeds : (Obj(TakeFx), [Float]) -> Act(()) = fun (fx, xs) ->
       let _ <- call(bs, "push", obj((kind = "tent", x0 = (use Float in x - 0.9), x1 = (use Float in x + 0.9), y = r, tx = x))) in tentBeds(fx, more))
   | [] => pure(())
   end;
-let beds : (Obj(TakeFx), [Float], [Float]) -> Act(()) = fun (fx, ts, xs) -> let _ <- houseBeds(fx, ts) in let _ <- tentBeds(fx, xs) in pure(())
+let beds : (Obj(TakeFx), [Float], [Float]) -> Act(()) = fun (fx, ts, xs) -> let _ <- houseBeds(fx, ts) in let _ <- tentBeds(fx, xs) in pure(());
+
+# ---- (^ticket(977)) the dreams' constellations (the page's starsOf): between each two groups of rings with room for it, the next constellation in turn, centred, its stars over the lowest land under it; left out if any star would be in the ground or in water #
+let endOf : Obj(DlGroup) -> Act(Float) = fun g -> let r <- host("Reflect") in call(r, "get", (g, "end"));
+# The table, flat: each constellation its count of stars, then each star's place across and up #
+let dropF : ([Float], Float) -> [Float] = fun (xs, n) -> use Float in if n <= 0 then xs else (case xs | _ :: more => dropF(more, n - 1) | [] => [] end);
+let constAt : ([Float], Float) -> [Float] = fun (cs, i) -> use Float in if i <= 0 then cs else (case cs | np :: more => constAt(dropF(more, np * 2), i - 1) | [] => [] end);
+let widest : ([Float], Float, Float) -> Float = fun (ps, np, m) -> use Float in if np < 1 then m else (case ps | px :: _ :: more => widest(more, np - 1, float_max(m, px)) | _ => m end);
+let landUnder : (Obj(TakeFx), Float, Float, Float) -> Act(Float) = fun (fx, c, c1, m) ->
+  if (use Float in c > c1) then pure(m) else (let t <- topOf(fx, c) in landUnder(fx, (use Float in c + 1), c1, (use Float in float_min(m, t))));
+let starsOpen : (Bytes, Floats32, Float, Float, [Float], Float, Float, Float) -> Act(Bool) = fun (mat, wat, ww, wh, ps, np, x0, land) ->
+  if (use Float in np < 1) then pure(true) else (case ps
+  | px :: up :: more => (let c = (use Float in floor(x0 + px)) in let r = (use Float in floor(land - 2.2 - up)) in
+      let ok <- (if (use Float in r < 0) then pure(use Float in c >= 0 && c < ww) else openAt(mat, wat, ww, wh, c, r)) in
+      if ok then starsOpen(mat, wat, ww, wh, more, (use Float in np - 1), x0, land) else pure(false))
+  | _ => pure(true)
+  end);
+let starsPut : (Obj(TakeFx), [Float], Float, Float, Float, Float) -> Act(()) = fun (fx, ps, np, j, x0, land) ->
+  if (use Float in j >= np) then pure(()) else (case ps
+  | px :: up :: more => (let ss <- call(fx, "starsNew", ()) in let _ <- call(ss, "push", obj((x = (use Float in x0 + px), y = (use Float in land - 2.2 - up), j = j, taken = false, at = 0.))) in
+      starsPut(fx, more, np, (use Float in j + 1), x0, land))
+  | _ => pure(())
+  end);
+let constPlace : (Obj(TakeFx), Obj(DlGroup), Obj(DlGroup), [Float], Float, Float, Float, Float, Bytes, Floats32) -> Act(Float) = fun (fx, g1, g2, cs, ncs, n, ww, wh, mat, wat) ->
+  let e <- endOf(g1) in let c2 <- get(field(g2, "c")) in let a = (use Float in e + 1.5) in let b = (use Float in c2 - 1.5) in
+  let ci = (use Float in n - floor(n / ncs) * ncs) in
+  (case constAt(cs, ci)
+  | np :: ps => (let wide = widest(ps, np, (use Float in 0 - 1)) in
+      if (use Float in b - a < wide + 1) then pure(n) else
+        (let x0 = (use Float in (a + b - wide) / 2) in let t0 <- topOf(fx, (use Float in floor(x0))) in let land <- landUnder(fx, (use Float in floor(x0) + 1), (use Float in ceil(x0 + wide)), t0) in
+          let ok <- starsOpen(mat, wat, ww, wh, ps, np, x0, land) in
+          if ok then (let _ <- call(fx, "starsFresh", ()) in let _ <- starsPut(fx, ps, np, 0., x0, land) in let _ <- call(fx, "constAdd", (ci, n)) in pure(use Float in n + 1)) else pure(n)))
+  | [] => pure(n)
+  end);
+let constsFrom : (Obj(TakeFx), [Obj(DlGroup)], [Float], Float, Float, Float, Float, Bytes, Floats32) -> Act(()) = fun (fx, gs, cs, ncs, n, ww, wh, mat, wat) ->
+  case gs
+  | g1 :: g2 :: more => (let n2 <- constPlace(fx, g1, g2, cs, ncs, n, ww, wh, mat, wat) in constsFrom(fx, g2 :: more, cs, ncs, n2, ww, wh, mat, wat))
+  | _ => pure(())
+  end;
+# The groups, the table (flat) and its count, the world #
+let constsPlace : (Obj(TakeFx), [Obj(DlGroup)], [Float], Float, Float, Float, Bytes, Floats32) -> Act(()) = fun (fx, gs, cs, ncs, ww, wh, mat, wat) ->
+  let _ <- constsFrom(fx, gs, cs, ncs, 0., ww, wh, mat, wat) in pure(())
 

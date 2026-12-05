@@ -24,6 +24,8 @@ const build = (pre, name, text, tail) => { try { return Hazel.jitProgram({ pream
 const okOf = r => !!(r && r.ok && r.compiled);
 // (2026-12-02: each module built as the page builds it: its preamble trimmed to the types it names where the page's partBuild trims it)
 const PAGE_TRIM = new Map([...app.matchAll(/partBuild\(\w+, "[^"]+", "([^"]+)", "[^"]+", "[^"]*", (true|false)/g)].map(m => [m[1], m[2] === "true"]));
+// (2026-12-05, ^ticket(977): and each module of a part built of several, partsBuild's { mod, ..., trim }: make/Dreamland.hz is built untrimmed, on its own preamble)
+for (const m of app.matchAll(/mod: "([^"]+)"[^}]*?trim: (true|false)/g)) PAGE_TRIM.set(m[1], m[2] === "true");
 // (2026-12-02: and each program of a part of several, partsBuild's { pre, mod, name, tail, trim })
 for (const m of app.matchAll(/mod: "([^"]+)", name: "[^"]+", tail: "[^"]*", trim: (true|false)/g)) PAGE_TRIM.set(m[1], m[2] === "true");
 const sets = [["draw", "draw/preamble.hz", true], ["make", "make/preamble.hz", true], ["step", "step/preamble.hz", false]];

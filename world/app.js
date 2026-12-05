@@ -1291,7 +1291,7 @@
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
       { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)", trim: true, needs: ["great2", "villageA", "villageB", "pods"] },
       { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
-      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween, catMask = Dreamland.catMask, beds = Dreamland.beds)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween", "catMask", "beds"] },   // (2026-12-05, ^ticket(977))
+      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween, catMask = Dreamland.catMask, beds = Dreamland.beds, constsPlace = Dreamland.constsPlace)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween", "catMask", "beds", "constsPlace"] },   // (2026-12-05, ^ticket(977))
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
   }
@@ -1388,7 +1388,8 @@
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
     random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
-    groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers, bedsNew: () => BEDS_NEW,   // (^ticket(977): make/Dreamland.hz's)
+    groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers, bedsNew: () => BEDS_NEW, starsFresh: () => { STARS_TMP = []; }, starsNew: () => STARS_TMP,
+    constAdd: (ci, k) => { const C = CONSTELLATIONS[ci], stars = STARS_TMP; CONSTS_NEW.push({ C, stars, k, done: false, at: 0, n: stars.length, title: C.icon + " " + C.name[0].toUpperCase() + C.name.slice(1) }); },   // (^ticket(977): make/Dreamland.hz's)
     zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, gnomeFace: () => (S.g && S.g.face) || 1, gnomeTo: (x, y) => { S.g = { ...S.g, x, y, vx: 0, vy: 0 }; },
     gnomeWake: (x, y, face) => { S.g = { ...S.g, x, y, vx: 0, vy: 0, face }; S.cam.set = false; }, sleepBusy: () => !!(S.faintAt || BOT.on || (S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)), sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
     dreamTo: (from, kind) => { const D = (levelOf(from) || {}).dreams || {}, to = D[kind === "tent" ? "out" : "house"]; return to && levelOf(to) ? to : ""; },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
@@ -6031,8 +6032,11 @@
     { name: "Cassiopeia", icon: "👑", pts: [[0, 2.4], [1.1, 0.8], [2.2, 1.9], [3.3, 0.4], [4.4, 2.2]], lines: [[0, 1], [1, 2], [2, 3], [3, 4]] },
     { name: "Orion", icon: "🏹", pts: [[0.2, 2.6], [2.6, 2.4], [1.0, 1.3], [1.4, 1.25], [1.8, 1.2], [0.4, 0], [2.4, 0.1]], lines: [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]] },
     { name: "the Cat", icon: "🐱", pts: [[0, 1.4], [0.5, 2.6], [1.1, 1.9], [2.1, 1.9], [2.7, 2.6], [3.2, 1.4], [1.6, 0.2]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0]] }];
+  let CONSTS_NEW = null, STARS_TMP = null, CONST_FLAT = null;
   function starsOf(groups) {
     const out = []; let n = 0;
+    if (makeHz() && MKH.fn.constsPlace) { CONST_FLAT = CONST_FLAT || CONSTELLATIONS.flatMap(C => [C.pts.length, ...C.pts.flat()]); CONSTS_NEW = out;   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz constsPlace)
+      try { MKH.fn.constsPlace(FX, groups, CONST_FLAT, CONSTELLATIONS.length, WW, WH, mat, wat); } finally { CONSTS_NEW = null; STARS_TMP = null; } return out; }
     for (let i = 0; i + 1 < groups.length; i++) { const a = groups[i].end + 1.5, b = groups[i + 1].c - 1.5, C = CONSTELLATIONS[n % CONSTELLATIONS.length], wide = Math.max(...C.pts.map(p => p[0]));
       if (b - a < wide + 1) continue;
       const x0 = (a + b - wide) / 2; let land = 1e9; for (let c = Math.floor(x0); c <= Math.ceil(x0 + wide); c++) land = Math.min(land, top[c]);

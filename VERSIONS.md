@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.438 (2026-12-05)
+
+- **Gnome world: the dreams' constellations placed by Hazel** (^ticket(977)). make/Dreamland.hz constsPlace: between each two groups of rings with room for it, the next constellation in turn, centred, its stars over the lowest land under it, left out if any star would be in the ground or in water (the table handed over flat, made once; each constellation's own entry and title the page's). Checked in Node against the page's starsOf: 257 constellations over 8 worlds and every doubling of the jump, the same. And the blocks check now builds each module of a part made of several as the page does, trimmed or not (0.0.436's check had trimmed make/Dreamland.hz's own preamble, which the page does not).
+
 ## 0.0.437 (2026-12-05)
 
 - **Gnome world: the cat level's climbable trees and the beds placed by Hazel** (^ticket(977)). make/Dreamland.hz catMask marks every grown tree of the cat level climbable, its trunk and an oval about its crown, on the trees' mask; beds finds the beds of a level with beds, each house's along its floor and each tent's over the land. Checked in Node against the page's own (dreamland-check: 8 worlds, every tile of the mask and every bed the same), and in the game the cat level's mask the same either way (10,933 tiles).
