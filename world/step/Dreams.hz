@@ -164,4 +164,8 @@ let wokeUp : (Obj(TakeFx), Obj(DrSleeper), Obj(DrSleep), Bool, String, Float) ->
   if ph == "dream" && fromDream && lv == to then wakeIn(fx, w, z, night) else pure(());
 # a trip out of a dream, while dreaming, goes home instead: to where the gnome fell asleep (home), quietly, no welcome card (quietTravel) (2026-12-05, ^ticket(977): was the page's dreamWay) #
 let dreamWay : (Obj(DrSleeper), String, String, Bool, Bool, String) -> Act(String) = fun (w, phase, home, fromDream, homeOk, to) ->
-  let back = phase == "dream" && fromDream && homeOk in let r <- host("Reflect") in let _ <- call(r, "set", (w, "quietTravel", back)) in pure(if back then home else to)
+  let back = phase == "dream" && fromDream && homeOk in let r <- host("Reflect") in let _ <- call(r, "set", (w, "quietTravel", back)) in pure(if back then home else to);
+# a trip leaves no dream to come back to: every dream level's kept world forgotten (the page's S.away, by level; its levels handed over, as a list a host call answers with does not come back one) (2026-12-05, ^ticket(976): was the page's forgetDreams) #
+let forgetDreams : (Obj(TakeFx), Obj(TakeFx), [String]) -> Act(()) = fun (fx, away, keys) ->
+  let drop : [String] -> Act(()) = fun ks -> case ks | [] => pure(()) | k :: more => (let d <- call(fx, "isDream", k) in let r <- host("Reflect") in let _ <- (if d then (let _ <- call(r, "deleteProperty", (away, k)) in pure(())) else pure(())) in drop(more)) end in
+  drop(keys)

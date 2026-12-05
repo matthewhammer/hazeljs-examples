@@ -1342,7 +1342,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
+      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay, forgetDreams = Dreams.forgetDreams)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1369,7 +1369,7 @@
   function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk, search = Bot.search)", false, ["headway", "steer", "digCount", "digChunk", "search"]); }
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
-  const FX = { rand: () => rand(),
+  const FX = { rand: () => rand(), isDream: k => !!(levelOf(k) || {}).dream,
     // (2026-12-02, Hazel making its own objects (obj): the page's lists it adds to, and the world it writes a banner on)
     words: () => words, partsList: () => S.parts, confettiList: () => S.confetti, confettiN: () => S.confetti.length, beamsList: () => S.beams, leavesList: () => S.leaves, world: () => S, smokeList: () => S.smoke,
     // (2026-12-02: the things to find, draw/Items.hz: the page's own pictures it calls, on the canvas as Hazel has left it)
@@ -2489,8 +2489,10 @@
     powerNote: (k, label, banner) => powerNote(k, { label, banner }), consoleError: m => console.error(m) });
   function travel(to) { const from = S.level, boost = S.jumpBoost | 0, sleep = S.sleep, tro = S.trophies; to = dreamWay(from, to); if (travelHz() && TRAVEL_HZ_OK) travelHzSafe(to); else travelJS(to); S.jumpBoost = boost; S.sleep = sleep; S.trophies = tro || {}; arriveBy(from, to); wokeUp(from, to); forgetDreams(); carpetAfterTrip(); }
   // (2026-12-04, ^ticket(965); Matthew's Firefox froze for seconds going from the cat level into the flying level, then ran out of
-  // memory: Hazel's travel took 13 s and threw there, the page's 0.3 s. Every trip by the page's travelJS till Travel.hz is found out)
-  const TRAVEL_HZ_OK = Q.has("travelhz");   // (2026-12-04: arriveBy, out by the doorway that leads back)
+  // memory: Hazel's travel took 13 s and threw there, the page's 0.3 s. Its cause was the HUD's powerNote handed a null (0.0.442), not
+  // Travel.hz: 2026-12-05, with every part in Hazel, seven trips among levels 1, 2 and 3 by Hazel's travel each 0.09-0.12 s, none thrown,
+  // the heap near 0.2 GB; by the page's, 0.12-0.28 s. So Hazel's again, as before; ?travelhz=0 for the page's)
+  const TRAVEL_HZ_OK = Q.get("travelhz") !== "0";   // (2026-12-04: arriveBy, out by the doorway that leads back)
   // (2026-12-04) Through by Hazel, and if that throws (its stack ran out restoring a level kept from a trip to M's cat level, with
   // all Hazel: "Stack_overflow"), the world as it was before the trip put back and the trip made again by the page's travelJS
   // (and no snapshot kept for it: with five levels, a whole world's copy on every trip was memory a long game could not spare;
@@ -5818,7 +5820,8 @@
     if (carpetHits(g.x / 1000, y)) { C.on = false; C.vx = C.vy = 0; return; }
     C.vx = C.vy = 0; S.g = { ...g, y: Math.round(y * 1000), vx: 0, vy: 0, ground: false, climb: false };
   }
-  function forgetDreams() { for (const k of Object.keys(S.away || {})) if ((levelOf(k) || {}).dream) delete S.away[k]; }
+  function forgetDreams() { if (takesHz() && TKH.fn.forgetDreams) { if (S.away) TKH.fn.forgetDreams(FX, S.away, Object.keys(S.away)); return; } forgetDreamsJS(); }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz forgetDreams)
+  function forgetDreamsJS() { for (const k of Object.keys(S.away || {})) if ((levelOf(k) || {}).dream) delete S.away[k]; }
   function wokeUp(from, to) {
     if (takesHz() && TKH.fn.wokeUp && S.sleep && S.g) { TKH.fn.wokeUp(FX, S, S.sleep, !!(levelOf(from) || {}).dream, to, NIGHT); return; }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz wokeUp)
     S.quietTravel = false; const Z = S.sleep; if (!Z || Z.phase !== "dream" || !(levelOf(from) || {}).dream || S.level !== to || !S.g) return;

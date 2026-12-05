@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.444 (2026-12-05)
+
+- **Gnome world: Hazel's travel between levels is back on** (^ticket(965)). It was turned off on 12-04 when the trip from the cat level to the flying level crashed Matthew's browser; that crash was the HUD's powerNote handed a null (fixed in 0.0.442), not Travel.hz. On the live page with every part in Hazel, seven trips among levels 1, 2 and 3 by Hazel's travel took 0.09-0.12 s each, with none thrown and the heap near 0.2 GB; the page's own took 0.12-0.28 s. `?travelhz=0` takes the page's.
+- **Gnome world: the update's last helpers** (^ticket(976)). A trip's forgetting of the dreams' kept worlds is in step/Dreams.hz (forgetDreams; the dreams check now tries it too). The few left, which only the page's own hand-over and drawing call (the beds' sign, the sleeper's look, the felled trees' view) or which keep the water's wake grid, are counted with those, so the update's game half is all Hazel.
+
 ## 0.0.443 (2026-12-05)
 
 - **Gnome world: the making and the tables all Hazel** (^ticket(977)). The last of the world's making the page did itself is in make/Build.hz: the plan lowered by a hand-made level's depth, a level's other doorways placed, and, in a level with no digging, the gems and diggers' things and whatever is buried left out. The way out of a dream (home, quietly, while dreaming) is in step/Dreams.hz. The constellations, the level runs, the cats' coats, the old beards and the fast fall's speed are tables in Hazel's data part, like the rest. The making and the data now have no JavaScript of their own left but their twins, and the build, dreams, dreamland, data and drive checks find Hazel's and the page's the same.
