@@ -1,22 +1,21 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.450",
- "base": 345252,
+ "version": "0.0.451",
+ "base": 344551,
  "baseBy": {
-  "glue": 191199,
+  "glue": 191448,
   "checks": 41114,
   "machinery": 15578,
   "files": 10033,
   "state": 8887,
-  "switches": 43952,
+  "switches": 44125,
   "helpers": 3443,
   "input:browser": 3894,
-  "sound:browser": 2027,
+  "sound:browser": 3343,
   "update": 610,
   "menus:browser": 9327,
   "input": 4179,
-  "sound": 2492,
-  "page": 1272,
+  "page": 1325,
   "update:browser": 2857,
   "tour:browser": 4388
  },
@@ -130,9 +129,9 @@
    "cat": "hud"
   },
   "talk": {
-   "label": "a villager's words",
-   "hazel": 4353,
-   "js": 3329,
+   "label": "a villager's words, and its voice's pitch and rate",
+   "hazel": 4019,
+   "js": 3681,
    "cat": "hud"
   },
   "items": {
@@ -161,8 +160,8 @@
   },
   "tour": {
    "label": "the tour and the speed run's agenda: the tour's eye (each step, the stops it sees) and the agenda above the 📊 box (built with the HUD's part)",
-   "hazel": 18302,
-   "js": 4354,
+   "hazel": 19703,
+   "js": 4784,
    "cat": "tour"
   },
   "pick": {
@@ -282,7 +281,7 @@
   "data": {
    "label": "the 📋 constant tables: the items, the birds, the bubble's parts and the rest, each of the page's tables filled again from Hazel's (^ticket(937))",
    "hazel": 15831,
-   "js": 15246,
+   "js": 15539,
    "cat": "data"
   },
   "music": {
@@ -426,7 +425,7 @@
   "magic": {
    "label": "coins and rainbows",
    "hazel": 44113,
-   "js": 28125,
+   "js": 28128,
    "cat": "drawing"
   },
   "caves": {
