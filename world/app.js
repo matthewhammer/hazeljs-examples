@@ -5797,19 +5797,37 @@
   function drawBeds(s, now) {
     const LV = levelOf(S.level) || {}; if (!LV.sleep) return;
     const c = ctx;
-    for (const P of LV.tents || []) { const x = P.x * s, y = top[Math.floor(P.x)] * s, w = 1.25 * s, h = 1.55 * s;
+    for (const P of LV.tents || []) { const x = P.x * s, y = top[Math.floor(P.x)] * s;
       if (x < (S.cam.x - 3) * s || x > (S.cam.x + VW + 3) * s) continue;
-      c.save(); c.strokeStyle = "#6b4f2a"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w * 1.5, y); c.moveTo(x, y - h); c.lineTo(x + w * 1.5, y); c.stroke();
-      c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w, y); c.lineTo(x, y); c.closePath(); c.fill();
-      c.fillStyle = "#fb923c"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fill();
-      c.strokeStyle = "rgba(255,247,237,0.7)"; c.lineWidth = Math.max(1, s * 0.06); for (const k of [0.33, 0.66]) { c.beginPath(); c.moveTo(x - w * k, y - h * (1 - k)); c.lineTo(x + w * k, y - h * (1 - k)); c.stroke(); }
-      c.fillStyle = "#3b1d0a"; c.beginPath(); c.moveTo(x, y - h * 0.62); c.lineTo(x - w * 0.42, y); c.lineTo(x + w * 0.42, y); c.closePath(); c.fill();
-      c.fillStyle = "#2563eb"; c.beginPath(); c.roundRect(x - w * 0.36, y - 0.22 * s, w * 0.72, 0.22 * s, 0.08 * s); c.fill();
-      c.fillStyle = "#fde68a"; c.beginPath(); c.arc(x, y - h - 0.04 * s, 0.07 * s, 0, 7); c.fill(); c.restore(); }
+      drawTent(c, x, y, s); }
     const g = S.g; if (!g || S.sleep) return;
     const B = bedNear(g); if (!B || !g.ground) return;
-    const bx = (B.x0 + B.x1) / 2 * s, by = (B.y - 1.9) * s + Math.sin(now / 300) * 0.06 * s;
-    c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; const label = "😴 ↓ sleep", tw = c.measureText(label).width;
+    const bx = (B.x0 + B.x1) / 2 * s, by = (B.y - 1.9) * s + Math.sin(now / 300) * 0.06 * s, label = "😴 ↓ sleep";
+    c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; const tw = c.measureText(label).width; c.restore();
+    drawSleepSign(c, bx, by, s, label, tw);
+  }
+  // (2026-12-05: the tents and the sleep sign drawn by Hazel, Sky.hz tent and sign; these their JavaScript twins)
+  const skyPic = () => SKYH.pic || (SKYH.pic = { buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 });
+  function drawTent(c, x, y, s) {
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.tent === "function") { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.tent(x, y, s, P.buf, P.at)); return; }
+    drawTentJS(c, x, y, s);
+  }
+  function drawTentJS(c, x, y, s) {
+    const w = 1.25 * s, h = 1.55 * s;
+    c.save(); c.strokeStyle = "#6b4f2a"; c.lineWidth = Math.max(1, s * 0.03); c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w * 1.5, y); c.moveTo(x, y - h); c.lineTo(x + w * 1.5, y); c.stroke();
+    c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x - w, y); c.lineTo(x, y); c.closePath(); c.fill();
+    c.fillStyle = "#fb923c"; c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x, y); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,247,237,0.7)"; c.lineWidth = Math.max(1, s * 0.06); for (const k of [0.33, 0.66]) { c.beginPath(); c.moveTo(x - w * k, y - h * (1 - k)); c.lineTo(x + w * k, y - h * (1 - k)); c.stroke(); }
+    c.fillStyle = "#3b1d0a"; c.beginPath(); c.moveTo(x, y - h * 0.62); c.lineTo(x - w * 0.42, y); c.lineTo(x + w * 0.42, y); c.closePath(); c.fill();
+    c.fillStyle = "#2563eb"; c.beginPath(); c.roundRect(x - w * 0.36, y - 0.22 * s, w * 0.72, 0.22 * s, 0.08 * s); c.fill();
+    c.fillStyle = "#fde68a"; c.beginPath(); c.arc(x, y - h - 0.04 * s, 0.07 * s, 0, 7); c.fill(); c.restore();
+  }
+  function drawSleepSign(c, bx, by, s, label, tw) {
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.sign === "function") { const P = skyPic(); REPLAY_STRS = [label]; try { hzPaint(c, P, () => SKYH.fn.sign(bx, by, s, tw, P.buf, P.at)); } finally { REPLAY_STRS = []; } return; }
+    drawSleepSignJS(c, bx, by, s, label, tw);
+  }
+  function drawSleepSignJS(c, bx, by, s, label, tw) {
+    c.save(); c.font = `bold ${Math.round(0.42 * s)}px sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
     c.fillStyle = "rgba(30,27,75,0.85)"; c.beginPath(); c.roundRect(bx - tw / 2 - 0.2 * s, by - 0.3 * s, tw + 0.4 * s, 0.6 * s, 0.2 * s); c.fill(); c.fillStyle = "#e0e7ff"; c.fillText(label, bx, by); c.restore();
   }
   // (over the world, under the HUD: night falling as the gnome sleeps, its moon and stars, as Messed Up Dress Up draws a night
@@ -7115,7 +7133,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

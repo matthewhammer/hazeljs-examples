@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.416 (2026-12-05)
+
+- **Gnome world: the flying level's tents and the sleep sign drawn by Hazel** (^ticket(908)). The orange tents on the land (N's beds, "perhaps in tents, above ground") and the "😴 ↓ sleep" sign over a bed the gnome stands by are drawn by draw/Sky.hz (tent, sign); the page keeps which tents are in view and measures the sign's words. node/clouds-check.mjs: 120 tents and signs more, every call the same.
+
 ## 0.0.415 (2026-12-05)
 
 - **Gnome world: the cat level's owls and cobwebs drawn by Hazel** (^ticket(908)). The great horned owls (their ear tufts, facial disc, yellow eyes that blink, the beak that opens to hoot) and the cobwebs in trees, under eaves and at the feet of bushes (a spider in some) are drawn by draw/Magic.hz (owl, web); the page keeps when an owl hoots, blinks and bobs, and the web's first angle (Hazel has no atan2). node/magic-check.mjs: 557 Halloween pictures, every call the same.

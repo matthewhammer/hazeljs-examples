@@ -19,9 +19,9 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
-const P = new Function(`let ctx = null, T = 25, G = null; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls };`)();
+const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -44,6 +44,8 @@ function recorder() {
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
+    font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic",
+    fillText(t, x, y) { log.push({ op: "text", t, x, y, font: this.font, align: this.textAlign, base: this.textBaseline, fill: style(this.fillStyle) }); },
   };
   return { g, log };
 }
@@ -53,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -70,6 +72,13 @@ for (let age = 0; age < 460; age += 3.7) { const now = 50000 + age, W = 1280, H 
   const a = recorder(); P.setG(a.g); P.setCtx(a.g); P.setBolt({ at: 50000 }); P.skyFlashJS(now, W, H);
   const b = recorder(); hazel(() => J.value.flash(now, 50000, W, H, buf, at), b); pics++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER flash", age, JSON.stringify(a.log).slice(0, 300), JSON.stringify(b.log).slice(0, 300)); } }
+// (2026-12-05) the dreams' tents, and the sleep sign over a bed, its words measured by the page
+for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i < 12; i++) { const x = 100 + i * 37.3, y = 400 - i * 11.1;
+  const a = recorder(); P.drawTentJS(a.g, x, y, s); const b = recorder(); hazel(() => J.value.tent(x, y, s, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) console.log("DIFFER tent", s, i, JSON.stringify(a.log).slice(0, 300), JSON.stringify(b.log).slice(0, 300)); }
+  const label = "😴 ↓ sleep", tw = label.length * Math.round(0.42 * s) * 0.55 + i, by = y - 70 + Math.sin(i) * 0.06 * s;
+  const c = recorder(); P.drawSleepSignJS(c.g, x, by, s, label, tw); const d = recorder(); P.setStrs([label]); hazel(() => J.value.sign(x, by, s, tw, buf, at), d); P.setStrs([]); pics++; calls += c.log.length;
+  if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER sign", s, i, JSON.stringify(c.log).slice(0, 400), JSON.stringify(d.log).slice(0, 400)); } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;
