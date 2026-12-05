@@ -108,5 +108,22 @@ let constsRun : (Obj(TakeFx), Obj(DrWorld), [Obj(DrConst)], [Obj(DrStar)], Float
 let ringsTaken : (Obj(TakeFx), Obj(DrWorld), Obj(DrRings), [Obj(DrGroup)], [Obj(DrRing)], [Obj(DrConst)], [Obj(DrStar)], Float, Float, Float, Float) -> Act(()) = fun (fx, w, rd, gs, rs, ks, ss, gx, gy, now, pi) ->
   let py0 <- get(field(rd, "py")) in let py = (if (use Float in fabs(py0 - gy) < 40) then py0 else gy) in
   let ya = (use Float in float_min(py, gy) - 0.8) in let yb = (use Float in float_max(py, gy) + 0.8) in let _ <- (field(rd, "py") := gy) in
-  let _ <- groupsRun(fx, w, gs, rs, gx, ya, yb, now, pi) in constsRun(fx, w, ks, ss, gx, ya, yb, now, pi)
+  let _ <- groupsRun(fx, w, gs, rs, gx, ya, yb, now, pi) in constsRun(fx, w, ks, ss, gx, ya, yb, now, pi);
+
+# ---- sleeping (the page's sleepStep): lying in a bed, the night falling and the Zs rising, then the dream the bed leads to (or, with none, waking); waking, the night lifting, then the morning, the jumps as high as ever again. The world (its night), the sleep, the night's depths and times (the page's NIGHT, SLEEP_LIE, SLEEP_NIGHT, SLEEP_GO, WAKE_T), the clock #
+let sleepLie : (Obj(TakeFx), Obj(DrNight), Obj(DrSleep), Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, z, t, night, lie, deep, go, now) ->
+  let _ <- (field(w, "night") := (use Float in float_min(night, float_max(0, (t - lie) / (deep - lie) * night)))) in
+  let _ <- (if (use Float in t >= lie && t - floor(t / 36) * 36 == 0) then (let x <- get(field(z, "x")) in let y <- get(field(z, "y")) in let f <- get(field(z, "face")) in
+      let _ <- call(fx, "zzzAdd", ((use Float in x - f * 0.35), (use Float in y - 0.7), now)) in pure(())) else pure(())) in
+  if (use Float in t >= go) then (let from <- get(field(z, "from")) in let kind <- get(field(z, "kind")) in let to <- call(fx, "dreamTo", (from, kind)) in
+      if to == "" then (let _ <- (field(z, "phase") := "wake") in field(z, "t") := 0.)
+      else (let _ <- (field(z, "phase") := "dream") in let _ <- call(fx, "zzzClear", ()) in let _ <- call(fx, "travelTo", to) in field(w, "night") := 0.))
+  else pure(());
+let sleepStep : (Obj(TakeFx), Obj(DrNight), Obj(DrSleep), Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, z, night, lie, deep, go, wake, now) ->
+  let t0 <- get(field(z, "t")) in let t = (use Float in t0 + 1) in let _ <- (field(z, "t") := t) in let ph <- get(field(z, "phase")) in
+  if ph == "lie" then sleepLie(fx, w, z, t, night, lie, deep, go, now)
+  else if ph == "wake" then (let _ <- (field(w, "night") := (use Float in float_max(0, night * (1 - t / wake)))) in
+    if (use Float in t >= wake) then (let _ <- call(fx, "sleepOver", ()) in let _ <- (field(w, "night") := 0.) in let _ <- call(fx, "zzzClear", ()) in
+      let _ <- (field(w, "jumpBoost") := 0.) in let _ <- call(fx, "banner", "☀️ Good morning!") in pure(())) else pure(()))
+  else pure(())
 

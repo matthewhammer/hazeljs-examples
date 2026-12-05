@@ -1338,7 +1338,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken)", trim: false, needs: ["sparks", "checkers", "ringsTaken"] }]);   // (2026-12-05, ^ticket(976))
+      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1384,7 +1384,9 @@
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
-    random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
+    random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
+    zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
+    dreamTo: (from, kind) => { const D = (levelOf(from) || {}).dreams || {}, to = D[kind === "tent" ? "out" : "house"]; return to && levelOf(to) ? to : ""; },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
     coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
     rainbowBurst: (x, y, w) => rainbowBurst(x, y, w), jellyGlow: () => { if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); },
     textWidth: t => ctx.measureText(t).width, noTalkBtn: () => { S.talkBtn = null; },
@@ -5766,6 +5768,7 @@
     return true;
   }
   function sleepStep() {
+    if (takesHz() && TKH.fn.sleepStep) { S.jumpBoost = S.jumpBoost | 0; TKH.fn.sleepStep(FX, S, S.sleep, NIGHT, SLEEP_LIE, SLEEP_NIGHT, SLEEP_GO, WAKE_T, performance.now()); return; }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz sleepStep)
     const Z = S.sleep; Z.t++;
     if (Z.phase === "lie") {
       S.night = Math.min(NIGHT, Math.max(0, (Z.t - SLEEP_LIE) / (SLEEP_NIGHT - SLEEP_LIE) * NIGHT));

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.433 (2026-12-05)
+
+- **Gnome world: sleeping by Hazel** (^ticket(976)). step/Dreams.hz sleepStep: lying in a bed, the night falling and the Zs rising, then the dream the bed leads to (a tent's or a house's), or, with none, waking; waking, the night lifting, then the morning, the jumps as high as ever again. Checked against the page's own step: lying down in a tent and in a house, a bed with no dream, waking from a dream, every frame the same.
+
 ## 0.0.432 (2026-12-05)
 
 - **Gnome world: the dreams' rings and constellations and the cat level's checker clouds taken by Hazel** (^ticket(976), the update's game half). A new module, step/Dreams.hz, in the takes part: a step's rings and stars (what the gnome passed, a fast jump's whole span; +10 a ring, +20 a star, a whole constellation +100 and jumping twice as high again, its banner, the sparks and the horn's notes), the checker clouds (taken, gone till they come back, the cat faces popping out) and the sparks of a thing taken, all writing the page's own rings, stars, clouds and world in place and calling the page's effects. Checked in Node against the page's own steps on the same dice and clock (node/dreams-check.mjs, a new CI job): 8,920 steps, every tally, word, trophy, sound and spark the same; and in the game, a dream run taking 111 rings, 26 stars and 4 constellations by Hazel.

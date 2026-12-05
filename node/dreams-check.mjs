@@ -15,19 +15,19 @@ const ROOT = new URL("../world/", import.meta.url);
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
-const BODY = `const S = { parts: [], confetti: [], beams: [], smoke: [], leaves: [], frame: 0, g: { x: 0, y: 0 }, points: 0 }; const LOG = []; const LINE = false; let HW = null;
+const BODY = `const S = { parts: [], confetti: [], beams: [], smoke: [], leaves: [], frame: 0, g: { x: 0, y: 0 }, points: 0, level: "4" }; const LOG = []; const LINE = false; let HW = null;
   const words = { push: o => LOG.push(["word", o.t]) }, top = new Int32Array(900).map((_, c) => 100 + Math.round(4 * Math.sin(c / 9)));
   const SND = { gem: () => LOG.push(["snd gem"]) }, popWord = (t, x, y) => LOG.push(["pop", t, x, y]), trophy = k => LOG.push(["trophy", k]);
-  const rand = () => 0, dirtyRootsAt = () => {}, dropStones = () => {}, gemFound = () => {}, keep = () => {}, catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, travel = () => {}, rainbowBurst = () => {}, jellyGlow = () => 0, workSet = () => {};
-  const halloweenHere = () => HW, CHECK_BACK = 3600; let RINGS = null; const levelOf = () => ({ dream: "d" }), ringsHere = () => RINGS.list, hornStab = (k, i) => LOG.push(["horn", k, i]), setTimeout = (f, ms) => { LOG.push(["later", ms]); f(); };
+  const rand = () => 0, dirtyRootsAt = () => {}, dropStones = () => {}, gemFound = () => {}, keep = () => {}, catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, travel = to => LOG.push(["travel", to]), rainbowBurst = () => {}, jellyGlow = () => 0, workSet = () => {};
+  const halloweenHere = () => HW, CHECK_BACK = 3600; ${grab(/  const SLEEP_LIE = [^\n]*\n/)} let RINGS = null; const LEVELS = { "1": { sleep: true, dreams: { out: "4", house: "5" } }, "4": { dream: "d" }, "5": { dream: "d" }, "6": { sleep: true, dreams: { out: "9" } } }, levelOf = k => LEVELS[k], ringsHere = () => RINGS.list, hornStab = (k, i) => LOG.push(["horn", k, i]), setTimeout = (f, ms) => { LOG.push(["later", ms]); f(); };
   ${grab(/  const RAINBOW = [^\n]*\n/)}${grab(/  const JELLY_SILVER = [^\n]*\n/)}
   const takesHz = () => !!TKH;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}
-  return { S, LOG, checkersStep, celebrate, ringsStep, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
+  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}
+  return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
 const page = TKH => new Function("TKH", BODY)(TKH);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Dreams.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 let ms = 1; const mrand = () => { ms = (Math.imul(ms, 22695477) + 1) >>> 0; return ms / 4294967296; };
 const mr = Math.random, pn = performance.now; let bad = 0, n = 0;
@@ -71,6 +71,15 @@ for (let w = 0; w < 4 && bad < 3; w++) {
   }
   console.log("rings world", w + ":", RA.list.filter(Q => Q.taken).length, "rings and", RA.allStars.filter(Q => Q.taken).length, "stars taken,", RA.stars.filter(K => K.done).length, "constellations whole");
 }
-console.log(n, "steps (sparks, checker clouds, rings and stars):", bad ? "DIFFER" : "all the same");
+// ---- 4. sleeping: lying down in a tent and in a house, the night falling, the Zs, the dream each leads to; a bed with no dream,
+// waking instead; waking from a dream, the night lifting, the morning
+for (const [from, kind, phase] of [["1", "tent", "lie"], ["1", "house", "lie"], ["6", "house", "lie"], ["1", "tent", "wake"]]) {
+  if (bad >= 3) break; const A = page(null), B = page({ fn: J.value });
+  for (const W of [A, B]) { W.S.jumpBoost = 3; W.S.night = phase === "wake" ? 0.72 : 0; W.S.zzz = []; W.S.sleep = { phase, t: 0, from, x: 40.5, y: 101, kind, face: kind === "tent" ? -1 : 1 }; }
+  for (let f = 0; f < 320; f++) { let any = false;
+    for (const W of [A, B]) if (W.S.sleep && W.S.sleep.phase !== "dream") { any = true; run(W, P => P.sleepStep(), f + 1, 3000 + f * 16.7); }
+    n++; if (differ("sleep " + from + " " + kind + " " + phase + " frame " + f, A, B)) break; if (!any) break; }
+  console.log("sleep", from, kind, phase + ":", A.S.sleep ? A.S.sleep.phase : "over", "at night", A.S.night, JSON.stringify(A.LOG.filter(e => e[0] === "travel"))); }
+console.log(n, "steps (sparks, checker clouds, rings and stars, sleeping):", bad ? "DIFFER" : "all the same");
 console.log(bad ? "DREAMS-CHECK: DIFFER" : "DREAMS-CHECK: all the same");
 process.exit(bad ? 1 : 0);
