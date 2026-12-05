@@ -27,15 +27,18 @@ const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, NN = WW * WH, AIR 
   const at = (c, r) => r * WW + c, inside = (c, r) => c >= 0 && r >= 0 && c < WW && r < WH;
   const rec = (n, f) => (...a) => { log.push([n, JSON.stringify(a, (k, v) => ArrayBuffer.isView(v) ? "arr" : v)]); return f ? f(...a) : undefined; };
   const R = n => ({ x: 4 + n * 9, w: 3, name: "R" + n, level: 9 });
-  ${NAMES.map(n => `const ${n} = rec("${n}"` + (({ makeRivers: ", qs => qs.map((q, i) => R(i))", riversJS: ", qs => qs.map((q, i) => R(i))", makeCaverns: ", () => [{ cv: 1 }]", cavernsJS: ", () => [{ cv: 2 }]", makeBoulders: ", q => q.map(x => ({ c: x.x }))", bouldersJS: ", q => q.map(x => ({ c: x.x }))", superSpotJS: ", () => 333", makeFinder: ", () => W0.noFinder ? null : { c: 3, r: 11 }", finderJS: ", () => W0.noFinder ? null : { c: 4, r: 12 }", makeDry: ", () => [5, 6]", dryJS: ", () => [7]", gemCountJS: ", () => 42", greatTree: ", (h, q) => S.greats.push({ x: q.x, h: q.h, kind: q.kind })", village: ", (h, q, w) => S.villages.push({ x0: q.x, x1: q.x + 5, which: w })", setLevel: ", (h, R) => { R.level += 1; }" })[n] || "") + `);`).join(" ")}
+  ${NAMES.map(n => `const ${n} = rec("${n}"` + (({ makeRivers: ", qs => qs.map((q, i) => R(i))", riversJS: ", qs => qs.map((q, i) => R(i))", makeCaverns: ", () => [{ cv: 1 }]", cavernsJS: ", () => [{ cv: 2 }]", makeBoulders: ", q => q.map(x => ({ c: x.x }))", bouldersJS: ", q => q.map(x => ({ c: x.x }))", superSpotJS: ", () => 333", makeFinder: ", () => W0.noFinder ? null : { c: 3, r: 11 }", finderJS: ", () => W0.noFinder ? null : { c: 4, r: 12 }", makeDry: ", () => [5, 6]", dryJS: ", () => [7]", gemCountJS: ", () => 42", greatTree: ", (h, q) => S.greats.push({ x: q.x, h: q.h, kind: q.kind })", village: ", (h, q, w) => S.villages.push({ x0: q.x, x1: q.x + 5, which: w })", setLevel: ", (h, R) => { R.level += 1; }",
+    makeLand: ", p => mat.fill(3, 15 * WW)", landJS: ", p => mat.fill(3, 15 * WW)",
+    placeGood: ", hand => S.items.push({ kind: 'good', x: 3.5, y: 20.2, taken: false }, { kind: 'coin', x: 6.2, y: 4, taken: false }, { kind: 7, x: 9.9, y: 16.0 }, { kind: 'gem', x: 12, y: 15.5 }, { kind: 'heart', x: 39.9, y: 29.9 }, { kind: 'x', x: -1, y: 20 })" })[n] || "") + `);`).join(" ")}
   const MKH = { fn: { stones: rec("Hz.stones"), superSpot: rec("Hz.superSpot", () => 444), gemCount: rec("Hz.gemCount", () => 41) } }; const makeHz = () => W0.make;
-  const levelOf = k => (log.push(["levelOf", k]), LEVELS[k] || null), lowered = (p, d) => (log.push(["lowered", d]), !d ? p : { ...p, places: p.places.map(q => ({ ...q, y: q.y + d })) });
+  const levelOf = k => (log.push(["levelOf", k]), LEVELS[k] || null), _low = 0;
+  ${grab(/  const lowered = [^\n]*\n/)}
   const riverAt = x => (log.push(["riverAt", x]), S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null);
-  const treeFields = t => { t.keep = false; t.fallDir = 0; return t; }, topOf = c => surf0[c] - (c % 3), vortexOf = LV => ({ v: LV.name || "none" }), portalsOf = LV => (LV.portals || []).map(E => ({ to: E.to })), catTreeMask = () => log.push(["catTreeMask"]);
+  const treeFields = t => { t.keep = false; t.fallDir = 0; return t; }, topOf = c => surf0[c] - (c % 3), vortexOf = (LV, js) => (log.push(["vortexOf", !!js]), LV.vortex ? (LV.vortex.to === "2" ? null : { to: LV.vortex.to, seed: LV.seed }) : { v: LV.name || "none" }), catTreeMask = () => log.push(["catTreeMask"]);
   const rootChunks = new Map([[1, 2]]); let seedRand = 0, sweep = -1, wetFrom = 9;
   const digOK = () => String(S.level || "1") === "1";   // (2026-12-05: the page's rule, digging in the first level only; buildJS leaves out what is buried where there is none)
   const BLD = { fn: BD, mode: BD ? "act" : "js" }; const buildHz = () => !!BLD.fn; let BUILDS = null;
-  ${grab(/  const buildsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("buriedOut")}${grab(/  function build\(h, seed\) [^\n]*\n/)}${fn("buildJS")}
+  ${grab(/  const buildsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("buriedOut")}${grab(/  function portalsOf[^\n]*\n/)}${grab(/  function build\(h, seed\) [^\n]*\n/)}${fn("buildJS")}
   return { build, state: () => JSON.stringify({ S, seedRand, sweep, wetFrom, PORES: [...PORES], FLOW: [...FLOW], CLING: [...CLING], DIG: [...DIG], COLOR, NAME, DIGT: [...DIGT], top: [...top], WK: [...WK], rc: rootChunks.size,
     tiles: [mat, wat, bg, fix, gem, stone, shape, CAVE].map(a => a.reduce((x, y) => x + y, 0)), root: [...root].join("") }) };`;
 const page = (BD, W0) => new Function("BD", "W0", BODY)(BD, W0);
@@ -60,5 +63,5 @@ const run = BD => { clock = 0;
 };
 const A = run(null), B = run(J.value); let bad = 0;
 for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) { bad++; let k = 0; while (A[i][k] === B[i][k]) k++; if (bad < 4) console.log("world", i >> 1, i % 2 ? "state" : "calls", "differs at", k, "\n JS " + A[i].slice(Math.max(0, k - 300), k + 300) + "\n HZ " + B[i].slice(Math.max(0, k - 300), k + 300)); }
-console.log("6 worlds made,", A.filter((_, i) => i % 2 === 0).map(x => JSON.parse(x).length).join("+"), "calls:", bad ? bad + " differ" : "all the same");
+console.log("6 worlds made,", A.filter((_, i) => i % 2 === 0).map(x => JSON.parse(x).length).join("+"), "calls; things left out as buried or diggers':", A.filter((_, i) => i % 2).map(x => JSON.parse(x).S.dropIdx.join(",") || "none").join(" / "), "; portals:", A.filter((_, i) => i % 2).map(x => (JSON.parse(x).S.portals || []).length).join("+"), ";", bad ? bad + " differ" : "all the same");
 process.exit(bad ? 1 : 0);

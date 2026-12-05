@@ -23,11 +23,11 @@ const BODY = `const S = { parts: [], confetti: [], beams: [], smoke: [], leaves:
   ${grab(/  const RAINBOW = [^\n]*\n/)}${grab(/  const JELLY_SILVER = [^\n]*\n/)}
   const takesHz = () => !!TKH;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}${fn("sleepTry")}${fn("wokeUp")}
-  return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, sleepTry, wokeUp, setBeds: b => { BEDS = b; }, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
+  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}${fn("sleepTry")}${fn("wokeUp")}${grab(/  const dreamWay = [^\n]*\n/)}${grab(/  const dreamWayJS = [^\n]*\n/)}
+  return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, sleepTry, wokeUp, dreamWay, setBeds: b => { BEDS = b; }, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
 const page = TKH => new Function("TKH", BODY)(TKH);
 const pre = fs.readFileSync(new URL("step/dreams-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Dreams.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 let ms = 1; const mrand = () => { ms = (Math.imul(ms, 22695477) + 1) >>> 0; return ms / 4294967296; };
 const mr = Math.random, pn = performance.now; let bad = 0, n = 0;
@@ -95,7 +95,11 @@ for (const [from, kind, phase] of [["1", "tent", "lie"], ["1", "house", "lie"], 
   for (const [from, to, level, phase] of [["4", "1", "1", "dream"], ["5", "1", "1", "dream"], ["4", "1", "6", "dream"], ["6", "1", "1", "dream"], ["4", "1", "1", "lie"]]) {
     for (const W of [A, B]) { W.S.level = level; W.S.quietTravel = true; W.S.night = 0; W.S.cam = { set: true }; W.S.g = { x: 1, y: 2, vx: 3, face: 1 }; W.S.sleep = { phase, t: 9, from: "1", x: 30.5, y: 101, kind: "tent", face: -1 };
       run(W, P => P.wokeUp(from, to), 1, 7000); }
-    n++; if (differ("waking " + [from, to, level, phase].join(" "), A, B)) break; } }
+    n++; if (differ("waking " + [from, to, level, phase].join(" "), A, B)) break; }
+  // (the way out of a dream: home, quietly, while dreaming; else where it was going)
+  for (const [from, to, sleep] of [["4", "9", { phase: "dream", from: "1" }], ["4", "9", { phase: "lie", from: "1" }], ["1", "4", { phase: "dream", from: "1" }], ["5", "2", { phase: "dream", from: "7" }], ["4", "2", null], ["5", "6", { phase: "dream", from: "6" }]]) {
+    const out = []; for (const W of [A, B]) { W.S.quietTravel = "x"; W.S.sleep = sleep && { ...sleep }; out.push(W.dreamWay(from, to), W.S.quietTravel); }
+    n++; if (out[0] !== out[2] || out[1] !== out[3]) { bad++; console.log("the way out of", from, "to", to, JSON.stringify(sleep), "JS", out.slice(0, 2), "HZ", out.slice(2)); } } }
 console.log(n, "steps (sparks, checker clouds, rings and stars, sleeping, lying down, waking):", bad ? "DIFFER" : "all the same");
 console.log(bad ? "DREAMS-CHECK: DIFFER" : "DREAMS-CHECK: all the same");
 process.exit(bad ? 1 : 0);

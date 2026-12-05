@@ -249,7 +249,7 @@
   const lowered = (p, d) => !d ? p : { ...p, surface: p.surface.map(r => r + d), table: p.table.map(r => r + d), places: p.places.map(q => ({ ...q, y: q.y + d })) };
   function buildBuild() { return partBuild(BLD, "make/preamble.hz", "make/Build.hz", "Build", "(build = Build.build)", true, ["build"]); }
   const buildsOf = () => BUILDS || (BUILDS = { world: S, digt: DIGT, pores: PORES, flow: FLOW, cling: CLING, dig: DIG, colors: COLOR, names: NAME, ww: WW, wh: WH, tiles: [mat, wat, bg, fix, gem, root, stone, shape],
-    mat, root, surf0, top, cave: CAVE, wk: WK, rootChunks, inside, riverAt, levelOf: k => levelOf(k), lowered: (p, d) => lowered(p, d), get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; },
+    mat, root, surf0, top, cave: CAVE, wk: WK, rootChunks, inside, riverAt, levelOf: k => levelOf(k), digOK: () => digOK(), get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; },
     get sweep() { return sweep; }, set sweep(v) { sweep = v; }, get wetFrom() { return wetFrom; }, set wetFrom(v) { wetFrom = v; },
     land: p => { if (makeHz()) makeLand(p); else landJS(p); }, under: (rows, hand) => { if (makeHz()) makeUnder(rows, hand); else underJS(rows, hand); }, rivers: qs => makeHz() ? makeRivers(qs) : riversJS(qs),
     setLevel: (h, R) => setLevel(h, R), plantRiver: R => plantRiver(R), village: (...a) => village(...a), placeGood: hand => placeGood(hand), treeFields: t => treeFields(t), greatTree: (h, q) => greatTree(h, q), planSmall: (p, hand) => planSmall(p, hand),
@@ -257,8 +257,8 @@
     caverns: () => makeHz() ? makeCaverns() : cavernsJS(), gems: q => { if (makeHz()) makeGems(q); else gemsJS(q); }, stones: seed => { if (makeHz()) MKH.fn.stones(WW, WH, seed, mat, gem, stone, surf0); else stonesJS(seed); },
     boulders: q => makeHz() ? makeBoulders(q) : bouldersJS(q), wet: (p, t) => { if (makeHz()) makeWet(p, t); else wetJS(p, t); }, ponds: () => { if (makeHz()) makePonds(); else pondsJS(); },
     superSpot: () => makeHz() ? MKH.fn.superSpot(WW, WH, mat, bg, wat, gem, stone, root, shape, CAVE, new Int32Array(8)) : superSpotJS(), placeGear: hand => placeGear(hand), finder: () => makeHz() ? makeFinder() : finderJS(),
-    handMade: (LV, h) => handMade(LV, h), holdRiver: R => holdRiver(R), topOf: c => topOf(c), vortexOf: LV => vortexOf(LV), portalsOf: LV => portalsOf(LV), wakeAll: () => wakeAll(), dry: () => makeHz() ? makeDry() : dryJS(),
-    gemCount: () => makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(), buriedOut: () => buriedOut(), placeHearts: () => placeHearts(), hushTalk: () => hushTalk() });
+    handMade: (LV, h) => handMade(LV, h), holdRiver: R => holdRiver(R), topOf: c => topOf(c), vortexOf: (LV, js) => vortexOf(LV, !!js), wakeAll: () => wakeAll(), dry: () => makeHz() ? makeDry() : dryJS(),
+    gemCount: () => makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(), placeHearts: () => placeHearts(), hushTalk: () => hushTalk() });
   function buriedOut() {
     // (2026-12-05, ^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging
     // levels, and no other powerups/collectables under the ground") in a level with no digging, no gems, no diggers' things (the
@@ -1342,7 +1342,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
+      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1956,16 +1956,16 @@
     // step is stepped at a slow speed (its own step's rules, gravity and all) and carried the rest of the way here, through the open
     // air its column has, stopping two tiles short of anything; and its fall is not held to the usual top speed, so it comes down as
     // fast as it went up
-    const g = S.g, fast = !!g && !!S.jumpBoost && !g.ground && !g.climb && !g.swim && Math.abs(g.vy) > FAST_VY && openSky() && !(S.carpet && S.carpet.on) && !(S.jelly && S.jelly.on) && !(S.ride && S.ride.on) && !(S.tail && S.tail.on);
+    const g = S.g, fast = !!g && !!S.jumpBoost && !g.ground && !g.climb && !g.swim && Math.abs(g.vy) > FAST_FALL.vy && openSky() && !(S.carpet && S.carpet.on) && !(S.jelly && S.jelly.on) && !(S.ride && S.ride.on) && !(S.tail && S.tail.on);
     if (!fast) { gnomeStep0(h); if (S.jumpBoost && S.g && S.g.ev === 2) S.g = { ...S.g, vy: Math.round(S.g.vy * Math.pow(Math.SQRT2, S.jumpBoost)) }; return; }   // (a constellation's jump, each twice as high)
-    const v = g.vy, dir = Math.sign(v), slow = dir * FAST_VY;
+    const v = g.vy, dir = Math.sign(v), slow = dir * FAST_FALL.vy;
     S.g = { ...g, vy: slow }; gnomeStep0(h); const n = S.g;
     if (!n || n.ground || n.climb || n.swim || Math.abs(n.vy - slow) > 60) return;   // (it met something, or did something else: its own step's answer stands)
     S.g = { ...n, y: n.y + clearRun(n, v - slow), vy: v + (n.vy - slow) };
     // (the view, which eases after the gnome, fell behind so fast a climb that the gnome went off its top edge: kept four rows inside)
     if (S.cam.set) { const gy = S.g.y / 1000; S.cam.y = Math.max(gy - VH + 3, Math.min(gy - 4, S.cam.y)); }
   }
-  const FAST_VY = 200;
+  const FAST_FALL = { vy: 200 };
   // (how far of dy, in thousandths of a tile, the gnome's column is open air, ending two tiles short of anything in the way)
   function clearRun(g, dy) {
     const cs = [Math.floor((g.x - 300) / 1000), Math.floor((g.x + 300) / 1000)], head = 1600, from = dy < 0 ? g.y - head : g.y, to = from + dy;
@@ -4317,12 +4317,12 @@
   const SPEECH = typeof speechSynthesis !== "undefined" && typeof SpeechSynthesisUtterance === "function" ? speechSynthesis : null;
   const SAYS_FEMALE = /female|woman|girl|samantha|victoria|karen|moira|tessa|fiona|zira|susan|serena|kate|allison|\bava\b|joanna|salli|kimberly|emma|\bamy\b|libby|sonia|aria|jenny|catherine|nicky|martha|ellie|natasha|clara|zoe/i;
   const SAYS_MALE = /\bmale\b|\bman\b|daniel|\balex\b|fred|david|mark|george|james|\btom\b|oliver|aaron|arthur|gordon|rishi|thomas|\bguy\b|ryan|christopher|eric|brian|matthew|joey|justin|liam|william/i;
-  const OLD_BEARDS = new Set(["#f5f5f5", "#e0e0e0", "#bdbdbd"]);
+  const OLD_BEARDS = ["#f5f5f5", "#e0e0e0", "#bdbdbd"];
   function spoken(t) { return String(t || "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu, "").replace(/\s+/g, " ").trim(); }
   function voiceOf(v) {
     const all = SPEECH ? SPEECH.getVoices() : [], en = all.filter(x => /^en/i.test(x.lang)), pool = en.length ? en : all;
     const female = pool.filter(x => SAYS_FEMALE.test(x.name)), male = pool.filter(x => !SAYS_FEMALE.test(x.name) && SAYS_MALE.test(x.name));
-    const want = v.kind === 0 ? male : female, from = want.length ? want : pool, q = ((v.id * 2654435761) >>> 0) / 4294967296, old = v.kind === 0 && OLD_BEARDS.has(v.look.beard);
+    const want = v.kind === 0 ? male : female, from = want.length ? want : pool, q = ((v.id * 2654435761) >>> 0) / 4294967296, old = v.kind === 0 && OLD_BEARDS.includes(v.look.beard);
     return { voice: from.length ? from[v.id % from.length] : null,
       pitch: v.kind === 2 ? 1.55 + 0.25 * q : v.kind === 1 ? 1.12 + 0.15 * q : (old ? 0.6 : 0.78) + 0.15 * q,
       rate: v.kind === 2 ? 0.98 : v.kind === 1 ? 0.9 : old ? 0.78 : 0.86 };
@@ -5805,7 +5805,9 @@
   }
   // (in a dream, its doorway goes back to the level slept in, whatever levels.json names; and, come back, the gnome is in the bed,
   // waking, the night lifting)
-  const dreamWay = (from, to) => { const home = S.sleep && S.sleep.phase === "dream" && (levelOf(from) || {}).dream && levelOf(S.sleep.from); S.quietTravel = !!home; return home ? S.sleep.from : to; };   // (waking, quietly: no welcome card)
+  // (2026-12-05, ^ticket(977): in Hazel, step/Dreams.hz dreamWay; the sleep's phase and home handed over as strings, never null)
+  const dreamWay = (from, to) => { if (takesHz() && TKH.fn.dreamWay) { const Z = S.sleep || {}; return TKH.fn.dreamWay(S, String(Z.phase || ""), String(Z.from || ""), !!(levelOf(from) || {}).dream, !!(S.sleep && levelOf(S.sleep.from)), String(to)); } return dreamWayJS(from, to); };
+  const dreamWayJS = (from, to) => { const home = S.sleep && S.sleep.phase === "dream" && (levelOf(from) || {}).dream && levelOf(S.sleep.from); S.quietTravel = !!home; return home ? S.sleep.from : to; };   // (waking, quietly: no welcome card)
   // (a dream is made again each time it is dreamt, so none is kept when the gnome leaves it: each kept level is its whole world)
   // (2026-12-04; found by the fly run, and likely what players met flying through a doorway on the carpet: the carpet came along,
   // the gnome was set down on the ground, and the carpet, in the ground, could not move. Now, the carpet out, the gnome lifted
@@ -6011,11 +6013,13 @@
     const LV = levelOf(S.level) || {}; if (!LV.dream) return [];
     const boost = S.jumpBoost | 0;
     if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) { if (RINGS.boost !== boost) placeRings(boost); return RINGS.list; }
-    const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
+    const R = seededR(S.seed * 31 + 7), list = [], groups = [];
     if (makeHz() && MKH.fn.ringGroups) { RG_NEW = groups; try { MKH.fn.ringGroups(FX, S.seed, 43758.5453, WW); } finally { RG_NEW = null; } }   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz ringGroups)
-    else for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
-      const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15, n, base }); }
+    else ringGroupsJS(R, groups);
     const stars = starsOf(groups); RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars, allStars: stars.flatMap(K => K.stars), boost: -1, py: NaN }; placeRings(boost); return RINGS.list;
+  }
+  function ringGroupsJS(R, groups) {
+    for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) { const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15, n, base }); }
   }
   // (2026-12-04; Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current
   // multiplier', so the arcs are naturally the height of the gnome's jump, as an arc") each group of rings an arc as high as the
@@ -10187,7 +10191,7 @@
   // as the twins. ⚙️ Advanced's 📋 box, or 🌰 Most Hazel
   const DTH = { mode: modeOf("data"), fn: null, ms: 0, err: "", src: null, applied: false };
   let DATA_T = null;
-  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT });
+  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL });
   async function dataBuild() { const r = await partBuild(DTH, "data/preamble.hz", "data/Tables.hz", "Tables", "(tables = Tables.tables)", true, ["tables"]);
     if (r.ok && !DTH.applied) { try { DTH.fn.tables(dataTables()); DTH.applied = true; } catch (e) { console.warn("Gnome world: the constant tables from Hazel:", e && e.message || e); } } return r; }   // (not filled: the page's own stay, the same)
   function drawPortsBuild() {

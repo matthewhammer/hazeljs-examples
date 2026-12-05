@@ -38,11 +38,27 @@ let kind : (Obj(GtOpq), Obj(GtOpq), Float) -> Act(()) = fun (d, h, k) ->
 let level : (Obj(GtOpq), Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (d, s) ->
   let lv <- field_or(s, "level", "") in let a <- call(d, "levelOf", lv) in let ha <- truthy(a) in
   if ha then pure(a) else (let b <- call(d, "levelOf", "1") in let hb <- truthy(b) in if hb then pure(b) else (let ob <- host("Object") in construct(ob, ())));
+# the plan lowered by the level's own depth (a hand-placed level, levels.json's lower): every row of the surface and the table, and every place's y; a copy, the plan itself untouched (2026-12-05, ^ticket(977): was the page's lowered) #
+let copyOf : Obj(GtOpq) -> Act(Obj(GtOpq)) = fun o -> let ob <- host("Object") in let c <- construct(ob, ()) in call(ob, "assign", (c, o));
+let lowered : (Obj(GtOpq), Float) -> Act(Obj(GtOpq)) = fun (p, dd) ->
+  let addAll : (Obj(GtOpq), Float) -> Act(()) = fun (a, dd) -> let n <- lenOf(a) in each(0, int_of_float(n), fun k -> let v <- numAt(a, float_of_int(k)) in setAt(a, float_of_int(k), (use Float in v + dd))) in
+  if (use Float in dd == 0) then pure(p) else
+  (let np <- copyOf(p) in let sf <- objOf(p, "surface") in let s2 <- call(sf, "slice", ()) in let _ <- addAll(s2, dd) in let _ <- setAny(np, "surface", s2) in
+   let tb <- objOf(p, "table") in let t2 <- call(tb, "slice", ()) in let _ <- addAll(t2, dd) in let _ <- setAny(np, "table", t2) in
+   let ps <- list(()) in let qs <- objOf(p, "places") in
+   let _ <- eachOf(qs, fun q -> let c <- copyOf(q) in let y <- numOr(q, "y", 0.) in let _ <- setAny(c, "y", (use Float in y + dd)) in let _ <- call(ps, "push", c) in pure(())) in
+   let _ <- setAny(np, "places", ps) in pure(np));
 let begin : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Float, Obj(GtOpq), Bool) -> Act(Obj(GtOpq)) = fun (d, h, s, seed, lv, hand) ->
   let pl <- call(h, "plan", seed) in let lo <- numOr(lv, "lower", 0.) in let mt <- host("Math") in let low <- call(mt, "trunc", lo) in
-  let p <- call(d, "lowered", (pl, (if hand then low else 0.))) in let _ <- setAny(s, "plan", p) in let _ <- setAny(d, "seedRand", (use Float in seed * 7 + 3)) in
+  let p <- lowered(pl, (if hand then low else 0.)) in let _ <- setAny(s, "plan", p) in let _ <- setAny(d, "seedRand", (use Float in seed * 7 + 3)) in
   let _ <- each(0, 10, fun k -> kind(d, h, float_of_int(k))) in let st <- objOf(h, "styles") in let _ <- setAny(s, "styles", st) in
   let tiles <- objOf(d, "tiles") in let _ <- eachOf(tiles, fun a -> let _ <- call(a, "fill", 0.) in pure(())) in pure(p);
+# a level's other doorways (levels.json's portals), each placed as the vortex is, by the page's vortexOf at its own column and height (2026-12-05, ^ticket(977): was the page's portalsOf) #
+let portalsOf : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq)) -> Act(Obj(GtOpq)) = fun (d, s, lv) ->
+  let out <- list(()) in let hp <- has(lv, "portals") in
+  if hp then (let ps <- objOf(lv, "portals") in let sd <- numOr(s, "seed", 0.) in
+    let _ <- eachOf(ps, fun e -> let ob <- host("Object") in let o <- construct(ob, ()) in let _ <- setAny(o, "vortex", e) in let _ <- setAny(o, "seed", sd) in
+      let v <- call(d, "vortexOf", (o, true)) in let tv <- truthy(v) in if tv then (let _ <- call(out, "push", v) in pure(())) else pure(())) in pure(out)) else pure(out);
 # ---- the rivers, the beavers' lodges, dams and the beavers #
 let riverNear : (Obj(GtOpq), Float, Float) -> Act(Obj(GtOpq)) = fun (d, x, w) ->
   let a <- call(d, "riverAt", (use Float in x + w / 2)) in let ha <- truthy(a) in
@@ -127,7 +143,7 @@ let settle : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) =
   let _ <- (if hand then (let _ <- call(d, "handMade", (lv, h)) in pure(())) else pure(())) in
   let rvs <- objOf(s, "rivers") in let _ <- eachOf(rvs, fun r -> let _ <- call(d, "holdRiver", r) in pure(())) in
   let ww <- numOr(d, "ww", 0.) in let top <- objOf(d, "top") in let _ <- each(0, int_of_float(ww), fun c -> let t <- call(d, "topOf", float_of_int(c)) in setAt(top, float_of_int(c), t)) in
-  let vx <- call(d, "vortexOf", lv) in let _ <- setAny(s, "vortex", vx) in let pt <- call(d, "portalsOf", lv) in let _ <- setAny(s, "portals", pt) in let _ <- page(d, "wakeAll") in
+  let vx <- call(d, "vortexOf", lv) in let _ <- setAny(s, "vortex", vx) in let pt <- portalsOf(d, s, lv) in let _ <- setAny(s, "portals", pt) in let _ <- page(d, "wakeAll") in
   let _ <- setAny(d, "sweep", 1.) in let _ <- setAny(d, "wetFrom", 0.) in let dry <- call(d, "dry", ()) in setAny(s, "dry", dry);
 # ---- where things are, by name #
 let places : (Obj(GtOpq), Bool) -> Act(()) = fun (s, hand) ->
@@ -141,11 +157,26 @@ let places : (Obj(GtOpq), Bool) -> Act(()) = fun (s, hand) ->
   let _ <- eachOf(vs, fun v -> let a <- numOr(v, "x0", 0.) in let b <- numOr(v, "x1", 0.) in let wh <- has(v, "which") in
       let _ <- call(out, "push", obj((x0 = (use Float in a - 2), x1 = (use Float in b + 2), name = (if hand then "the gnome house" else if wh then "the hamlet" else "the gnomes' village"), under = true))) in pure(())) in
   setAny(s, "places", out);
+# (Matthew, 2026-12-05, ^ticket(963): "no gems in the ground either, for non-digging levels, and no other powerups/collectables under the ground") in a level with no digging: no gems, no diggers' things (the super digger, the gem finder), nothing else buried (in the ground, the tile over it too); what is left out noted by its index (dropIdx), for a save made before (2026-12-05, ^ticket(977): was the page's buriedOut) #
+let dropIt : (Obj(GtOpq), Float, Float, Obj(GtOpq)) -> Act(Bool) = fun (mat, ww, wh, it) ->
+  let solid : (Float, Float) -> Act(Bool) = fun (c, r) -> let m <- numAt(mat, (use Float in r * ww + c)) in pure(use Float in m != 0) in
+  let kv <- objOf(it, "kind") in let g <- host("globalThis") in let kd <- call(g, "String", (kv, 0.)) in
+  if kd == "super" then pure(true) else if kd == "finder" then pure(true) else
+  (let x <- numOr(it, "x", 0.) in let y <- numOr(it, "y", 0.) in let mt <- host("Math") in let c <- call(mt, "floor", x) in let r <- call(mt, "floor", y) in
+   if (use Float in c >= 0 && c < ww && r > 0 && r < wh) then (let a <- solid(c, r) in if a then solid(c, (use Float in r - 1)) else pure(false)) else pure(false));
+let buriedOut : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
+  let drop <- list(()) in let _ <- setAny(s, "dropIdx", drop) in let okv <- call(d, "digOK", ()) in let ok <- truthy(okv) in
+  if ok then pure(()) else
+  (let tiles <- objOf(d, "tiles") in let gem <- call(tiles, "at", 4.) in let _ <- call(gem, "fill", 0.) in
+   let mat <- objOf(d, "mat") in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let its <- objOf(s, "items") in let keep <- list(()) in let n <- lenOf(its) in
+   let _ <- each(0, int_of_float(n), fun k -> let it <- call(its, "at", float_of_int(k)) in let b <- dropIt(mat, ww, wh, it) in
+       if b then (let _ <- call(drop, "push", float_of_int(k)) in pure(())) else (let _ <- call(keep, "push", it) in pure(()))) in
+   setAny(s, "items", keep));
 # ---- the gnome at the start; the gems counted; the hearts; the world's state fresh #
 let start : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
   let top <- objOf(d, "top") in let t12 <- numAt(top, 12.) in let y = (use Float in t12 * 1000) in let g0 = obj((x = 12500., y = y)) in let _ <- setAny(s, "start", g0) in
   let _ <- setAny(s, "g", obj((x = 12500., y = y, vx = 0., vy = 0., face = 1., ground = true, climb = false, swim = false, under = false, air = 600., gear = false, tool = 0., kit = 0., dc = (use Float in 0 - 1), dr = (use Float in 0 - 1), dt = 0., ev = 0.))) in
-  let _ <- call(d, "buriedOut", ()) in let gt <- call(d, "gemCount", ()) in let _ <- setAny(s, "gemTotal", gt) in let _ <- setAny(s, "found", 0.) in
+  let _ <- buriedOut(d, s) in let gt <- call(d, "gemCount", ()) in let _ <- setAny(s, "gemTotal", gt) in let _ <- setAny(s, "found", 0.) in
   let n <- nul(()) in let _ <- setAny(s, "party", n) in let _ <- fresh(s, "confetti") in let _ <- setAny(s, "partyAt", 0.) in let _ <- fresh(s, "heartItems") in
   let _ <- page(d, "placeHearts") in let _ <- setAny(d, "sweep", 1.) in setAny(d, "wetFrom", 0.);
 let state2 : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, lv, hand) ->

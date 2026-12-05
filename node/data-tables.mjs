@@ -6,7 +6,7 @@
 //   node node/data-tables.mjs [out.hz]
 import fs from "node:fs";
 export const TABLES = ["ITEM", "BIRD", "SHARE_CATS", "STAY_JS", "TREE_LOOK", "CAT_TAIL", "BOTH_DIGGERS", "ACT", "RIDES", "CLOUD_DEPTHS", "CLOUD_SIZES", "NO_BHOP", "NO_FLIGHT", "RABBIT_FUR",
-  "HAWK_MODE", "HAWK_NAME", "ACT_CODE", "NO_RIVER", "BIRD_KIND", "BIRD_MODE", "BIRD_MODES", "GEMS", "HOUSE_ROOM", "PETAL", "RABBIT_POSE", "FLY_KIND", "BUG_KIND", "CARPET", "TOUR_STOPS", "HEROES", "ABOUT"];
+  "HAWK_MODE", "HAWK_NAME", "ACT_CODE", "NO_RIVER", "BIRD_KIND", "BIRD_MODE", "BIRD_MODES", "GEMS", "HOUSE_ROOM", "PETAL", "RABBIT_POSE", "FLY_KIND", "BUG_KIND", "CARPET", "TOUR_STOPS", "HEROES", "ABOUT", "CONSTELLATIONS", "LEVEL_RUNS", "CAT_COATS", "OLD_BEARDS", "FAST_FALL"];
 // (each table's literal: from "NAME = " to its closing bracket, strings skipped)
 export function literalOf(app, name) {
   const m = new RegExp("\\n  const (?:[^\\n]*?, )?" + name + " = ").exec(app); if (!m) throw new Error("not in app.js: " + name);
