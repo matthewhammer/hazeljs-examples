@@ -30,7 +30,9 @@ const BODY = `const WW = 896, WH = 220, AIR = 0, S = { seed: 1, level: "4", part
   return { S, world, catTreeMask, treeMask, bedsHere, ringsHere, placeRings, halloweenHere, get RINGS() { return RINGS; }, HW, setLevel: k => { S.level = k; }, setBoost: b => { S.jumpBoost = b; } };`;
 const page = MKH => new Function("MKH", BODY)(MKH);
 const pre = fs.readFileSync(new URL("make/dreamland-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("make/Dreamland.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreamland", text: mod }], tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween, catMask = Dreamland.catMask, beds = Dreamland.beds, constsPlace = Dreamland.constsPlace)" });
+const J1 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreamland", text: mod }], tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween)" });
+const J2 = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreamstars", text: fs.readFileSync(new URL("make/Dreamstars.hz", ROOT), "utf8") }], tail: "(catMask = Dreamstars.catMask, beds = Dreamstars.beds, constsPlace = Dreamstars.constsPlace)" });
+const J = J1 && J1.ok && J1.compiled && J2 && J2.ok && J2.compiled ? { ok: true, compiled: true, value: { ...J1.value, ...J2.value } } : (J1 && J1.ok && J1.compiled ? J2 : J1);
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 let bad = 0, n = 0, rings = 0, things = 0, stars = 0;
 const differ = (what, a, b) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x === y) return false; bad++; let i = 0; while (x[i] === y[i]) i++;

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.440 (2026-12-05)
+
+- **Gnome world: the dreams' placing in two Hazel modules** (^ticket(977)). make/Dreamland.hz, one module of 38 definitions, built in the browser but overflowed Node's 984 KB stack in the blocks check (GitHub's Hazel library needing more than the laptop's): now the rings and Halloween stay in make/Dreamland.hz and the constellations, the climbable trees and the beds are make/Dreamstars.hz, each building at 600 KB. The same placing, checked the same.
+
 ## 0.0.439 (2026-12-05)
 
 - **Gnome world: a tree the beavers cut down can no longer be climbed in the cat level** (^ticket(983); Matthew: "I can climb a tree that's been cut down by beavers!"). The cat level's climbable trunks and crowns were marked once, as the world was made; now they are marked again whenever the trees standing full grown change (checked each beavers' step, as only the beavers fell trees): a felled tree is no longer climbable, and one grown back is again. Also after a save is restored, whose felled trees came after the marking.

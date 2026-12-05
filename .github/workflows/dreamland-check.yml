@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/make/Dreamland.hz", "world/make/dreamland-preamble.hz", "world/app.js", "node/dreamland-check.mjs", ".github/workflows/dreamland-check.yml"]
+    paths: ["world/make/Dreamland.hz", "world/make/Dreamstars.hz", "world/make/dreamland-preamble.hz", "world/app.js", "node/dreamland-check.mjs", ".github/workflows/dreamland-check.yml"]
 jobs:
   dreamland:
     runs-on: ubuntu-latest
