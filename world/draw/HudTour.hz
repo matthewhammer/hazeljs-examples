@@ -53,9 +53,20 @@ let firesC : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), (Float
   let wf <- defined(w, "found") in let wfd <- numOr(w, "found", 0.) in let _ <- fireIf(tour, wf && (use Float in found > wfd), "gem") in
   let bs <- objOf(s, "boulders") in let fb <- anyOf(bs, fun b -> (let fl <- has(b, "falling") in let c <- numOr(b, "c", 0.) in let r <- numOr(b, "r", 0.) in pure(fl && inView(v, c, r)))) in let _ <- fireIf(tour, fb, "boulder") in
   let sw <- has(g, "swim") in fireIf(tour, sw, "swim");
+# moving water in view: a tile neither nearly dry nor nearly full, in a block of the water still awake (2026-12-05, ^ticket(981): was the page's waterInView, the tour's alone) #
+let waterInView : (Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (d, s) ->
+  let cam <- objOf(s, "cam") in let cx <- numOr(cam, "x", 0.) in let cy <- numOr(cam, "y", 0.) in let vw <- numOr(d, "vw", 0.) in let vh <- numOr(d, "vh", 0.) in
+  let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let wbc <- numOr(d, "wbc", 0.) in let fr <- numOr(s, "frame", 0.) in let wat <- objOf(d, "wat") in let wake <- objOf(d, "wake") in
+  let rf <- host("Reflect") in let gl <- host("globalThis") in let at = fun (a, i) -> (let v <- call(rf, "get", (a, i)) in call(gl, "Number", (v, 0.))) in
+  let c0 = (use Float in float_max(0, floor(cx))) in let c1 = (use Float in float_min(ww, 0 - floor(0 - (cx + vw)))) in let r0 = (use Float in float_max(0, floor(cy))) in let r1 = (use Float in float_min(wh - 1, 0 - floor(0 - (cy + vh)))) in
+  let cols : (Float, Float) -> Act(Bool) = fun (r, c) -> if (use Float in c >= c1) then pure(false) else
+    (let wk <- at(wake, (use Float in floor(r / 8) * wbc + floor(c / 8))) in if (use Float in wk < fr) then cols(r, (use Float in c + 1)) else
+     (let w <- at(wat, (use Float in r * ww + c)) in if (use Float in w > 0.02 && w < 0.98) then pure(true) else cols(r, (use Float in c + 1)))) in
+  let rows : Float -> Act(Bool) = fun r -> if (use Float in r >= r1) then pure(false) else (let t <- cols(r, c0) in if t then pure(true) else rows((use Float in r + 1))) in
+  rows(r0);
 let waterNow : (Obj(FmOpq), Obj(FmOpq)) -> Act(Bool) = fun (d, s) ->
   let fr <- numOr(s, "frame", 0.) in let wa <- objOf(d, "water") in let act <- has(wa, "act") in let bt <- has(wa, "built") in
-  if (use Float in fr - 30 * floor(fr / 30) == 0) && act && bt then (let b <- objOf(wa, "built") in let ok <- has(b, "ok") in if ok then call(d, "waterInView", ()) else pure(false)) else pure(false);
+  if (use Float in fr - 30 * floor(fr / 30) == 0) && act && bt then (let b <- objOf(wa, "built") in let ok <- has(b, "ok") in if ok then waterInView(d, s) else pure(false)) else pure(false);
 let firesD : (Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), Obj(FmOpq), (Float, Float, Float, Float), Float, Float) -> Act(()) = fun (d, s, tour, w, v, felledIn, roots) ->
   let wt <- waterNow(d, s) in let _ <- fireIf(tour, wt, "water") in let wfi <- defined(w, "felledIn") in let wfv <- numOr(w, "felledIn", 0.) in let _ <- fireIf(tour, wfi && (use Float in felledIn > wfv), "beaver") in
   let hf <- has(s, "frogs") in let fr <- numOr(s, "frame", 0.) in

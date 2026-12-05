@@ -60,4 +60,11 @@ let talk : (Canvas, Obj(TalkFx), TalkIn) -> Act(()) = fun (c, fx, t) ->
   let _ <- outline(c, t, bx, by, w, h) in
   let _ <- words(c, t, lines, bx, by, pad, lh, plain, bold) in
   if (use Float in bs != 0) then (let r = (use Float in bs / 2) in button(c, fx, t, (use Float in bx + w - pad * 0.7 - r), (use Float in by + h / 2), r))
-  else if t.record then call(fx, "noTalkBtn", ()) else pure(())
+  else if t.record then call(fx, "noTalkBtn", ()) else pure(());
+# a villager's voice (2026-12-05, ^ticket(981): the game's half of the page's voiceOf; which of the browser's voices is the page's): its pitch and rate by kind, a child high, a woman, a man lower and an old man (a white or grey beard) lower still, and a little each its own, from its id (Knuth's multiplier, the low 32 bits) #
+let voiceTone : (Float, Float, String, [String]) -> Act(Obj(FmOpq)) = fun (kind, id, beard, olds) ->
+  let x = (use Float in id * (40503 * 65536 + 31153)) in let m32 = (use Float in 65536 * 65536) in let q = (use Float in (x - m32 * floor(x / m32)) / m32) in
+  let old = (use Float in kind == 0) && exists(olds, fun b -> b == beard) in
+  let pitch = (if (use Float in kind == 2) then (use Float in 1.55 + 0.25 * q) else if (use Float in kind == 1) then (use Float in 1.12 + 0.15 * q) else (use Float in (if old then 0.6 else 0.78) + 0.15 * q)) in
+  let rate = (if (use Float in kind == 2) then 0.98 else if (use Float in kind == 1) then 0.9 else if old then 0.78 else 0.86) in
+  pure(obj((pitch = pitch, rate = rate)))

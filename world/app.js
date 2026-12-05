@@ -3553,10 +3553,12 @@
     c.restore();
   }
   // (the great horned owl's call: a low "hoo, h'hoo --- hoo --- hoo", soft, under the music)
+  // (2026-12-05, ^ticket(981): the owl's call a table, in Hazel's data part with the rest; played here, the browser's)
+  const OWL_TONES = [["tone", "sine", 55, 53, 0, 0.22, 0.17, 6], ["tone", "sine", 57, 55, 0.36, 0.1, 0.14], ["tone", "sine", 57, 54, 0.48, 0.32, 0.17, 6],
+    ["tone", "sine", 54, 52, 1.0, 0.3, 0.15, 6], ["tone", "sine", 54, 52, 1.42, 0.36, 0.15, 6], ["hiss", 0, 0.2, 0.015, "bandpass", 420]];
   function owlHoot(x, y) {
     popWord("🦉 hoo-hoo", x, y);
-    if (SND && SND.events) try { SND.events([["tone", "sine", 55, 53, 0, 0.22, 0.17, 6], ["tone", "sine", 57, 55, 0.36, 0.1, 0.14], ["tone", "sine", 57, 54, 0.48, 0.32, 0.17, 6],
-      ["tone", "sine", 54, 52, 1.0, 0.3, 0.15, 6], ["tone", "sine", 54, 52, 1.42, 0.36, 0.15, 6], ["hiss", 0, 0.2, 0.015, "bandpass", 420]], 0); } catch (e) {}
+    if (SND && SND.events) try { SND.events(OWL_TONES, 0); } catch (e) {}
   }
   // (^ticket(970): a cobweb in a corner at (x, y), r across, opening toward (dx, dy): threads fanned through the quarter, the spiral
   // between them sagging a little; now and then a small spider on it)
@@ -4297,7 +4299,7 @@
   }
   // ---- a villager's words (2026-12-02, the page, component by component): in Hazel, draw/Talk.hz, drawn on the canvas itself by call; node/talk-check.mjs
   const TLH = { mode: modeOf("talk"), fn: null, ms: 0, err: "", src: null };
-  function talkBuild() { return partBuild(TLH, "draw/preamble.hz", "draw/Talk.hz", "Talk", "(talk = Talk.talk)", true, ["talk"]); }
+  function talkBuild() { return partBuild(TLH, "draw/preamble.hz", "draw/Talk.hz", "Talk", "(talk = Talk.talk, voiceTone = Talk.voiceTone)", true, ["talk", "voiceTone"]); }
   const talkHz = () => TLH.mode !== "js" && !!TLH.fn;
   function drawTalk(s) {
     const T2 = S.talk; if (!T2) { if (!LINE) S.talkBtn = null; return; }
@@ -4338,10 +4340,14 @@
   function voiceOf(v) {
     const all = SPEECH ? SPEECH.getVoices() : [], en = all.filter(x => /^en/i.test(x.lang)), pool = en.length ? en : all;
     const female = pool.filter(x => SAYS_FEMALE.test(x.name)), male = pool.filter(x => !SAYS_FEMALE.test(x.name) && SAYS_MALE.test(x.name));
-    const want = v.kind === 0 ? male : female, from = want.length ? want : pool, q = ((v.id * 2654435761) >>> 0) / 4294967296, old = v.kind === 0 && OLD_BEARDS.includes(v.look.beard);
-    return { voice: from.length ? from[v.id % from.length] : null,
-      pitch: v.kind === 2 ? 1.55 + 0.25 * q : v.kind === 1 ? 1.12 + 0.15 * q : (old ? 0.6 : 0.78) + 0.15 * q,
-      rate: v.kind === 2 ? 0.98 : v.kind === 1 ? 0.9 : old ? 0.78 : 0.86 };
+    const want = v.kind === 0 ? male : female, from = want.length ? want : pool;
+    // (2026-12-05, ^ticket(981): the pitch and rate by draw/Talk.hz voiceTone when the talk is Hazel's, voiceToneJS its twin; the voice among the browser's here)
+    const t = talkHz() && TLH.fn.voiceTone ? TLH.fn.voiceTone(+v.kind || 0, +v.id || 0, String(v.look.beard || ""), OLD_BEARDS) : voiceToneJS(v);
+    return { voice: from.length ? from[v.id % from.length] : null, pitch: t.pitch, rate: t.rate };
+  }
+  function voiceToneJS(v) {
+    const q = ((v.id * 2654435761) >>> 0) / 4294967296, old = v.kind === 0 && OLD_BEARDS.includes(v.look.beard);
+    return { pitch: v.kind === 2 ? 1.55 + 0.25 * q : v.kind === 1 ? 1.12 + 0.15 * q : (old ? 0.6 : 0.78) + 0.15 * q, rate: v.kind === 2 ? 0.98 : v.kind === 1 ? 0.9 : old ? 0.78 : 0.86 };
   }
   let saying = 0;   // (the latest utterance: an earlier one's end, arriving after a new one began, leaves the music soft)
   function listen() {
@@ -10238,7 +10244,7 @@
   // as the twins. ⚙️ Advanced's 📋 box, or 🌰 Most Hazel
   const DTH = { mode: modeOf("data"), fn: null, ms: 0, err: "", src: null, applied: false };
   let DATA_T = null;
-  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL, PAD_ACTIONS, PAD_TEACH, PAD_PLACES, TOUCH_MARK, PAD_FROM_TEACH, PAD_USUAL, MUSIC });
+  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL, PAD_ACTIONS, PAD_TEACH, PAD_PLACES, TOUCH_MARK, PAD_FROM_TEACH, PAD_USUAL, MUSIC, OWL_TONES });
   async function dataBuild() { const r = await partBuild(DTH, "data/preamble.hz", "data/Tables.hz", "Tables", "(tables = Tables.tables)", true, ["tables"]);
     if (r.ok && !DTH.applied) { try { DTH.fn.tables(dataTables()); DTH.applied = true; } catch (e) { console.warn("Gnome world: the constant tables from Hazel:", e && e.message || e); } } return r; }   // (not filled: the page's own stay, the same)
   function drawPortsBuild() {
@@ -10972,7 +10978,7 @@
     return false;
   }
   // (^ticket(938), 0.0.389) the tour's eye by draw/HudTour.hz tourWatch when the HUD is Hazel's (tourWatchJS the twin); its table TWT
-  const TWT = { s: S, tour: TOUR, bot: BOT, water: WATER, get vw() { return VW; }, get vh() { return VH; }, landY: x => landY(x), waterInView: () => waterInView(), tourShow: id => tourShow(id) };
+  const TWT = { s: S, tour: TOUR, bot: BOT, water: WATER, get vw() { return VW; }, get vh() { return VH; }, landY: x => landY(x), tourShow: id => tourShow(id), wat, wake: wakeTill, ww: WW, wh: WH, wbc: WBC };   // (2026-12-05, ^ticket(981): the water and its wake for HudTour.hz waterInView)
   function tourWatch() { if (hudHz() && HDH.fn.tourWatch) HDH.fn.tourWatch(TWT); else tourWatchJS(); }
   function tourWatchJS() {
     const g = S.g; if (!g || !TOUR.on) return;

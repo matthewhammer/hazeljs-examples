@@ -52,7 +52,7 @@ const BODY = `let ctx = REC.g; const S = { talk: null, talkBtn: null }; let SPEE
 const page = (FGH, REC, SP) => new Function("FGH", "REC", "SP", BODY)(FGH, REC, SP);
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Talk.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Talk", text: mod }], tail: "(talk = Talk.talk)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Talk", text: mod }], tail: "(talk = Talk.talk, voiceTone = Talk.voiceTone)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 const LINES = ["Hello there, friend!", "Good day to you, neighbour!", "The beavers raise the water with every log they lay, and the willows love to have their feet in the water.", "🙂", "Mind your cap on the low beams. The chimney draws well today. Can you smell the bread?", "Hi"];
@@ -66,4 +66,9 @@ for (const sp of [false, true]) for (const s of [18, 32, 56, 80]) for (const [k,
   if (la !== lb) { bad++; let i = 0; while (la[i] === lb[i]) i++; if (bad < 4) console.log("bubble", n, "differs at", i, "\n JS " + la.slice(Math.max(0, i - 200), i + 150) + "\n HZ " + lb.slice(Math.max(0, i - 200), i + 150)); }
 }
 console.log(n, "bubbles,", calls, "calls:", bad ? bad + " differ" : "all the same");
+// (2026-12-05, ^ticket(981): a villager's pitch and rate, the page's voiceToneJS against Talk.hz voiceTone: every kind, ids small and large, beards old and not)
+{ const OLD_BEARDS = ["#f5f5f5", "#e0e0e0", "#bdbdbd"]; const VT = new Function("OLD_BEARDS", app.slice(app.indexOf("  function voiceToneJS("), app.indexOf("\n  }\n", app.indexOf("  function voiceToneJS(")) + 5) + "\nreturn voiceToneJS;")(OLD_BEARDS); let vb = 0, vn = 0;
+  for (let id = 0; id < 3000; id += 7) for (const kind of [0, 1, 2]) for (const beard of ["#f5f5f5", "#bdbdbd", "#3a2a1a", ""]) { const v = { id: id * 1009 + (id % 5), kind, look: { beard } };
+    const a = JSON.stringify(VT(v)), b = JSON.stringify(J.value.voiceTone(kind, v.id, beard, OLD_BEARDS)); vn++; if (a !== b) { vb++; if (vb < 3) console.log("voice", JSON.stringify(v), "JS", a, "HZ", b); } }
+  console.log(vn, "voices' pitch and rate:", vb ? vb + " DIFFER" : "all the same"); if (vb) bad++; }
 process.exit(bad ? 1 : 0);

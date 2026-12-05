@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.451 (2026-12-05)
+
+- **Gnome world: sound's game half all Hazel** (^ticket(981)). A villager's pitch and rate (a child high, a woman, a man lower, an old man lower still, each a little its own) come from draw/Talk.hz voiceTone; which of the browser's voices speaks stays the page's. The owl's call is a table in Hazel's data part (44 tables, the same). Whether moving water is in view, for the tour's water stop, is in draw/HudTour.hz. The talk check compares 5,148 voices, and the tour check now gives the tour real water to look at, its water stop included. Speech, the stabs' spacing, the water's mode switch and the tune's name for the HUD are counted as the browser's, the switches' and the glue.
+
 ## 0.0.450 (2026-12-05)
 
 - **Gnome world: the tour's record begun and ended in Hazel** (^ticket(982)). When the tour starts or stops, draw/HudTour.hz now sets its record: on or off, the world slowed while it runs, nothing shown yet, the speed run's plan and step first. The page keeps the rest (the buttons' words, the code beside the world, the water's way), and the tour check tries the reset four ways. With the restart, the pause's handle and the full-screen element counted as glue and the browser's, the tour's and the menus' game halves have no JavaScript of their own left.
