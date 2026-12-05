@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.446",
- "base": 349861,
+ "version": "0.0.447",
+ "base": 347737,
  "baseBy": {
-  "glue": 187988,
+  "glue": 188599,
   "checks": 39214,
   "machinery": 15578,
   "input": 5692,
@@ -17,7 +17,7 @@
   "menus:browser": 8913,
   "tour": 3602,
   "sound": 3817,
-  "rides": 5762,
+  "rides": 3027,
   "data": 196,
   "page": 1076,
   "update:browser": 2857,
@@ -194,9 +194,9 @@
    "cat": "update"
   },
   "drive": {
-   "label": "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish and the carpet, the answer put back",
-   "hazel": 8596,
-   "js": 3005,
+   "label": "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish, the carpet and Clover, the answer put back",
+   "hazel": 17793,
+   "js": 5742,
    "cat": "update"
   },
   "mount": {
