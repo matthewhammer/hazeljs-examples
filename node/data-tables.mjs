@@ -6,7 +6,7 @@
 //   node node/data-tables.mjs [out.hz]
 import fs from "node:fs";
 export const TABLES = ["ITEM", "BIRD", "SHARE_CATS", "STAY_JS", "TREE_LOOK", "CAT_TAIL", "BOTH_DIGGERS", "ACT", "RIDES", "CLOUD_DEPTHS", "CLOUD_SIZES", "NO_BHOP", "NO_FLIGHT", "RABBIT_FUR",
-  "HAWK_MODE", "HAWK_NAME", "ACT_CODE", "NO_RIVER", "BIRD_KIND", "BIRD_MODE", "BIRD_MODES", "GEMS", "HOUSE_ROOM", "PETAL", "RABBIT_POSE", "FLY_KIND", "BUG_KIND", "CARPET", "TOUR_STOPS", "HEROES", "ABOUT", "CONSTELLATIONS", "LEVEL_RUNS", "CAT_COATS", "OLD_BEARDS", "FAST_FALL"];
+  "HAWK_MODE", "HAWK_NAME", "ACT_CODE", "NO_RIVER", "BIRD_KIND", "BIRD_MODE", "BIRD_MODES", "GEMS", "HOUSE_ROOM", "PETAL", "RABBIT_POSE", "FLY_KIND", "BUG_KIND", "CARPET", "TOUR_STOPS", "HEROES", "ABOUT", "CONSTELLATIONS", "LEVEL_RUNS", "CAT_COATS", "OLD_BEARDS", "FAST_FALL", "PAD_ACTIONS", "PAD_TEACH", "PAD_PLACES", "TOUCH_MARK", "PAD_FROM_TEACH", "PAD_USUAL", "MUSIC"];
 // (each table's literal: from "NAME = " to its closing bracket, strings skipped)
 export function literalOf(app, name) {
   const m = new RegExp("\\n  const (?:[^\\n]*?, )?" + name + " = ").exec(app); if (!m) throw new Error("not in app.js: " + name);
@@ -23,6 +23,7 @@ const camel = n => n.toLowerCase().replace(/_([a-z])/g, (_, c) => c.toUpperCase(
 // (a value as Hazel writes it; numbers kept to six digits, as a Hazel module reads them back)
 export function hz(v, path) {
   if (typeof v === "string") { if (/["\\\n]/.test(v)) throw new Error(path + ": a string with a quote, a backslash or a new line"); return 'Str("' + v + '")'; }
+  if (typeof v === "number" && v < 0 && isFinite(v)) return hz(-v, path).replace(/^Num\((.*)\)$/, "Num((use Float in 0 - $1))");   // (2026-12-05: a negative number, as Hazel's modules write one)
   if (typeof v === "number") { if (!isFinite(v) || v < 0) throw new Error(path + ": " + v); const t = Number.isInteger(v) ? v + "." : String(v);
     if (t.replace(/[.]/g, "").replace(/^0+/, "").length > 6) throw new Error(path + ": " + v + " has more than six digits"); return "Num(" + t + ")"; }
   if (typeof v === "boolean") return "Flag(" + v + ")";

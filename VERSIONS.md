@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.449 (2026-12-05)
+
+- **Gnome world: a level's own music in Hazel, and the controller's tables in the data part** (^ticket(981), ^ticket(980)). The dream's and the cat level's music (Dream drift; Spider's tiptoe under the land, Bat-wing boogie over it) is chosen by sound/Dj.hz before the DJ's usual choice, and the music check walks those levels too. The controller's actions, the buttons to teach, the buttons' places, the on-screen marks, the usual layout and the music's tune names are tables in Hazel's data part (43 tables, the same), which now writes negative numbers too. The 🌰 share counts more pieces as what they are: the tour's buttons and HTML escaping and the voices' names are the browser's, the test hooks the checks', a save's time stamp the files', the controller's, the DJ's and the tour's live records the state's.
+
 ## 0.0.448 (2026-12-05)
 
 - **Gnome world: the rides' state in Hazel** (^ticket(979)). page/RideState.hz, a fourth program of the input part, decides which ride is on, which are had, whether Clover is near, which rides can be taken and which comes next (her carrot first), and what the arrows held ask for. It also handles a pick from the rides' menu, whether the carpet or the jellyfish would be in something at a place, and the carpet after a trip. The rides' toggles and menu ask the page for these as before and now get Hazel's answers. A new check, node/ridestate-check.mjs, compares 4,000 answers over 400 made-up worlds, all the same; the toggles check still passes. The rides now have no JavaScript of their own left but their twins, the browser's (the menu's open test, the run button's look, the ride kept in this browser) and the glue.

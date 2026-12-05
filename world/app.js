@@ -1583,7 +1583,7 @@
     try { if (!MUH.src) { const [pre, tunes, music, dj, play, sfx] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz", "sound/Sfx.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music, dj, play, sfx }; } }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }, { name: "Sfx", text: MUH.src.sfx }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" }); }
+    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }, { name: "Sfx", text: MUH.src.sfx }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, level = Dj.level, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" }); }
     catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
     MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.playedAt === "function" && typeof J.value.effect === "function" && typeof J.value.dj === "function" && typeof J.value.where === "function" ? J.value : null;
     if (!MUH.fn) { MUH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built"; return { ok: false, err: MUH.err }; }
@@ -5440,13 +5440,15 @@
   const DJ = { place: "land", dub: false, cand: "land", candAt: 0, wet: 0 };
   // (2026-12-02, ^ticket(944): by Hazel when the music is, sound/Dj.hz where and step: the DJ a state its pure update keeps, its Cues mixed in)
   let MUSICS = null;
-  const musicOf = () => MUSICS || (MUSICS = { world: S, dj: DJ, ww: WW, surf0, get snd() { return SND; }, out: null });
+  const musicOf = () => MUSICS || (MUSICS = { world: S, dj: DJ, ww: WW, surf0, get snd() { return SND; }, out: null, isDream: () => !!(levelOf(S.level) || {}).dream, isCat: () => isCatStyle() });
   const musicHz = () => MUH.mode !== "js" && !!MUH.fn;
   function placeOfGnome() { if (!musicHz()) return placeOfGnomeJS(); const d = musicOf(); MUH.fn.where(d); return d.out; }
   function placeOfGnomeJS() { const g = S.g; if (!g) return "land"; if (S.ride && S.ride.on) return "ride";
     const gx = g.x / 1000, c = Math.max(0, Math.min(WW - 1, Math.floor(gx))), depth = g.y / 1000 - surf0[c];
     if (depth > 3 && S.villages.some(v => gx >= v.x0 - 1 && gx <= v.x1 + 1)) return "village"; if (depth > 4) return "under"; if (depth < -12) return "trees"; return "land"; }
-  function musicStep() { if (dreamMusic() || catMusic()) return; if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
+  function musicStep() {
+    if (musicHz() && MUH.fn.level) { if (!MUH.fn.level(musicOf())) MUH.fn.dj(musicOf()); return; }   // (2026-12-05, ^ticket(981): a level's own music in Hazel too, sound/Dj.hz level)
+    if (dreamMusic() || catMusic()) return; if (musicHz()) { MUH.fn.dj(musicOf()); return; } musicStepJS(); }
   // (2026-12-04; Matthew: "let's have a new dream time music that's dreamy, but still upbeat") in a dream, Dream drift
   // (shared/chip.js), mixed in as the places' tunes are; out of it, the place's tune again
   // (2026-12-04; M: "music should be halloween themed --- listen to various spooky messed up dress up music and use that"; "upbeat,
@@ -10236,7 +10238,7 @@
   // as the twins. ⚙️ Advanced's 📋 box, or 🌰 Most Hazel
   const DTH = { mode: modeOf("data"), fn: null, ms: 0, err: "", src: null, applied: false };
   let DATA_T = null;
-  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL });
+  const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL, PAD_ACTIONS, PAD_TEACH, PAD_PLACES, TOUCH_MARK, PAD_FROM_TEACH, PAD_USUAL, MUSIC });
   async function dataBuild() { const r = await partBuild(DTH, "data/preamble.hz", "data/Tables.hz", "Tables", "(tables = Tables.tables)", true, ["tables"]);
     if (r.ok && !DTH.applied) { try { DTH.fn.tables(dataTables()); DTH.applied = true; } catch (e) { console.warn("Gnome world: the constant tables from Hazel:", e && e.message || e); } } return r; }   // (not filled: the page's own stay, the same)
   function drawPortsBuild() {
@@ -11007,21 +11009,28 @@
     if (TOUR.on) { TOUR.shown.clear(); TOUR.queue = ["plan", "step"]; TOUR.at = 0; TOUR.was = {}; if (!TOUR.water) TOUR.water = { act: WATER.act, hazel: WATER.hazel }; WATER.act = true; WATER.hazel = false; waterActOK(); codeView(true); if (!BOT.on) $("run").click(); }
     else { tourSay.hidden = true; if (window.CSS && CSS.highlights) CSS.highlights.delete("gw-tour"); if (TOUR.water) { WATER.act = TOUR.water.act; WATER.hazel = TOUR.water.hazel; TOUR.water = null; } }
   }
-  for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { tourOn(!TOUR.on); x.blur(); }); }
-  { const c = $("code-close"); if (c) c.addEventListener("click", () => { if (TOUR.on) tourOn(false); }); }
-  if (Q.has("test")) Object.assign(window.WorldTest, { PAOT, JIT_SPECS, TABS, TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView, LERP, frameAt: t => frameBody(t), treeMask });
-  // (0.0.179; Matthew, of the link preview's picture: "Like that, but with our artwork": a scene of the game's own characters,
-  // node/art-scene.mjs) the painters, and those that paint onto the game's canvas lent another, at a tile size given
-  // (0.0.197; Matthew: "please extend [report 76] with code for drawing, and each drawn image") For node/draw-parts.mjs: each part
-  // of the drawing ported to Hazel, its layer function (drawn into a lent canvas, the part alone) and its state (built or not)
-  if (Q.has("test")) window.WorldTest.drawParts = {
-    hz: { houses: HSH, trees: TRH, things: ITH, gnome: GNH, rides: RDH, villagers: VLH, rabbits: RBH, critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
-    layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
-              bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer, rabbitsLayer, villagersLayer, carpetLayer, jellyLayer,
-              drawCaves, drawWild, drawSquirrels, beaversPlaced, drawBunnies, drawClover, villagerAway, drawCarpet, drawJelly, drawRider, gnome, gnomeProfile, skyBirds },
-    storminess: () => storminess(), build: () => drawPortsBuild() };
-  if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
-    gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });
+  // (2026-12-05: the tour's buttons and the test hooks each a function of their own, so the 🌰 share counts them as what they are, not as tourOn)
+  function tourButtons() {
+    for (const id of ["tour-btn", "tour-menu"]) { const x = $(id); if (x) x.addEventListener("click", () => { tourOn(!TOUR.on); x.blur(); }); }
+    { const c = $("code-close"); if (c) c.addEventListener("click", () => { if (TOUR.on) tourOn(false); }); }
+  }
+  tourButtons();
+  function testHooks() {
+    if (Q.has("test")) Object.assign(window.WorldTest, { PAOT, JIT_SPECS, TABS, TOUR, TOUR_STOPS, tourOn, tourShow, tourWatch, tourCode, waterActOK, waterPassesAct, waterInView, LERP, frameAt: t => frameBody(t), treeMask });
+    // (0.0.179; Matthew, of the link preview's picture: "Like that, but with our artwork": a scene of the game's own characters,
+    // node/art-scene.mjs) the painters, and those that paint onto the game's canvas lent another, at a tile size given
+    // (0.0.197; Matthew: "please extend [report 76] with code for drawing, and each drawn image") For node/draw-parts.mjs: each part
+    // of the drawing ported to Hazel, its layer function (drawn into a lent canvas, the part alone) and its state (built or not)
+    if (Q.has("test")) window.WorldTest.drawParts = {
+      hz: { houses: HSH, trees: TRH, things: ITH, gnome: GNH, rides: RDH, villagers: VLH, rabbits: RBH, critters: CRH, birds: BDH, wild: WDH, caves: CVH, props: PRH, sky: SKYH, ground: GRH, wet: WAH, walls: WLH, tunnels: TNH, surface: SFH, rooms: RMH, fixtures: FXH, lodges: LDH, works: WKH, plants: PLH, dark: DKH, weather: WTH, bits: BTH, magic: MGH, flowers: FLH },
+      layers: { skyLayer, groundLayer, waterLayer, wallsLayer, tunnelsLayer, surfaceLayer, roomsLayer, fixturesLayer, treeLaddersLayer, worksLayer, lodgesLayer, plantsLayer, liliesLayer,
+                bouldersLayer, bitsLayer, coinsLayer, rainbowsLayer, flowersLayer, rainLayer, leavesLayer, darkLayer, shroomsLayer, pilesLayer, cavesLayer, wildLayer, birdsLayer, squirrelsLayer, beaversLayer, rabbitsLayer, villagersLayer, carpetLayer, jellyLayer,
+                drawCaves, drawWild, drawSquirrels, beaversPlaced, drawBunnies, drawClover, villagerAway, drawCarpet, drawJelly, drawRider, gnome, gnomeProfile, skyBirds },
+      storminess: () => storminess(), build: () => drawPortsBuild() };
+    if (Q.has("test")) Object.assign(window.WorldTest, { art: { lend: (c, s, fn) => { const k = ctx, kT = T; ctx = c; T = s; try { return fn(); } finally { ctx = k; T = kT; } },
+      gnome, gnomeProfile, drawRabbit, RABBIT_FUR, birdBody, BIRD, drawBug, drawFrog, drawJelly, drawCarpet, drawFlowers, leafyTree, cloudArt, squirrelBody, HEROES } });
+  }
+  testHooks();
   document.body.classList.add("js");
   // (0.0.108) a screen that can be touched, whatever else points at it (an iPad with its trackpad on): full screen keeps the pad (world.css)
   if (navigator.maxTouchPoints > 0) document.documentElement.classList.add("has-touch");

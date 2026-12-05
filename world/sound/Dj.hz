@@ -40,4 +40,18 @@ let step : Obj(Chip) -> Act(()) = fun d ->
       let hg <- has(s, "g") in let un <- (if hg then (let g <- objOf(s, "g") in has(g, "under")) else pure(false)) in
       let (dj2, cues) = next((place = placeOfName(pn), dub = db, cand = placeOfName(cn), candAt = int_of_float(ca), wet = int_of_float(wt)), p, un, int_of_float(fr)) in
       let r <- host("Reflect") in let _ <- call(r, "set", (dj, "cand", placeName(dj2.cand))) in let _ <- call(r, "set", (dj, "candAt", float_of_int(dj2.candAt))) in
-      let _ <- call(r, "set", (dj, "wet", float_of_int(dj2.wet))) in let _ <- call(r, "set", (dj, "place", placeName(dj2.place))) in let _ <- call(r, "set", (dj, "dub", dj2.dub)) in play(snd, cues))
+      let _ <- call(r, "set", (dj, "wet", float_of_int(dj2.wet))) in let _ <- call(r, "set", (dj, "place", placeName(dj2.place))) in let _ <- call(r, "set", (dj, "dub", dj2.dub)) in play(snd, cues));
+# ---- a level's own music, before the DJ's (2026-12-05, ^ticket(981): was the page's dreamMusic and catMusic): a dream's Dream drift; the cat level's Spider's tiptoe under the land (more than a tile and a half down at the gnome's column) and Bat-wing boogie over it; each started once, as the DJ's place, the dub off. True when the level has its own, so the DJ's step is not taken #
+let level : Obj(Chip) -> Act(Bool) = fun d ->
+  let dr <- call(d, "isDream", ()) in let ct <- call(d, "isCat", ()) in
+  if !dr && !ct then pure(false) else
+  (let snd <- objOf(d, "snd") in let on <- truthy(snd) in let mx <- (if on then has(snd, "mix") else pure(false)) in let mu <- (if on then has(snd, "musicOn") else pure(false)) in
+   let s <- objOf(d, "world") in let party <- has(s, "party") in let dj <- objOf(d, "dj") in let pn <- field_or(dj, "place", "") in let r <- host("Reflect") in
+   let go = fun (place, tune) -> (if pn == place then pure(()) else (let _ <- call(r, "set", (dj, "place", place)) in let _ <- call(r, "set", (dj, "dub", false)) in let _ <- call(snd, "mix", tune) in pure(()))) in
+   let _ <- (if !on || !mx || !mu || party then pure(()) else if dr then go("dream", "Dream drift") else
+     (let hg <- has(s, "g") in let inside <- (if !hg then pure(false) else
+        (let g <- objOf(s, "g") in let x <- field_or(g, "x", 0.) in let y <- field_or(g, "y", 0.) in let ww <- field_or(d, "ww", 0.) in let s0 <- objOf(d, "surf0") in
+         let c = (use Float in float_max(0, float_min(ww - 1, floor(x / 1000)))) in let top <- call(r, "get", (s0, c)) in let g2 <- host("globalThis") in let t <- call(g2, "Number", (top, 0.)) in
+         pure(use Float in y / 1000 > (if t == t then t else 0) + 1.5))) in
+      if inside then go("cat-in", "Spider's tiptoe") else go("cat-out", "Bat-wing boogie"))) in
+   pure(true))

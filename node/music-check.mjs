@@ -12,7 +12,7 @@ const { SONGS, dub } = globalThis.HazelChip;
 const W = new URL("../world/sound/", import.meta.url), rd = f => fs.readFileSync(new URL(f, W), "utf8");
 const t0 = Date.now();
 const J = Hazel.jitProgram({ preamble: rd("preamble.hz"), modules: [{ name: "Tunes", text: rd("Tunes.hz") }, { name: "Music", text: rd("Music.hz") }, { name: "Dj", text: rd("Dj.hz") }, { name: "Play", text: rd("Play.hz") }, { name: "Sfx", text: rd("Sfx.hz") }],
-  tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" });
+  tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, level = Dj.level, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 2000)); process.exit(1); }
 console.log("compiled in", Date.now() - t0, "ms");
 const names = Array.from({ length: J.value.count(0) }, (_, i) => J.value.nameAt(i));
@@ -34,11 +34,13 @@ const walk = []; { let x = 40, y = 10, under = false, ride = false, party = fals
   if (r < 0.02) y = [8, 14, 16, 30, -6][Math.floor(rnd() * 5)]; if (r > 0.97) x = [5, 40, 61, 90][Math.floor(rnd() * 4)]; if (rnd() < 0.01) under = !under; if (rnd() < 0.004) ride = !ride; if (rnd() < 0.002) party = !party;
   walk.push({ x: x + rnd() * 0.5, y, under, ride, party }); } }
 const runDj = hz => { const mixes = [], places = [], DJ = { place: "land", dub: false, cand: "land", candAt: 0, wet: 0 }, surf0 = Int32Array.from({ length: 100 }, (_, c) => 10 + (c % 7));
-  const S = { g: null, ride: { on: false }, villages: [{ x0: 58, x1: 66 }, { x0: 88, x1: 92 }], party: null, frame: 0 }, SND = { musicOn: true, mix: (t, o) => mixes.push(S.frame + ":" + t + (o.dub ? " dub" : "")) };
-  const P = new Function("S", "SND", "DJ", "surf0", "WW", "MUSIC", "const placeOfGnome = () => placeOfGnomeJS();\n" + DJSRC + "\nreturn { placeOfGnomeJS, musicStepJS };")(S, SND, DJ, surf0, 100, { land: "Lantern road", under: "Root cellar", village: "Second line", trees: "Garden sun", ride: "Boardwalk" });
-  const d = { world: S, dj: DJ, ww: 100, surf0, snd: SND, out: null };
-  walk.forEach((w, f) => { S.frame = f; S.g = f % 997 === 5 ? null : { x: w.x * 1000, y: (10 + w.y) * 1000, under: w.under }; S.ride.on = w.ride; S.party = w.party ? { t: 1 } : null;
-    let p; if (hz) { J.value.where(d); p = d.out; J.value.dj(d); } else { p = P.placeOfGnomeJS(); P.musicStepJS(); } places.push(p + JSON.stringify(DJ)); });
+  const S = { g: null, ride: { on: false }, villages: [{ x0: 58, x1: 66 }, { x0: 88, x1: 92 }], party: null, frame: 0 }, SND = { musicOn: true, mix: (t, o) => mixes.push(S.frame + ":" + t + (o && o.dub ? " dub" : "")) };
+  // (2026-12-05, ^ticket(981): and a level's own music, the page's dreamMusic and catMusic against Dj.hz level: the home level, the cat level, a dream)
+  const isCatStyle = () => S.level === "3", levelOf = k => k === "4" ? { dream: "d" } : {};
+  const P = new Function("S", "SND", "DJ", "surf0", "WW", "isCatStyle", "levelOf", "MUSIC", "const placeOfGnome = () => placeOfGnomeJS();\n" + DJSRC + "\nreturn { placeOfGnomeJS, musicStepJS, dreamMusic, catMusic };")(S, SND, DJ, surf0, 100, isCatStyle, levelOf, { land: "Lantern road", under: "Root cellar", village: "Second line", trees: "Garden sun", ride: "Boardwalk" });
+  const d = { world: S, dj: DJ, ww: 100, surf0, snd: SND, out: null, isDream: () => S.level === "4", isCat: () => S.level === "3" };
+  walk.forEach((w, f) => { S.frame = f; S.level = ["1", "3", "1", "4"][Math.floor(f / 400) % 4]; S.g = f % 997 === 5 ? null : { x: w.x * 1000, y: (10 + w.y) * 1000, under: w.under }; S.ride.on = w.ride; S.party = w.party ? { t: 1 } : null;
+    let p; if (hz) { J.value.where(d); p = d.out; if (!J.value.level(d)) J.value.dj(d); } else { p = P.placeOfGnomeJS(); if (!(P.dreamMusic() || P.catMusic())) P.musicStepJS(); } places.push(p + JSON.stringify(DJ)); });
   return { mixes: mixes.join("|"), places: places.join("\n") }; };
 const DA = runDj(false), DB = runDj(true); let djBad = 0;
 for (const k of ["places", "mixes"]) if (DA[k] !== DB[k]) { djBad++; let j = 0; while (DA[k][j] === DB[k][j]) j++; console.log("DJ", k, "differs at", j, "\n JS " + DA[k].slice(Math.max(0, j - 200), j + 200) + "\n HZ " + DB[k].slice(Math.max(0, j - 200), j + 200)); }
