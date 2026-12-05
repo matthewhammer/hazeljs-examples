@@ -6118,17 +6118,35 @@
     const t = now / 1000; for (let i = 0; i < 6; i++) { const bx = S.cam.x + VW * (0.5 + 0.48 * Math.sin(t * (0.21 + 0.04 * i) + i * 1.9)), by = S.cam.y + VH * (0.3 + 0.22 * Math.sin(t * (0.37 + 0.05 * i) + i * 0.8));
       drawBat({ x: bx, y: by, vx: Math.cos(t * (0.21 + 0.04 * i) + i * 1.9), ph: i * 1.3, mode: "fly" }, s, now); }
   }
-  function drawRings(s, now) {
+  // (2026-12-05, ^ticket(908): the dream's rings and constellations as one whole layer, Sky.hz dream: the page hands over its lists as
+  // numbers, Hazel says which are in view and draws each as it stands; dreamLayerJS its JavaScript twin)
+  function dreamLayer(s, now) {
     const list = ringsHere(); if (!list.length) return;
-    const c = ctx, x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s;
+    const x0 = (S.cam.x - 2) * s, x1 = (S.cam.x + VW + 2) * s, ya = S.cam.y - 2, yb = S.cam.y + VH + 2;
+    const qs = []; for (const Q of list) qs.push(Q.x, Q.y, Q.k, Q.taken ? 2 : Q.hidden ? 1 : 0, Q.at || 0);
+    const ks = []; for (const K of RINGS.stars || []) { const n = K.stars.length, L = K.C.lines;
+      const rs = K.done ? (K.rs || (K.rs = (R => Array.from({ length: 85 }, (_, i) => R(i)))(seededR(K.k * 97 + 5)))) : [];
+      ks.push(K.k, K.done ? 1 : 0, K.at || 0, n, L.length * 2, rs.length, K.stars[0].x, K.stars[n - 1].x);
+      for (const Q of K.stars) ks.push(Q.x, Q.y, Q.j, Q.taken ? 1 : 0, Q.at || 0); for (const [a, b] of L) ks.push(a, b); for (const r of rs) ks.push(r); }
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.dream === "function") { const P = skyPic(); hzPaint(ctx, P, () => SKYH.fn.dream(qs, ks, s, now, x0, x1, ya, yb, Math.PI, P.buf, P.at)); }
+    else dreamLayerJS(ctx, qs, ks, s, now, x0, x1, ya, yb);
+  }
+  function dreamLayerJS(c, qs, ks, s, now, x0, x1, ya, yb) {
     c.save(); c.lineCap = "round";
-    const ya = S.cam.y - 2, yb = S.cam.y + VH + 2, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.ring === "function";
-    for (const Q of list) { if (Q.hidden && !Q.taken) continue; const x = Q.x * s; if (x < x0 || x > x1 || Q.y < ya || Q.y > yb) continue;
-      if (Q.taken) { const a = (now - Q.at) / 650; if (a > 1) continue;   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
-        if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.ringPop(x, Q.y, s, now, Q.k, a, P.buf, P.at)); } else drawRingPopJS(c, x, Q.y, s, now, Q.k, a); continue; }
-      if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.ring(x, Q.y, s, now, Q.k, Math.PI, P.buf, P.at)); } else drawRingJS(c, x, Q.y, s, now, Q.k); }
+    for (let i = 0; i + 4 < qs.length; i += 5) { const qx = qs[i], qy = qs[i + 1], k = qs[i + 2], st = qs[i + 3], t0 = qs[i + 4], x = qx * s;
+      if (st === 1 || x < x0 || x > x1 || qy < ya || qy > yb) continue;
+      if (st === 2) { const a = (now - t0) / 650; if (a > 1) continue; drawRingPopJS(c, x, qy, s, now, k, a); continue; }   // (taken: it swells, spins fast and rises, then bursts in a widening rainbow)
+      drawRingJS(c, x, qy, s, now, k); }
+    c.restore(); c.save();
+    for (let i = 0; i + 7 < ks.length;) { const k = ks[i], done = ks[i + 1], kat = ks[i + 2], n = ks[i + 3], m = ks[i + 4], nr = ks[i + 5], fx = ks[i + 6], lx = ks[i + 7], j0 = i + 8, l0 = j0 + 5 * n, r0 = l0 + m;
+      i = r0 + nr; if (lx * s < x0 - 6 * s || fx * s > x1 + 6 * s) continue;
+      const xs = []; for (let q = l0; q + 1 < r0; q += 2) { const A = j0 + 5 * ks[q], B = j0 + 5 * ks[q + 1]; if (ks[A + 3] === 1 || ks[B + 3] === 1) continue; xs.push(ks[A], ks[A + 1], ks[B], ks[B + 1]); }
+      starLinesJS(c, xs, s);
+      if (done === 1 && now - kat < 1800) { let sx = 0, sy = 0; for (let q = 0; q < n; q++) { sx += ks[j0 + 5 * q]; sy += ks[j0 + 5 * q + 1]; } celebrateSkyJS(c, (now - kat) / 1800, sx / n * s, sy / n * s, ks.slice(r0, r0 + nr), s, now); }
+      for (let q = 0; q < n; q++) { const b = j0 + 5 * q, x = ks[b] * s, y = (ks[b + 1] + Math.sin(now / 600 + ks[b + 2] + k) * 0.05) * s;
+        if (ks[b + 3] === 1) { const a = (now - ks[b + 4]) / 700; if (a > 1) continue; drawStarPopJS(c, x, y, s, a); continue; }   // (taken: it grows and whirls, glowing, then little stars shoot out)
+        drawStarJS(c, x, y, s, now, ks[b + 2], k); } }
     c.restore();
-    drawStars(s, now, x0, x1);
   }
   // (2026-12-05: the rings drawn by Hazel, Sky.hz ring and ringPop; these their JavaScript twins. A colour of the rainbow by its hue, as CSS's
   // hsl makes it, packed, worked out the same way both sides: the rings' hsl() strings were the one thing Hazel's buffer could not say)
@@ -6156,8 +6174,8 @@
   // (each constellation: its lines, faint, between the stars still there; each star five-pointed and golden, turning about its
   // upright as a coin does, twinkling; taken, a burst of little stars)
   // (a whole constellation: from its middle, stars and ringed planets shooting out and turning, fading as they go)
-  function celebrateSky(K, s, now) {
-    const c = ctx, a = (now - K.at) / 1800, cx = K.stars.reduce((m, Q) => m + Q.x, 0) / K.stars.length * s, cy = K.stars.reduce((m, Q) => m + Q.y, 0) / K.stars.length * s, R = seededR(K.k * 97 + 5), d = (1 - (1 - a) * (1 - a)) * 9 * s;
+  function celebrateSkyJS(c, a, cx, cy, rs, s, now) {
+    const R = i => rs[i], d = (1 - (1 - a) * (1 - a)) * 9 * s;
     c.save(); c.globalAlpha = 1 - a;
     for (let j = 0; j < 14; j++) { const an = R(j) * Math.PI * 2, sp = 0.6 + 0.6 * R(j + 20), x = cx + Math.cos(an) * d * sp, y = cy + Math.sin(an) * d * sp - a * a * 1.5 * s, rr = (0.22 + 0.24 * R(j + 40)) * s, rot = now / 300 * (j % 2 ? 1 : -1);
       c.fillStyle = ["#fde047", "#fef3c7", "#f9a8d4", "#a5f3fc"][j % 4]; c.beginPath();
@@ -6168,19 +6186,6 @@
       const gr = c.createRadialGradient(x - pr * 0.35, y - pr * 0.35, pr * 0.1, x, y, pr); gr.addColorStop(0, hi); gr.addColorStop(1, col);
       c.fillStyle = gr; c.beginPath(); c.arc(x, y, pr, 0, 7); c.fill();
       if (j % 2 === 0) { c.strokeStyle = hi; c.lineWidth = Math.max(1, pr * 0.18); c.beginPath(); c.ellipse(x, y, pr * 1.7, pr * 0.45, -0.35 + now / 2000, 0, 7); c.stroke(); } }
-    c.restore();
-  }
-  function drawStars(s, now, x0, x1) {
-    const c = ctx, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.star === "function"; c.save();
-    for (const K of RINGS.stars || []) {
-      if (K.stars[K.stars.length - 1].x * s < x0 - 6 * s || K.stars[0].x * s > x1 + 6 * s) continue;
-      const xs = []; for (const [a, b] of K.C.lines) { const A = K.stars[a], B = K.stars[b]; if (A.taken || B.taken) continue; xs.push(A.x, A.y, B.x, B.y); }
-      if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.starLines(xs, s, P.buf, P.at)); } else starLinesJS(c, xs, s);
-      if (K.done && now - K.at < 1800) celebrateSky(K, s, now);
-      for (const Q of K.stars) { const x = Q.x * s, y = (Q.y + Math.sin(now / 600 + Q.j + K.k) * 0.05) * s;
-        if (Q.taken) { const a = (now - Q.at) / 700; if (a > 1) continue;   // (taken: it grows and whirls, glowing, then little stars shoot out)
-          if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.starPop(x, y, s, a, Math.PI, P.buf, P.at)); } else drawStarPopJS(c, x, y, s, a); continue; }
-        if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.star(x, y, s, now, Q.j, K.k, Math.PI, P.buf, P.at)); } else drawStarJS(c, x, y, s, now, Q.j, K.k); } }
     c.restore();
   }
   // (2026-12-05: the constellations drawn by Hazel, Sky.hz starLines, star and starPop; these their JavaScript twins)
@@ -7187,7 +7192,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars, dream = Sky.dream)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -8702,7 +8707,7 @@
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); drawRings(s, now); drawHalloween(s, now); },
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); drawBeds(s, now); dreamLayer(s, now); drawHalloween(s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -8822,7 +8827,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
-    if (!LINE) { drawBeds(s, now); drawRings(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
+    if (!LINE) { drawBeds(s, now); dreamLayer(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.425 (2026-12-05)
+
+- **Gnome world: a dream's rings and constellations drawn by Hazel as one whole layer** (^ticket(908), towards 100% of the drawing in Hazel). Before, the page went through the rings and the constellations, said which were in view, and asked Hazel to draw each one; now the page hands over its lists as numbers and Hazel's Sky.hz dream does the rest: which rings and stars are in view, each one there, hidden or taken, the dashed lines between stars not yet taken, and the celebration of a constellation done (its little stars and ringed planets, which were the page's alone). Checked against its JavaScript twin: 120 layers, every call the same.
+
 ## 0.0.424 (2026-12-05)
 
 - **Gnome world: the 🐱 cat run takes all 10 of the cat level's things, in 0:52** (^ticket(963)). With the buried ones gone (0.0.423), the run went down into the houses under the land sooner and then took everything left for out of reach; but those houses have their ladder and hatch up to the land. Now, from under the land, a way that would need digging is not the end: the run climbs out by the way it came in, and the carpet carries on. Also: what 0.0.423 leaves out of a level with no digging is left out by Hazel's world-making too (make/Build.hz), so the world is the same either way, and levels.json records the cat level's and the dreams' worlds as they now are.

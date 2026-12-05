@@ -284,4 +284,68 @@ let earTiers : (Float, Float, Float, Float, Float, Float, Float, Float, Float) -
 # A tree's two ears: the crown's point between them (ex, ey), an ear's size, how far apart, needles (1) or leaves, the tree's three greens #
 let treeEars : (Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ex, ey, ear, apart, needles, p0, p1, p2, bf, at) -> use Float in
   let _ <- putC(bf, at, treePads(ex - apart, ey, ear, 0 - 1, p0, p1, p2) @ treePads(ex + apart, ey, ear, 1, p0, p1, p2)) in
-  putC(bf, at, earTiers(ex - apart, ey, ear, 0 - 1, needles, 0, p0, p1, p2) @ earTiers(ex + apart, ey, ear, 1, needles, 0, p0, p1, p2))
+  putC(bf, at, earTiers(ex - apart, ey, ear, 0 - 1, needles, 0, p0, p1, p2) @ earTiers(ex + apart, ey, ear, 1, needles, 0, p0, p1, p2));
+
+# ---- (2026-12-05, ^ticket(908)) the dreams' rings and constellations as one whole layer (the page's dreamLayerJS): which are in view, each one's state, the celebration of a constellation done; the page hands over its lists as numbers #
+let dropF : ([Float], Float) -> [Float] = fun (xs, n) -> use Float in if n <= 0 then xs else (case xs | _ :: more => dropF(more, n - 1) | [] => [] end);
+let nthF : ([Float], Float) -> Float = fun (xs, i) -> case dropF(xs, i) | x :: _ => x | [] => 0. end;
+let sumF : ([Float], Float, Float) -> Float = fun (xs, n, acc) -> use Float in if n < 1 then acc else (case xs | x :: more => sumF(dropF(more, 4), n - 1, acc + x) | [] => acc end);
+# The rings, five numbers each: x and y in tiles, its own number k, 0 there or 1 hidden or 2 taken, when taken; the tile, the clock, the view (x0, x1 in pixels; ya, yb in tiles), pi #
+let ringsAll : ([Float], Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (qs, s, now, x0, x1, ya, yb, pi, bf, at) -> use Float in
+  case qs
+  | x :: y :: k :: st :: t0 :: more =>
+    let px = x * s in
+    let _ <- (if st == 1 || px < x0 || px > x1 || y < ya || y > yb then pure(())
+      else if st == 2 then (if (now - t0) / 650 > 1 then pure(()) else ringPop(px, y, s, now, k, (now - t0) / 650, bf, at))
+      else ring(px, y, s, now, k, pi, bf, at)) in
+    ringsAll(more, s, now, x0, x1, ya, yb, pi, bf, at)
+  | _ => pure(())
+  end;
+# A constellation's lines between stars not taken: its pairs of stars' numbers (m numbers), its stars (five numbers each) #
+let starEnds : ([Float], [Float], Float) -> [Float] = fun (ls, ss, m) -> use Float in
+  if m < 2 then [] else (case ls
+  | a :: b :: more => (case dropF(ss, a * 5) | ax :: ay :: _ :: ta :: _ => (case dropF(ss, b * 5) | bx :: by :: _ :: tb :: _ => (if ta == 1 || tb == 1 then [] else [ax, ay, bx, by]) | _ => [] end) | _ => [] end) @ starEnds(more, ss, m - 2)
+  | _ => [] end);
+# A constellation done: little stars shooting out from its middle (cx, cy), d out, a along; rs its numbers to scatter them by #
+let celStars : (Float, Float, Float, Float, [Float], Float, Float, Float, Float) -> [Float] = fun (cx, cy, d, a, rs, s, now, pi, j) -> use Float in
+  if j < 14 then (let an = nthF(rs, j) * pi * 2 in let sp = 0.6 + 0.6 * nthF(rs, j + 20) in let rr = (0.22 + 0.24 * nthF(rs, j + 40)) * s in
+    let m4 = j - floor(j / 4) * 4 in let rot = now / 300 * (if j - floor(j / 2) * 2 == 1 then 1 else 0 - 1) in
+    [1., (if m4 == 0 then 16638023. else if m4 == 1 then 16708551. else if m4 == 2 then 16361684. else 10875900.)] @ starPath(cx + cos(an) * d * sp, cy + sin(an) * d * sp - a * a * 1.5 * s, rr, rot, pi) @ [10.] @ celStars(cx, cy, d, a, rs, s, now, pi, j + 1)) else [];
+# ... and ringed planets, every other one with its ring #
+let celPlanets : (Float, Float, Float, [Float], Float, Float, Float) -> [Float] = fun (cx, cy, d, rs, s, now, j) -> use Float in
+  if j < 5 then (let an = j * 1.2566 + nthF(rs, j + 60) * 0.6 in let sp = 0.5 + 0.4 * nthF(rs, j + 70) in let x = cx + cos(an) * d * sp in let y = cy + sin(an) * d * sp in let pr = (0.4 + 0.25 * nthF(rs, j + 80)) * s in
+    let col = (if j == 0 then [249., 115., 22.] else if j == 1 then [96., 165., 250.] else if j == 2 then [167., 139., 250.] else if j == 3 then [52., 211., 153.] else [244., 114., 182.]) in
+    let hi = (if j == 0 then [253., 186., 116.] else if j == 1 then [191., 219., 254.] else if j == 2 then [221., 214., 254.] else if j == 3 then [167., 243., 208.] else [251., 207., 232.]) in
+    let hp = (case hi | r :: g :: b :: _ => (r * 256 + g) * 256 + b | _ => 0 end) in
+    [61., 1., x - pr * 0.35, y - pr * 0.35, pr * 0.1, x, y, pr, 2., 0.] @ hi @ [1000., 1000.] @ col @ [1000., 6., 28., x, y, pr, 0., 7., 10.]
+    @ (if j - floor(j / 2) * 2 == 0 then [24., hp, 4., float_max(1, pr * 0.18), 6., 29., x, y, pr * 1.7, pr * 0.45, 0 - 0.35 + now / 2000, 0., 7., 11.] else [])
+    @ celPlanets(cx, cy, d, rs, s, now, j + 1)) else [];
+# A constellation's stars, n of them, five numbers each (x, y in tiles, its own number j, 1 if taken, when taken); its number k #
+let starsEach : ([Float], Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ss, n, s, now, k, pi, bf, at) -> use Float in
+  case ss
+  | x :: y :: j :: tk :: t0 :: more =>
+    if n < 1 then pure(()) else (let px = x * s in let py = (y + sin(now / 600 + j + k) * 0.05) * s in
+      let _ <- (if tk == 1 then (if (now - t0) / 700 > 1 then pure(()) else starPop(px, py, s, (now - t0) / 700, pi, bf, at)) else star(px, py, s, now, j, k, pi, bf, at)) in
+      starsEach(more, n - 1, s, now, k, pi, bf, at))
+  | _ => pure(())
+  end;
+# One constellation in view: its lines, its celebration while it lasts, its stars #
+let oneConst : (Float, Float, Float, Float, Float, [Float], Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (k, done, kat, n, m, more, s, now, pi, bf, at) -> use Float in
+  let ls = dropF(more, n * 5) in let rs = dropF(ls, m) in
+  let _ <- starLines(starEnds(ls, more, m), s, bf, at) in
+  let _ <- (if done == 1 && now - kat < 1800 then (let a = (now - kat) / 1800 in let cx = sumF(more, n, 0) / n * s in let cy = sumF(dropF(more, 1), n, 0) / n * s in let d = (1 - (1 - a) * (1 - a)) * 9 * s in
+      putC(bf, at, [14., 20., 1 - a] @ celStars(cx, cy, d, a, rs, s, now, pi, 0.) @ celPlanets(cx, cy, d, rs, s, now, 0.) @ [16.])) else pure(())) in
+  starsEach(more, n, s, now, k, pi, bf, at);
+# The constellations: each its number k, 1 if done, when done, its stars' count n, its lines' numbers' count m, the count nr of numbers to scatter its celebration by, its first and last star's x; then its stars, its lines' pairs, those nr numbers #
+let constAll : ([Float], Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ks, s, now, x0, x1, pi, bf, at) -> use Float in
+  case ks
+  | k :: done :: kat :: n :: m :: nr :: fx :: lx :: more =>
+    let _ <- (if lx * s < x0 - 6 * s || fx * s > x1 + 6 * s then pure(()) else oneConst(k, done, kat, n, m, more, s, now, pi, bf, at)) in
+    constAll(dropF(more, n * 5 + m + nr), s, now, x0, x1, pi, bf, at)
+  | _ => pure(())
+  end;
+# A dream's rings and constellations, the whole layer: the rings (ringsAll's numbers), the constellations (constAll's), the tile, the clock, the view, pi #
+let dream : ([Float], [Float], Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (qs, ks, s, now, x0, x1, ya, yb, pi, bf, at) ->
+  let _ <- putC(bf, at, [14., 32., 1.]) in let _ <- ringsAll(qs, s, now, x0, x1, ya, yb, pi, bf, at) in
+  let _ <- putC(bf, at, [16., 14.]) in let _ <- constAll(ks, s, now, x0, x1, pi, bf, at) in putC(bf, at, [16.])
+
