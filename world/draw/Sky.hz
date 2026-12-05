@@ -235,4 +235,33 @@ let hillPts : (Float, Float, Float, Float, Float, Float, Float, Float, Float) ->
   if px <= w + 8 then (let wx = px / s + camX * par in [8., px, (land - up - amp * (sin(wx / 9) * 0.6 + sin(wx / 23 + 1) * 0.8) - camY) * s] @ hillPts(par, amp, up, land, s, w, camX, camY, px + 8)) else [];
 # A far hill: its parallax, colour, height and lift, the land's row under the view, the tile, the view's size, the camera #
 let catHill : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (par, col, amp, up, land, s, w, hh, camX, camY, bf, at) -> use Float in
-  putC(bf, at, [1., col, 6., 7., 0., hh] @ hillPts(par, amp, up, land, s, w, camX, camY, 0) @ [8., w, hh, 10.])
+  putC(bf, at, [1., col, 6., 7., 0., hh] @ hillPts(par, amp, up, land, s, w, camX, camY, 0) @ [8., w, hh, 10.]);
+
+# ---- (2026-12-05, ^ticket(908)) a cat-level bush's marks (the page's catBushMarksJS; drawn in the bush picture's own units): two big ears of its own leaves, layered up to a point, and little leaf pads in pairs over it; its five greens and its seeded numbers the page's #
+let bushEar : (Float, Float, Float, Float, Float) -> [Float] = fun (sd, j, g1, g2, g3) -> use Float in
+  let f = j / 6 in let px = sd * (58 + 6 * f) in let py = 0 - 122 - 86 * f in let rr = 30 - 23 * f in let odd = j - floor(j / 2) * 2 == 1 in
+  let col = (if wrap(j, 3) == 0 then g1 else if wrap(j, 3) == 1 then g2 else g3) in let dx = (if odd then 5 else 0 - 4) in let tilt = (if odd then 1 else 0 - 1) in
+  [1., col, 6., 29., px + sd * dx, py, rr * 1.1, rr * 0.8, sd * 0.4 * tilt, 0., 7., 10.];
+let bushEars : (Float, Float, Float, Float, Float) -> [Float] = fun (sd, j, g1, g2, g3) -> use Float in
+  if j < 7 then bushEar(sd, j, g1, g2, g3) @ bushEars(sd, j + 1, g1, g2, g3) else [];
+let bushPads : ([Float], Float, Float, Float, Float, Float) -> [Float] = fun (rs, pi, g3, g4, g5, i) -> use Float in
+  case rs
+  | ra :: rb :: rc :: more =>
+    (let ang = pi * (0.15 + 0.7 * ra) in let rad = 0.35 + 0.5 * rb in let cx = cos(ang) * 110 * rad in let cy = (0 - sin(ang)) * 130 * rad - 6 in let z = 9 + 5 * rc in
+     let col = (if wrap(i, 3) == 0 then g3 else if wrap(i, 3) == 1 then g4 else g5) in
+     [1., col, 6., 29., cx + (0 - 1) * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, (0 - 1) * 0.6, 0., 7., 10., 6., 29., cx + 1 * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, 1 * 0.6, 0., 7., 10.]
+     @ bushPads(more, pi, g3, g4, g5, i + 1))
+  | _ => []
+  end;
+# A bush's marks: its greens (the 2nd to 6th of its kind's), its seeded numbers (three a pad: angle, reach, size), pi #
+let bushMarks : (Float, Float, Float, Float, Float, [Float], Float, Floats32, Ints32) -> Act(()) = fun (g1, g2, g3, g4, g5, rs, pi, bf, at) -> use Float in
+  putC(bf, at, bushEars(0 - 1, 0, g1, g2, g3) @ bushEars(1, 0, g1, g2, g3) @ bushPads(rs, pi, g3, g4, g5, 0));
+
+# ---- (2026-12-05, ^ticket(908)) a cat cloud's picture (the page's catCloudPaintJS; the page works out its puffs, the ears' piled puffs among them): each puff ringed in M's pink, then all filled black-purple, then each a little lighter on top #
+let ccRings : [Float] -> [Float] = fun ps -> case ps | x :: y :: rr :: more => [6., 28., x, y, rr, 0., 7., 11.] @ ccRings(more) | _ => [] end;
+let ccPath : [Float] -> [Float] = fun ps -> use Float in case ps | x :: y :: rr :: more => [7., x + rr, y, 28., x, y, rr, 0., 7.] @ ccPath(more) | _ => [] end;
+let ccTops : [Float] -> [Float] = fun ps -> use Float in case ps | x :: y :: rr :: more => [6., 28., x - rr * 0.25, y - rr * 0.3, rr * 0.45, 0., 7., 10.] @ ccTops(more) | _ => [] end;
+# A cat cloud: its puffs (three numbers each: x, y, radius, in the picture's pixels), the picture's width and height, its base line #
+let catCloud : ([Float], Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ps, wp, hp, base, bf, at) -> use Float in
+  let rect = [wp * 0.12, base - hp * 0.12, wp * 0.76, hp * 0.12] in
+  putC(bf, at, [14., 57., 1., 24., 16740270., 4., float_max(2, hp * 0.05)] @ ccRings(ps) @ [50.] @ rect @ [1., 1511455., 6.] @ ccPath(ps) @ [47.] @ rect @ [10., 20., 0.35, 1., 3810128.] @ ccTops(ps) @ [16.])

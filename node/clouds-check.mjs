@@ -19,9 +19,9 @@ const grab = re => { const m = app.match(re); if (!m) throw new Error("not in ap
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
-const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${fn("catNightJS")}${fn("catHillJS")}${fn("batSilJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, catNightJS, catHillJS, setStrs: a => { REPLAY_STRS = a; } };`)();
+const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const CAT_PINK = "#ff6fae"; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${fn("catNightJS")}${fn("catHillJS")}${fn("batSilJS")}${fn("catBushMarksJS")}${fn("catCloudPaintJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, catNightJS, catHillJS, catBushMarksJS, catCloudPaintJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -44,7 +44,7 @@ function recorder() {
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
-    font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic", setLineDash(d) { log.push({ op: "dash", d: d.slice() }); },
+    font: "10px sans-serif", textAlign: "start", textBaseline: "alphabetic", setLineDash(d) { log.push({ op: "dash", d: d.slice() }); }, strokeRect(...args) { log.push({ op: "strokeRect", args, line: style(this.strokeStyle), width: this.lineWidth, join: this.lineJoin }); },
     fillText(t, x, y) { log.push({ op: "text", t, x, y, font: this.font, align: this.textAlign, base: this.textBaseline, fill: style(this.fillStyle) }); },
   };
   return { g, log };
@@ -55,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -104,6 +104,16 @@ for (const [W, H] of [[1280, 720], [800, 600], [375, 812], [1920, 1080]]) for (l
   for (const [par, col, amp, up] of [[0.25, 0x33204d, 2.5, 5], [0.5, 0x261640, 2, 2.5]]) {
     const c = recorder(); P.catHillJS(c.g, par, col, amp, up, land, s, W, H, camX, camY); const d = recorder(); hazel(() => J.value.catHill(par, col, amp, up, land, s, W, H, camX, camY, buf, at), d); pics++; calls += c.log.length;
     if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER catHill", W, i, JSON.stringify(c.log).slice(0, 300), JSON.stringify(d.log).slice(0, 300)); } } }
+// (2026-12-05) the cat level's bushes' ears and leaf pads, each kind's greens, many seeded numbers
+const GREENS = [["#1f4f24", "#285e2a", "#2f7d32", "#3a8a3c", "#47a047", "#58b050"], ["#2b4a1c", "#375f24", "#46742c", "#558a35", "#68a040", "#7fb54e"], ["#1d4630", "#265a3a", "#2f6e44", "#3b8250", "#48965c", "#5aaa6a"]];
+for (let i = 0; i < 90; i++) { const G = GREENS[i % 3], rs = Array.from({ length: 18 }, (_, q) => { const v = Math.sin(i * 71.3 + q * 13.7) * 43758.5453; return v - Math.floor(v); }), pk = k => parseInt(G[k].slice(1), 16);
+  const a = recorder(); P.catBushMarksJS(a.g, G, rs); const b = recorder(); hazel(() => J.value.bushMarks(pk(1), pk(2), pk(3), pk(4), pk(5), rs, Math.PI, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++; console.log("DIFFER bushMarks", i, q, JSON.stringify(a.log[q]).slice(0, 300), JSON.stringify(b.log[q]).slice(0, 300)); } } }
+// (2026-12-05) the cat clouds' pictures: puffs of many sizes and counts, the ears' piled puffs among them
+for (let i = 0; i < 80; i++) { const Wp = 120 + i * 7.3, Hp = Math.round(Wp * (0.45 + (i % 5) * 0.04)), base = Hp * 0.9, n = 6 + (i % 13);
+  const PS = Array.from({ length: n }, (_, q) => { const v = Math.sin(i * 7.1 + q * 3.3) * 1000; const f = v - Math.floor(v); return [Wp * (0.1 + 0.8 * f), base - Hp * (0.2 + 0.4 * ((q * 0.37) % 1)), Hp * (0.06 + 0.2 * f)]; });
+  const a = recorder(); P.catCloudPaintJS(a.g, Wp, Hp, base, PS); const b = recorder(); hazel(() => J.value.catCloud(PS.flat(), Wp, Hp, base, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++; console.log("DIFFER catCloud", i, q, JSON.stringify(a.log[q]).slice(0, 300), JSON.stringify(b.log[q]).slice(0, 300)); } } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

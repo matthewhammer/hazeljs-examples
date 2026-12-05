@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.421 (2026-12-05)
+
+- **Gnome world: the cat level's bushes and clouds drawn by Hazel** (^ticket(908)). A bush's ears of its own leaves and its little leaf pads, and a cat cloud's picture (each puff ringed in M's pink, filled black-purple, a little lighter on top) are drawn by draw/Sky.hz (bushMarks, catCloud); the page still works out the bush's seeded numbers and the cloud's puffs. node/clouds-check.mjs: 90 bushes and 80 cat clouds more, every call the same.
+
 ## 0.0.420 (2026-12-05)
 
 - **Gnome world: the tree houses' cat ears drawn by Hazel** (^ticket(908)). Each ear of the house's own roof, thatched or shingled, with its paler inner ear, is drawn by draw/Magic.hz (catEar); the page still works out where on the roof each sits and how it tilts. node/magic-check.mjs: 96 ears more, every call the same.

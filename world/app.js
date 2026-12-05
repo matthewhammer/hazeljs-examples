@@ -3727,18 +3727,22 @@
   // of little triangle leaf pads over it like ears, and two cat's eyes in M's teal, blinking now and then (in its sprite: 40 to a tile)
   const catBushSprite = b => sprite(`bush:${b.x}:${b.v}:cat`, 9, 6, 4.5, 5.6, (g, u) => { g.save(); bushPaintJS(g, u, b); g.restore(); g.save(); g.scale(u / 40, u / 40); catBushMarks(g, b); g.restore(); });
   function catBushMarks(g, b) {
-    const r = seededR(b.x * 13 + b.v * 5 + 3), G = BUSH_GREENS[b.v % 3];
-    const tri = (x0, y0, x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); };
-    void tri;
+    const r = seededR(b.x * 13 + b.v * 5 + 3), G = BUSH_GREENS[b.v % 3], rs = [];
+    for (let i = 0; i < 6; i++) rs.push(r(i), r(i + 10), r(i + 20));
     // (2026-12-04, ^ticket(968); M: "ears on bushes and trees and clouds should look like the material of those things"; "No eyes on
     // trees or bushes") the two big ears of the bush's own leaves, layered up to a point; little leaf pads in pairs over it; no eyes
+    // (2026-12-05: drawn by Hazel, Sky.hz bushMarks; catBushMarksJS its twin)
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.bushMarks === "function") { const P = skyPic(), pk = k => parseInt(G[k].slice(1), 16); hzPaint(g, P, () => SKYH.fn.bushMarks(pk(1), pk(2), pk(3), pk(4), pk(5), rs, Math.PI, P.buf, P.at)); }
+    else catBushMarksJS(g, G, rs);
+    if (b.x % 3 === 0) drawWeb(g, (b.x % 2 ? 1 : -1) * 96, -8, 44, b.x % 2 ? -1 : 1, -1, b.x);   // (^ticket(970): a cobweb at its foot)
+  }
+  function catBushMarksJS(g, G, rs) {
     for (const sd of [-1, 1]) for (let j = 0; j < 7; j++) { const f = j / 6, px = sd * (58 + 6 * f), py = -122 - 86 * f, rr = 30 - 23 * f;
       g.fillStyle = G[j % 3 + 1]; g.beginPath(); g.ellipse(px + sd * (j % 2 ? 5 : -4), py, rr * 1.1, rr * 0.8, sd * 0.4 * (j % 2 ? 1 : -1), 0, 7); g.fill(); }
     for (let i = 0; i < 6; i++) {
-      const ang = Math.PI * (0.15 + 0.7 * r(i)), rad = 0.35 + 0.5 * r(i + 10), cx = Math.cos(ang) * 110 * rad, cy = -Math.sin(ang) * 130 * rad - 6, z = 9 + 5 * r(i + 20);
+      const ang = Math.PI * (0.15 + 0.7 * rs[3 * i]), rad = 0.35 + 0.5 * rs[3 * i + 1], cx = Math.cos(ang) * 110 * rad, cy = -Math.sin(ang) * 130 * rad - 6, z = 9 + 5 * rs[3 * i + 2];
       g.fillStyle = G[3 + (i % 3)];
       for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(cx + sd * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, sd * 0.6, 0, 7); g.fill(); } }
-    if (b.x % 3 === 0) drawWeb(g, (b.x % 2 ? 1 : -1) * 96, -8, 44, b.x % 2 ? -1 : 1, -1, b.x);   // (^ticket(970): a cobweb at its foot)
   }
   // (a felled tree: falling for a second, then a stump; a sapling grows, its picture drawn small)
   function drawTreeJS(t, x, y) {
@@ -7090,6 +7094,11 @@
     for (const ex of [Wp * 0.33, Wp * 0.63]) { const sd = ex < Wp / 2 ? -1 : 1, b0 = topAt(ex) + Hp * 0.06, hgt = Math.max(Hp * 0.18, Math.min(Hp * 0.36, b0 - Hp * 0.05));
       for (let j = 0; j < 5; j++) { const f = j / 4; P.push([ex + sd * Wp * 0.015 * f, b0 - hgt * f, Hp * (0.1 - 0.065 * f)]); }
       for (const q of [-1, 1]) P.push([ex + q * Hp * 0.09, b0 + Hp * 0.01, Hp * 0.065]); }
+    // (2026-12-05: its picture drawn by Hazel, Sky.hz catCloud; catCloudPaintJS its twin)
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.catCloud === "function") { const Q = skyPic(), ps = P.flat(); hzPaint(g, Q, () => SKYH.fn.catCloud(ps, Wp, Hp, base, Q.buf, Q.at)); return; }
+    catCloudPaintJS(g, Wp, Hp, base, P);
+  }
+  function catCloudPaintJS(g, Wp, Hp, base, P) {
     const all = () => { g.beginPath(); for (const [x, y, rr] of P) { g.moveTo(x + rr, y); g.arc(x, y, rr, 0, 7); } g.rect(Wp * 0.12, base - Hp * 0.12, Wp * 0.76, Hp * 0.12); };
     g.save(); g.lineJoin = "round"; g.strokeStyle = CAT_PINK; g.lineWidth = Math.max(2, Hp * 0.05);
     for (const [x, y, rr] of P) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); } g.strokeRect(Wp * 0.12, base - Hp * 0.12, Wp * 0.76, Hp * 0.12);
@@ -7145,7 +7154,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
