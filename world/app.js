@@ -1587,11 +1587,11 @@
     if (!inside(c, r)) return 0;
     const i = at(c, r), m = mat[i], g = S.g;
     let cost;
-    if (m !== AIR) { const d = digSteps(m, r, g.tool); cost = d > 0 ? 1000 + Math.round(d * 1000 / 11) : 0; }
+    if (m !== AIR) { const d = WAY.noDig ? 0 : digSteps(m, r, g.tool); cost = d > 0 ? 1000 + Math.round(d * 1000 / 11) : 0; }
     else if (rocks.has(i)) cost = 0;
     else if (wat[i] >= 0.5 && !g.gear) cost = (r > 0 && wat[at(c, r - 1)] >= 0.5 && r > 1 && wat[at(c, r - 2)] >= 0.5) ? 40000 : 1600;
     else cost = 1000;
-    const climb = m === AIR && (fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || wat[i] >= 0.5 || ((!!g.climbPack || kitHas(g, "climber")) && treeAt(c, r)));
+    const climb = m === AIR && (fix[i] === F_LADDER || fix[i] === F_STAIR || fix[i] === F_HATCH || bg[i] === B_DUG || wat[i] >= 0.5 || ((!!g.climbPack || kitHas(g, "climber") || WAY.cat) && treeAt(c, r)));
     let stand = true; if (r + 1 < WH) { const b = at(c, r + 1); stand = mat[b] !== AIR || fix[b] === F_PLAT || fix[b] === F_BRIDGE || fix[b] === F_HATCH || rocks.has(b); }
     return cost * 8 + (m !== AIR ? 4 : 0) + (climb ? 2 : 0) + (stand ? 1 : 0);
   }
@@ -1632,7 +1632,7 @@
     return { c0, r0, w: c1 - c0 + 1, h: r1 - r0 + 1 }; }
   // (hazelOn: Path.way, not wayJS, finds the run's way; off by default, ⚙️ Advanced or ?way=hazel: the same ways, about 25 times
   // the time (^report(69)), so a search through Hazel is itself a long step. The counts and times, for the reports)
-  const WAY = { hazelOn: Q.get("way") === "hazel" || (Q.get("way") !== "js" && kept("way", "js") === "hazel"), hazel: 0, js: 0, ms: 0, hazelMs: 0, windows: [0, 0, 0] };
+  const WAY = { hazelOn: Q.get("way") === "hazel" || (Q.get("way") !== "js" && kept("way", "js") === "hazel"), hazel: 0, js: 0, ms: 0, hazelMs: 0, windows: [0, 0, 0], noDig: false, cat: false };   // (the cat run's walks: noDig, in a level with no digging, ground a wall; cat, any tree climbed, as the cat climbs them)
   // (tests: for targets (c, r), the way from where the gnome is by Hazel, by wayJS and by the search of 0.0.149: the same tiles, and
   // each one's time)
   function waySame(targets, m = 32) {
@@ -6144,7 +6144,7 @@
     if (S.level !== R.level) travel(R.level);
     S.note = null; S.carpet.have = true; if (S.ride) S.ride.on = false; if (S.jelly) S.jelly.on = false; if (S.tail) S.tail.on = false;
     runCarpetOn();
-    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {} });
+    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {}, walk: null, walked: new Set(), walks: 0 });
     for (const T0 of levelRunTargets(kind)) LRUN.total[T0.what] = (LRUN.total[T0.what] || 0) + 1;
     S.banner = { text: `${R.name}: every one, by carpet`, t: performance.now() }; levelRunButtons();
   }
@@ -6156,12 +6156,13 @@
     C.on = true; C.vx = C.vy = 0; C.face = g.face < 0 ? -1 : 1;
     S.g = { ...g, y: Math.round(y * 1000), vx: 0, vy: 0, ground: false, climb: false, swim: false, under: false, dc: -1, dr: -1, dt: 0 };
   }
-  function levelRunStop(say) { LRUN.on = false; for (const k in S.keys) S.keys[k] = false; if (say) S.banner = { text: say, t: performance.now() }; levelRunButtons(); }
+  function levelRunStop(say) { LRUN.on = false; if (LRUN.walk) { LRUN.walk = null; BOT.cur = null; } for (const k in S.keys) S.keys[k] = false; if (say) S.banner = { text: say, t: performance.now() }; levelRunButtons(); }
   function levelRunStep() {
     if (!LRUN.on || !S.g || S.faintAt) return;
     const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.5, R = LEVEL_RUNS[LRUN.kind]; LRUN.frames++;
     if (S.level !== R.level) { levelRunStop(`${R.name} stopped: left its level`); return; }
     if (S.vortex) S.vortex.armed = false; for (const P of S.portals || []) P.armed = false;   // (no doorway takes a run out of its level)
+    if (LRUN.walk) { levelRunWalkStep(); return; }
     if (S.carpet && !S.carpet.on) { runCarpetOn(); return; }
     const left = levelRunTargets(LRUN.kind), dist = T0 => Math.hypot(T0.x - gx, T0.y - gy);
     if (LRUN.cur && !left.some(T0 => T0.key === LRUN.cur.key)) { LRUN.done.add(LRUN.cur.key); LRUN.cur = null; }
@@ -6170,15 +6171,47 @@
         const got = Object.entries(LRUN.got).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}${n === 1 || k.endsWith("s") ? "" : "s"}`).join(", ");
         LRUN.result = { kind: LRUN.kind, got: { ...LRUN.got }, missed: LRUN.missed.slice(), frames: LRUN.frames, secs };
         if (LRUN.missed.length) console.warn(`${R.name}: not reached`, LRUN.missed);
-        levelRunStop(`🏁 ${R.name}: ${got || "nothing left"} in ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, "0")}${LRUN.missed.length ? ` · ${LRUN.missed.length} not reached` : ""}`); return; }
-      LRUN.cur = left.reduce((a, b) => dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; }
+        const buried = LRUN.missed.filter(M => M.buried).length;
+        levelRunStop(`🏁 ${R.name}: ${got || "nothing left"} in ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, "0")}${LRUN.missed.length ? ` · ${LRUN.missed.length} not reached` : ""}${buried ? ` (${buried} with no way but digging, and no digging here)` : ""}`); return; }
+      // (2026-12-05: the cat run, everything over the land first, then what is under it: a way down into the houses under the land
+      // can be a drop with no way back up, and the carpet cannot fly out of the ground; it went down for the nearest and the tree
+      // house's flippers, in open air, were never reached)
+      const under = T0 => LRUN.kind === "cat" && T0.y > surf0[Math.max(0, Math.min(WW - 1, Math.floor(T0.x)))] ? 1 : 0;
+      LRUN.cur = left.reduce((a, b) => under(a) !== under(b) ? (under(a) < under(b) ? a : b) : dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; }
     const T0 = LRUN.cur, d = dist(T0);
     if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
     if (LRUN.still > 600) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
     if (LRUN.still > 90 && !LRUN.climb) LRUN.climb = 60;   // (no nearer for a second and a half: up a while, over what is in the way)
+    if (LRUN.kind === "cat" && LRUN.still > 180 && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
     const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
     if (up) LRUN.climb--;
     k.right = dx > 0.25; k.left = dx < -0.25; k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;
+  }
+  // (2026-12-05, ^ticket(963): the cat run took 5 of its 12 things; the rest are in the houses under the land, and the carpet stops at
+  // the ground over them. Now a thing the carpet has come no nearer to for three seconds is walked to, once, by the dig run's own
+  // way and hands (botPlan, botHands: down ladders, stairs and hatches, digging where it must, as a player would), then the carpet
+  // again. A walk that gets no further (botHands gives the thing up) or takes over a minute passes the thing by, named at the end)
+  function levelRunWalk(T0) {
+    LRUN.walked.add(T0.key); const it = S.items[+T0.key.slice(1)]; if (!it) return false;
+    const t = { c: Math.floor(it.x), r: Math.floor(it.y), what: (ITEM[it.kind] || { what: it.kind }).what, item: it };
+    if (S.carpet) S.carpet.on = false;
+    // (in a level with no digging, as the cat level is, ground is a wall to the way, and any tree is climbed, as the cat climbs; a
+    // way that still goes through ground, from the whole-world search, is no way: out of a player's reach too, named so at the end)
+    const noDig = !digOK(); WAY.noDig = noDig; WAY.cat = isCatStyle(); let path; try { path = botPlan(t.c, t.r, null) || []; } finally { WAY.noDig = false; WAY.cat = false; }
+    if (noDig && path.some(i => mat[i] !== AIR)) { LRUN.missed.push({ what: T0.what, x: +it.x.toFixed(1), y: +it.y.toFixed(1), from: [+(S.g.x / 1000).toFixed(1), +(S.g.y / 1000 - 0.5).toFixed(1)], buried: true }); LRUN.done.add(T0.key); LRUN.cur = null; return true; }
+    BOT.cur = t; BOT.tries = 0; BOT.avoid = new Set(); BOT.path = path; BOT.k = 0; BOT.still = 0; BOT.hasAnchor = false;
+    if (!BOT.path.length) { BOT.cur = null; return false; }
+    LRUN.walk = { t, key: T0.key, frames: 0, limit: 1200 + 30 * path.length }; LRUN.walks++; return true;
+  }
+  function levelRunWalkStep() {
+    const W0 = LRUN.walk, t = W0.t, g = S.g; W0.frames++;
+    for (const k in S.keys) S.keys[k] = false;
+    if (S.carpet && S.carpet.on) S.carpet.on = false;
+    if (t.item.taken || !BOT.cur || W0.frames > W0.limit) {
+      if (!t.item.taken) { LRUN.missed.push({ what: W0.key && LRUN.cur ? LRUN.cur.what : t.what, x: +t.item.x.toFixed(1), y: +t.item.y.toFixed(1), from: [+(g.x / 1000).toFixed(1), +(g.y / 1000 - 0.5).toFixed(1)], walked: true }); LRUN.done.add(W0.key); }
+      LRUN.walk = null; BOT.cur = null; LRUN.cur = null; return; }
+    const gc = Math.floor(g.x / 1000), gr0 = Math.floor((g.y - 1) / 1000), gr = inside(gc, gr0) && shape[at(gc, gr0)] ? gr0 - 1 : gr0;
+    botHands(t, g, gc, gr, gr0, at(gc, gr));
   }
   function levelRunButtons() { for (const kind of Object.keys(LEVEL_RUNS)) { const b = $("run-" + kind); if (b) b.setAttribute("aria-pressed", LRUN.on && LRUN.kind === kind ? "true" : "false"); } }
   // ---- (2026-12-04, ^ticket(966); Matthew: "a trophy button next to the settings button --- it gives a pop up showing: total

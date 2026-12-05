@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.413 (2026-12-05)
+
+- **Gnome world: the 🐱 cat run takes 10 of its 12 things, in 0:51** (it took 5; ^ticket(963)). The things under the land, in the houses there, the carpet could only hover over. Now a thing the carpet comes no nearer to for three seconds is walked to, by the dig run's own way-finding and hands: through doors, down ladders and stairs, up trees as the cat climbs them; and everything over the land is taken first, since a way down into those houses can be a drop with no way back up. The two it cannot reach, the ⚒️ super digger and the 🧭 gem finder, are buried in ground, and the cat level has no digging: no player can reach them either, and the run says so ("2 with no way but digging, and no digging here").
+
 ## 0.0.412 (2026-12-05)
 
 - **Gnome world: the cat level's bugs and cave fish are cats too** (^ticket(964); M: each animal a hybrid cat version of itself). Bees wear golden cat ears and a curling cat's tail; dragonflies, ears the colour of their bodies; butterflies, ears and a tail the colour of their wings; and the blind white cave fish, white cat ears with M's pink inside. The caverns are drawn by the page in the cat level, as its other hybrid animals are. Also: the wild check runs again (a stand-in it lacked).
