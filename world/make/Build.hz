@@ -145,7 +145,7 @@ let places : (Obj(GtOpq), Bool) -> Act(()) = fun (s, hand) ->
 let start : (Obj(GtOpq), Obj(GtOpq)) -> Act(()) = fun (d, s) ->
   let top <- objOf(d, "top") in let t12 <- numAt(top, 12.) in let y = (use Float in t12 * 1000) in let g0 = obj((x = 12500., y = y)) in let _ <- setAny(s, "start", g0) in
   let _ <- setAny(s, "g", obj((x = 12500., y = y, vx = 0., vy = 0., face = 1., ground = true, climb = false, swim = false, under = false, air = 600., gear = false, tool = 0., kit = 0., dc = (use Float in 0 - 1), dr = (use Float in 0 - 1), dt = 0., ev = 0.))) in
-  let gt <- call(d, "gemCount", ()) in let _ <- setAny(s, "gemTotal", gt) in let _ <- setAny(s, "found", 0.) in
+  let _ <- call(d, "buriedOut", ()) in let gt <- call(d, "gemCount", ()) in let _ <- setAny(s, "gemTotal", gt) in let _ <- setAny(s, "found", 0.) in
   let n <- nul(()) in let _ <- setAny(s, "party", n) in let _ <- fresh(s, "confetti") in let _ <- setAny(s, "partyAt", 0.) in let _ <- fresh(s, "heartItems") in
   let _ <- page(d, "placeHearts") in let _ <- setAny(d, "sweep", 1.) in setAny(d, "wetFrom", 0.);
 let state2 : (Obj(GtOpq), Obj(GtOpq), Obj(GtOpq), Bool) -> Act(()) = fun (d, s, lv, hand) ->

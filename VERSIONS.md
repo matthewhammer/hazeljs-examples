@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.424 (2026-12-05)
+
+- **Gnome world: the 🐱 cat run takes all 10 of the cat level's things, in 0:52** (^ticket(963)). With the buried ones gone (0.0.423), the run went down into the houses under the land sooner and then took everything left for out of reach; but those houses have their ladder and hatch up to the land. Now, from under the land, a way that would need digging is not the end: the run climbs out by the way it came in, and the carpet carries on. Also: what 0.0.423 leaves out of a level with no digging is left out by Hazel's world-making too (make/Build.hz), so the world is the same either way, and levels.json records the cat level's and the dreams' worlds as they now are.
+
 ## 0.0.423 (2026-12-05)
 
 - **Gnome world: nothing buried in a level with no digging** (^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging levels, and no other powerups/collectables under the ground"). In the cat level and the two dreams there are no gems, no super digger and no gem finder, and nothing else is left buried in ground (a thing on a floor, as the flying level's cat heads on cave floors, is not buried: all ten are there still). The digging world is as it was. A save made before keeps its things' taken marks in line.

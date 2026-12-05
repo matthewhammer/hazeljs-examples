@@ -258,7 +258,19 @@
     boulders: q => makeHz() ? makeBoulders(q) : bouldersJS(q), wet: (p, t) => { if (makeHz()) makeWet(p, t); else wetJS(p, t); }, ponds: () => { if (makeHz()) makePonds(); else pondsJS(); },
     superSpot: () => makeHz() ? MKH.fn.superSpot(WW, WH, mat, bg, wat, gem, stone, root, shape, CAVE, new Int32Array(8)) : superSpotJS(), placeGear: hand => placeGear(hand), finder: () => makeHz() ? makeFinder() : finderJS(),
     handMade: (LV, h) => handMade(LV, h), holdRiver: R => holdRiver(R), topOf: c => topOf(c), vortexOf: LV => vortexOf(LV), portalsOf: LV => portalsOf(LV), wakeAll: () => wakeAll(), dry: () => makeHz() ? makeDry() : dryJS(),
-    gemCount: () => makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(), placeHearts: () => placeHearts(), hushTalk: () => hushTalk() });
+    gemCount: () => makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(), buriedOut: () => buriedOut(), placeHearts: () => placeHearts(), hushTalk: () => hushTalk() });
+  function buriedOut() {
+    // (2026-12-05, ^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging
+    // levels, and no other powerups/collectables under the ground") in a level with no digging, no gems, no diggers' things (the
+    // super digger, the gem finder), and nothing else buried in the ground: the cat run found them there, out of everyone's reach.
+    // Things in the houses and caves under the land, which are open, stay. What is left out is noted (S.dropIdx), so a save made
+    // before keeps its things' taken marks in line (restore)
+    S.dropIdx = [];
+    if (!digOK()) { gem.fill(0);
+      const keep = []; S.items.forEach((I, k) => { const c = Math.floor(I.x), r = Math.floor(I.y), buried = inside(c, r) && r > 0 && mat[at(c, r)] !== AIR && mat[at(c, r - 1)] !== AIR;   // (in ground, the tile over it too: a thing on a floor, its foot in the floor's tile, is not buried)
+        if (I.kind === "super" || I.kind === "finder" || buried) S.dropIdx.push(k); else keep.push(I); });
+      S.items = keep; }
+  }
   function build(h, seed) { if (buildHz() && h) { BLD.fn.build(buildsOf(), h, seed); return; } buildJS(h, seed); }
   function buildJS(h, seed) {
     // (0.0.140) the level this world is: the first, as it always was; or one placed by hand from levels.json (N's, the second)
@@ -356,16 +368,7 @@
     S.start = g0;
     S.g = { x: g0.x, y: g0.y, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 };
     // (Matthew: "let's have the upper left HUD show the total gems X / Y") this world's gems: how many there are, and found so far
-    // (2026-12-05, ^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging
-    // levels, and no other powerups/collectables under the ground") in a level with no digging, no gems, no diggers' things (the
-    // super digger, the gem finder), and nothing else buried in the ground: the cat run found them there, out of everyone's reach.
-    // Things in the houses and caves under the land, which are open, stay. What is left out is noted (S.dropIdx), so a save made
-    // before keeps its things' taken marks in line (restore)
-    S.dropIdx = [];
-    if (!digOK()) { gem.fill(0);
-      const keep = []; S.items.forEach((I, k) => { const c = Math.floor(I.x), r = Math.floor(I.y), buried = inside(c, r) && r > 0 && mat[at(c, r)] !== AIR && mat[at(c, r - 1)] !== AIR;   // (in ground, the tile over it too: a thing on a floor, its foot in the floor's tile, is not buried)
-        if (I.kind === "super" || I.kind === "finder" || buried) S.dropIdx.push(k); else keep.push(I); });
-      S.items = keep; }
+    buriedOut();
     S.gemTotal = makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(); S.found = 0;   // (2026-12-01: in Hazel, make/Finish.hz gemCount)
     S.party = null; S.confetti = []; S.partyAt = 0;
     // (0.0.101; Matthew: "let's put hearts in the world that re-generate --- maybe in one room per gnome house"; "each heart
@@ -6224,7 +6227,7 @@
     if (S.level !== R.level) travel(R.level);
     S.note = null; S.carpet.have = true; if (S.ride) S.ride.on = false; if (S.jelly) S.jelly.on = false; if (S.tail) S.tail.on = false;
     runCarpetOn();
-    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {}, walk: null, walked: new Set(), walks: 0 });
+    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {}, walk: null, walked: new Set(), walks: 0, outFrom: -1 });
     for (const T0 of levelRunTargets(kind)) LRUN.total[T0.what] = (LRUN.total[T0.what] || 0) + 1;
     S.banner = { text: `${R.name}: every one, by carpet`, t: performance.now() }; levelRunButtons();
   }
@@ -6278,15 +6281,30 @@
     // (in a level with no digging, as the cat level is, ground is a wall to the way, and any tree is climbed, as the cat climbs; a
     // way that still goes through ground, from the whole-world search, is no way: out of a player's reach too, named so at the end)
     const noDig = !digOK(); WAY.noDig = noDig; WAY.cat = isCatStyle(); let path; try { path = botPlan(t.c, t.r, null) || []; } finally { WAY.noDig = false; WAY.cat = false; }
+    // (2026-12-05: a way that digs, from under the land: up to the land first, by the way out it came in, and the carpet tries
+    // again from there; the run had gone down into a house's rooms and named everything left "no way but digging")
+    if (noDig && path.some(i => mat[i] !== AIR) && levelRunOut(T0)) return true;
     if (noDig && path.some(i => mat[i] !== AIR)) { LRUN.missed.push({ what: T0.what, x: +it.x.toFixed(1), y: +it.y.toFixed(1), from: [+(S.g.x / 1000).toFixed(1), +(S.g.y / 1000 - 0.5).toFixed(1)], buried: true }); LRUN.done.add(T0.key); LRUN.cur = null; return true; }
     BOT.cur = t; BOT.tries = 0; BOT.avoid = new Set(); BOT.path = path; BOT.k = 0; BOT.still = 0; BOT.hasAnchor = false;
     if (!BOT.path.length) { BOT.cur = null; return false; }
     LRUN.walk = { t, key: T0.key, frames: 0, limit: 1200 + 30 * path.length }; LRUN.walks++; return true;
   }
+  function levelRunOut(T0) {
+    const g = S.g, gc = Math.floor(g.x / 1000), gr = Math.floor(g.y / 1000 - 0.5); if (!inside(gc, gr) || gr <= surf0[gc] || LRUN.outFrom === at(gc, gr)) return false;
+    LRUN.outFrom = at(gc, gr);   // (once from one place: no going in and out for ever)
+    let path; WAY.noDig = true; WAY.cat = isCatStyle(); try { path = botPlan(gc, surf0[gc] - 1, null) || []; } finally { WAY.noDig = false; WAY.cat = false; }
+    if (!path.length || path.some(i => mat[i] !== AIR)) return false;
+    const t = { c: gc, r: surf0[gc] - 1, what: "the way out" };
+    BOT.cur = t; BOT.tries = 0; BOT.avoid = new Set(); BOT.path = path; BOT.k = 0; BOT.still = 0; BOT.hasAnchor = false;
+    LRUN.walked.delete(T0.key); LRUN.walk = { t, key: T0.key, out: true, frames: 0, limit: 1200 + 30 * path.length }; LRUN.walks++; return true;
+  }
   function levelRunWalkStep() {
     const W0 = LRUN.walk, t = W0.t, g = S.g; W0.frames++;
     for (const k in S.keys) S.keys[k] = false;
     if (S.carpet && S.carpet.on) S.carpet.on = false;
+    if (W0.out) { const gr = Math.floor(g.y / 1000 - 0.5);   // (up to the land: then the carpet, the target as it was, its ten seconds afresh)
+      if (gr <= t.r || !BOT.cur || W0.frames > W0.limit) { LRUN.walk = null; BOT.cur = null; LRUN.still = 0; LRUN.best = 1e9; LRUN.climb = 0; return; }
+      const oc = Math.floor(g.x / 1000), or0 = Math.floor((g.y - 1) / 1000), orr = inside(oc, or0) && shape[at(oc, or0)] ? or0 - 1 : or0; botHands(t, g, oc, orr, or0, at(oc, orr)); return; }
     if (t.item.taken || !BOT.cur || W0.frames > W0.limit) {
       if (!t.item.taken) { LRUN.missed.push({ what: W0.key && LRUN.cur ? LRUN.cur.what : t.what, x: +t.item.x.toFixed(1), y: +t.item.y.toFixed(1), from: [+(g.x / 1000).toFixed(1), +(g.y / 1000 - 0.5).toFixed(1)], walked: true }); LRUN.done.add(W0.key); }
       LRUN.walk = null; BOT.cur = null; LRUN.cur = null; return; }

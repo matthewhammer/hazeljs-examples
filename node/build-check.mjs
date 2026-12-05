@@ -33,8 +33,9 @@ const BODY = `const log = W0.log, S = W0.S, WW = 40, WH = 30, NN = WW * WH, AIR 
   const riverAt = x => (log.push(["riverAt", x]), S.rivers.find(R => x >= R.x - 0.5 && x < R.x + R.w + 0.5) || null);
   const treeFields = t => { t.keep = false; t.fallDir = 0; return t; }, topOf = c => surf0[c] - (c % 3), vortexOf = LV => ({ v: LV.name || "none" }), portalsOf = LV => (LV.portals || []).map(E => ({ to: E.to })), catTreeMask = () => log.push(["catTreeMask"]);
   const rootChunks = new Map([[1, 2]]); let seedRand = 0, sweep = -1, wetFrom = 9;
+  const digOK = () => String(S.level || "1") === "1";   // (2026-12-05: the page's rule, digging in the first level only; buildJS leaves out what is buried where there is none)
   const BLD = { fn: BD, mode: BD ? "act" : "js" }; const buildHz = () => !!BLD.fn; let BUILDS = null;
-  ${grab(/  const buildsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${grab(/  function build\(h, seed\) [^\n]*\n/)}${fn("buildJS")}
+  ${grab(/  const buildsOf = [^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n/)}${fn("buriedOut")}${grab(/  function build\(h, seed\) [^\n]*\n/)}${fn("buildJS")}
   return { build, state: () => JSON.stringify({ S, seedRand, sweep, wetFrom, PORES: [...PORES], FLOW: [...FLOW], CLING: [...CLING], DIG: [...DIG], COLOR, NAME, DIGT: [...DIGT], top: [...top], WK: [...WK], rc: rootChunks.size,
     tiles: [mat, wat, bg, fix, gem, stone, shape, CAVE].map(a => a.reduce((x, y) => x + y, 0)), root: [...root].join("") }) };`;
 const page = (BD, W0) => new Function("BD", "W0", BODY)(BD, W0);
