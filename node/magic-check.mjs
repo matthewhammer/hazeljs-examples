@@ -18,8 +18,8 @@ const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 const grab = re => { const m = app.match(re); if (!m) throw new Error("not in app.js: " + re); return m[0]; };
 const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 0) throw new Error("not in app.js: " + name); return app.slice(k, app.indexOf("\n  }\n", k) + 5); };
 const HELPERS = [grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
-const P = new Function(`let ctx = null, REPLAY_STRS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; const CAT_PINK = "#ff6fae"; let T = 32; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawLanternJS")}${fn("drawCatFaceJS")}${fn("checkerPaintJS")}${fn("drawOwlJS")}${fn("drawWebJS")}${fn("catEarJS")}${fn("drawVortexJS")}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls, drawLanternJS, drawCatFaceJS, checkerPaintJS, drawOwlJS, drawWebJS, catEarJS, setT: t => { T = t; } };`)();
+const P = new Function(`let ctx = null, REPLAY_STRS = [], REPLAY_CVS = [], VW = 25, VH = 14; const S = { cam: { x: 0, y: 0 } }; const LEVELS = { "1": { label: "the digging world", icon: "⛏️" }, "2": { label: "N’s flying world" }, "3": {} }; const levelOf = k => LEVELS[k]; const CAT_PINK = "#ff6fae"; let T = 32; ${HELPERS}${fn("gemCompassJS")}${fn("catHeadGemJS")}${fn("drawLanternJS")}${fn("drawCatFaceJS")}${fn("halloweenLayerJS")}${fn("drawBat")}${fn("checkerPaintJS")}${fn("drawOwlJS")}${fn("drawWebJS")}${fn("catEarJS")}${fn("drawVortexJS")}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setStrs: a => { REPLAY_STRS = a; }, setCvs: a => { REPLAY_CVS = a; }, halloweenLayerJS, setView: (cx, cy, w, h) => { S.cam.x = cx; S.cam.y = cy; VW = w; VH = h; }, levelOf, gemCompassJS, catHeadGemJS, drawVortexJS, replayCalls, drawLanternJS, drawCatFaceJS, checkerPaintJS, drawOwlJS, drawWebJS, catEarJS, setT: t => { T = t; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -45,7 +45,7 @@ function recorder() {
     fill() { log.push({ op: "fill", path: path.slice(), fill: style(this.fillStyle), alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     stroke() { log.push({ op: "stroke", path: path.slice(), line: style(this.strokeStyle), width: this.lineWidth, cap: this.lineCap, join: this.lineJoin, alpha: this.globalAlpha, comp: this.globalCompositeOperation }); },
     fillRect(...args) { log.push({ op: "fillRect", args, fill: style(this.fillStyle), alpha: this.globalAlpha }); },
-    clip() { log.push({ op: "clip", path: path.slice() }); }, strokeRect(...args) { log.push({ op: "strokeRect", args, line: style(this.strokeStyle), width: this.lineWidth }); },
+    clip() { log.push({ op: "clip", path: path.slice() }); }, drawImage(cv, x, y) { log.push({ op: "img", id: cv.id, x, y, alpha: this.globalAlpha }); }, strokeRect(...args) { log.push({ op: "strokeRect", args, line: style(this.strokeStyle), width: this.lineWidth }); },
   };
   return { g, log };
 }
@@ -54,7 +54,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 // ---- Hazel's magic
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Magic.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Magic", text: mod }], tail: "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween)" });
 if (!(J && J.ok && J.compiled)) { console.log("Magic.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 let buf = new Float32Array(1 << 11); const at = new Int32Array(1);
 const hazel = (call, r) => { for (;;) { at[0] = 0; try { call(); } catch (e) { if (e && e.$invalid === "IndexOutOfBounds") { buf = new Float32Array(buf.length * 2); continue; } throw e; } if (at[0] <= buf.length) break; buf = new Float32Array(at[0] * 2); } P.setCtx(r.g); P.replayCalls(buf, at[0]); return at[0]; };
@@ -92,6 +92,14 @@ const hex = n => "#" + n.toString(16).padStart(6, "0");
 for (const s of [25, 37, 56, 17.333333333333332]) for (let i = 0; i < 24; i++) { const round = i % 2 === 0, ang = -0.6 + i * 0.05, w = 0.32 * s, h = 0.62 * s * (round ? 0.8 : 1.25) * (0.9 + 0.01 * i);
   const roofc = 0x8b4513 + i * 0x010203, dark = 0x3a1d08 + i * 0x000101, trim = 0xf5deb3 - i * 0x020100, x = 100 + i * 11.3, y = 300 - i * 3.7;
   cmp({ catEar: s, i }, g => P.catEarJS(g, x, y, ang, w, h, round, hex(roofc), hex(dark), hex(trim), s), () => J.value.catEar(x, y, ang, w, h, round ? 1 : 0, roofc, dark, trim, s, buf, at)); HW++; }
+// (2026-12-05, ^ticket(975)) Halloween's whole layer: lanterns, checker clouds (gone and there, high and low), cat faces popping, the
+// bats; many cameras, view sizes and clocks
+for (let i = 0; i < 80; i++) { const s = [25, 37, 56, 17.333333333333332][i % 4], camX = 10 + i * 7.3, camY = 90 + (i % 9) * 1.7, vw = 25 + (i % 5) * 6, vh = 14 + (i % 3) * 4, now = 5000 + i * 733.1;
+  const arts = [{ id: "a0" }, { id: "a1" }, { id: "a2" }], ls = [], qs = [], ps = [];
+  for (let q = 0; q < 14; q++) ls.push(camX - 20 + q * 5, camY + 2 + (q % 7) * 3.5, q);
+  for (let q = 0; q < 10; q++) qs.push(camX - 25 + q * 7.7 + 0.5, [3, 4.5, 6][q % 3], 4 + (q % 5) * 4, q, (q + i) % 4 === 0 ? 1 : 0, camY + 8 + (q % 3), q % 3, 30 + (q % 3) * 12);
+  for (let q = 0; q < (i % 5); q++) ps.push(camX + 5 + q, camY + 6, 1.1 - q * 0.6, -2.2, 0.7, now - (q * 400 + i * 37) % 2000);
+  cmp({ halloween: s, i }, g => P.halloweenLayerJS(g, ls, qs, ps, arts, s, now, camX, camY, vw, vh), () => { P.setCvs(arts); return J.value.halloween(ls, qs, ps, s, now, camX, camY, vw, vh, buf, at); }); HW++; }
 console.log(`${HW} lanterns, cat faces, checker clouds, owls, cobwebs and roof ears among them`);
 console.log(`${n} compasses, cat heads and vortices (${VSEEN[0]} in view, ${VSEEN[1]} labelled) drawn both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `MAGIC-CHECK: ${bad} DIFFER` : "MAGIC-CHECK: all the same");

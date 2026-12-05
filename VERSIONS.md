@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.428 (2026-12-05)
+
+- **Gnome world: the cat level's Halloween drawn by Hazel as one whole layer** (^ticket(975)). Magic.hz halloween says which jack-o'-lanterns and checker clouds are in view and draws them, the checker clouds bobbing (their pictures painted once a size), the cat faces popping from a checker taken, and the six bats flitting in front of the view, which were the page's alone. Checked against its JavaScript twin: 80 layers, every call the same.
+
 ## 0.0.427 (2026-12-05)
 
 - **Gnome world: a dream's night sky and the beds drawn by Hazel** (^ticket(975), towards 100% of the drawing in Hazel). Sky.hz dreamNight draws a dream's sky whole: deeper toward black the higher the view, 120 stars at three depths drifting as the view moves and twinkling, the moon with its glow and craters. Sky.hz beds draws the tents in view and the bobbing 😴 sign over the bed the gnome stands by. Each checked against its JavaScript twin, every call the same. And what had been counted as drawing but is not (the sparks of a thing taken, the dream's rainbow wash, the trees' tiles marked, the darkness's canvas) is counted where it belongs.

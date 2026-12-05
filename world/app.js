@@ -6077,10 +6077,6 @@
     g.globalAlpha = 0.22; g.fillStyle = "#ffffff"; for (const [x, y, rr] of P) { g.beginPath(); g.arc(x - rr * 0.3, y - rr * 0.35, rr * 0.4, 0, 7); g.fill(); } g.restore();
   }
   // (2026-12-05: the Halloween's painters in Hazel, Magic.hz lantern, catface, checker; these their JavaScript twins)
-  function drawCatFace(c, x, y, r, al) {
-    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catface === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.catface(x, y, r, al, P.buf, P.at)); return; }
-    drawCatFaceJS(c, x, y, r, al);
-  }
   function drawCatFaceJS(c, x, y, r, al) {
     c.save(); c.globalAlpha = al; c.translate(x, y);
     c.fillStyle = "#121016"; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * r * 0.85, -r * 0.35); c.lineTo(sd * r * 0.75, -r * 1.25); c.lineTo(sd * r * 0.2, -r * 0.8); c.closePath(); c.fill(); }
@@ -6093,10 +6089,6 @@
   }
   // (a jack-o'-lantern at (x, y) on the ground, u across: its ribs, its stem, and carved in it a cat's face, ears and all, lit from
   // inside and flickering, a glow round it)
-  function drawLantern(c, x, y, u, k, now) {
-    if (c === ctx && !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.lantern === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.lantern(x, y, u, k, now, P.buf, P.at)); return; }
-    drawLanternJS(c, x, y, u, k, now);
-  }
   function drawLanternJS(c, x, y, u, k, now) {
     const fl = 0.82 + 0.18 * Math.sin(now / 90 + k * 2.1) * Math.sin(now / 37 + k), cy = y - u * 0.36;
     const gl = c.createRadialGradient(x, cy, u * 0.2, x, cy, u * 1.7); gl.addColorStop(0, `rgba(255,170,50,${Math.round(0.42 * fl * 1000) / 1000})`); gl.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = gl; c.beginPath(); c.arc(x, cy, u * 1.7, 0, 7); c.fill();
@@ -6110,14 +6102,26 @@
     c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); c.moveTo(x - 0.1 * u, cy + 0.17 * u); c.quadraticCurveTo(x - 0.05 * u, cy + 0.22 * u, x, cy + 0.16 * u); c.quadraticCurveTo(x + 0.05 * u, cy + 0.22 * u, x + 0.1 * u, cy + 0.17 * u); c.stroke();
     for (const sd of [-1, 1]) for (const kk of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 0.12 * u, cy + 0.12 * u); c.lineTo(x + sd * 0.27 * u, cy + (0.1 + kk * 0.04) * u); c.stroke(); }
   }
-  function drawHalloween(s, now) {
-    const H = halloweenHere(); if (!H) return; const c = ctx, x0 = S.cam.x - 3, x1 = S.cam.x + VW + 3, y0 = S.cam.y - 3, y1 = S.cam.y + VH + 3;
-    for (const L of H.lanterns) { if (L.c < x0 || L.c > x1) continue; const r = top[L.c]; if (r < y0 || r > y1) continue; drawLantern(c, (L.c + 0.5) * s, r * s, 0.9 * s, L.k, now); }
-    for (const Q of H.checkers) { if (Q.gone || Q.x + Q.w < x0 || Q.x - Q.w > x1) continue; const cy = top[Math.floor(Q.x)] - Q.up; if (cy < y0 - 3 || cy > y1 + 3) continue;
-      const A = checkerArt(Q.w, Q.ck), bob = Math.sin(now / 700 + Q.k) * 0.12 * s; c.drawImage(A.cv, Math.round((Q.x - Q.w / 2) * s), Math.round(cy * s - A.h * 0.6 + bob)); }
-    for (const P of H.pops) { const t = (now - P.t0) / 1000, x = P.x + P.vx * t, y = P.y + P.vy * t + 4 * t * t; drawCatFace(c, x * s, y * s, P.r * s * (1 + 0.4 * Math.min(1, t * 3)), Math.max(0, 1 - Math.max(0, t - 1) / 0.8)); }
+  // (2026-12-05, ^ticket(975): Halloween drawn by Hazel as one whole layer, Magic.hz halloween: which lanterns and checker clouds are
+  // in view, each lantern, each checker cloud's picture where it bobs, the cat faces popping, the bats; halloweenLayerJS its twin. The
+  // page hands over its lists as numbers, and the checker clouds' pictures, painted once a size)
+  function halloweenLayer(s, now) {
+    const H = halloweenHere(); if (!H) return;
+    const ls = []; for (const L of H.lanterns) ls.push(L.c, top[L.c], L.k);
+    const arts = [], qs = []; for (const Q of H.checkers) { const A = checkerArt(Q.w, Q.ck); let j = arts.indexOf(A.cv); if (j < 0) { j = arts.length; arts.push(A.cv); } qs.push(Q.x, Q.w, Q.up, Q.k, Q.gone ? 1 : 0, top[Math.floor(Q.x)], j, A.h); }
+    const ps = []; for (const P of H.pops) ps.push(P.x, P.y, P.vx, P.vy, P.r, P.t0);
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.halloween === "function") { const P = magicPic(); REPLAY_CVS = arts; try { hzPaint(ctx, P, () => MGH.fn.halloween(ls, qs, ps, s, now, S.cam.x, S.cam.y, VW, VH, P.buf, P.at)); } finally { REPLAY_CVS = []; } return; }
+    halloweenLayerJS(ctx, ls, qs, ps, arts, s, now, S.cam.x, S.cam.y, VW, VH);
+  }
+  function halloweenLayerJS(c, ls, qs, ps, arts, s, now, camX, camY, vw, vh) {
+    const x0 = camX - 3, x1 = camX + vw + 3, y0 = camY - 3, y1 = camY + vh + 3;
+    for (let i = 0; i + 2 < ls.length; i += 3) { const cc = ls[i], r = ls[i + 1]; if (cc < x0 || cc > x1 || r < y0 || r > y1) continue; drawLanternJS(c, (cc + 0.5) * s, r * s, 0.9 * s, ls[i + 2], now); }
+    for (let i = 0; i + 7 < qs.length; i += 8) { const x = qs[i], w = qs[i + 1], cy = qs[i + 5] - qs[i + 2]; if (qs[i + 4] === 1 || x + w < x0 || x - w > x1 || cy < y0 - 3 || cy > y1 + 3) continue;
+      const bob = Math.sin(now / 700 + qs[i + 3]) * 0.12 * s; c.drawImage(arts[qs[i + 6]], Math.round((x - w / 2) * s), Math.round(cy * s - qs[i + 7] * 0.6 + bob)); }
+    for (let i = 0; i + 5 < ps.length; i += 6) { const t = (now - ps[i + 5]) / 1000, x = ps[i] + ps[i + 2] * t, y = ps[i + 1] + ps[i + 3] * t + 4 * t * t;
+      drawCatFaceJS(c, x * s, y * s, ps[i + 4] * s * (1 + 0.4 * Math.min(1, t * 3)), Math.max(0, 1 - Math.max(0, t - 1) / 0.8)); }
     // (the bats in front, flitting about the view: M's "swarms of bats flying around, in the foreground")
-    const t = now / 1000; for (let i = 0; i < 6; i++) { const bx = S.cam.x + VW * (0.5 + 0.48 * Math.sin(t * (0.21 + 0.04 * i) + i * 1.9)), by = S.cam.y + VH * (0.3 + 0.22 * Math.sin(t * (0.37 + 0.05 * i) + i * 0.8));
+    const t = now / 1000; for (let i = 0; i < 6; i++) { const bx = camX + vw * (0.5 + 0.48 * Math.sin(t * (0.21 + 0.04 * i) + i * 1.9)), by = camY + vh * (0.3 + 0.22 * Math.sin(t * (0.37 + 0.05 * i) + i * 0.8));
       drawBat({ x: bx, y: by, vx: Math.cos(t * (0.21 + 0.04 * i) + i * 1.9), ph: i * 1.3, mode: "fly" }, s, now); }
   }
   // (2026-12-05, ^ticket(908): the dream's rings and constellations as one whole layer, Sky.hz dream: the page hands over its lists as
@@ -7909,7 +7913,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));
@@ -8709,7 +8713,7 @@
     chunkHas: (ch, which) => !!ch[which], chunkImg: (ch, which) => ch[which], tallOf: t => !!t.tall, stride: (at, v) => { S.strideAt = at; S.stride = v; }, isTall: t => !!t.tall, tallOx: t => tallBox(t).ox, greatOx: G => greatBox(G).ox,
     limbTop: G => Math.max(...G.limbs.map(l => l.y)), openOf: G => G.open || 0, open: (G, v) => { G.open = v; },
     bush: (b, x, y, lean) => drawSwaying(bushSprite(b), x, y, 1, lean), great: (G, x, y, lean) => drawSwaying(greatSprite(G), x, y, 1, lean),
-    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); bedsLayer(s, now); dreamLayer(s, now); drawHalloween(s, now); },
+    beavers: (c0, c1, s) => beaversLayer(beaversPlaced(c0, c1, s)), vortexDraw: (s, now) => { drawVortex(S.vortex, s, now); for (const P of S.portals || []) drawVortex(P, s, now); bedsLayer(s, now); dreamLayer(s, now); halloweenLayer(s, now); },
     pose: (profile, x, y, sz, a, b, c, d, t, gear, e, f, g2, swim, stroke, now) => { const sp = swim === 1 ? { swim: true, stroke, t: now } : swim === 2 ? { swim: true, stroke: true, under: true, t: now } : null;
       if (profile) gnomeProfile(ctx, x, y, sz, a, b, c, d, t, gear, sp); else gnome(ctx, x, y, sz, a, b, c, t, gear, e, f, g2, sp); } });
   function draw() {
@@ -8829,7 +8833,7 @@
     // below; off the screen, a pointer at the edge, in hud)
     if (S.vortex && !LINE) drawVortex(S.vortex, s, now);   // (0.0.140)
     if (!LINE) for (const P of S.portals || []) drawVortex(P, s, now);   // (2026-12-04: the other doorways)
-    if (!LINE) { bedsLayer(s, now); dreamLayer(s, now); drawHalloween(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
+    if (!LINE) { bedsLayer(s, now); dreamLayer(s, now); halloweenLayer(s, now); }   // (2026-12-04: the tents, a bed's 😴, a dream's rings; the cat level's Halloween)
     if (S.coins && S.coins.length && !LINE) coinsLayer(s, now, c0, c1, r0, r1);   // (0.0.147) (^ticket(908), 0.0.195: in JavaScript (drawCoins) or in Hazel)
     drawItems(s, now);   // (2026-12-02: the things to find, out of draw() on their own: in Hazel, world/draw/Items.hz, or drawItemsJS)
     drawClover(c0, c1, now);   // (0.0.122: with the gnome, not behind the ground)

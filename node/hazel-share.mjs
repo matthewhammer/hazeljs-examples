@@ -76,7 +76,7 @@ const C = [
   ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
   ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
   ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS|confettiJS|drawPebblesJS|stoneTile|edges|tex|rootChunk|strokeLines|drawStone|stonePath|stoneShape|STONE_COLS)$/],
-  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS|catEarJS)$/],
+  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS|catEarJS|halloweenLayerJS)$/],
   ["caves", "the caverns, bats, fish", ["draw/Caves.hz"], /^(cavesLayerJS|drawCaves|drawBat|drawCaveFish|caveShrooms|stalactite|stalagmite)$/],
   ["wild", "frogs and bugs", ["draw/Wild.hz"], /^(wildLayerJS|drawWild|drawFrog|drawBug)$/], ["birds", "the birds", ["draw/Birds.hz"], /^(birdsLayerJS|skyBirdsLayerJS|birdBody|drawBird|skyBirds)$/],
   ["critters", "squirrels and beavers", ["draw/Critters.hz"], /^(squirrelsLayerJS|beaversLayerJS|squirrelBody|drawBeaver|drawSquirrels)$/],
@@ -121,7 +121,7 @@ const BASE_CATS = [
   // (^ticket(975), the same day: those that are not drawing, by what they do: the sparks of a thing taken made (update), the dream's
   // rainbow wash a page element over the canvas (the browser's), the trees' tiles marked (making), the sprites painted ahead and a
   // confetto's colour handed over (glue), the darkness's canvas (state), the gnome's step chosen (update), the carpet after a trip (rides))
-  ["update", /^(celebrate|gnomeStep0)$/], ["menus:browser", /^(dreamWash)$/], ["making", /^(catTreeMask)$/], ["glue", /^(prepaintNear|confettoCol|dreamSkyRs)$/], ["state", /^(darkCv|DREAM_RS)$/], ["rides", /^(carpetAfterTrip)$/],
+  ["update", /^(celebrate|gnomeStep0)$/], ["menus:browser", /^(dreamWash)$/], ["making", /^(catTreeMask)$/], ["glue", /^(prepaintNear|confettoCol|dreamSkyRs|checkerArt)$/], ["state", /^(darkCv|DREAM_RS)$/], ["rides", /^(carpetAfterTrip)$/],
   ["update", /^(sleepTry|wakeNear|wokeUp|wakeAll|sleeping|lying|bedNear|forgetDreams)$/],
   ["making", /^(halloweenHere|starsOf|ringsHere|bedsHere|buriedOut|portalsOf|dreamWay)$/],
   ["bot", /^(levelRun\w*|clearRun|runCarpetOn|arriveBy)$/],
