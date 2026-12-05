@@ -2340,7 +2340,17 @@
   // given; a tree it fells falls, and grows again from a sapling; a piece it cuts goes on the pile; a log it takes off to its dam
   // raises the dam a little, and with it its river (World.water_row); a log washes away from each dam every minute. In Hazel
   // (rules/Beavers.hz, in the rules' program), or the page's JavaScript (beaversStepJS); ⚙️ Hazel/JS Balance, or ?beavers=act|js
-  function beaversStep(h, mode = BVH.mode) { if (stepsHz() && h) { STH.fn.beavers(stepsOf(), h, mode); return; } beaversDriveJS(h, mode); }
+  function beaversStep(h, mode = BVH.mode) { if (stepsHz() && h) STH.fn.beavers(stepsOf(), h, mode); else beaversDriveJS(h, mode); catTreesCheck(); }
+  // (2026-12-05, ^ticket(983); Matthew: "I can climb a tree that's been cut down by beavers!") The cat level's climbable trees, marked as
+  // the world is made, marked again whenever the trees standing full grown change: one felled by the beavers is no longer climbable,
+  // one grown back is again. Every beavers' step (each sixth frame), as only they fell trees; the trees' columns summed as their key
+  let CAT_TREES_KEY = -1;
+  function catTreesCheck() {
+    if (!isCatStyle()) { CAT_TREES_KEY = -1; return; }
+    let key = 0; for (const t of S.trees) if (!t.tall && t.alive && t.grow >= 1) key += t.x * 7 + 1;
+    if (key === CAT_TREES_KEY) return; CAT_TREES_KEY = key;   // (the first time too: a save restored fells its trees after the world is made)
+    buildTreeMask(); catTreeMask();
+  }
   function beaversDriveJS(h, mode = BVH.mode) {
     if (!S.trees.pieced) { treePieces(); S.trees.pieced = true; }   // (how many pieces each tree falls into, once a world)
     if (!S.damsWet || S.damsWet.src !== S.dams) { S.damsWet = S.dams.filter(d => d.river); S.damsWet.src = S.dams; }   // (the dams on a river: a dam without one does nothing)

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.439 (2026-12-05)
+
+- **Gnome world: a tree the beavers cut down can no longer be climbed in the cat level** (^ticket(983); Matthew: "I can climb a tree that's been cut down by beavers!"). The cat level's climbable trunks and crowns were marked once, as the world was made; now they are marked again whenever the trees standing full grown change (checked each beavers' step, as only the beavers fell trees): a felled tree is no longer climbable, and one grown back is again. Also after a save is restored, whose felled trees came after the marking.
+
 ## 0.0.438 (2026-12-05)
 
 - **Gnome world: the dreams' constellations placed by Hazel** (^ticket(977)). make/Dreamland.hz constsPlace: between each two groups of rings with room for it, the next constellation in turn, centred, its stars over the lowest land under it, left out if any star would be in the ground or in water (the table handed over flat, made once; each constellation's own entry and title the page's). Checked in Node against the page's starsOf: 257 constellations over 8 worlds and every doubling of the jump, the same. And the blocks check now builds each module of a part made of several as the page does, trimmed or not (0.0.436's check had trimmed make/Dreamland.hz's own preamble, which the page does not).
