@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.423 (2026-12-05)
+
+- **Gnome world: nothing buried in a level with no digging** (^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging levels, and no other powerups/collectables under the ground"). In the cat level and the two dreams there are no gems, no super digger and no gem finder, and nothing else is left buried in ground (a thing on a floor, as the flying level's cat heads on cave floors, is not buried: all ten are there still). The digging world is as it was. A save made before keeps its things' taken marks in line.
+
 ## 0.0.422 (2026-12-05)
 
 - **Gnome world: the cat level's trees' ears drawn by Hazel** (^ticket(908)). Each tree's two ears, its own foliage layered up to a point (leaf pads on a leafy tree, flat tiers of needles on a conifer), standing on mounds of leaf pads running down into the crown, are drawn by draw/Sky.hz (treeEars); the page still works out where on the crown they sit and how big. node/clouds-check.mjs: 80 trees' ears more, every call the same.

@@ -356,6 +356,16 @@
     S.start = g0;
     S.g = { x: g0.x, y: g0.y, vx: 0, vy: 0, face: 1, ground: true, climb: false, swim: false, under: false, air: 600, gear: false, tool: 0, kit: 0, dc: -1, dr: -1, dt: 0, ev: 0 };
     // (Matthew: "let's have the upper left HUD show the total gems X / Y") this world's gems: how many there are, and found so far
+    // (2026-12-05, ^ticket(963); Matthew: "leave them out of the levels with no digging; no gems in the ground either, for non-digging
+    // levels, and no other powerups/collectables under the ground") in a level with no digging, no gems, no diggers' things (the
+    // super digger, the gem finder), and nothing else buried in the ground: the cat run found them there, out of everyone's reach.
+    // Things in the houses and caves under the land, which are open, stay. What is left out is noted (S.dropIdx), so a save made
+    // before keeps its things' taken marks in line (restore)
+    S.dropIdx = [];
+    if (!digOK()) { gem.fill(0);
+      const keep = []; S.items.forEach((I, k) => { const c = Math.floor(I.x), r = Math.floor(I.y), buried = inside(c, r) && r > 0 && mat[at(c, r)] !== AIR && mat[at(c, r - 1)] !== AIR;   // (in ground, the tile over it too: a thing on a floor, its foot in the floor's tile, is not buried)
+        if (I.kind === "super" || I.kind === "finder" || buried) S.dropIdx.push(k); else keep.push(I); });
+      S.items = keep; }
     S.gemTotal = makeHz() ? MKH.fn.gemCount(NN, gem, new Int32Array(8)) : gemCountJS(); S.found = 0;   // (2026-12-01: in Hazel, make/Finish.hz gemCount)
     S.party = null; S.confetti = []; S.partyAt = 0;
     // (0.0.101; Matthew: "let's put hearts in the world that re-generate --- maybe in one room per gnome house"; "each heart
@@ -9638,6 +9648,9 @@
       if (k0 >= 0) d = { ...d, items: [...d.items.slice(0, k0 + 1), ...d.items.slice(k0 + 3)], shape: { ...d.shape, items: d.shape.items - 2 } }; }
     // (a save from before the magic carpet, 0.0.106, or the running shoes, 0.0.109, has a thing or two fewer: those, the last, lie
     // where they were put)
+    // (2026-12-05: a save from before the things buried in a level with no digging were left out: their marks dropped too)
+    if (S.dropIdx && S.dropIdx.length && Array.isArray(d.items) && d.shape && d.shape.items === S.items.length + S.dropIdx.length) {
+      const drop = new Set(S.dropIdx); d = { ...d, items: d.items.filter((_, k) => !drop.has(k)), shape: { ...d.shape, items: S.items.length } }; }
     const have = shapeOf(), older = k => k === "items" && d.shape.items < have.items && S.items.slice(d.shape.items).every(it => it.kind === "carpet" || it.kind === "shoes" || it.kind === "flippers" || it.kind === "climber" || it.kind === "tail" || it.kind === "finder");
     for (const k in d.shape) if (d.shape[k] !== have[k] && !older(k)) throw new Error("its world was planned by other rules (were they edited?)");
     for (const k of d.roots) { const t = S.rootPlan[k]; if (t && !t.done) { t.done = true; if (h.roots && S.built.compiled) rootSet(h, t, false); } }
