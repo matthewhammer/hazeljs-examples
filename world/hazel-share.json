@@ -1,27 +1,26 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.448",
- "base": 347071,
+ "version": "0.0.449",
+ "base": 345202,
  "baseBy": {
-  "glue": 190437,
-  "checks": 39214,
+  "glue": 190784,
+  "checks": 41114,
   "machinery": 15578,
-  "input": 5692,
-  "state": 8492,
-  "files": 9799,
+  "files": 10033,
+  "state": 8887,
   "switches": 43952,
   "helpers": 3443,
   "input:browser": 3894,
-  "sound:browser": 1596,
+  "sound:browser": 2027,
   "update": 610,
   "menus:browser": 9269,
-  "tour": 3602,
-  "sound": 3817,
-  "data": 196,
-  "page": 1076,
+  "input": 4179,
+  "sound": 2492,
+  "page": 1272,
   "update:browser": 2857,
   "menus": 315,
-  "tour:browser": 3232
+  "tour:browser": 3641,
+  "tour": 855
  },
  "parts": {
   "rules": {
@@ -69,7 +68,7 @@
   "folk": {
    "label": "villagers, squirrels, insects, hawks",
    "hazel": 16813,
-   "js": 8883,
+   "js": 9111,
    "cat": "rules"
   },
   "pebbles": {
@@ -285,13 +284,13 @@
   "data": {
    "label": "the 📋 constant tables: the items, the birds, the bubble's parts and the rest, each of the page's tables filled again from Hazel's (^ticket(937))",
    "hazel": 15831,
-   "js": 13867,
+   "js": 15246,
    "cat": "data"
   },
   "music": {
    "label": "the music: the world's tunes as Hazel values, each played as Notes (a voice, MIDI keys, how long, how loud, the echo) on every sixteenth, in its band's style; and which plays where (the DJ: a state and its pure update, its cues mixed in); and the sound effects as data (Tones, Hisses, Runs of MIDI notes); it replaces shared/chip.js's stepsOf for them (not counted here: this counts world/app.js)",
-   "hazel": 27373,
-   "js": 878,
+   "hazel": 28815,
+   "js": 1545,
    "cat": "sound"
   },
   "cache": {
