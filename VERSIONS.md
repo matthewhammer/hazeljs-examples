@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.426 (2026-12-05)
+
+- **Gnome world: the 🌰 bubble splits each category with a limit into the browser's half and the game's** (^ticket(974); Matthew: "sub-dividing those categories along the lines of those limits"). Input, sound, menus, the tour and the update each have a part Hazel cannot reach, the browser's own interfaces: reading the gamepad and touches and the on-screen buttons, speaking, the page's elements, full screen and the viewport, the tour's panel, the frame loop and its clock. Each is now a 🌐 row of its own, meant to stay JavaScript (listed last, with the state and the glue); the game's half (what a press means, what to say and play, the tour's script) a row that can reach 100%. And the code that had fallen to "small game helpers" is sorted by what it is: the cat level's and dreams' drawing (so the drawing is 95% Hazel, not 98%), their sleeping and waking, placing their things, the speed run's level runs, their music.
+
 ## 0.0.425 (2026-12-05)
 
 - **Gnome world: a dream's rings and constellations drawn by Hazel as one whole layer** (^ticket(908), towards 100% of the drawing in Hazel). Before, the page went through the rings and the constellations, said which were in view, and asked Hazel to draw each one; now the page hands over its lists as numbers and Hazel's Sky.hz dream does the rest: which rings and stars are in view, each one there, hidden or taken, the dashed lines between stars not yet taken, and the celebration of a constellation done (its little stars and ringed planets, which were the page's alone). Checked against its JavaScript twin: 120 layers, every call the same.

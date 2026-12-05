@@ -9107,13 +9107,15 @@
   // make sense and line up with the code itself") the same sums by category: each component's (the rules, the update, the drawing),
   // and the JavaScript with no counterpart by ^report(77)'s groups (hazel-share.json's baseBy)
   const SHARE_CATS = [["rules", "🧠 the rules: the game’s logic each step"], ["update", "🔁 applying the game’s rules, and the updates"], ["bot", "🏃 the speed run’s bot"], ["drawing", "🎨 the drawing"],
-    ["making", "🌍 making the world"], ["hud", "🖼️ the HUD: its drawing, the map, the share bubble"], ["input", "🎮 input: keys, pad, touch (raw events stay JS)"], ["rides", "🐇 the rides and toggles"],
-    ["sound", "🔊 sound, music and voice (audio out stays JS)"], ["menus", "🪟 menus and the window"], ["files", "📂 loading and files"], ["tour", "🗺️ the tour, agenda and about"],
+    ["making", "🌍 making the world"], ["hud", "🖼️ the HUD: its drawing, the map, the share bubble"], ["input", "🎮 input: what a press means"], ["rides", "🐇 the rides and toggles"],
+    ["sound", "🔊 sound: what to play and say"], ["menus", "🪟 menus: what is in them"], ["files", "📂 loading and files"], ["tour", "🗺️ the tour, agenda and about: their script"],
     ["checks", "💾 saves and checks"], ["helpers", "🧩 small game helpers"], ["data", "📋 constants: the game's tables"], ["state", "🗄️ the page's state: the world, the run, the tiles, caches"], ["switches", "🎚️ the Hazel/JS switches: ⚙️ Balance, part boxes"],
-    ["machinery", "⚙️ starting Hazel: load, compile"], ["page", "🖱️ the page's other odds"], ["glue", "🔌 calling Hazel: the glue"]];   // (2026-12-02; Matthew: "please make new categories in our bar chart", "break apart 'the page: HUD, ...' into separate things")
+    ["machinery", "⚙️ starting Hazel: load, compile"], ["page", "🖱️ the page's other odds"], ["glue", "🔌 calling Hazel: the glue"],
+    ["update:browser", "🌐 the browser’s frame loop and its clock"], ["input:browser", "🌐 the browser’s input: reading the pad, touches, the on-screen buttons"], ["sound:browser", "🌐 the browser’s sound: speaking"],
+    ["menus:browser", "🌐 the browser’s window: the page’s elements, full screen, the viewport"], ["tour:browser", "🌐 the browser’s tour: its panel, the agenda’s box"]];   // (2026-12-05, ^ticket(974); Matthew: "sub-dividing those categories along the lines of those limits": each the half Hazel cannot reach, meant to stay JS)   // (2026-12-02; Matthew: "please make new categories in our bar chart", "break apart 'the page: HUD, ...' into separate things")
   // (Matthew, 2026-12-03, of the bubble's rows "we've discussed will not be ported": saves and checks, files, switching from JS to Hazel,
   // starting Hazel, and calling Hazel) the parts meant to stay JavaScript, in the order the bubble lists them, last
-  const STAY_JS = ["state", "files", "checks", "switches", "machinery", "glue"];   // (and, Matthew's next words: the state, apart from the constants)
+  const STAY_JS = ["update:browser", "input:browser", "sound:browser", "menus:browser", "tour:browser", "state", "files", "checks", "switches", "machinery", "glue"];   // (and, Matthew's next words: the state, apart from the constants)
   // (^ticket(947), 0.0.383) the counts by part and the share, by draw/HudPerf.hz shareBy and sharePct when the HUD is Hazel's (hazelShareByJS
   // and hazelShareJS the twins), from the 📊 box's table (PFT); the parts' holders a table of their own, made once, the twin's too
   let SHARE_H = null;

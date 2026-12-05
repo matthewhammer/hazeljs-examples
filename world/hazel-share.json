@@ -3,23 +3,29 @@
  "version": "0.0.425",
  "base": 365350,
  "baseBy": {
-  "glue": 170396,
+  "glue": 172668,
   "checks": 39214,
-  "machinery": 14619,
-  "input": 9586,
+  "machinery": 15112,
+  "input": 5692,
   "state": 7962,
   "files": 9799,
   "switches": 43921,
-  "helpers": 25712,
-  "sound": 6244,
-  "making": 1235,
+  "helpers": 2236,
+  "input:browser": 3894,
+  "sound:browser": 1596,
+  "update": 7242,
+  "making": 4995,
+  "bot": 3367,
+  "drawing": 18035,
   "data": 1918,
-  "drawing": 5961,
-  "update": 7992,
-  "menus": 7433,
-  "tour": 6834,
+  "menus:browser": 7285,
+  "sound": 4051,
+  "tour": 3602,
   "rides": 5448,
-  "page": 1076
+  "page": 1076,
+  "update:browser": 2857,
+  "menus": 148,
+  "tour:browser": 3232
  },
  "parts": {
   "rules": {
@@ -282,8 +288,8 @@
   },
   "data": {
    "label": "the 📋 constant tables: the items, the birds, the bubble's parts and the rest, each of the page's tables filled again from Hazel's (^ticket(937))",
-   "hazel": 15102,
-   "js": 12112,
+   "hazel": 15653,
+   "js": 12566,
    "cat": "data"
   },
   "music": {

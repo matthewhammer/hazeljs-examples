@@ -103,6 +103,26 @@ const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)); let base = res
 // (HUD, menus, input, sound: the events), saves and checks, calling Hazel (with the ported drawing's glue), making the world, the
 // update, the drawing; what no pattern takes is helpers
 const BASE_CATS = [
+  // (2026-12-05, ^ticket(974); Matthew: "Are there any limits to getting to 100%, for any of them that have partial Hazel? If so, we
+  // should consider sub-dividing those categories along the lines of those limits"; "Yes, split them") the browser's half of each
+  // category with such a limit: what is the browser's own interfaces, which Hazel cannot reach (the page's elements and their events,
+  // reading the gamepad and touches, speaking, full screen and the viewport, the frame loop and its clock), a row of its own meant to
+  // stay JavaScript; the game's half, what a press means, what to say, the tour's script, a row that can reach 100%. A function that
+  // mixes the two (padPoll, tourOn, voiceOf) stays in the game's row: its browser call to be split out as it is ported
+  ["input:browser", /^(touchPlace|touchLabels|TOUCH|touchShow|touchSet|touchWant|padSync|padStart|IOS|digButton)$/],
+  ["sound:browser", /^(readNote|listen|SPEECH|SND)$/],
+  ["menus:browser", /^(codeView|P|fsAnchor|heroPicker|fit|unzoom|hudPlace|hudBox|FS|vpMeta|devCap)$/],
+  ["tour:browser", /^(tourCode|tourShow|tourSay|AGENDA)$/],
+  ["update:browser", /^(frameBody|timedDraw)$/],
+  // (the same day, ^ticket(974): what had fallen to helpers, by what it is: the cat level's and dreams' drawing (^ticket(975)), their
+  // sleeping and waking (^ticket(976)), placing their things (^ticket(977)), the speed run's level runs (^ticket(978)), their music;
+  // the birds' hand-over, songStep, glue (not sound: its name began "song"), as is the sky's picture buffer; Hazel stopping, machinery)
+  ["drawing", /^(catTreeMarks|dreamSky|dreamWash|catPersonFace|catHouseMarks|catTreeMask|catSky|catBushMarks|catPersonTail|celebrate|prepaintNear|topsoilCol|confettoCol|darkCv)$/],
+  ["update", /^(sleepTry|wakeNear|wokeUp|wakeAll|sleeping|lying|bedNear|forgetDreams)$/],
+  ["making", /^(halloweenHere|starsOf|ringsHere|bedsHere|buriedOut|portalsOf|dreamWay)$/],
+  ["bot", /^(levelRun\w*|clearRun|runCarpetOn|arriveBy)$/],
+  ["sound", /^(catMusic|dreamMusic|owlHoot|hornStab|bandAt)$/],
+  ["glue", /^(songStep|skyPic)$/], ["machinery", /^(hazelStopped)$/],
   // (2026-12-02: the speed run's bot's dispatchers, its part's builder and switch and its hand-over: glue, as every part's; the ⏱ measuring, which drives the page's buttons and
   // times the run, with the checks)
   ["glue", /^(botStep|botNext|botTargets|botSkip|botReport|botRunDone|botFinish|botPlan|botPlanOld|planOrder|planTreesOf|runsOf|RUNS|runHz|RUH|runBuild|botBuild|botHz|caveLife|holdRiver|dropStones|lerpOn|lerpOff|tailToggle|skyLightning|skyClouds|miscOf|MISC|miscHz|MSH|miscBuild|keysInstall|keysHost|KEYH|musicApply|musicRestore|musicBuild|MUH|placeOfGnome|musicStep|musicOf|MUSICS|musicHz|housePaint|treesPaint|partyDraw|magicPic|skyOfSeed|surfaceView|skyView|wetView|groundView|stairTrees|tailWag|storminess|treePush|ladderPush|insideHouse|treeReach|tileFor|perchAt|perchIndex|stripOf|blitRows|treeFields|dropChunk|dirtyRootsX|dirtyRootsAt|worksGridFrom|workSet|hasFinder|carpetToggle|jellyToggle|rideOnto|mountToggle|ridesHz|ridesOf|RIDETBL|rideToggle|ridePop|padModesHz|padsOf|PADTBL|touchHz|touchOf|TOUCHTBL|touchBuild|padDialogHz|padDialogOf|PADDLG|padDialog|padTaught|hudTextOf|HUDTXT|cellWords|hudWords|HWO|NO_G|diceRefill|drawStatus|SWO|shareBubble|SHT|drawPerf|PFT|hazelShareBy|hazelShare|shareHolders|SHARE_H|hudMap|hudStatus|hudCell|hudNotes|hudBanner|hudAir|hudBuild|minimapBuild|hudHz|HDH|hud|HMT|popWord|toggleMap|powerNote|menuOpen|menuPanel|MNT|menusHz|DTH|DATA_T|dataTables|dataBuild|agendaDraw|AGT|tourWatch|TWT)$/], ["machinery", /^(blockedSpec|letsIn)$/], ["rides", /^(mountToggle|ridesCan|useRide|nearClover)$/], ["making", /^lowered$/], ["checks", /^timeSpeedRun$/],
@@ -162,6 +182,9 @@ const HELPER_CATS = [
   // the constant tables (^ticket(937): to Hazel, one precompiled data part): every other name in capitals
   ["data", /^([A-Z][A-Z0-9_]*)$/],
 ];
+// the browser's own interfaces, which Hazel cannot reach: the page's elements and their events, the devices (gamepads, touch,
+// keys), sound and speech, full screen and the viewport, the clock and the frame loop, storage
+const BROWSER_API = /\b(document|navigator|addEventListener|removeEventListener|AudioContext|createOscillator|createGain|speechSynthesis|SpeechSynthesisUtterance|SpeechRecognition|webkitSpeechRecognition|requestAnimationFrame|setTimeout|setInterval|clearTimeout|performance\.now|requestFullscreen|exitFullscreen|fullscreenElement|matchMedia|innerWidth|innerHeight|visualViewport|getBoundingClientRect|classList|innerHTML|textContent|appendChild|createElement|style|localStorage|getGamepads|vibrationActuator|location|history)\b/g;
 const catOf = n => TWIN_ONLY.has(n) ? "twins" : ((BASE_CATS.find(([, re]) => re.test(n)) || HELPER_CATS.find(([, re]) => re.test(n)) || ["helpers"])[0]);
 const baseBy = {}; for (const [n, c] of rest) { const k = catOf(n); baseBy[k] = (baseBy[k] || 0) + c; }
 const twins = baseBy.twins || 0; delete baseBy.twins; base -= twins;
@@ -175,7 +198,7 @@ if (process.env.SHARE_ORPHANS) { const T = new Set(taken), names = rest.map(([n]
   const by = new Map(names.map(n => [n, callers(n)]));
   while (grew) { grew = false; for (const n of names) { if (T.has(n)) continue; const cs = by.get(n); if (cs.length && cs.every(m => T.has(m))) { T.add(n); grew = true; } } }
   const L = rest.filter(([n]) => T.has(n) && !taken.has(n)).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n, "<-", by.get(n).slice(0, 4).join(", ")); }
-if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => catOf(n) === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n); }
+if (process.env.SHARE_LIST) { const want = process.env.SHARE_LIST; const L = rest.filter(([n]) => catOf(n) === want).sort((a, b) => b[1] - a[1]); for (const [n, c] of L) console.error(String(c).padStart(6), n, process.env.SHARE_API ? (fnText.get(n) || "").replace(/\/\/[^\n]*/g, "").match(BROWSER_API) || [] : ""); }
 // and each component's category: the rules (the game's logic each step), the update around them, the drawing
 const CAT_OF = k => ["minimap", "talk", "hud"].includes(k) ? "hud" : k === "input" ? "input" : k === "toggles" ? "rides" : k === "menus" ? "menus" : k === "tour" ? "tour" : k === "data" ? "data" : k === "music" ? "sound" : ["make", "make:types", "build", "hands"].includes(k) ? "making" : ["pebbles", "boulders", "cavelife", "beavers", "drift", "takes", "frogs", "effects", "clover", "tick", "drive", "mount", "village", "travel", "watertail", "squirrels", "steps", "odds", "step:types"].includes(k) ? "update" : ["plan", "way", "bot", "runbot"].includes(k) ? "bot" : k === "misc" ? "helpers" : ["rules", "water:act", "water:hazel", "water", "rivers", "folk"].includes(k) ? "rules" : "drawing";
 for (const k of Object.keys(parts)) parts[k].cat = CAT_OF(k);
