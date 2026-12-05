@@ -89,11 +89,12 @@ const C = [
   ["things", "the rooms’ and houses’ things", ["draw/Things.hz"], /^(drawThingJS|drawRoomJS)$/],
   ["draw:types", "the drawing's types (with any part of the drawing in Hazel)", ["draw/preamble.hz"], null], ["step:types", "the update's types (with any part of the update in Hazel)", ["step/preamble.hz"], null], ["make:types", "the making's types (with any of the making in Hazel)", ["make/preamble.hz"], null],
 ];
-const taken = new Set(), parts = {};
+const taken = new Set(), parts = {}, COMP_NAMES = new Map();
 for (const [key, label, files, pat] of C) {
   const hz = files.filter(f => fs.existsSync(new URL(f, ROOT))).reduce((a, f) => a + hzCode(f), 0);
   const names = pat ? fns.filter(([n]) => !taken.has(n) && pat.test(n)) : [];
   names.forEach(([n]) => taken.add(n));
+  COMP_NAMES.set(key, names);
   parts[key] = { label, hazel: hz, js: names.reduce((a, [, c]) => a + c, 0) };
 }
 const rest = fns.filter(([n]) => !taken.has(n) && !ALTS.test(n)); let base = rest.reduce((a, [, c]) => a + c, 0);
@@ -187,6 +188,10 @@ if (process.env.SHARE_HIDDEN) { const disp = [...taken].filter(n => /Hz\(\)|\.fn
   const re = n => new RegExp("(^|[^A-Za-z0-9_$.])" + n.replace(/\$/g, "\\$") + "\\(");
   const L = rest.filter(([n]) => TWIN_ONLY.has(n) && !/JS$/.test(n)).map(([n, c]) => [n, c, disp.filter(d => re(n).test((fnText.get(d) || "").replace(/\/\/[^\n]*/g, "")))]).filter(([, , ds]) => ds.length).sort((a, b) => b[1] - a[1]);
   let tot = 0; for (const [n, c, ds] of L) { tot += c; console.error(String(c).padStart(6), n, "<-", ds.slice(0, 4).join(", ")); } console.error("hidden total", tot); }
+// (2026-12-05, ^ticket(984)) SHARE_DISPATCH=1: the functions a component row takes whole as replaced JavaScript that call Hazel themselves
+// (a dispatcher with its JavaScript inline): their dispatch line runs whichever way; listed to stderr by size, for splitting into a dispatcher and its twin
+if (process.env.SHARE_DISPATCH) { const L = fns.filter(([n]) => taken.has(n) && !/JS$/.test(n) && /Hz\(\)|\.fn\.|hzPaint/.test((fnText.get(n) || "").replace(/\/\/[^\n]*/g, ""))).sort((a, b) => b[1] - a[1]);
+  let tot = 0; for (const [n, c] of L) { tot += c; console.error(String(c).padStart(6), n); } console.error("taken dispatchers:", L.length, "total", tot); }
 const HELPER_CATS = [
   ["glue", /^(FX|bugsHazel|hawkHazel|riversH|cloverHz|treesHz|houseHz|thingsHz|pointersHz|hollowHz|itemsHz|pickHz|modeOf|[A-Z]{2,4}H|ITM|HLW|PTR|FRM|TKS|WLT|BLD|ODH|SEARCH|PAOT|CNV)$/],
   ["switches", /^(hz[A-Z]\w*|bal[A-Z]\w*|BALANCE|applyBalance|refreshBalance|PART_\w+|rl[A-Z]\w*|tp[A-Z]\w*|askRestart|setRules|WAYS)$/],
@@ -208,6 +213,14 @@ const catOf = n => TWIN_ONLY.has(n) ? "twins" : ((BASE_CATS.find(([, re]) => re.
 if (process.env.SHARE_WHO) for (const n of process.env.SHARE_WHO.split(",")) console.error(n, "->", taken.has(n) ? "taken by a component" : TWIN_ONLY.has(n) ? "twin only" : rest.some(([m]) => m === n) ? "base: " + (catOf(n)) : "not a top-level name");
 const baseBy = {}; for (const [n, c] of rest) { const k = catOf(n); baseBy[k] = (baseBy[k] || 0) + c; }
 const twins = baseBy.twins || 0; delete baseBy.twins; base -= twins;
+// (2026-12-05, ^ticket(984)) a dispatcher a component takes whole as its replaced JavaScript (its JavaScript inline after a call of Hazel): its lines
+// up to and through its first call of Hazel (or its check of a part's mode), which run whichever way, counted as glue and out of its component's
+// replaced JavaScript; SHARE_DISPATCH lists them
+const DISPATCH = /Hz\(\)|\.fn\.|hzPaint/; let dispatchGlue = 0;
+for (const [key, ns] of COMP_NAMES) for (const [n] of ns) { if (/JS$/.test(n)) continue;
+  const ls = (fnText.get(n) || "").split("\n"), k = ls.findIndex(l => DISPATCH.test(l.replace(/\/\/[^\n]*/, ""))); if (k < 0) continue;
+  const hc = Math.min(jsCode(ls.slice(0, k + 1).join("\n")), parts[key].js); parts[key].js -= hc; dispatchGlue += hc; }
+baseBy.glue = (baseBy.glue || 0) + dispatchGlue; base += dispatchGlue;
 // (2026-12-02: the helpers only the all-JavaScript twins call, checked by hand, put in their rows above: the limbs, the trees' layers
 // and colours, the sky's clouds, the stones, the slopes, the back walls' colour, the houses' details, the hawk's flight, the frogs'
 // modes. Not those a part still running in Hazel's way calls, which this list also shows: rootChunk's reuseCanvas, the map's MC,
