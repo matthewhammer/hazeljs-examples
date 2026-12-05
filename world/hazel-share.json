@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.414",
- "base": 378940,
+ "version": "0.0.415",
+ "base": 376600,
  "baseBy": {
-  "glue": 168883,
+  "glue": 168917,
   "checks": 38928,
   "machinery": 14619,
   "input": 9586,
@@ -13,8 +13,8 @@
   "helpers": 33359,
   "sound": 6244,
   "making": 1235,
-  "data": 1915,
-  "drawing": 13706,
+  "data": 1918,
+  "drawing": 11329,
   "update": 7992,
   "menus": 7433,
   "tour": 6834,
@@ -426,8 +426,8 @@
   },
   "magic": {
    "label": "coins and rainbows",
-   "hazel": 23741,
-   "js": 15977,
+   "hazel": 27960,
+   "js": 18936,
    "cat": "drawing"
   },
   "caves": {
