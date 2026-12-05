@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.453 (2026-12-05)
+
+- **Gnome world: the cat level's cloud shapes in Hazel, and the 🌰 share's audit** (^ticket(984)). The cat level's clouds' shapes (their lobes, seeded by their number, and the two cat's ears on top) were worked out by JavaScript whichever way the sky was drawn; now draw/Sky.hz catCloudAll does it, and the clouds check compares 90 shapes and sizes call for call. The share counted a dozen small pieces as JavaScript twins that run whichever way: the values handed to Hazel's calls, the checks of a part's mode, the canvas kept for reuse, the lilies' pads indexed for the frogs, a frog's first jump. They now count as glue, machinery and state, and what is left of that list (cubicAt and the villagers' two steps) really is the twins'.
+
 ## 0.0.452 (2026-12-05)
 
 - **Gnome world: the controller's state in Hazel** (^ticket(980)). page/PadState.hz, a fifth program of the input part, decides the layout a controller takes up (the usual one, or the on-screen controller's, with the layout this browser kept laid over it, and old layouts' leftover buttons dropped), lets go of the keys a controller holds, and names each button. A new check, node/padstate-check.mjs, compares 3,600 answers, all the same. The controller's frame (reading the browser's gamepads and the on-screen controller, then routing each mode to Hazel) counts as the browser's and glue. The lily pads' and leaves' shapes (PADS, pad), filed under input by their name, count with the trees' drawing. With this, input's game half has no JavaScript of its own left.

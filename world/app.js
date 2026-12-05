@@ -7249,7 +7249,12 @@
   // (2026-12-04, ^ticket(967); M: "Clouds are black, with pink outlines"; "Clouds' ears are made of puffy cloud pattern, not
   // triangles"; "No whiskers on clouds") a cat level's cloud: its puffs, as a cloud's, in the lower part of the picture, and on top two
   // ears each of puffs piled up to a point; all of it black, the outline round the whole M's pink; no face
+  // (2026-12-05, ^ticket(984): its shape too, Sky.hz catCloudAll, when the sky is Hazel's: this ran whichever way it went; catCloudShapeJS the twin)
   function catCloudPaint(g, Wp, Hp, shape) {
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.catCloudAll === "function") { const Q = skyPic(); hzPaint(g, Q, () => SKYH.fn.catCloudAll(shape, Wp, Hp, 43758.5453, Math.PI, Q.buf, Q.at)); return; }
+    catCloudShapeJS(g, Wp, Hp, shape);
+  }
+  function catCloudShapeJS(g, Wp, Hp, shape) {
     const r = seededR(shape * 37 + 11), base = Hp * 0.9, n = 4 + shape % 3, P = [];
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, rad = Hp * (0.13 + 0.16 * Math.sin(Math.PI * t) * (0.8 + 0.4 * r(i)));
       P.push([Wp * (0.14 + 0.72 * t) + (r(i + 10) - 0.5) * Wp * 0.05, base - rad * (0.5 + 0.35 * r(i + 20)), rad]); }
@@ -7318,7 +7323,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, catCloud = Sky.catCloud, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds, mood = Sky.mood, catSkyAll = Sky.catSkyAll)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, catCloud = Sky.catCloud, catCloudAll = Sky.catCloudAll, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds, mood = Sky.mood, catSkyAll = Sky.catSkyAll)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

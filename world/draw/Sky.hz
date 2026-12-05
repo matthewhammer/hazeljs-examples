@@ -257,6 +257,22 @@ let catCloud : ([Float], Float, Float, Float, Floats32, Ints32) -> Act(()) = fun
   let rect = [wp * 0.12, base - hp * 0.12, wp * 0.76, hp * 0.12] in
   putC(bf, at, [14., 57., 1., 24., 16740270., 4., float_max(2, hp * 0.05)] @ ccRings(ps) @ [50.] @ rect @ [1., 1511455., 6.] @ ccPath(ps) @ [47.] @ rect @ [10., 20., 0.35, 1., 3810128.] @ ccTops(ps) @ [16.]);
 
+# ---- (2026-12-05, ^ticket(984)) a cat level's cloud's shape (the page's catCloudPaint, which ran either way): its lobes from its shape's number, seeded as the page's seededR is (k handed in, its six-digit limit), and two cat's ears on top, each from the top there (the second ear's top sees the first's); then catCloud draws it #
+let ccR : (Float, Float, Float) -> Float = fun (sd, i, kk) -> use Float in let v = sin(sd * 71.3 + i * 13.7) * kk in v - floor(v);
+let ccTop : ([Float], Float, Float) -> Float = fun (ps, x, y) -> use Float in
+  case ps | px :: py :: pr :: more => ccTop(more, x, (if (if x - px < 0 then px - x else x - px) < pr then float_min(y, py - sqrt(pr * pr - (x - px) * (x - px))) else y)) | _ => y end;
+let ccEar : ([Float], Float, Float, Float) -> [Float] = fun (ps, ex, wp, hp) -> use Float in
+  let sd = (if ex < wp / 2 then 0 - 1 else 1) in let b0 = ccTop(ps, ex, hp * 0.9) + hp * 0.06 in let hgt = float_max(hp * 0.18, float_min(hp * 0.36, b0 - hp * 0.05)) in
+  let pt = fun f -> [ex + sd * wp * 0.015 * f, b0 - hgt * f, hp * (0.1 - 0.065 * f)] in
+  ps @ pt(0) @ pt(0.25) @ pt(0.5) @ pt(0.75) @ pt(1) @ [ex + (0 - 1) * hp * 0.09, b0 + hp * 0.01, hp * 0.065, ex + 1 * hp * 0.09, b0 + hp * 0.01, hp * 0.065];
+let ccLobes : (Float, Float, Float, Float, Float) -> [Float] = fun (shape, wp, hp, kk, pi) -> use Float in
+  let sd = shape * 37 + 11 in let base = hp * 0.9 in let n = 4 + (shape - 3 * floor(shape / 3)) in
+  let one : Float -> [Float] = fun i -> if i >= n then [] else
+    (let t = (i + 0.5) / n in let rad = hp * (0.13 + 0.16 * sin(pi * t) * (0.8 + 0.4 * ccR(sd, i, kk))) in [wp * (0.14 + 0.72 * t) + (ccR(sd, i + 10, kk) - 0.5) * wp * 0.05, base - rad * (0.5 + 0.35 * ccR(sd, i + 20, kk)), rad] @ one(i + 1)) in
+  let two : Float -> [Float] = fun i -> if i >= n - 1 then [] else (let t = (i + 1) / n in let rad = hp * (0.1 + 0.07 * ccR(sd, i + 30, kk)) in [wp * (0.14 + 0.72 * t), base - rad * 0.45, rad] @ two(i + 1)) in
+  one(0) @ two(0);
+let catCloudAll : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (shape, wp, hp, kk, pi, bf, at) -> use Float in
+  let p1 = ccLobes(shape, wp, hp, kk, pi) in let p2 = ccEar(p1, wp * 0.33, wp, hp) in let p3 = ccEar(p2, wp * 0.63, wp, hp) in catCloud(p3, wp, hp, hp * 0.9, bf, at);
 # ---- (2026-12-05, ^ticket(908)) the dreams' rings and constellations as one whole layer (the page's dreamLayerJS): which are in view, each one's state, the celebration of a constellation done; the page hands over its lists as numbers #
 let dropF : ([Float], Float) -> [Float] = fun (xs, n) -> use Float in if n <= 0 then xs else (case xs | _ :: more => dropF(more, n - 1) | [] => [] end);
 let nthF : ([Float], Float) -> Float = fun (xs, i) -> case dropF(xs, i) | x :: _ => x | [] => 0. end;
