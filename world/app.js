@@ -9464,6 +9464,7 @@
     else if (e.key === "l" || e.key === "L") { e.preventDefault(); if (S.note) readNote(); else listen(); }
   }
   function keyUpJS(e) { const k = KEYS[e.key]; if (k) S.keys[k] = false; }
+  const PS_TAIL = "(psUse = PadState.padUse, psLetGo = PadState.padLetGo, psName = PadState.padButtonName)";
   const RS_TAIL = "(rsOn = RideState.rideOn, rsHave = RideState.rideHave, rsNear = RideState.nearClover, rsCan = RideState.ridesCan, rsNext = RideState.nextRide, rsWanted = RideState.rideWanted, rsPick = RideState.ridePick, rsCarpetHits = RideState.carpetHits, rsJellyHits = RideState.jellyHits, rsAfterTrip = RideState.afterTrip)";
   const KEYH = { on: Q.get("keys") === "hazel" || modeOf("input") === "act", installed: false, err: "" };   // (2026-12-02, ^ticket(942): page/Input.hz, the game's Input type and its router; ?input=act, or 🌰 Most Hazel)
   const keysHost = () => ({ hz: true, typing: e => typing(e), toggleMap: () => toggleMap(), buildHere: () => buildHere(),
@@ -9485,6 +9486,9 @@
     // (2026-12-05, ^ticket(979)) the rides' state, page/RideState.hz, a fourth program, by jitPart; not built: the page's twins stay
     try { const rs = await text("page/RideState.hz?v=" + Date.now()), J4 = jitPart({ preamble: preambleFor(pre, rs), modules: [{ name: "RideState", text: rs }], tail: RS_TAIL });
       if (J4 && J4.ok && J4.value && typeof J4.value.rsOn === "function") KEYH.fn = { ...KEYH.fn, ...J4.value }; } catch (e) { console.warn("Gnome world: the rides' state in Hazel:", e && e.message || e); }
+    // (2026-12-05, ^ticket(980)) the controller's state, page/PadState.hz, a fifth program, by jitPart; not built: the page's twins stay
+    try { const ps = await text("page/PadState.hz?v=" + Date.now()), J5 = jitPart({ preamble: preambleFor(pre, ps), modules: [{ name: "PadState", text: ps }], tail: PS_TAIL });
+      if (J5 && J5.ok && J5.value && typeof J5.value.psUse === "function") KEYH.fn = { ...KEYH.fn, ...J5.value }; } catch (e) { console.warn("Gnome world: the controller's state in Hazel:", e && e.message || e); }
     J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
@@ -9554,10 +9558,17 @@
     pad: { id: TOUCH_ID, index: -1, connected: true, mapping: "standard", axes: [0, 0, 0, 0], timestamp: 0,
            buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, at: 0, tok: 0 })) } };
   { const k = kept("touchpad", null); TOUCH.want = k === null ? (navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia("(any-pointer: coarse)").matches)) : !!k; }
-  const padButtonName = i => !(i >= 0) ? "—" : PAD.mapping === "standard" && PAD_PLACES[i] ? `${PAD_PLACES[i]} (button ${i})` : `button ${i}`;
+  // (2026-12-05, ^ticket(980)) the controller's state in Hazel, page/PadState.hz (the input part's fifth program, when the input is Hazel's): the layout
+  // taken up, the held keys let go, a button's name; the JavaScript their twins. Its table: the controller's record, the world, the usual layouts, the places
+  const psHz = () => { try { return KEYH.installed && !!KEYH.fn && !!KEYH.fn.psUse; } catch (e) { return false; } };
+  let PADST = null;
+  const padsState = () => PADST || (PADST = { pad: PAD, world: S, padUsual: PAD_USUAL, touchUsual: TOUCH_USUAL, touchId: TOUCH_ID, places: PAD_PLACES });
+  const padButtonName = i => psHz() ? KEYH.fn.psName(padsState(), Number(i)) : padButtonNameJS(i);
+  const padButtonNameJS = i => !(i >= 0) ? "—" : PAD.mapping === "standard" && PAD_PLACES[i] ? `${PAD_PLACES[i]} (button ${i})` : `button ${i}`;
   const padLayouts = () => { const all = kept("pads", {}); return all && typeof all === "object" ? all : {}; };
   function padKeepLayout() { if (!PAD.id) return; const all = padLayouts(); all[PAD.id] = { ...PAD.buttons }; keep("pads", all); }
-  function padUse(id) { const k = padLayouts()[id]; PAD.buttons = { ...(id === TOUCH_ID ? TOUCH_USUAL : PAD_USUAL), ...(k && typeof k === "object" ? k : {}) }; PAD.id = id;
+  function padUse(id) { if (psHz()) { const k = padLayouts()[id]; KEYH.fn.psUse(padsState(), String(id), k && typeof k === "object" && !Array.isArray(k) ? k : {}); return; } padUseJS(id); }   // (the kept layout, an object or {}: never null into Hazel)
+  function padUseJS(id) { const k = padLayouts()[id]; PAD.buttons = { ...(id === TOUCH_ID ? TOUCH_USUAL : PAD_USUAL), ...(k && typeof k === "object" ? k : {}) }; PAD.id = id;
     delete PAD.buttons.carpet; delete PAD.buttons.items; delete PAD.buttons.jelly; }   // (0.0.152: the jellyfish is the ride button's, with ▼)   // (0.0.146: a layout from before the jellyfish, its button already some other action's: none)   // (a layout from 0.0.112 or 0.0.113: their 🧞 and 🎒 buttons are gone)
   function padTaught() { if (padModesHz()) { KEYH.fn.padTaught(padsOf()); return; } padTaughtJS(); }   // (^ticket(942), 0.0.374: page/PadModes.hz, when the input is Hazel's)
   function padTaughtJS() {
@@ -9567,7 +9578,8 @@
     PAD.teach = { done: true, line: `${PAD.name} (${PAD.mapping === "standard" ? "standard numbers" : "its own numbers"}): ` + PAD_TEACH.map(([k]) => `${k}=${at(k)}`).join(", ") };
     padKeepLayout();
   }
-  function padLetGo() { for (const k in PAD.held) if (PAD.held[k]) S.keys[k] = false; PAD.held = {}; }
+  function padLetGo() { if (psHz()) KEYH.fn.psLetGo(padsState()); else padLetGoJS(); }
+  function padLetGoJS() { for (const k in PAD.held) if (PAD.held[k]) S.keys[k] = false; PAD.held = {}; }
   const padOpen = () => !!(PAD.ui && PAD.ui.dlg.open);
   const pauser = () => { try { return P; } catch (e) { return null; } };   // (the pause is made further down; a poll may come first)
   // (^ticket(942), 0.0.371) the controller's modes, as padPoll had them: 🎯 the next button pressed is this action's, and no other's; 🎓 each

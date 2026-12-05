@@ -1,0 +1,19 @@
+# The controller's state, in Hazel (2026-12-05, ^ticket(980); Matthew: "okay -- let's do them", of the input's game half): the page's padUse, padLetGo and padButtonName. The layout a controller takes up (the usual one, or the touch controller's for the one on the screen, with the layout kept for it laid over it, old layouts' carpet, items and jellyfish buttons dropped; the page reads what this browser kept and hands it over, {} for none); the keys a controller holds let go; a button's name (its place on a standard controller, with its number). A fifth program of the input part, beside page/Input.hz, Toggles.hz, RideMenu.hz and RideState.hz #
+let objOf : (Obj(RdOpq), String) -> Act(Obj(RdOpq)) = fun (o, k) -> let r <- host("Reflect") in call(r, "get", (o, k));
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let truthy : Obj(RdOpq) -> Act(Bool) = fun x -> let g <- host("globalThis") in call(g, "Boolean", (x, 0.));
+let has : (Obj(RdOpq), String) -> Act(Bool) = fun (o, k) -> let dn <- defined(o, k) in if dn then (let v <- objOf(o, k) in truthy(v)) else pure(false);
+let padUse : (Obj(RdOpq), String, Obj(RdOpq)) -> Act(()) = fun (d, id, kept) ->
+  let pad <- objOf(d, "pad") in let tid <- field_or(d, "touchId", "") in let usual <- objOf(d, (if id == tid then "touchUsual" else "padUsual")) in
+  let ob <- host("Object") in let e <- construct(ob, ()) in let b <- call(ob, "assign", (e, usual, kept)) in let _ <- setAny(pad, "buttons", b) in let _ <- setAny(pad, "id", id) in
+  let r <- host("Reflect") in let _ <- call(r, "deleteProperty", (b, "carpet")) in let _ <- call(r, "deleteProperty", (b, "items")) in let _ <- call(r, "deleteProperty", (b, "jelly")) in pure(());   # (layouts from before: the carpet's, the items' and the jellyfish's buttons none, as the page's) #
+let padLetGo : Obj(RdOpq) -> Act(()) = fun d ->
+  let pad <- objOf(d, "pad") in let s <- objOf(d, "world") in let keys <- objOf(s, "keys") in let held <- objOf(pad, "held") in
+  let ob <- host("Object") in let names <- call(ob, "keys", held) in let n <- field_or(names, "length", 0.) in let g <- host("globalThis") in
+  let _ <- each(0, int_of_float(n), fun i -> (let kv <- call(names, "at", float_of_int(i)) in let k <- call(g, "String", (kv, 0.)) in let h <- has(held, k) in if h then setAny(keys, k, false) else pure(()))) in
+  let e <- construct(ob, ()) in setAny(pad, "held", e);
+let padButtonName : (Obj(RdOpq), Float) -> Act(String) = fun (d, i) ->
+  if !(use Float in i >= 0) then pure("—") else
+  (let pad <- objOf(d, "pad") in let mp <- field_or(pad, "mapping", "") in let places <- objOf(d, "places") in let ix = string_of_int(int_of_float(i)) in
+   let hp <- has(places, ix) in
+   if mp == "standard" && hp then (let pv <- objOf(places, ix) in let g <- host("globalThis") in let p <- call(g, "String", (pv, 0.)) in pure(p ++ " (button " ++ ix ++ ")")) else pure("button " ++ ix))
