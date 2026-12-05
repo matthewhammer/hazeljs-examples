@@ -20,8 +20,8 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
 const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, setStrs: a => { REPLAY_STRS = a; } };`)();
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${fn("catNightJS")}${fn("catHillJS")}${fn("batSilJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, catNightJS, catHillJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -55,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -96,6 +96,14 @@ for (const s of [25, 32.5, 56 * 1.3, 17.333333333333332, 40]) for (let i = 0; i 
   const t = (i % 20) / 19;
   const e = recorder(); P.drawStarPopJS(e.g, x, y, s, t); const f = recorder(); hazel(() => J.value.starPop(x, y, s, t, Math.PI, buf, at), f); pics++; calls += e.log.length;
   if (f32(e.log) !== f32(f.log)) { bad++; if (bad <= 3) console.log("DIFFER starPop", s, i, t, JSON.stringify(e.log).slice(0, 400), JSON.stringify(f.log).slice(0, 400)); } }
+// (2026-12-05) the cat level's night, at many moments and view sizes, and its far hills under many cameras
+for (const [W, H] of [[1280, 720], [800, 600], [375, 812], [1920, 1080]]) for (let i = 0; i < 30; i++) { const now = 12345 + i * 1777.7;
+  const a = recorder(); P.catNightJS(a.g, now, W, H); const b = recorder(); hazel(() => J.value.catNight(now, W, H, buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++; console.log("DIFFER catNight", W, i, q, JSON.stringify(a.log[q]).slice(0, 400), JSON.stringify(b.log[q]).slice(0, 400)); } }
+  const s = [25, 37, 56][i % 3], camX = 10 + i * 13.37, camY = 80 + (i % 7) * 3.1, land = 110 + (i % 5);
+  for (const [par, col, amp, up] of [[0.25, 0x33204d, 2.5, 5], [0.5, 0x261640, 2, 2.5]]) {
+    const c = recorder(); P.catHillJS(c.g, par, col, amp, up, land, s, W, H, camX, camY); const d = recorder(); hazel(() => J.value.catHill(par, col, amp, up, land, s, W, H, camX, camY, buf, at), d); pics++; calls += c.log.length;
+    if (f32(c.log) !== f32(d.log)) { bad++; if (bad <= 3) console.log("DIFFER catHill", W, i, JSON.stringify(c.log).slice(0, 300), JSON.stringify(d.log).slice(0, 300)); } } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

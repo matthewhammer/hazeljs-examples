@@ -202,4 +202,37 @@ let burst : (Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, y, s
 let starPop : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, s, a, pi, bf, at) -> use Float in
   if a < 0.35 then (let b = a / 0.35 in
     putC(bf, at, [20., 0.4, 1., 16710083., 6., 28., x, y, 0.34 * s * (1.4 + b), 0., 7., 10., 20., 1., 1., 16638023., 24., 16777215., 4., float_max(1, 0.05 * s)] @ starPath(x, y, 0.34 * s * (1 + b), b * 6, pi) @ [10., 11.]))
-  else (let b = (a - 0.35) / 0.65 in putC(bf, at, [20., 1 - b, 1., 16638023.] @ burst(x, y, s, b, pi, 0.) @ [20., 1.]))
+  else (let b = (a - 0.35) / 0.65 in putC(bf, at, [20., 1 - b, 1., 16638023.] @ burst(x, y, s, b, pi, 0.) @ [20., 1.]));
+
+# ---- (2026-12-05, ^ticket(908)) the cat level's Halloween night (the page's catNightJS, batSilJS, catHillJS): a twilight purple sky, the full moon glowing with its craters, bats wheeling in front of it and crossing the sky; a far hill on the land #
+let batWing : (Float, Float, Float) -> [Float] = fun (u, ty, sd) -> use Float in
+  [6., 7., 0., 0., 8., sd * u * 0.5, ty - u * 0.15, 8., sd * u, ty + u * 0.05, 19., sd * u * 0.8, ty + u * 0.25, sd * u * 0.62, ty + u * 0.2,
+    19., sd * u * 0.45, ty + u * 0.1, sd * u * 0.3, ty + u * 0.26, 19., sd * u * 0.15, u * 0.1, 0., u * 0.12, 9., 10.];
+# A bat's silhouette: where (x, y), its span (w), its wings' beat (ph), facing (f, 1 or -1) #
+let bat : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, w, ph, f, bf, at) -> use Float in
+  let fl = sin(ph) in let u = w / 2 in let ty = (0 - u) * 0.6 * fl in
+  let _ <- putC(bf, at, [14., 38.]) in let _ <- wpM2(bf, at, x) in let _ <- wpM2(bf, at, y) in let _ <- putC(bf, at, [43.]) in let _ <- wpM2(bf, at, f) in let _ <- wpM2(bf, at, 1) in
+  putC(bf, at, [1., 1182234.] @ batWing(u, ty, 0 - 1) @ batWing(u, ty, 1) @ [6., 29., 0., u * 0.04, u * 0.14, u * 0.2, 0., 0., 7., 10.,
+    6., 7., (0 - u) * 0.1, (0 - u) * 0.12, 8., (0 - u) * 0.06, (0 - u) * 0.26, 8., 0., (0 - u) * 0.14, 8., u * 0.06, (0 - u) * 0.26, 8., u * 0.1, (0 - u) * 0.12, 10., 16.]);
+let orbitBats : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (t, mx, my, mr, i, bf, at) -> use Float in
+  if i < 9 then (let a = t * (0.5 + 0.13 * i) + i * 0.7 in let rad = mr * (0.4 + 0.12 * wrap(i * 7, 9)) in
+    let _ <- bat(mx + cos(a) * rad * 1.5, my + sin(a) * rad * 0.65, mr * (0.11 + 0.02 * wrap(i, 3)), t * 9 + i, (if cos(a) < 0 then 1 else 0 - 1), bf, at) in orbitBats(t, mx, my, mr, i + 1, bf, at))
+  else pure(());
+let crossBats : (Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (t, w, hh, i, bf, at) -> use Float in
+  if i < 6 then (let sp = 30 + 9 * i in let x = wrap(t * sp + i * 337, w + 240) - 120 in let y = hh * (0.08 + 0.09 * i) + sin(t * 1.7 + i) * hh * 0.03 in
+    let _ <- bat(x, y, hh * (0.012 + 0.003 * wrap(i, 3)), t * 10 + i * 2, 1, bf, at) in crossBats(t, w, hh, i + 1, bf, at))
+  else pure(());
+let crater : (Float, Float, Float, Float, Float, Float) -> [Float] = fun (mx, my, mr, ox, oy, rr) -> use Float in [6., 28., mx + ox * mr, my + oy * mr, rr * mr, 0., 7., 10.];
+# The night: the clock, the view's width and height in pixels #
+let catNight : (Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (now, w, hh, bf, at) -> use Float in
+  let mx = w * 0.74 in let my = hh * 0.24 in let mr = float_min(w, hh) * 0.12 in let t = now / 1000 in
+  let _ <- putC(bf, at, [14., 62., 1., 0., 0., 1., 0., 0., 61., 0., 0., 0., 0., hh, 3., 0., 43., 24., 70., 1000., 550., 77., 42., 111., 1000., 1000., 138., 79., 146., 1000., 5., 0., 0., w, hh,
+    61., 1., mx, my, mr * 0.9, mx, my, mr * 3.2, 2., 0., 255., 236., 200., 380., 1000., 255., 236., 200., 0., 6., 28., mx, my, mr * 3.2, 0., 7., 10.,
+    1., 16511442., 6., 28., mx, my, mr, 0., 7., 10., 2., 196., 180., 150., 450.]
+    @ crater(mx, my, mr, 0 - 0.32, 0 - 0.22, 0.24) @ crater(mx, my, mr, 0.28, 0.12, 0.18) @ crater(mx, my, mr, 0 - 0.08, 0.4, 0.13) @ crater(mx, my, mr, 0.36, 0 - 0.36, 0.1) @ crater(mx, my, mr, 0 - 0.45, 0.2, 0.09)) in
+  let _ <- orbitBats(t, mx, my, mr, 0, bf, at) in let _ <- crossBats(t, w, hh, 0, bf, at) in putC(bf, at, [16.]);
+let hillPts : (Float, Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (par, amp, up, land, s, w, camX, camY, px) -> use Float in
+  if px <= w + 8 then (let wx = px / s + camX * par in [8., px, (land - up - amp * (sin(wx / 9) * 0.6 + sin(wx / 23 + 1) * 0.8) - camY) * s] @ hillPts(par, amp, up, land, s, w, camX, camY, px + 8)) else [];
+# A far hill: its parallax, colour, height and lift, the land's row under the view, the tile, the view's size, the camera #
+let catHill : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (par, col, amp, up, land, s, w, hh, camX, camY, bf, at) -> use Float in
+  putC(bf, at, [1., col, 6., 7., 0., hh] @ hillPts(par, amp, up, land, s, w, camX, camY, 0) @ [8., w, hh, 10.])

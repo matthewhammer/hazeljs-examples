@@ -3740,17 +3740,6 @@
       for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(cx + sd * z * 0.8, cy - z * 0.5, z * 0.75, z * 0.5, sd * 0.6, 0, 7); g.fill(); } }
     if (b.x % 3 === 0) drawWeb(g, (b.x % 2 ? 1 : -1) * 96, -8, 44, b.x % 2 ? -1 : 1, -1, b.x);   // (^ticket(970): a cobweb at its foot)
   }
-  // (a pair of cat's eyes, at (x, y), apart by gap, each w across: almonds in M's teal with slit pupils, a glint; shut a moment
-  // every few seconds, each pair at its own time; drawn in whatever units the canvas has)
-  function catEyes(g, x, y, gap, w, clock) {
-    const shut = (clock % 290) < 9, h = w * 0.58;
-    for (const sd of [-1, 1]) { const ex = x + sd * gap;
-      if (shut) { g.strokeStyle = "#1a1a1a"; g.lineWidth = Math.max(1, w * 0.14); g.lineCap = "round"; g.beginPath(); g.moveTo(ex - w, y); g.quadraticCurveTo(ex, y + h * 0.6, ex + w, y); g.stroke(); continue; }
-      g.fillStyle = "#1a1a1a"; g.beginPath(); g.moveTo(ex - w * 1.12, y); g.quadraticCurveTo(ex, y - h * 1.3, ex + w * 1.12, y); g.quadraticCurveTo(ex, y + h * 1.3, ex - w * 1.12, y); g.fill();
-      g.fillStyle = CAT_TEAL; g.beginPath(); g.moveTo(ex - w, y); g.quadraticCurveTo(ex, y - h * 1.1, ex + w, y); g.quadraticCurveTo(ex, y + h * 1.1, ex - w, y); g.fill();
-      g.fillStyle = "#111"; g.beginPath(); g.ellipse(ex, y, w * 0.16, h * 0.82, 0, 0, 7); g.fill();
-      g.fillStyle = "rgba(255,255,255,0.85)"; g.beginPath(); g.arc(ex - w * 0.3, y - h * 0.3, w * 0.13, 0, 7); g.fill(); }
-  }
   // (a felled tree: falling for a second, then a stump; a sapling grows, its picture drawn small)
   function drawTreeJS(t, x, y) {
     const c = ctx;
@@ -5848,30 +5837,38 @@
   // background, in front of the moon") the cat level's sky: twilight purple, the full moon, bats wheeling in front of it and crossing
   // the sky, the black clouds at their three depths among two dark hills
   function catSky(now, s, W, Hh, camX, camY, st) {
-    const c = ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    const c = ctx, hz = !LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.catNight === "function";
+    if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.catNight(now, W, Hh, P.buf, P.at)); } else catNightJS(c, now, W, Hh);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
+    // (the two far hills stand on the land under the view, not at the sky's own height, so the moon and the bats are above them
+    // wherever the gnome is)
+    const land = surf0[Math.max(0, Math.min(WW - 1, Math.floor(camX + W / s / 2)))];
+    const hill = (par, col, amp, up) => { if (hz) { const P = skyPic(); hzPaint(c, P, () => SKYH.fn.catHill(par, col, amp, up, land, s, W, Hh, camX, camY, P.buf, P.at)); } else catHillJS(c, par, col, amp, up, land, s, W, Hh, camX, camY); };
+    hill(0.25, 0x33204d, 2.5, 5);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
+    hill(0.5, 0x261640, 2, 2.5);
+    drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
+  }
+  // (2026-12-05: the cat level's night drawn by Hazel, Sky.hz catNight, bat and catHill; these their JavaScript twins)
+  function catNightJS(c, now, W, Hh) {
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
     const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, "#2b1846"); g.addColorStop(0.55, "#4d2a6f"); g.addColorStop(1, "#8a4f92"); c.fillStyle = g; c.fillRect(0, 0, W, Hh);
     const mx = W * 0.74, my = Hh * 0.24, mr = Math.min(W, Hh) * 0.12;
     const glow = c.createRadialGradient(mx, my, mr * 0.9, mx, my, mr * 3.2); glow.addColorStop(0, "rgba(255,236,200,0.38)"); glow.addColorStop(1, "rgba(255,236,200,0)"); c.fillStyle = glow; c.beginPath(); c.arc(mx, my, mr * 3.2, 0, 7); c.fill();
     c.fillStyle = "#fbf1d2"; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
     c.fillStyle = "rgba(196,180,150,0.45)"; for (const [ox, oy, rr] of [[-0.32, -0.22, 0.24], [0.28, 0.12, 0.18], [-0.08, 0.4, 0.13], [0.36, -0.36, 0.1], [-0.45, 0.2, 0.09]]) { c.beginPath(); c.arc(mx + ox * mr, my + oy * mr, rr * mr, 0, 7); c.fill(); }
     const t = now / 1000;
-    for (let i = 0; i < 9; i++) { const a = t * (0.5 + 0.13 * i) + i * 0.7, rad = mr * (0.4 + 0.12 * ((i * 7) % 9)); batSil(c, mx + Math.cos(a) * rad * 1.5, my + Math.sin(a) * rad * 0.65, mr * (0.11 + 0.02 * (i % 3)), t * 9 + i, Math.cos(a) < 0 ? 1 : -1); }
-    for (let i = 0; i < 6; i++) { const sp = 30 + 9 * i, x = ((t * sp + i * 337) % (W + 240)) - 120, y = Hh * (0.08 + 0.09 * i) + Math.sin(t * 1.7 + i) * Hh * 0.03; batSil(c, x, y, Hh * (0.012 + 0.003 * (i % 3)), t * 10 + i * 2, 1); }
+    for (let i = 0; i < 9; i++) { const a = t * (0.5 + 0.13 * i) + i * 0.7, rad = mr * (0.4 + 0.12 * ((i * 7) % 9)); batSilJS(c, mx + Math.cos(a) * rad * 1.5, my + Math.sin(a) * rad * 0.65, mr * (0.11 + 0.02 * (i % 3)), t * 9 + i, Math.cos(a) < 0 ? 1 : -1); }
+    for (let i = 0; i < 6; i++) { const sp = 30 + 9 * i, x = hueWrap(t * sp + i * 337, W + 240) - 120, y = Hh * (0.08 + 0.09 * i) + Math.sin(t * 1.7 + i) * Hh * 0.03; batSilJS(c, x, y, Hh * (0.012 + 0.003 * (i % 3)), t * 10 + i * 2, 1); }
     c.restore();
-    drawSkyClouds(now, s, W, Hh, camX, camY, 0.3, st);
-    // (the two far hills stand on the land under the view, not at the sky's own height, so the moon and the bats are above them
-    // wherever the gnome is)
-    const land = surf0[Math.max(0, Math.min(WW - 1, Math.floor(camX + W / s / 2)))];
-    const hill = (par, col, amp, up) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, Hh);
-      for (let px = 0; px <= W + 8; px += 8) { const wx = (px / s + camX * par); ctx.lineTo(px, (land - up - amp * (Math.sin(wx / 9) * 0.6 + Math.sin(wx / 23 + 1) * 0.8) - camY) * s); }
-      ctx.lineTo(W, Hh); ctx.fill(); };
-    hill(0.25, "#33204d", 2.5, 5);
-    drawSkyClouds(now, s, W, Hh, camX, camY, 0.5, st);
-    hill(0.5, "#261640", 2, 2.5);
-    drawSkyClouds(now, s, W, Hh, camX, camY, 0.72, st);
   }
-  // (a bat's silhouette at (x, y), w across its wings, flapping by ph, facing f: for the sky, far off)
-  function batSil(c, x, y, w, ph, f) {
+  function catHillJS(c, par, col, amp, up, land, s, W, Hh, camX, camY) {
+    c.fillStyle = rgbText(col); c.beginPath(); c.moveTo(0, Hh);
+    for (let px = 0; px <= W + 8; px += 8) { const wx = (px / s + camX * par); c.lineTo(px, (land - up - amp * (Math.sin(wx / 9) * 0.6 + Math.sin(wx / 23 + 1) * 0.8) - camY) * s); }
+    c.lineTo(W, Hh); c.fill();
+  }
+  // (a bat's silhouette, wings up and down with ph, facing f)
+  function batSilJS(c, x, y, w, ph, f) {
     const fl = Math.sin(ph), u = w / 2; c.save(); c.translate(x, y); c.scale(f, 1); c.fillStyle = "#120a1a";
     for (const sd of [-1, 1]) { const ty = -u * 0.6 * fl; c.beginPath(); c.moveTo(0, 0); c.lineTo(sd * u * 0.5, ty - u * 0.15); c.lineTo(sd * u, ty + u * 0.05);
       c.quadraticCurveTo(sd * u * 0.8, ty + u * 0.25, sd * u * 0.62, ty + u * 0.2); c.quadraticCurveTo(sd * u * 0.45, ty + u * 0.1, sd * u * 0.3, ty + u * 0.26); c.quadraticCurveTo(sd * u * 0.15, u * 0.1, 0, u * 0.12); c.closePath(); c.fill(); }
@@ -7094,21 +7091,6 @@
     g.globalAlpha = 0.35; g.fillStyle = "#3a2350"; for (const [x, y, rr] of P) { g.beginPath(); g.arc(x - rr * 0.25, y - rr * 0.3, rr * 0.45, 0, 7); g.fill(); }   // (a little lighter on top, so it is a puff)
     g.restore();
   }
-  function catCloudMarks(g, Wp, Hp, storm) {
-    const lit = storm ? "#6e7a8b" : "#ffffff", edge = storm ? "#3c4454" : "#b9c8db", ew = Wp * 0.07;
-    g.save(); g.lineJoin = "round";
-    for (const ex of [Wp * 0.33, Wp * 0.63]) {
-      g.fillStyle = lit; g.strokeStyle = edge; g.lineWidth = Math.max(1, Hp * 0.02);
-      g.beginPath(); g.moveTo(ex - ew, Hp * 0.34); g.lineTo(ex, Hp * 0.04); g.lineTo(ex + ew, Hp * 0.34); g.closePath(); g.fill(); g.stroke();
-      g.globalAlpha = 0.75; g.fillStyle = CAT_EAR; g.beginPath(); g.moveTo(ex - ew * 0.5, Hp * 0.31); g.lineTo(ex, Hp * 0.13); g.lineTo(ex + ew * 0.5, Hp * 0.31); g.closePath(); g.fill(); g.globalAlpha = 1; }
-    const fx = Wp * 0.48, fy = Hp * 0.55, u = Hp * 0.05;
-    g.strokeStyle = storm ? "#1f2430" : "#4b5563"; g.lineWidth = Math.max(1, u * 0.5); g.lineCap = "round";
-    for (const sd of [-1, 1]) { g.beginPath(); g.arc(fx + sd * u * 2.4, fy, u * 0.9, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-    g.fillStyle = CAT_PINK; g.beginPath(); g.moveTo(fx - u * 0.6, fy + u * 0.9); g.lineTo(fx + u * 0.6, fy + u * 0.9); g.lineTo(fx, fy + u * 1.5); g.closePath(); g.fill();
-    g.strokeStyle = CAT_TEAL; g.lineWidth = Math.max(1, u * 0.25);
-    for (const sd of [-1, 1]) for (const k of [-0.5, 0.5]) { g.beginPath(); g.moveTo(fx + sd * u * 1.4, fy + u * (1.3 + k * 0.5)); g.lineTo(fx + sd * u * 5, fy + u * (1.1 + k * 1.4)); g.stroke(); }
-    g.restore();
-  }
   // (how stormy, 0 to 1: the rain's own time, coming on over a second and a half and going off as it ends)
   const storminess = () => miscHz() ? MSH.fn.storminess(miscOf()) : storminessJS();
   const storminessJS = () => (S.rain > 0 ? Math.max(0, Math.min(1, Math.min(S.rain, 14 * 60 - S.rain) / 90)) : 0);
@@ -7157,7 +7139,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";

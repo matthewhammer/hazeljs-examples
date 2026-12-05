@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.419 (2026-12-05)
+
+- **Gnome world: the cat level's night drawn by Hazel** (^ticket(908)). Its twilight purple sky, the full moon with its glow and craters, the bats wheeling in front of the moon and crossing the sky, and the two far hills on the land are drawn by draw/Sky.hz (catNight, bat, catHill); the page still lays the clouds between them. node/clouds-check.mjs: 120 nights at four screen sizes and 240 hills, every call the same. Also gone: two painters nothing called any more (the cat clouds' old faces, and cat eyes, since M asked for none).
+
 ## 0.0.418 (2026-12-05)
 
 - **Gnome world: the dreams' constellations drawn by Hazel** (^ticket(908)). The dashed lines between the stars not yet taken, each star turning and twinkling, and a taken star growing, whirling and bursting into little stars are drawn by draw/Sky.hz (starLines, star, starPop); the buffer gains a call for a line's dash (71). The page keeps which constellations are in view, which lines are left, and the sky's celebration when one is done. node/clouds-check.mjs: 600 lines, stars and bursts more, every call the same.
