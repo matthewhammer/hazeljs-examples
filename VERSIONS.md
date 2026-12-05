@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.429 (2026-12-05)
+
+- **Gnome world: a cat-level tree's marks drawn by Hazel, whole** (^ticket(975)). Magic.hz catTree works out from the tree's own numbers (its kind, height, growth, lean) where its ears go and how big, on their mounds of leaf pads; a cobweb in the fork of one tree in three; an owl on its branch in one leafy tree in four, bobbing while it hoots and blinking now and then. The owl's hoot itself, now and then at random, stays the page's (a sound), heard from about where the owl sits. The trees' ears moved from Sky.hz to Magic.hz with it; Magic.hz, now past 80 definitions, is built in blocks as the page builds any module that size. Checked against its JavaScript twin: 160 trees, every call the same.
+
 ## 0.0.428 (2026-12-05)
 
 - **Gnome world: the cat level's Halloween drawn by Hazel as one whole layer** (^ticket(975)). Magic.hz halloween says which jack-o'-lanterns and checker clouds are in view and draws them, the checker clouds bobbing (their pictures painted once a size), the cat faces popping from a checker taken, and the six bats flitting in front of the view, which were the page's alone. Checked against its JavaScript twin: 80 layers, every call the same.

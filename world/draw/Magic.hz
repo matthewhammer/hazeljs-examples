@@ -385,5 +385,44 @@ let batsAll : (Float, Float, Float, Float, Float, Float, Float, Float, Floats32,
 let halloween : ([Float], [Float], [Float], Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ls, qs, ps, s, now, camX, camY, vw, vh, bf, at) -> use Float in
   let x0 = camX - 3 in let x1 = camX + vw + 3 in let y0 = camY - 3 in let y1 = camY + vh + 3 in
   let _ <- lanternsAll(ls, s, now, x0, x1, y0, y1, bf, at) in let _ <- checkersAll(qs, s, now, x0, x1, y0, y1, bf, at) in let _ <- popsAll(ps, s, now, bf, at) in
-  batsAll(0., now / 1000, camX, camY, vw, vh, s, now, bf, at)
+  batsAll(0., now / 1000, camX, camY, vw, vh, s, now, bf, at);
+
+let wrap : (Float, Float) -> Float = fun (a, b) -> use Float in a - floor(a / b) * b;
+# ---- (2026-12-05, ^ticket(908)) a cat-level tree's ears (the page's catTreeEarsJS; moved here from Sky.hz with ^ticket(975), for catTree): each on a mound of leaf pads running down into the crown, each its foliage layered up to a point, leaf pads for a leafy tree, flat tiers of needles for a conifer #
+let pick3 : (Float, Float, Float, Float) -> Float = fun (k, a, b, c) -> use Float in if k == 0 then a else if k == 1 then b else c;
+let treePad : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (bx, ey, ear, sd, px, py, pr, k, p0, p1, p2) -> use Float in
+  [1., pick3(k, p0, p1, p2), 6., 29., bx + sd * px * ear, ey + py * ear, pr * ear * 1.25, pr * ear, sd * 0.3, 0., 7., 10.];
+let treePads : (Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (bx, ey, ear, sd, p0, p1, p2) -> use Float in
+  treePad(bx, ey, ear, sd, 0, 0.05, 0.62, 0, p0, p1, p2) @ treePad(bx, ey, ear, sd, 0 - 0.42, 0.42, 0.55, 1, p0, p1, p2) @ treePad(bx, ey, ear, sd, 0.38, 0.5, 0.5, 2, p0, p1, p2)
+  @ treePad(bx, ey, ear, sd, 0, 0.85, 0.6, 1, p0, p1, p2) @ treePad(bx, ey, ear, sd, 0 - 0.2, 1.25, 0.55, 0, p0, p1, p2) @ treePad(bx, ey, ear, sd, 0.25, 1.3, 0.5, 2, p0, p1, p2);
+let needleCuts : (Float, Float, Float, Float) -> [Float] = fun (px, py, r, q) -> use Float in if q <= 2 then [6., 7., px + q * r * 0.45, py + r * 0.3, 8., px + q * r * 0.6, py + r * 0.62, 11.] @ needleCuts(px, py, r, q + 1) else [];
+let earTier : (Float, Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (bx, ey, ear, sd, needles, j, p0, p1, p2) -> use Float in
+  let f = j / 5 in let px = bx + sd * ear * 0.15 * f in let py = ey - ear * 1.3 * f in let r = ear * (0.6 - 0.48 * f) in
+  let odd = j - floor(j / 2) * 2 == 1 in let dx = (if odd then 0.12 else 0 - 0.08) in let tilt = (if odd then 1 else 0 - 1) in
+  if needles == 1 then [1., pick3(wrap(j, 3), p0, p1, p2), 6., 29., px, py, r * 1.35, r * 0.5, sd * 0.12, 0., 7., 10., 24., pick3(wrap(j + 1, 3), p0, p1, p2), 4., float_max(1, ear * 0.05)] @ needleCuts(px, py, r, 0 - 2)
+  else [1., pick3(wrap(j, 3), p0, p1, p2), 6., 29., px + sd * dx * ear, py, r * 1.08, r * 0.82, sd * 0.35 * tilt, 0., 7., 10.];
+let earTiers : (Float, Float, Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (bx, ey, ear, sd, needles, j, p0, p1, p2) -> use Float in
+  if j < 6 then earTier(bx, ey, ear, sd, needles, j, p0, p1, p2) @ earTiers(bx, ey, ear, sd, needles, j + 1, p0, p1, p2) else [];
+# A tree's two ears: the crown's point between them (ex, ey), an ear's size, how far apart, needles (1) or leaves, the tree's three greens #
+let treeEars : (Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (ex, ey, ear, apart, needles, p0, p1, p2, bf, at) -> use Float in
+  let _ <- putM(bf, at, treePads(ex - apart, ey, ear, 0 - 1, p0, p1, p2) @ treePads(ex + apart, ey, ear, 1, p0, p1, p2)) in
+  putM(bf, at, earTiers(ex - apart, ey, ear, 0 - 1, needles, 0, p0, p1, p2) @ earTiers(ex + apart, ey, ear, 1, needles, 0, p0, p1, p2));
+
+# ---- (2026-12-05, ^ticket(975)) a cat-level tree's marks, whole (the page's catTreeLayerJS): from the tree's own numbers, its ears on their mounds of leaf pads, sized by its crown; a cobweb in the fork of one tree in three; an owl on a branch of one leafy tree in four, bobbing while it hoots, blinking now and then #
+# Where (x, the tree's foot y, in pixels), the tile, its kind, height, how grown, 1 if tall, a tall one's crown height (0: none), its look's width, its lean in the wind, its seed; the frame, when an owl last hooted and which; pi #
+let catTree : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, t, kind, h, grow, tall, oy, wide, lean, seed, frame, owlAt, owlWho, pi, bf, at) -> use Float in
+  let k = (if tall == 1 then 1 else grow) in let hT = h * (if tall == 1 then 1.45 else 1) * (if kind == 4 then 1.1 else 1) in
+  let top = (if tall == 1 then float_max(2, (if oy == 0 then hT else oy) - 1.5) else (if kind == 1 then 1.2 else 1.08) * hT) in
+  let half = (if kind == 1 then 0.36 else if kind == 4 then 0.68 else 0.58 * wide) * hT in
+  let up = (top + 1.5) * k in let hh = top * t * k in let atF = fun f -> x + f * f * lean * up * t in
+  let ear = float_min(2.4, float_max(0.4, half * 0.12)) * t * k in let apart = float_min(4, float_max(0.5, half * 0.22)) * t * k in
+  let ndl = kind == 1 in let md = fun (a, b) -> a - floor(a / b) * b in
+  let _ <- putM(bf, at, [14.]) in
+  let _ <- treeEars(atF(0.86), y - 0.86 * hh + ear * 0.35, ear, apart, (if ndl then 1 else 0), (if ndl then 3104570. else 4028972.), (if ndl then 3895364. else 5216826.), (if ndl then 2773555. else 3500839.), bf, at) in
+  let _ <- (if md(seed, 3) == 0 then (let sd = (if md(seed, 2) == 1 then 1 else 0 - 1) in web(x + sd * 0.12 * t * k, y - 0.5 * hh, float_min(1.1 * t, half * 0.45 * t * k), (if sd == 1 then 0 else pi / 2), md(seed, 2), pi, bf, at)) else pure(())) in
+  let _ <- (if md(seed, 4) == 1 && tall == 0 then (let sd = (if md(seed, 8) < 4 then 1 else 0 - 1) in let u = float_max(0.38 * t, float_min(0.7 * t, half * 0.32 * t * k)) in
+      let px = atF(0.55) + sd * half * 0.5 * t * k in let py = y - 0.5 * hh in let hoot = frame - owlAt < 80 && owlWho == seed in
+      let _ <- putM(bf, at, [24., 6178352., 4., float_max(2, u * 0.14), 32., 1., 6., 7., atF(0.55), py + u * 0.25, 8., px + sd * u * 0.5, py, 11.]) in
+      owl(px, py + (if hoot then sin(frame / 4) * u * 0.03 else 0), u, (if hoot then 1 else 0), (if md(frame + seed * 31, 330) < 7 then 1 else 0), bf, at)) else pure(())) in
+  putM(bf, at, [16.])
 

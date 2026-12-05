@@ -3445,30 +3445,36 @@
   function spritesBuild() { return partBuild(SPH, "draw/preamble.hz", "draw/Sprites.hz", "Sprites", "(tree = Sprites.tree, house = Sprites.house, roots = Sprites.roots, swaying = Sprites.swaying, still = Sprites.still)", true, ["tree", "house", "roots", "swaying", "still"]); }
   const spritesHz = () => SPH.mode !== "js" && !!SPH.fn && !LINE;
   const spriteView = () => ({ t: T, frame: S.frame, gx: S.g ? S.g.x / 1000 : 0, gy: S.g ? S.g.y / 1000 : 0, hasG: !!S.g, y0: VIEW.y0, y1: VIEW.y1, pi: Math.PI });
-  function drawTree(t, x, y) { if (spritesHz()) SPH.fn.tree(ctx, drawsOf(), spriteView(), t, x, y); else drawTreeJS(t, x, y); if (t.alive && !LINE && isCatStyle()) catTreeMarks(t, x, y); }
+  function drawTree(t, x, y) { if (spritesHz()) SPH.fn.tree(ctx, drawsOf(), spriteView(), t, x, y); else drawTreeJS(t, x, y); if (t.alive && !LINE && isCatStyle()) catTreeLayer(t, x, y); }
   // (2026-12-04, M's cat level, ^ticket(955): "cat eyes on the bushes --- ditto for all of the trees") over a tree as drawn, a cat's
   // two leafy ears at its crown's top and its eyes in the crown, swaying with it (as drawSwaying pushes its bands: the higher, the more)
-  function catTreeMarks(t, x, y) {
-    const k = t.tall ? 1 : (t.grow == null ? 1 : t.grow), hT = t.h * (t.tall ? 1.45 : 1) * (t.kind === 4 ? 1.1 : 1);
-    const top = t.tall ? Math.max(2, (tallBox(t).oy || hT) - 1.5) : (t.kind === 1 ? 1.2 : 1.08) * hT, half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT;
-    const lean = sway(t.seed, t.kind === 1 ? 0.6 : t.kind === 4 ? 0.8 : 1), up = (top + 1.5) * k, at = f => x + f * f * lean * up * T;
+  // (2026-12-05, ^ticket(975): a cat-level tree's marks drawn by Hazel, Magic.hz catTree, from the tree's own numbers: its ears, a cobweb,
+  // an owl; catTreeLayerJS its twin. The owl's hoot, now and then at random, a sound: the page's, after the drawing)
+  function catTreeLayer(t, x, y) {
+    const lean = sway(t.seed, t.kind === 1 ? 0.6 : t.kind === 4 ? 0.8 : 1), wide = (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide, oy = t.tall ? (tallBox(t).oy || 0) : 0, grow = t.grow == null ? 1 : t.grow, owlAt = OWL.at || -999;
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catTree === "function") { const P = magicPic(); hzPaint(ctx, P, () => MGH.fn.catTree(x, y, T, t.kind, t.h, grow, t.tall ? 1 : 0, oy, wide, lean, t.seed, S.frame, owlAt, OWL.who == null ? -1 : OWL.who, Math.PI, P.buf, P.at)); }
+    else catTreeLayerJS(ctx, x, y, T, t.kind, t.h, grow, t.tall ? 1 : 0, oy, wide, lean, t.seed, S.frame, owlAt, OWL.who == null ? -1 : OWL.who);
+    if (t.seed % 4 === 1 && !t.tall && S.frame >= OWL.next && !LINE) { OWL.next = S.frame + 360 + Math.floor(Math.random() * 600); OWL.at = S.frame; OWL.who = t.seed; owlHoot(x / T, y / T - 0.54 * t.h * grow - 1.6); }
+  }
+  function catTreeLayerJS(c, x, y, T, kind, h, grow, tall, oy, wide, lean, seed, frame, owlAt, owlWho) {
+    const k = tall ? 1 : grow, hT = h * (tall ? 1.45 : 1) * (kind === 4 ? 1.1 : 1);
+    const top = tall ? Math.max(2, (oy || hT) - 1.5) : (kind === 1 ? 1.2 : 1.08) * hT, half = (kind === 1 ? 0.36 : kind === 4 ? 0.68 : 0.58 * wide) * hT;
+    const up = (top + 1.5) * k, at = f => x + f * f * lean * up * T;
     // (sized by the crown: its half width; the crown's top about 0.86 of the tree's height, its middle about 0.76, as measured on
     // a leafy tree in the browser 12-04)
-    const c = ctx, H = top * T * k, cl = (lo, f, hi) => Math.min(hi, Math.max(lo, half * f)) * T * k;
-    const ear = cl(0.4, 0.12, 2.4), earApart = cl(0.5, 0.22, 4), eyeW = cl(0.2, 0.09, 1.1), eyeGap = cl(0.35, 0.14, 2.2);
+    const H = top * T * k, cl = (lo, f, hi) => Math.min(hi, Math.max(lo, half * f)) * T * k;
+    const ear = cl(0.4, 0.12, 2.4), earApart = cl(0.5, 0.22, 4);
     c.save();
-    const ey = y - 0.86 * H + ear * 0.35, ex = at(0.86), G = t.kind === 1 ? "#2f5f3a" : "#3d7a2c";
+    const ey = y - 0.86 * H + ear * 0.35, ex = at(0.86);
     // (Matthew, 12-04: "let's connect the leaf-ear things a bit more ... adding more leaf pads under them") each ear stands on a
     // mound of leaf pads running down into the crown, so it grows out of the tree rather than floating over it
-    const PG = t.kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"], needles = t.kind === 1;
-    // (2026-12-05: drawn by Hazel, Sky.hz treeEars; catTreeEarsJS its twin)
-    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.treeEars === "function") { const P = skyPic(), pk = i => parseInt(PG[i].slice(1), 16); hzPaint(c, P, () => SKYH.fn.treeEars(ex, ey, ear, earApart, needles ? 1 : 0, pk(0), pk(1), pk(2), P.buf, P.at)); }
-    else catTreeEarsJS(c, ex, ey, ear, earApart, needles, PG);
-    void eyeW; void eyeGap;
-    if (t.seed % 3 === 0) { const sd = t.seed % 2 ? 1 : -1; drawWeb(c, x + sd * 0.12 * T * k, y - 0.5 * H, Math.min(1.1 * T, half * 0.45 * T * k), sd, 1, t.seed); }   // (^ticket(970): a cobweb in the fork)
-    if (t.seed % 4 === 1 && !t.tall) { const sd = t.seed % 8 < 4 ? 1 : -1, u = Math.max(0.38 * T, Math.min(0.7 * T, half * 0.32 * T * k)), px = at(0.55) + sd * half * 0.5 * T * k, py = y - 0.5 * H;
+    const PG = kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"], needles = kind === 1;
+    catTreeEarsJS(c, ex, ey, ear, earApart, needles, PG);
+    if (seed % 3 === 0) { const sd = seed % 2 ? 1 : -1; drawWebJS(c, x + sd * 0.12 * T * k, y - 0.5 * H, Math.min(1.1 * T, half * 0.45 * T * k), Math.atan2(1, sd) - Math.PI / 4, seed % 2); }   // (^ticket(970): a cobweb in the fork)
+    if (seed % 4 === 1 && !tall) { const sd = seed % 8 < 4 ? 1 : -1, u = Math.max(0.38 * T, Math.min(0.7 * T, half * 0.32 * T * k)), px = at(0.55) + sd * half * 0.5 * T * k, py = y - 0.5 * H;
       c.strokeStyle = "#5e4630"; c.lineWidth = Math.max(2, u * 0.14); c.lineCap = "round"; c.beginPath(); c.moveTo(at(0.55), py + u * 0.25); c.lineTo(px + sd * u * 0.5, py); c.stroke();
-      drawOwl(c, px, py, u, t.seed); }
+      const hoot = frame - owlAt < 80 && owlWho === seed, bob = hoot ? Math.sin(frame / 4) * u * 0.03 : 0, shut = (frame + seed * 31) % 330 < 7;
+      drawOwlJS(c, px, py + bob, u, hoot, shut); }
     c.restore();
   }
   function catTreeEarsJS(c, ex, ey, ear, earApart, needles, PG) {
@@ -3490,12 +3496,6 @@
   // big yellow eyes (shut a moment now and then), the dark beak and the two feather tufts; one of those in sight hoots every 6-16 s
   const OWL = { next: 0 };
   // (2026-12-05: the owl's and the web's pictures in Hazel, Magic.hz owl and web; the page keeps their timing and the hoot)
-  function drawOwl(c, x, y, u, seed) {
-    const hoot = S.frame - (OWL.at || -999) < 80 && OWL.who === seed, bob = hoot ? Math.sin(S.frame / 4) * u * 0.03 : 0, shut = (S.frame + seed * 31) % 330 < 7;
-    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.owl === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.owl(x, y + bob, u, hoot ? 1 : 0, shut ? 1 : 0, P.buf, P.at)); }
-    else drawOwlJS(c, x, y + bob, u, hoot, shut);
-    if (S.frame >= OWL.next && !LINE) { OWL.next = S.frame + 360 + Math.floor(Math.random() * 600); OWL.at = S.frame; OWL.who = seed; owlHoot(x / T, y / T - 1.6); }
-  }
   function drawOwlJS(c, x, y, u, hoot, shut) {
     c.save(); c.translate(x, y);
     c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(0, -0.48 * u, 0.3 * u, 0.46 * u, 0, 0, 7); c.fill();
@@ -7198,7 +7198,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
@@ -7913,7 +7913,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));
