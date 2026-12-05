@@ -1,13 +1,13 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.430",
- "base": 358954,
+ "version": "0.0.431",
+ "base": 357261,
  "baseBy": {
-  "glue": 178446,
+  "glue": 179427,
   "checks": 39214,
   "machinery": 15112,
   "input": 5692,
-  "state": 8068,
+  "state": 8089,
   "files": 9799,
   "switches": 43921,
   "helpers": 2239,
@@ -16,11 +16,10 @@
   "update": 8030,
   "making": 5894,
   "bot": 3367,
-  "data": 1824,
-  "menus:browser": 8648,
-  "sound": 4051,
+  "data": 1803,
+  "menus:browser": 8695,
   "tour": 3602,
-  "drawing": 2482,
+  "sound": 3812,
   "rides": 5762,
   "page": 1076,
   "update:browser": 2857,
@@ -336,8 +335,8 @@
   },
   "sky": {
    "label": "the sky",
-   "hazel": 31535,
-   "js": 22712,
+   "hazel": 33685,
+   "js": 24557,
    "cat": "drawing"
   },
   "ground": {
@@ -367,7 +366,7 @@
   "surface": {
    "label": "the land's top",
    "hazel": 12571,
-   "js": 4387,
+   "js": 4756,
    "cat": "drawing"
   },
   "dark": {
@@ -432,8 +431,8 @@
   },
   "magic": {
    "label": "coins and rainbows",
-   "hazel": 42046,
-   "js": 27181,
+   "hazel": 44113,
+   "js": 28125,
    "cat": "drawing"
   },
   "caves": {
