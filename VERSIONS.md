@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.415 (2026-12-05)
+
+- **Gnome world: the cat level's owls and cobwebs drawn by Hazel** (^ticket(908)). The great horned owls (their ear tufts, facial disc, yellow eyes that blink, the beak that opens to hoot) and the cobwebs in trees, under eaves and at the feet of bushes (a spider in some) are drawn by draw/Magic.hz (owl, web); the page keeps when an owl hoots, blinks and bobs, and the web's first angle (Hazel has no atan2). node/magic-check.mjs: 557 Halloween pictures, every call the same.
+
 ## 0.0.414 (2026-12-05)
 
 - **Gnome world: the cat level's Halloween drawn by Hazel** (^ticket(908), the drawing back toward all Hazel). The jack-o'-lanterns, glowing and flickering with their carved cat faces, the black cat faces that pop out of a checker cloud, and the checker clouds' own pictures are drawn by draw/Magic.hz (lantern, catface, checker), as the coins, rainbow clouds and vortex are; the page's painters stay as their JavaScript twins, the lanterns' glow now in thousandths of opacity as Hazel's buffer gives it. node/magic-check.mjs compares every canvas call both ways: 365 lanterns, cat faces and checker clouds of every size the level has, the same as 32-bit floats.

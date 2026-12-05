@@ -3471,9 +3471,15 @@
   // great horned owl perched at (x, y), u its height: its brown barred body, the white bib at its throat, the rusty facial disc, the
   // big yellow eyes (shut a moment now and then), the dark beak and the two feather tufts; one of those in sight hoots every 6-16 s
   const OWL = { next: 0 };
+  // (2026-12-05: the owl's and the web's pictures in Hazel, Magic.hz owl and web; the page keeps their timing and the hoot)
   function drawOwl(c, x, y, u, seed) {
-    const hoot = S.frame - (OWL.at || -999) < 80 && OWL.who === seed, bob = hoot ? Math.sin(S.frame / 4) * u * 0.03 : 0;
-    c.save(); c.translate(x, y + bob);
+    const hoot = S.frame - (OWL.at || -999) < 80 && OWL.who === seed, bob = hoot ? Math.sin(S.frame / 4) * u * 0.03 : 0, shut = (S.frame + seed * 31) % 330 < 7;
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.owl === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.owl(x, y + bob, u, hoot ? 1 : 0, shut ? 1 : 0, P.buf, P.at)); }
+    else drawOwlJS(c, x, y + bob, u, hoot, shut);
+    if (S.frame >= OWL.next && !LINE) { OWL.next = S.frame + 360 + Math.floor(Math.random() * 600); OWL.at = S.frame; OWL.who = seed; owlHoot(x / T, y / T - 1.6); }
+  }
+  function drawOwlJS(c, x, y, u, hoot, shut) {
+    c.save(); c.translate(x, y);
     c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(0, -0.48 * u, 0.3 * u, 0.46 * u, 0, 0, 7); c.fill();
     c.fillStyle = "#b8956a"; c.beginPath(); c.ellipse(0, -0.4 * u, 0.19 * u, 0.32 * u, 0, 0, 7); c.fill();
     c.strokeStyle = "#5a3d24"; c.lineWidth = Math.max(1, u * 0.025); for (let i = 0; i < 4; i++) { const yy = -0.62 * u + i * 0.1 * u; c.beginPath(); c.moveTo(-0.13 * u, yy); c.quadraticCurveTo(0, yy + 0.04 * u, 0.13 * u, yy); c.stroke(); }
@@ -3481,14 +3487,12 @@
     c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(0, -0.98 * u, 0.28 * u, 0.24 * u, 0, 0, 7); c.fill();
     c.fillStyle = "#c47a3c"; for (const sd of [-1, 1]) { c.beginPath(); c.arc(sd * 0.12 * u, -0.98 * u, 0.13 * u, 0, 7); c.fill(); }
     c.fillStyle = "#f2ede0"; c.beginPath(); c.ellipse(0, -0.78 * u, 0.12 * u, 0.045 * u, 0, 0, 7); c.fill();
-    const shut = (S.frame + seed * 31) % 330 < 7;
     for (const sd of [-1, 1]) { const ex = sd * 0.12 * u, ey = -1 * u;
       if (shut) { c.strokeStyle = "#2a1a0e"; c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); c.moveTo(ex - 0.08 * u, ey); c.lineTo(ex + 0.08 * u, ey); c.stroke(); continue; }
       c.fillStyle = "#ffc21a"; c.beginPath(); c.arc(ex, ey, 0.085 * u, 0, 7); c.fill(); c.fillStyle = "#111"; c.beginPath(); c.arc(ex, ey, 0.045 * u, 0, 7); c.fill(); }
     c.fillStyle = "#3a3a3a"; c.beginPath(); c.moveTo(-0.04 * u, -0.93 * u); c.lineTo(0.04 * u, -0.93 * u); c.lineTo(0, hoot ? -0.82 * u : -0.85 * u); c.closePath(); c.fill();
     c.fillStyle = "#8a6a3a"; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 0.1 * u, -0.02 * u, 0.07 * u, 0.035 * u, 0, 0, 7); c.fill(); }
     c.restore();
-    if (S.frame >= OWL.next && !LINE) { OWL.next = S.frame + 360 + Math.floor(Math.random() * 600); OWL.at = S.frame; OWL.who = seed; owlHoot(x / T, y / T - 1.6); }
   }
   // (the great horned owl's call: a low "hoo, h'hoo --- hoo --- hoo", soft, under the music)
   function owlHoot(x, y) {
@@ -3499,11 +3503,16 @@
   // (^ticket(970): a cobweb in a corner at (x, y), r across, opening toward (dx, dy): threads fanned through the quarter, the spiral
   // between them sagging a little; now and then a small spider on it)
   function drawWeb(c, x, y, r, dx, dy, seed) {
-    const a0 = Math.atan2(dy, dx) - Math.PI / 4, n = 5, rings = 4; c.save(); c.strokeStyle = "rgba(236,234,248,0.62)"; c.lineWidth = Math.max(1, r * 0.022); c.lineCap = "round";
+    const a0 = Math.atan2(dy, dx) - Math.PI / 4;
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.web === "function") { const P = magicPic(); hzPaint(c, P, () => MGH.fn.web(x, y, r, a0, seed % 2 ? 1 : 0, Math.PI, P.buf, P.at)); return; }
+    drawWebJS(c, x, y, r, a0, seed % 2);
+  }
+  function drawWebJS(c, x, y, r, a0, spider) {
+    const n = 5, rings = 4; c.save(); c.strokeStyle = "rgba(236,234,248,0.62)"; c.lineWidth = Math.max(1, r * 0.022); c.lineCap = "round";
     const P = (i, k) => { const a = a0 + (Math.PI / 2) * i / (n - 1), rr = r * k; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; };
     for (let i = 0; i < n; i++) { const [px, py] = P(i, 1); c.beginPath(); c.moveTo(x, y); c.lineTo(px, py); c.stroke(); }
     for (let j = 1; j <= rings; j++) { const k = j / rings; c.beginPath(); for (let i = 0; i < n; i++) { const [px, py] = P(i, k); if (!i) { c.moveTo(px, py); continue; } const [qx, qy] = P(i - 0.5, k * 0.9); c.quadraticCurveTo(qx, qy, px, py); } c.stroke(); }
-    if (seed % 2) { const [sx, sy] = P(2, 0.55); c.fillStyle = "#14101a"; c.beginPath(); c.arc(sx, sy, Math.max(1.5, r * 0.06), 0, 7); c.fill(); c.strokeStyle = "#14101a"; c.lineWidth = Math.max(1, r * 0.015);
+    if (spider) { const [sx, sy] = P(2, 0.55); c.fillStyle = "#14101a"; c.beginPath(); c.arc(sx, sy, Math.max(1.5, r * 0.06), 0, 7); c.fill(); c.strokeStyle = "#14101a"; c.lineWidth = Math.max(1, r * 0.015);
       for (const sd of [-1, 1]) for (let l = 0; l < 3; l++) { c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + sd * r * 0.11, sy + (l - 1) * r * 0.06); c.stroke(); } }
     c.restore();
   }
@@ -7820,7 +7829,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));

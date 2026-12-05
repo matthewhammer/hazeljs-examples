@@ -289,4 +289,41 @@ let checker : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) =
   let base = hp * 0.86 in let rect = [wp * 0.14, base - hp * 0.2, wp * 0.72, hp * 0.2] in
   let _ <- putM(bf, at, [24., 854034., 4., float_max(2, tl * 0.1)] @ ckPuffs(wp, hp, pi, 0.) @ [50.] @ rect @ [14., 6.] @ ckPuffs(wp, hp, pi, 1.) @ [47.] @ rect @ [15.]) in
   let _ <- ckRows(bf, at, wp, hp, ck * tl, 0, 0) in
-  putM(bf, at, [20., 0.22, 1., 16777215.] @ ckPuffs(wp, hp, pi, 2.) @ [16.])
+  putM(bf, at, [20., 0.22, 1., 16777215.] @ ckPuffs(wp, hp, pi, 2.) @ [16.]);
+
+# ---- (2026-12-05) the cat level's great horned owls and cobwebs (the page's drawOwl, drawWeb; the page keeps their timing: the hoot, its bob, the blink, the web's first angle, Hazel having no atan2) #
+let owlEye : (Float, Float, Float) -> [Float] = fun (u, sd, shut) -> use Float in
+  let ex = sd * 0.12 * u in let ey = (0 - 1) * u in
+  if shut == 1 then [24., 2759182., 4., float_max(1, u * 0.03), 6., 7., ex - 0.08 * u, ey, 8., ex + 0.08 * u, ey, 11.]
+  else [1., 16761370., 6., 28., ex, ey, 0.085 * u, 0., 7., 10., 1., 1118481., 6., 28., ex, ey, 0.045 * u, 0., 7., 10.];
+let owlBar : (Float, Float) -> [Float] = fun (u, i) -> use Float in
+  let yy = (0 - 0.62) * u + i * 0.1 * u in [6., 7., (0 - 0.13) * u, yy, 19., 0., yy + 0.04 * u, 0.13 * u, yy, 11.];
+let owlTuft : (Float, Float) -> [Float] = fun (u, sd) -> use Float in [6., 7., sd * 0.1 * u, (0 - 1.15) * u, 8., sd * 0.3 * u, (0 - 1.42) * u, 8., sd * 0.22 * u, (0 - 1.08) * u, 9., 10.];
+# A great horned owl on its branch: where (x, y, the bob in y already), its size (u), hooting (1) or not, its eyes shut (1) or not #
+let owl : (Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, u, hoot, shut, bf, at) -> use Float in
+  let beak = (if hoot == 1 then (0 - 0.82) * u else (0 - 0.85) * u) in
+  let body = [1., 7031342., 6., 29., 0., (0 - 0.48) * u, 0.3 * u, 0.46 * u, 0., 0., 7., 10., 1., 12096874., 6., 29., 0., (0 - 0.4) * u, 0.19 * u, 0.32 * u, 0., 0., 7., 10.,
+      24., 5913892., 4., float_max(1, u * 0.025)] @ owlBar(u, 0.) @ owlBar(u, 1.) @ owlBar(u, 2.) @ owlBar(u, 3.)
+    @ [1., 4862496.] @ owlTuft(u, 0 - 1) @ owlTuft(u, 1)
+    @ [1., 7031342., 6., 29., 0., (0 - 0.98) * u, 0.28 * u, 0.24 * u, 0., 0., 7., 10., 1., 12876348., 6., 28., (0 - 1) * 0.12 * u, (0 - 0.98) * u, 0.13 * u, 0., 7., 10., 6., 28., 1 * 0.12 * u, (0 - 0.98) * u, 0.13 * u, 0., 7., 10.,
+      1., 15920608., 6., 29., 0., (0 - 0.78) * u, 0.12 * u, 0.045 * u, 0., 0., 7., 10.]
+    @ owlEye(u, 0 - 1, shut) @ owlEye(u, 1, shut)
+    @ [1., 3815994., 6., 7., (0 - 0.04) * u, (0 - 0.93) * u, 8., 0.04 * u, (0 - 0.93) * u, 8., 0., beak, 9., 10.,
+      1., 9071162., 6., 29., (0 - 1) * 0.1 * u, (0 - 0.02) * u, 0.07 * u, 0.035 * u, 0., 0., 7., 10., 6., 29., 1 * 0.1 * u, (0 - 0.02) * u, 0.07 * u, 0.035 * u, 0., 0., 7., 10., 16.] in
+  let _ <- putM(bf, at, [14., 38.]) in let _ <- wpM(bf, at, x) in let _ <- wpM(bf, at, y) in putM(bf, at, body);
+let webPt : (Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, y, r, a0, pi, i, k) -> use Float in
+  let a = a0 + (pi / 2) * i / (5 - 1) in let rr = r * k in [x + cos(a) * rr, y + sin(a) * rr];
+let webSpoke : (Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, y, r, a0, pi, i) -> [6., 7., x, y, 8.] @ webPt(x, y, r, a0, pi, i, 1.) @ [11.];
+let webSeg : (Float, Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, y, r, a0, pi, i, k) -> use Float in [19.] @ webPt(x, y, r, a0, pi, i - 0.5, k * 0.9) @ webPt(x, y, r, a0, pi, i, k);
+let webRing : (Float, Float, Float, Float, Float, Float) -> [Float] = fun (x, y, r, a0, pi, k) ->
+  [6., 7.] @ webPt(x, y, r, a0, pi, 0., k) @ webSeg(x, y, r, a0, pi, 1., k) @ webSeg(x, y, r, a0, pi, 2., k) @ webSeg(x, y, r, a0, pi, 3., k) @ webSeg(x, y, r, a0, pi, 4., k) @ [11.];
+let webLeg : (Float, Float, Float, Float, Float) -> [Float] = fun (sx, sy, r, sd, l) -> use Float in [6., 7., sx, sy, 8., sx + sd * r * 0.11, sy + (l - 1) * r * 0.06, 11.];
+let webSpider : (Float, Float, Float) -> [Float] = fun (sx, sy, r) -> use Float in
+  [1., 1314842., 6., 28., sx, sy, float_max(1.5, r * 0.06), 0., 7., 10., 24., 1314842., 4., float_max(1, r * 0.015)]
+  @ webLeg(sx, sy, r, 0 - 1, 0) @ webLeg(sx, sy, r, 0 - 1, 1) @ webLeg(sx, sy, r, 0 - 1, 2) @ webLeg(sx, sy, r, 1, 0) @ webLeg(sx, sy, r, 1, 1) @ webLeg(sx, sy, r, 1, 2);
+# A cobweb in a corner: its corner (x, y), its size (r), its first spoke's angle (a0), a spider in it (1) or not, pi #
+let web : (Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, r, a0, spider, pi, bf, at) -> use Float in
+  let a2 = a0 + (pi / 2) * 2 / (5 - 1) in let rs = r * 0.55 in let sx = x + cos(a2) * rs in let sy = y + sin(a2) * rs in
+  let legs = (if spider == 1 then webSpider(sx, sy, r) else []) in
+  let _ <- putM(bf, at, [14., 3., 236., 234., 248., 620., 4., float_max(1, r * 0.022), 32., 1.] @ webSpoke(x, y, r, a0, pi, 0.) @ webSpoke(x, y, r, a0, pi, 1.) @ webSpoke(x, y, r, a0, pi, 2.) @ webSpoke(x, y, r, a0, pi, 3.) @ webSpoke(x, y, r, a0, pi, 4.)) in
+  putM(bf, at, webRing(x, y, r, a0, pi, 0.25) @ webRing(x, y, r, a0, pi, 0.5) @ webRing(x, y, r, a0, pi, 0.75) @ webRing(x, y, r, a0, pi, 1.) @ legs @ [16.])
