@@ -1,25 +1,23 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.442",
- "base": 350523,
+ "version": "0.0.443",
+ "base": 348447,
  "baseBy": {
-  "glue": 183642,
+  "glue": 184696,
   "checks": 39214,
   "machinery": 15112,
   "input": 5692,
-  "state": 8089,
+  "state": 8478,
   "files": 9799,
   "switches": 43952,
   "helpers": 2526,
   "input:browser": 3894,
   "sound:browser": 1596,
   "update": 932,
-  "making": 1844,
   "bot": 3367,
-  "data": 1680,
   "menus:browser": 8695,
   "tour": 3602,
-  "sound": 3812,
+  "sound": 3817,
   "rides": 5762,
   "page": 1076,
   "update:browser": 2857,
@@ -108,7 +106,7 @@
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
    "hazel": 116159,
-   "js": 54824,
+   "js": 55044,
    "cat": "making"
   },
   "frogs": {
@@ -245,8 +243,8 @@
   },
   "build": {
    "label": "the world's making in its order: the plan, the ground's kinds, each stage made in turn, the rides, the start, the world fresh",
-   "hazel": 4671,
-   "js": 6630,
+   "hazel": 5510,
+   "js": 7356,
    "cat": "making"
   },
   "hands": {
@@ -287,8 +285,8 @@
   },
   "data": {
    "label": "the 📋 constant tables: the items, the birds, the bubble's parts and the rest, each of the page's tables filled again from Hazel's (^ticket(937))",
-   "hazel": 15653,
-   "js": 12575,
+   "hazel": 15831,
+   "js": 13867,
    "cat": "data"
   },
   "music": {
@@ -329,8 +327,8 @@
   },
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
-   "hazel": 30699,
-   "js": 16179,
+   "hazel": 31002,
+   "js": 16400,
    "cat": "update"
   },
   "sky": {
