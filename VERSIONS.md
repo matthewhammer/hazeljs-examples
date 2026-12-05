@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.437 (2026-12-05)
+
+- **Gnome world: the cat level's climbable trees and the beds placed by Hazel** (^ticket(977)). make/Dreamland.hz catMask marks every grown tree of the cat level climbable, its trunk and an oval about its crown, on the trees' mask; beds finds the beds of a level with beds, each house's along its floor and each tent's over the land. Checked in Node against the page's own (dreamland-check: 8 worlds, every tile of the mask and every bed the same), and in the game the cat level's mask the same either way (10,933 tiles).
+
 ## 0.0.436 (2026-12-05)
 
 - **Gnome world: the dreams' rings and the cat level's Halloween placed by Hazel** (^ticket(977), the making's leftovers). A new module in the making part, make/Dreamland.hz, with a preamble of its own: a dream's groups of rings, the rings along each group's arc (walked in 240 steps, its length summed, the rings set a tile apart, as high as the gnome jumps), and the cat level's jack-o'-lanterns and checker clouds, each a new object on the page's own lists. Checked in Node against the page's own (node/dreamland-check.mjs, a new CI job): 8 worlds, every doubling of the jump, 54,582 rings and 605 lanterns and clouds, every number the same. The page's arc now sums its lengths with a square root, as Hazel does, not Math.hypot, which can differ in the last bit.

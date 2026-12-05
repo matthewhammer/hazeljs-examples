@@ -944,6 +944,8 @@
   // great and tall ones: its trunk, and its crown, an oval about the crown's middle (as catTreeMarks measures a crown)
   function catTreeMask() {
     if (!isCatStyle()) return;
+    if (makeHz() && MKH.fn.catMask) { const ts = []; for (const t of S.trees) ts.push(t.x, t.h, t.kind, t.tall ? 1 : 0, t.alive ? 1 : 0, t.grow);   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz catMask)
+      MKH.fn.catMask(ts, [0, 1, 2, 3, 4].map(k => (TREE_LOOK[k] || TREE_LOOK[0]).wide), surf0, mat, treeMask, WW, WH); return; }
     const mark = (c, r) => { if (inside(c, r) && mat[at(c, r)] === AIR) treeMask[at(c, r)] = 1; };
     for (const t of S.trees) { if (t.tall || !t.alive || t.grow < 1) continue;
       const base = surf0[t.x], hT = t.h * (t.kind === 4 ? 1.1 : 1), H = (t.kind === 1 ? 1.2 : 1.08) * hT, half = (t.kind === 1 ? 0.36 : t.kind === 4 ? 0.68 : 0.58 * (TREE_LOOK[t.kind] || TREE_LOOK[0]).wide) * hT;
@@ -1289,7 +1291,7 @@
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
       { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)", trim: true, needs: ["great2", "villageA", "villageB", "pods"] },
       { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
-      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween"] },   // (2026-12-05, ^ticket(977))
+      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween, catMask = Dreamland.catMask, beds = Dreamland.beds)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween", "catMask", "beds"] },   // (2026-12-05, ^ticket(977))
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
   }
@@ -1386,7 +1388,7 @@
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
     random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
-    groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers,   // (^ticket(977): make/Dreamland.hz's)
+    groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers, bedsNew: () => BEDS_NEW,   // (^ticket(977): make/Dreamland.hz's)
     zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, gnomeFace: () => (S.g && S.g.face) || 1, gnomeTo: (x, y) => { S.g = { ...S.g, x, y, vx: 0, vy: 0 }; },
     gnomeWake: (x, y, face) => { S.g = { ...S.g, x, y, vx: 0, vy: 0, face }; S.cam.set = false; }, sleepBusy: () => !!(S.faintAt || BOT.on || (S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)), sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
     dreamTo: (from, kind) => { const D = (levelOf(from) || {}).dreams || {}, to = D[kind === "tent" ? "out" : "house"]; return to && levelOf(to) ? to : ""; },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
@@ -5752,10 +5754,13 @@
   const SLEEP_LIE = 30, SLEEP_NIGHT = 200, SLEEP_GO = 250, WAKE_T = 50, NIGHT = 0.72, WAKE_SIGN = { label: "Wake up", icon: "☀️" };
   const sleeping = () => !!(S.sleep && S.sleep.phase !== "dream" && S.g);
   let BEDS = { level: null };
+  let BEDS_NEW = null;
   function bedsHere() {
     if (BEDS.level === S.level && BEDS.rooms === S.rooms && BEDS.seed === S.seed) return BEDS.list;
     const LV = levelOf(S.level) || {}, list = [];
-    if (LV.sleep) { for (const R of S.rooms || []) for (const t of R.things || []) if (t.kind === 1) list.push({ kind: "house", x0: R.x + t.at / 10, x1: R.x + (t.at + t.w) / 10, y: R.y + R.h });
+    if (LV.sleep && makeHz() && MKH.fn.beds) { const ts = []; for (const R of S.rooms || []) for (const t of R.things || []) ts.push(R.x, R.y, R.h, t.kind, t.at, t.w);   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz beds)
+      BEDS_NEW = list; try { MKH.fn.beds(FX, ts, (LV.tents || []).map(P => P.x)); } finally { BEDS_NEW = null; } }
+    else if (LV.sleep) { for (const R of S.rooms || []) for (const t of R.things || []) if (t.kind === 1) list.push({ kind: "house", x0: R.x + t.at / 10, x1: R.x + (t.at + t.w) / 10, y: R.y + R.h });
       for (const P of LV.tents || []) list.push({ kind: "tent", x0: P.x - 0.9, x1: P.x + 0.9, y: top[Math.floor(P.x)], tx: P.x }); }
     BEDS = { level: S.level, rooms: S.rooms, seed: S.seed, list }; return list;
   }

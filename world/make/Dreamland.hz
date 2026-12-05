@@ -61,4 +61,52 @@ let checkersFrom : (Obj(TakeFx), Float, Float, Float, Float, Float) -> Act(()) =
       pts = (if (use Float in si == 0) then 50. else if (use Float in si == 1) then 100. else 200.), gone = false, back = 0., k = k))) in
     checkersFrom(fx, ww, sd, kk, (use Float in c + 22 + floor(rndS(sd, c + 5, kk) * 18)), (use Float in k + 1))) else pure(());
 let halloween : (Obj(TakeFx), Float, Float, Float, Float, Bytes, Floats32) -> Act(()) = fun (fx, seed, kk, ww, wh, mat, wat) ->
-  let sd = (use Float in seed * 17 + 3) in let _ <- lanternsFrom(fx, mat, wat, ww, wh, sd, kk, 14.) in let _ <- checkersFrom(fx, ww, sd, kk, 30., 0.) in pure(())
+  let sd = (use Float in seed * 17 + 3) in let _ <- lanternsFrom(fx, mat, wat, ww, wh, sd, kk, 14.) in let _ <- checkersFrom(fx, ww, sd, kk, 30., 0.) in pure(());
+
+# ---- (^ticket(956), ^ticket(977)) the cat level's trees all climbable (the page's catTreeMask): a grown tree's trunk, and its crown, an oval about the crown's middle, marked on the trees' mask where there is air #
+let markAt : (Bytes, Bytes, Float, Float, Float, Float) -> Act(()) = fun (mat, tm, ww, wh, c, r) ->
+  if (use Float in c < 0 || c >= ww || r < 0 || r >= wh) then pure(()) else
+    (let i = int_of_float(use Float in r * ww + c) in let m <- mat[i] in if m == 0 then tm[i] := 1 else pure(()));
+let trunk : (Bytes, Bytes, Float, Float, Float, Float, Float) -> Act(()) = fun (mat, tm, ww, wh, x, r, base) ->
+  if (use Float in r < base) then (let _ <- markAt(mat, tm, ww, wh, x, r) in trunk(mat, tm, ww, wh, x, (use Float in r + 1), base)) else pure(());
+let crownRow : (Bytes, Bytes, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (mat, tm, ww, wh, c, r, r1, cx, cy, rx, ry) ->
+  if (use Float in r <= r1) then (let dx = (use Float in (c + 0.5 - cx) / rx) in let dy = (use Float in (r + 0.5 - cy) / ry) in
+    let _ <- (if (use Float in dx * dx + dy * dy <= 1) then markAt(mat, tm, ww, wh, c, r) else pure(())) in crownRow(mat, tm, ww, wh, c, (use Float in r + 1), r1, cx, cy, rx, ry)) else pure(());
+let crown : (Bytes, Bytes, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (mat, tm, ww, wh, c, c1, r0, r1, cx, cy, rx, ry) ->
+  if (use Float in c <= c1) then (let _ <- crownRow(mat, tm, ww, wh, c, r0, r1, cx, cy, rx, ry) in crown(mat, tm, ww, wh, (use Float in c + 1), c1, r0, r1, cx, cy, rx, ry)) else pure(());
+let crownAll : (Bytes, Bytes, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (mat, tm, ww, wh, cx, cy, rx, ry) ->
+  crown(mat, tm, ww, wh, (use Float in floor(cx - rx)), (use Float in ceil(cx + rx)), (use Float in floor(cy - ry)), (use Float in ceil(cy + ry)), cx, cy, rx, ry);
+let nthW : ([Float], Float) -> Float = fun (xs, i) -> use Float in case xs | x :: more => (if i <= 0 then x else nthW(more, i - 1)) | [] => 1 end;
+# The trees: six numbers each (its column, height, kind, 1 if tall, 1 if alive, how grown); each kind's look's width; the land as made, the tiles, the mask #
+let catMask : ([Float], [Float], Ints32, Bytes, Bytes, Float, Float) -> Act(()) = fun (ts, wides, surf0, mat, tm, ww, wh) ->
+  case ts
+  | x :: h :: kind :: tall :: alive :: grow :: more =>
+    let _ <- (if (use Float in tall == 1 || alive == 0 || grow < 1) then pure(()) else
+      (let b <- surf0[int_of_float(x)] in let base = float_of_int(b) in
+        let hT = (use Float in h * (if kind == 4 then 1.1 else 1)) in let hh = (use Float in (if kind == 1 then 1.2 else 1.08) * hT) in
+        let half = (use Float in (if kind == 1 then 0.36 else if kind == 4 then 0.68 else 0.58 * nthW(wides, kind)) * hT) in
+        let _ <- trunk(mat, tm, ww, wh, x, (use Float in base - ceil(0.86 * hh)), base) in
+        let cx = (use Float in x + 0.5) in let cy = (use Float in base - 0.74 * hh) in let rx = (use Float in float_max(1, half * 0.7)) in let ry = (use Float in float_max(1, 0.14 * hh)) in
+        crownAll(mat, tm, ww, wh, cx, cy, rx, ry))) in
+    catMask(more, wides, surf0, mat, tm, ww, wh)
+  | _ => pure(())
+  end;
+
+# ---- (^ticket(977)) the beds of a level with beds (the page's bedsHere): each house's bed (a room's thing of kind 1) along its floor, each tent's over the land #
+# The rooms' things, six numbers each (the room's column, row, height; the thing's kind, where along the room and how wide, in tenths) #
+let houseBeds : (Obj(TakeFx), [Float]) -> Act(()) = fun (fx, ts) ->
+  case ts
+  | rx :: ry :: rh :: kind :: at :: w :: more =>
+    let _ <- (if (use Float in kind == 1) then (let bs <- call(fx, "bedsNew", ()) in let _ <- call(bs, "push", obj((kind = "house", x0 = (use Float in rx + at / 10), x1 = (use Float in rx + (at + w) / 10), y = (use Float in ry + rh)))) in pure(())) else pure(())) in
+    houseBeds(fx, more)
+  | _ => pure(())
+  end;
+# The tents, by their columns #
+let tentBeds : (Obj(TakeFx), [Float]) -> Act(()) = fun (fx, xs) ->
+  case xs
+  | x :: more => (let r <- topOf(fx, x) in let bs <- call(fx, "bedsNew", ()) in
+      let _ <- call(bs, "push", obj((kind = "tent", x0 = (use Float in x - 0.9), x1 = (use Float in x + 0.9), y = r, tx = x))) in tentBeds(fx, more))
+  | [] => pure(())
+  end;
+let beds : (Obj(TakeFx), [Float], [Float]) -> Act(()) = fun (fx, ts, xs) -> let _ <- houseBeds(fx, ts) in let _ <- tentBeds(fx, xs) in pure(())
+
