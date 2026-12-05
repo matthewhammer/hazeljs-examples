@@ -87,4 +87,36 @@ let carpet : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
 # ---- the gnome's step: on the jellyfish, the carpet or Clover their own; else on foot (the cat tail first, if it is on) #
 let gnome : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
   let s <- objOf(d, "world") in let jo <- onOf(s, "jelly") in let co <- onOf(s, "carpet") in let ro <- onOf(s, "ride") in
-  if jo then jelly(d, h) else if co then carpet(d, h) else if ro then (let _ <- call(d, "rideStep", h) in pure(())) else walk(d, h, s)
+  if jo then jelly(d, h) else if co then carpet(d, h) else if ro then (let _ <- call(d, "rideStep", h) in pure(())) else walk(d, h, s);
+# ---- (2026-12-05, ^ticket(984): the page's gnomeStep and clearRun, which ran whichever way) a dream's grown jump. A gnome in the air going faster than a tile a step (above FAST_FALL's speed, in open sky, on no ride) is stepped at that speed by its own step, gravity and all, then carried the rest of the way through the open air its column has, stopping two tiles short of anything, the view kept four rows inside; else stepped as ever, a jump made twice as high for each constellation done #
+let clearRun : (Obj(TkOpq), Obj(TkOpq), Float) -> Act(Float) = fun (d, g, dy) ->
+  let gx <- numOr(g, "x", 0.) in let gy <- numOr(g, "y", 0.) in let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in
+  let c0 = (use Float in floor((gx - 300) / 1000)) in let c1 = (use Float in floor((gx + 300) / 1000)) in let up = (use Float in dy < 0) in
+  let from = (if up then (use Float in gy - 1600) else gy) in let r0 = (use Float in floor(from / 1000)) in let r1 = (use Float in floor((from + dy) / 1000)) in let step = (if up then (use Float in 0 - 1) else 1.) in
+  let solidAt : (Float, Float) -> Act(Bool) = fun (c, r) -> if (use Float in c < 0 || r < 0 || c >= ww || r >= wh) then pure(true) else (let v <- call(d, "code", (c, r)) in pure(use Float in v - 32 * floor(v / 32) != 0)) in
+  let blocked : Float -> Act(Bool) = fun r -> if (use Float in r < 0) then pure(false) else (let a <- solidAt(c0, r) in if a then pure(true) else solidAt(c1, r)) in
+  let go : Float -> Act(Float) = fun r -> if (if up then (use Float in r < r1 - 2) else (use Float in r > r1 + 2)) then pure(dy) else
+    (let b <- blocked(r) in if b then (let room = (use Float in (if up then (r + 1) * 1000 - from else r * 1000 - from)) in let rm = (use Float in (if room < 0 then 0 - room else room) - 2000) in
+       pure(if (use Float in rm > 0) then (use Float in step * float_min((if dy < 0 then 0 - dy else dy), rm)) else 0.)) else go((use Float in r + step))) in
+  go((use Float in r0 + step));
+let fastRun : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float) -> Act(()) = fun (d, h, s, g, fv) ->
+  let v <- numOr(g, "vy", 0.) in let slow = (if (use Float in v < 0) then (use Float in 0 - fv) else fv) in let g1 <- copy(g) in let _ <- setF(g1, "vy", slow) in let _ <- setO(s, "g", g1) in
+  let _ <- call(d, "gnome0", h) in let hn <- has(s, "g") in
+  if !hn then pure(()) else
+  (let n <- objOf(s, "g") in let gr <- has(n, "ground") in let cl <- has(n, "climb") in let sw <- has(n, "swim") in let nv <- numOr(n, "vy", 0.) in
+   if gr || cl || sw || (use Float in nv - slow > 60 || slow - nv > 60) then pure(()) else
+   (let ny <- numOr(n, "y", 0.) in let dy <- clearRun(d, n, (use Float in v - slow)) in let n2 <- copy(n) in let _ <- setF(n2, "y", (use Float in ny + dy)) in let _ <- setF(n2, "vy", (use Float in v + (nv - slow))) in let _ <- setO(s, "g", n2) in
+    let cam <- objOf(s, "cam") in let cs <- has(cam, "set") in
+    if cs then (let vh <- numOr(d, "vh", 0.) in let cy <- numOr(cam, "y", 0.) in let gy = (use Float in (ny + dy) / 1000) in setF(cam, "y", (use Float in float_max(gy - vh + 3, float_min(gy - 4, cy))))) else pure(())));
+let boosted : (Obj(TkOpq), Obj(TkOpq)) -> Act(()) = fun (d, h) ->
+  let s <- objOf(d, "world") in let hg <- has(s, "g") in let jb <- numOr(s, "jumpBoost", 0.) in let ff <- objOf(d, "fastFall") in let fv <- numOr(ff, "vy", 0.) in
+  let g <- objOf(s, "g") in
+  let fast <- (if !hg || !(use Float in jb != 0 && jb == jb) then pure(false) else
+    (let gr <- has(g, "ground") in let cl <- has(g, "climb") in let sw <- has(g, "swim") in let vy <- numOr(g, "vy", 0.) in
+     if gr || cl || sw || !(use Float in vy > fv || 0 - vy > fv) then pure(false) else
+     (let sky <- call(d, "openSky", ()) in let sk <- truthy(sky) in let co <- onOf(s, "carpet") in let jo <- onOf(s, "jelly") in let ro <- onOf(s, "ride") in let to <- onOf(s, "tail") in pure(sk && !co && !jo && !ro && !to)))) in
+  if fast then fastRun(d, h, s, g, fv) else
+  (let _ <- call(d, "gnome0", h) in let hn <- has(s, "g") in let jb2 <- numOr(s, "jumpBoost", 0.) in
+   if (use Float in jb2 != 0 && jb2 == jb2) && hn then (let n <- objOf(s, "g") in let ev <- numOr(n, "ev", 0.) in
+     if (use Float in ev == 2) then (let nv <- numOr(n, "vy", 0.) in let mt <- host("Math") in let rf <- host("Reflect") in let sq <- call(rf, "get", (mt, "SQRT2")) in let r2 <- call(mt, "pow", (sq, jb2)) in let vr <- call(mt, "round", (use Float in nv * r2)) in let n2 <- copy(n) in let _ <- setF(n2, "vy", vr) in setO(s, "g", n2)) else pure(()))
+   else pure(()))

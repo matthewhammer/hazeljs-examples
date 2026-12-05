@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.454 (2026-12-05)
+
+- **Gnome world: a dream's grown jumps in Hazel** (^ticket(984)). When the jump has grown (a constellation done) and the gnome rises or falls faster than a tile a step, it is stepped at that speed by its own step, then carried the rest of the way through the open air its column has, stopping two tiles short of anything, with the view kept four rows inside. Otherwise a jump is made twice as high for each constellation. This ran in JavaScript whichever way the game was driven; now step/Drive.hz boosted and clearRun do it. The drive check gives the gnome those jumps too: 82 fast flights and 59 carries, all the same. The update has no JavaScript of its own left.
+
 ## 0.0.453 (2026-12-05)
 
 - **Gnome world: the cat level's cloud shapes in Hazel, and the 🌰 share's audit** (^ticket(984)). The cat level's clouds' shapes (their lobes, seeded by their number, and the two cat's ears on top) were worked out by JavaScript whichever way the sky was drawn; now draw/Sky.hz catCloudAll does it, and the clouds check compares 90 shapes and sizes call for call. The share counted a dozen small pieces as JavaScript twins that run whichever way: the values handed to Hazel's calls, the checks of a part's mode, the canvas kept for reuse, the lilies' pads indexed for the frogs, a frog's first jump. They now count as glue, machinery and state, and what is left of that list (cubicAt and the villagers' two steps) really is the twins'.

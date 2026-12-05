@@ -1954,7 +1954,7 @@
   // pad, the rules run (Hazel's, or their JavaScript twins where asked), the answer put back, timed, and what it tells done; the
   // JavaScript twins as they were. node/drive-check.mjs
   const DVH = { mode: modeOf("drive"), fn: null, ms: 0, err: "", src: null };
-  function driveBuild() { return partsBuild(DVH, [{ pre: "step/preamble.hz", mod: "step/Drive.hz", name: "Drive", tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet)", trim: true, needs: ["gnome", "jelly", "carpet"] },
+  function driveBuild() { return partsBuild(DVH, [{ pre: "step/preamble.hz", mod: "step/Drive.hz", name: "Drive", tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet, boosted = Drive.boosted)", trim: true, needs: ["gnome", "jelly", "carpet", "boosted"] },
       { pre: "step/preamble.hz", mod: "step/Ride.hz", name: "Ride", tail: "(ride = Ride.ride)", trim: true, needs: ["ride"] }]); }   // (2026-12-05, ^ticket(979): Clover's step, step/Ride.hz)
   const driveHz = () => DVH.mode !== "js" && !!DVH.fn;
   let DRIVES = null;
@@ -1962,8 +1962,10 @@
     tailJS, jellyJS, flyJS, get noTail() { return Q.has("jstail"); }, get noJelly() { return Q.has("jsjelly"); }, get noFly() { return Q.has("jsfly"); },
     // (2026-12-05, ^ticket(979): Clover's step, step/Drive.hz ride: the tiles' codes, the dig test, the back walls, fixtures and water, the cat level's trees; rideJS as Ride's fallback)
     code: (c, r) => code(c, r), digSteps: (m, r, t) => digSteps(m, r, t), bg, fix, wat, ww: WW, wh: WH, isCat: () => isCatStyle(), treeAt: (c, r) => treeAt(c, r),
-    ridePreJS: (g, k, c) => rideJS.pre(g, k, c), ridePostJS: (g, k, c, l, w) => rideJS.post(g, k, c, l, w), get noRide() { return Q.has("jsride"); } });
-  function gnomeStep(h) {
+    ridePreJS: (g, k, c) => rideJS.pre(g, k, c), ridePostJS: (g, k, c, l, w) => rideJS.post(g, k, c, l, w), get noRide() { return Q.has("jsride"); },
+    gnome0: h => gnomeStep0(h), openSky: () => openSky(), fastFall: FAST_FALL, get vh() { return VH; } });   // (^ticket(984): a dream's grown jump, Drive.hz boosted)
+  function gnomeStep(h) { if (driveHz() && h && DVH.fn.boosted) { DVH.fn.boosted(drivesOf(), h); return; } gnomeStepBoostJS(h); }   // (2026-12-05, ^ticket(984): in Hazel, step/Drive.hz boosted and clearRun)
+  function gnomeStepBoostJS(h) {
     // (2026-12-04; Matthew: "the higher parabolas (256x jump and beyond) don't work") a jump 256 times as high leaves the ground at 16
     // times the speed, over three tiles a step, and the gnome's own step sees only the three rows over its head: it took the unseen
     // rows for rock and stopped about ten tiles up. Now, in a dream with the jump grown, a gnome in the air going faster than a tile a
