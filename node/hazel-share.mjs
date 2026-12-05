@@ -76,7 +76,7 @@ const C = [
   ["plants", "the rivers' plants and lilies", ["draw/Plants.hz"], /^(plantsLayerJS|liliesLayerJS|drawRiverUnder|drawRiverOver|lotus|taper|plantsRivers)$/],
   ["flowers", "the flowers", ["draw/Flowers.hz"], /^(flowersLayerJS|drawFlowers)$/], ["props", "mushrooms and piles", ["draw/Props.hz"], /^(shroomsLayerJS|pilesLayerJS|drawShroom|drawPile)$/],
   ["weather", "rain and falling leaves", ["draw/Weather.hz"], /^(rainLayerJS|leavesLayerJS)$/], ["bits", "boulders, hearts, bits", ["draw/Bits.hz"], /^(bouldersLayerJS|bitsLayerJS|confettiJS|drawPebblesJS|stoneTile|edges|tex|rootChunk|strokeLines|drawStone|stonePath|stoneShape|STONE_COLS)$/],
-  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS|catEarJS|halloweenLayerJS|catTreeEarsJS|catTreeLayerJS)$/],
+  ["magic", "coins and rainbows", ["draw/Magic.hz"], /^(drawCoins|drawRainbows|gemCompassJS|catHeadGemJS|drawVortexJS|drawVortex|drawLanternJS|drawCatFaceJS|checkerPaintJS|drawOwlJS|drawWebJS|catEarJS|halloweenLayerJS|catTreeEarsJS|catTreeLayerJS|catHouseLayerJS|catFolkJS)$/],
   ["caves", "the caverns, bats, fish", ["draw/Caves.hz"], /^(cavesLayerJS|drawCaves|drawBat|drawCaveFish|caveShrooms|stalactite|stalagmite)$/],
   ["wild", "frogs and bugs", ["draw/Wild.hz"], /^(wildLayerJS|drawWild|drawFrog|drawBug)$/], ["birds", "the birds", ["draw/Birds.hz"], /^(birdsLayerJS|skyBirdsLayerJS|birdBody|drawBird|skyBirds)$/],
   ["critters", "squirrels and beavers", ["draw/Critters.hz"], /^(squirrelsLayerJS|beaversLayerJS|squirrelBody|drawBeaver|drawSquirrels)$/],
@@ -117,7 +117,7 @@ const BASE_CATS = [
   // (the same day, ^ticket(974): what had fallen to helpers, by what it is: the cat level's and dreams' drawing (^ticket(975)), their
   // sleeping and waking (^ticket(976)), placing their things (^ticket(977)), the speed run's level runs (^ticket(978)), their music;
   // the birds' hand-over, songStep, glue (not sound: its name began "song"), as is the sky's picture buffer; Hazel stopping, machinery)
-  ["drawing", /^(catPersonFace|catHouseMarks|catSky|catBushMarks|catPersonTail|topsoilCol)$/],
+  ["drawing", /^(catSky|catBushMarks|topsoilCol)$/],
   // (^ticket(975), the same day: those that are not drawing, by what they do: the sparks of a thing taken made (update), the dream's
   // rainbow wash a page element over the canvas (the browser's), the trees' tiles marked (making), the sprites painted ahead and a
   // confetto's colour handed over (glue), the darkness's canvas (state), the gnome's step chosen (update), the carpet after a trip (rides))

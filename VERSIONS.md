@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.430 (2026-12-05)
+
+- **Gnome world: the cat level's houses' ears and cat people drawn by Hazel** (^ticket(975)). Magic.hz catHouse sets a house's two cat ears by its roof's own shape and slope (the roof's nine kinds worked out in Hazel), each a little askew, darker inside, with a cobweb under the eaves of one house in two. Magic.hz catFolk draws the cat people's tails curling up behind them, and over them their ears, pink noses and teal whiskers, side on when walking. Checked against their JavaScript twins: 120 houses and 120 groups of people, every call the same.
+
 ## 0.0.429 (2026-12-05)
 
 - **Gnome world: a cat-level tree's marks drawn by Hazel, whole** (^ticket(975)). Magic.hz catTree works out from the tree's own numbers (its kind, height, growth, lean) where its ears go and how big, on their mounds of leaf pads; a cobweb in the fork of one tree in three; an owl on its branch in one leafy tree in four, bobbing while it hoots and blinking now and then. The owl's hoot itself, now and then at random, stays the page's (a sound), heard from about where the owl sits. The trees' ears moved from Sky.hz to Magic.hz with it; Magic.hz, now past 80 definitions, is built in blocks as the page builds any module that size. Checked against its JavaScript twin: 160 trees, every call the same.

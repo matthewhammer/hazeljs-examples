@@ -6808,15 +6808,20 @@
   // just a triangle with a pink inner triangle. More subtle, and varied by design of the house") two ears standing on the roof, of
   // the roof's own colour and courses (shingles, or thatch on a rounded roof), set square to its slope; pointed on a steep roof,
   // rounder on a low or curved one; the inside the house's trim, faint; and (^ticket(970)) a cobweb under one eave
-  function catHouseMarks(H0, st, x, y) {
-    const c = ctx, s = T, Gm = houseGeom(st), R = st.roof, roofc = hexOf(st.roofc), trim = hexOf(st.trim), dark = mixHex(roofc, "#000000", 0.38), r = seededR(H0.x * 7 + H0.row * 3);
+  // (2026-12-05, ^ticket(975): a cat-level house's marks drawn by Hazel, Magic.hz catHouse: its ears set by its roof's shape, a cobweb;
+  // catHouseLayerJS its twin. The page hands over the house's seeded numbers)
+  function catHouseLayer(H0, st, x, y) {
+    const r = seededR(H0.x * 7 + H0.row * 3), r1 = r(1), r3 = r(3), r5 = r(5);
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catHouse === "function") { const P = magicPic(); hzPaint(ctx, P, () => MGH.fn.catHouse(x, y, T, st.roof, st.roofc, st.trim, r1, r3, r5, H0.x, H0.row, Math.PI, P.buf, P.at)); return; }
+    catHouseLayerJS(ctx, x, y, T, st.roof, st.roofc, st.trim, r1, r3, r5, H0.x, H0.row);
+  }
+  function catHouseLayerJS(c, x, y, s, R, roofN, trimN, r1, r3, r5, hx, row) {
+    const Gm = houseGeom({ roof: R, more: 0 }), roofc = hexOf(roofN), trim = hexOf(trimN), dark = mixHex(roofc, "#000000", 0.38), r = k => k === 1 ? r1 : k === 3 ? r3 : r5;
     const round = R === 3 || R === 4 || R === 6 || R > 7, tall = R === 1 || R === 5 ? 1.25 : round ? 0.8 : 1, d = 1.05 + 0.2 * r(1);
-    const hz = !LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catEar === "function";
     for (const sd of [-1, 1]) { const dx = sd * d, by = y + Gm.roofAt(dx) * s, slope = (Gm.roofAt(dx + 0.05) - Gm.roofAt(dx - 0.05)) / 0.1, ang = Math.max(-0.6, Math.min(0.6, Math.atan(slope))) + sd * 0.12 * r(2 + sd);
       const w = 0.32 * s, h = 0.62 * s * tall * (0.9 + 0.2 * r(4 + sd)), ex = x + dx * s, ey = by + 0.06 * s;
-      if (hz) { const P = magicPic(); hzPaint(c, P, () => MGH.fn.catEar(ex, ey, ang, w, h, round ? 1 : 0, st.roofc, parseInt(dark.slice(1), 16), st.trim, s, P.buf, P.at)); }
-      else catEarJS(c, ex, ey, ang, w, h, round, roofc, dark, trim, s); }
-    if (H0.x % 2 === 0) { const sd = H0.row % 2 ? 1 : -1; drawWeb(c, x + sd * Gm.hw * s, y + Gm.top0 * s, 0.85 * s, -sd, 1, H0.x); }
+      catEarJS(c, ex, ey, ang, w, h, round, roofc, dark, trim, s); }
+    if (hx % 2 === 0) { const sd = row % 2 ? 1 : -1; drawWebJS(c, x + sd * Gm.hw * s, y + Gm.top0 * s, 0.85 * s, Math.atan2(1, -sd) - Math.PI / 4, hx % 2); }
   }
   // (2026-12-05: a roof ear drawn by Hazel, Magic.hz catEar; this its JavaScript twin)
   function catEarJS(c, ex, ey, ang, w, h, round, roofc, dark, trim, s) {
@@ -6836,7 +6841,7 @@
     if (H0.small) { drawSprite(sprite(`smallhouse:${H0.x}:${H0.row}:${H0.style}${way}`, 1.4, 1.6, 0.7, 1.35, (g, u) => hz ? housePaint(g, u, null, H0, true) : paintSmallHouse(g, u, H0)), x, y); return; }
     const st = S.styles[H0.style % S.styles.length]; if (!st) return;
     drawSprite(sprite(`house:${H0.x}:${H0.row}:${H0.style}${way}`, 8, 7.2, 4, 6.4, (g, u) => hz ? housePaint(g, u, st, H0, false) : paintHouse(g, u, st, H0)), x, y);
-    if (isCatStyle() && !LINE) catHouseMarks(H0, st, x, y);   // (2026-12-04, ^ticket(969), ^ticket(970))
+    if (isCatStyle() && !LINE) catHouseLayer(H0, st, x, y);   // (2026-12-04, ^ticket(969), ^ticket(970))
     // (2026-12-01: the front's details each frame, by Hazel when the houses are, Houses.hz's front)
     if (hz) { for (;;) { HSH.at[0] = 0; try { HSH.fn.front(s, S.frame, x, y, H0.x, st.more === 2 ? 1 : -1, st.roofc, st.roof, st.more, S.windNow || 0, HSH.buf, HSH.at); }
         catch (e) { if (e && e.$invalid === "IndexOutOfBounds" && HSH.buf.length < 1 << 26) { HSH.buf = new Float32Array(HSH.buf.length * 2); continue; } throw e; } break; }
@@ -7528,31 +7533,35 @@
   const CAT_COATS = [["#e08a3c", "#b8692a", "#f4c48e"], ["#9aa0a8", "#6e747c", "#d8dce0"], ["#f5f1ea", "#d9d2c4", "#ffffff"], ["#2b2b33", "#17171d", "#4a4a56"], ["#8a5a3a", "#5e3c26", "#c89a72"]];
   const catFours = v => isCatStyle() && v.mode !== "busy" && v.id % 3 === 2;
   const catCoat = v => CAT_COATS[(v.id * 7 + 3) % CAT_COATS.length];
+  // (2026-12-05, ^ticket(975): the cat people's tails and faces drawn by Hazel, Magic.hz catFolk; catFolkJS its twin)
+  function catFolkLayer(folk, s, now, part) {
+    const vs = []; for (const v of folk) { const C = catCoat(v); vs.push(v.x, v.y, v.look.size, v.mode === "walk" ? 1 : 0, v.face || 1, v.id, parseInt(C[0].slice(1), 16), parseInt(C[1].slice(1), 16)); }
+    if (!LINE && MGH.mode !== "js" && MGH.fn && typeof MGH.fn.catFolk === "function") { const P = magicPic(); hzPaint(ctx, P, () => MGH.fn.catFolk(vs, s, now, part, P.buf, P.at)); return; }
+    catFolkJS(ctx, vs, s, now, part);
+  }
+  function catFolkJS(c, vs, s, now, part) {
+    for (let i = 0; i + 7 < vs.length; i += 8) { const u = s * vs[i + 2], x = vs[i] * s, y = vs[i + 1] * s, side = vs[i + 3] === 1, face = vs[i + 4], id = vs[i + 5], c0 = rgbText(vs[i + 6]), c1 = rgbText(vs[i + 7]);
+      if (part === 0) { const f = side ? face : (id % 2 ? 1 : -1), w = Math.sin(now / 500 + id) * 0.06;   // (a tail curling up behind)
+        c.strokeStyle = c0; c.lineWidth = 0.07 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x - f * 0.12 * u, y - 0.22 * u);
+        c.quadraticCurveTo(x - f * 0.42 * u, y - 0.2 * u, x - f * (0.4 + w) * u, y - 0.55 * u); c.quadraticCurveTo(x - f * (0.38 + w) * u, y - 0.66 * u, x - f * (0.3 + w) * u, y - 0.64 * u); c.stroke(); c.lineCap = "butt"; continue; }
+      const f = face, hy = side ? -0.6 : -0.6 + Math.sin(now / 700 + id) * 0.012, hx = side ? f * 0.02 : 0;
+      const tri = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(x + px * u, y + py * u) : c.moveTo(x + px * u, y + py * u)); c.closePath(); c.fill(); };
+      for (const e of side ? [-f] : [-1, 1]) { const ex = hx + e * 0.13;   // (an ear at each side of the head, under the cap's brim, pointing up and out)
+        tri([[ex - e * 0.05, hy - 0.06], [ex + e * 0.1, hy - 0.27], [ex + e * 0.07, hy - 0.02]], c1);
+        tri([[ex - e * 0.01, hy - 0.07], [ex + e * 0.075, hy - 0.2], [ex + e * 0.055, hy - 0.05]], CAT_EAR); }
+      const nx = side ? x + f * 0.16 * u : x, ny = y + (hy + 0.02) * u;
+      c.fillStyle = CAT_PINK; c.beginPath(); c.moveTo(nx - 0.03 * u, ny - 0.015 * u); c.lineTo(nx + 0.03 * u, ny - 0.015 * u); c.lineTo(nx, ny + 0.02 * u); c.closePath(); c.fill();
+      c.strokeStyle = CAT_TEAL; c.lineWidth = Math.max(1, 0.012 * u); c.lineCap = "round";
+      for (const e of side ? [f] : [-1, 1]) for (const k of [-0.025, 0.02]) { c.beginPath(); c.moveTo(nx + e * 0.05 * u, ny + (0.02 + k) * u); c.lineTo(nx + e * 0.24 * u, ny + (0.01 + k * 2.2) * u); c.stroke(); }
+      c.lineCap = "butt"; }
+  }
   function catVillagersLayer(list, s, now, mode) {
     const fours = list.filter(catFours), folk = list.filter(v => !catFours(v));
     for (const v of fours) { const moving = v.mode === "walk", t = moving ? 0.5 + 0.5 * Math.sin((v.step || 0) * 0.28) : 0;
       drawRabbit(ctx, v.x * s, v.y * s, s, { cat: true, fur: catCoat(v), pose: moving ? "hop" : "sit", t: moving ? 0.15 + 0.1 * t : 0, face: v.face || 1, now: now + v.id * 300, k: 0.9, gy: v.y * s }); }
-    for (const v of folk) catPersonTail(v, s, now);
+    catFolkLayer(folk, s, now, 0);
     if (mode === "js" || !VLH.fn) villagersLayerJS(folk, s, now); else { const n = villagersCall(folk, s, now); replayCalls(VLH.buf, n); }
-    for (const v of folk) catPersonFace(v, s, now);
-  }
-  function catPersonTail(v, s, now) {
-    const u = s * v.look.size, x = v.x * s, y = v.y * s, f = v.mode === "walk" ? (v.face || 1) : (v.id % 2 ? 1 : -1), w = Math.sin(now / 500 + v.id) * 0.06, c = ctx;
-    c.strokeStyle = catCoat(v)[0]; c.lineWidth = 0.07 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x - f * 0.12 * u, y - 0.22 * u);
-    c.quadraticCurveTo(x - f * 0.42 * u, y - 0.2 * u, x - f * (0.4 + w) * u, y - 0.55 * u); c.quadraticCurveTo(x - f * (0.38 + w) * u, y - 0.66 * u, x - f * (0.3 + w) * u, y - 0.64 * u); c.stroke(); c.lineCap = "butt";
-  }
-  function catPersonFace(v, s, now) {
-    const L = v.look, u = s * L.size, x = v.x * s, y = v.y * s, c = ctx, side = v.mode === "walk", f = v.face || 1, coat = catCoat(v);
-    const hy = side ? -0.6 : -0.6 + Math.sin(now / 700 + v.id) * 0.012, hx = side ? f * 0.02 : 0;
-    const tri = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(x + px * u, y + py * u) : c.moveTo(x + px * u, y + py * u)); c.closePath(); c.fill(); };
-    for (const e of side ? [-f] : [-1, 1]) { const ex = hx + e * 0.13;   // (an ear at each side of the head, under the cap's brim, pointing up and out)
-      tri([[ex - e * 0.05, hy - 0.06], [ex + e * 0.1, hy - 0.27], [ex + e * 0.07, hy - 0.02]], coat[1]);
-      tri([[ex - e * 0.01, hy - 0.07], [ex + e * 0.075, hy - 0.2], [ex + e * 0.055, hy - 0.05]], CAT_EAR); }
-    const nx = side ? x + f * 0.16 * u : x, ny = y + (hy + 0.02) * u;
-    c.fillStyle = CAT_PINK; c.beginPath(); c.moveTo(nx - 0.03 * u, ny - 0.015 * u); c.lineTo(nx + 0.03 * u, ny - 0.015 * u); c.lineTo(nx, ny + 0.02 * u); c.closePath(); c.fill();
-    c.strokeStyle = CAT_TEAL; c.lineWidth = Math.max(1, 0.012 * u); c.lineCap = "round";
-    for (const e of side ? [f] : [-1, 1]) for (const k of [-0.025, 0.02]) { c.beginPath(); c.moveTo(nx + e * 0.05 * u, ny + (0.02 + k) * u); c.lineTo(nx + e * 0.24 * u, ny + (0.01 + k * 2.2) * u); c.stroke(); }
-    c.lineCap = "butt";
+    catFolkLayer(folk, s, now, 1);
   }
   // ---- villagers: end
   // ---- rabbits: begin (^ticket(908), 0.0.203: node/rabbits-check.mjs reads the page's rabbits from here to its end, with drawRabbit)
@@ -7913,7 +7922,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree, catHouse = Magic.catHouse, catFolk = Magic.catFolk)", true, ["coins", "rainbows"]); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));

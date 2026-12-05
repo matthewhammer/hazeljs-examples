@@ -424,5 +424,50 @@ let catTree : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Fl
       let px = atF(0.55) + sd * half * 0.5 * t * k in let py = y - 0.5 * hh in let hoot = frame - owlAt < 80 && owlWho == seed in
       let _ <- putM(bf, at, [24., 6178352., 4., float_max(2, u * 0.14), 32., 1., 6., 7., atF(0.55), py + u * 0.25, 8., px + sd * u * 0.5, py, 11.]) in
       owl(px, py + (if hoot then sin(frame / 4) * u * 0.03 else 0), u, (if hoot then 1 else 0), (if md(frame + seed * 31, 330) < 7 then 1 else 0), bf, at)) else pure(())) in
-  putM(bf, at, [16.])
+  putM(bf, at, [16.]);
+
+# ---- (2026-12-05, ^ticket(975)) a cat-level house's marks, whole (the page's catHouseLayerJS): its two cat ears standing on its roof, set by the roof's own shape and slope, a little askew each, darker inside, trimmed; a cobweb under the eaves of one house in two #
+# A roof's height over the house's floor at dx tiles from its middle, by its kind (the page's houseGeom roofAt) #
+let roofAt : (Float, Float) -> Float = fun (rk, dx) -> use Float in
+  let a = (if dx < 0 then 0 - dx else dx) in let hw = 1.9 in let top0 = 0 - 2.5 in let ov = 0.45 in let w = 3.8 in let sq = fun q -> q * q in
+  if rk == 0 then top0 - 1.2 * float_max(0, 1 - a / (hw + ov))
+  else if rk == 1 then top0 - 2 * float_max(0, 1 - a / (hw + ov * 0.6))
+  else if rk == 2 then top0 - 1.2 * float_min(1, float_max(0, (hw + ov - a) / (hw + ov - w * 0.2)))
+  else if rk == 3 then top0 + 0.2 - 2 * float_max(0, 1 - sq(a / (hw + ov * 1.4)))
+  else if rk == 4 then top0 + 0.1 - 1.3 * float_max(0, 1 - sq(a / (hw + ov)))
+  else if rk == 5 then top0 - 2.6 * float_max(0, 1 - a / (hw + ov))
+  else if rk == 6 then top0 - sqrt(float_max(0, hw * hw - a * a))
+  else if rk == 7 then top0 - 0.2 - 0.9 * (dx + hw + ov) / (w + 2 * ov)
+  else top0 + 0.3 - 1.35 * float_max(0, 1 - sq(a / (hw + ov * 1.3)));
+# Where (x, y: the house's middle at its floor, in pixels), the tile, its roof's kind, its roof's and trim's colours, three seeded numbers (r1, r3, r5), its column and row, pi #
+let catHouse : (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (x, y, s, rk, roofc, trim, r1, r3, r5, hx, row, pi, bf, at) -> use Float in
+  let rnd = rk == 3 || rk == 4 || rk == 6 || rk > 7 in let tall = (if rk == 1 || rk == 5 then 1.25 else if rnd then 0.8 else 1) in let d = 1.05 + 0.2 * r1 in
+  let cr = floor(roofc / 65536) in let cg = floor(roofc / 256) - cr * 256 in let cb = roofc - floor(roofc / 256) * 256 in let dk = fun v -> floor(v + (0 - v) * 0.38 + 0.5) in
+  let dark = (dk(cr) * 256 + dk(cg)) * 256 + dk(cb) in
+  let ear = fun (sd, ra, rb) -> (let dx = sd * d in let by = y + roofAt(rk, dx) * s in let slope = (roofAt(rk, dx + 0.05) - roofAt(rk, dx - 0.05)) / 0.1 in
+    let ang = float_max(0 - 0.6, float_min(0.6, atan(slope))) + sd * 0.12 * ra in
+    catEar(x + dx * s, by + 0.06 * s, ang, 0.32 * s, 0.62 * s * tall * (0.9 + 0.2 * rb), (if rnd then 1 else 0), roofc, dark, trim, s, bf, at)) in
+  let _ <- ear(0 - 1, r1, r3) in let _ <- ear(1, r3, r5) in
+  if hx - floor(hx / 2) * 2 == 0 then (let sd = (if row - floor(row / 2) * 2 == 1 then 1 else 0 - 1) in web(x + sd * 1.9 * s, y + (0 - 2.5) * s, 0.85 * s, (if sd == 1 then pi / 2 else 0), 0, pi, bf, at)) else pure(());
+
+# ---- (2026-12-05, ^ticket(975)) the cat level's cat people (the page's catFolkJS): a tail curling up behind each, drawn before them; ears in its coat with pink inside, a pink nose and teal whiskers, drawn over them; side on when walking #
+# The folk, eight numbers each (x, y in tiles, its size, 1 if walking, which way it faces, its number, its coat's two colours); the tile, the clock; which part (0 the tails, 1 the faces) #
+let catFolk : ([Float], Float, Float, Float, Floats32, Ints32) -> Act(()) = fun (vs, s, now, part, bf, at) -> use Float in
+  case vs
+  | vx :: vy :: size :: walk :: face :: id :: c0 :: c1 :: more =>
+    let u = s * size in let x = vx * s in let y = vy * s in let side = walk == 1 in
+    let _ <- (if part == 0 then (let f = (if side then face else if id - floor(id / 2) * 2 == 1 then 1 else 0 - 1) in let w = sin(now / 500 + id) * 0.06 in
+        putM(bf, at, [24., c0, 4., 0.07 * u, 32., 1., 6., 7., x - f * 0.12 * u, y - 0.22 * u, 19., x - f * 0.42 * u, y - 0.2 * u, x - f * (0.4 + w) * u, y - 0.55 * u,
+          19., x - f * (0.38 + w) * u, y - 0.66 * u, x - f * (0.3 + w) * u, y - 0.64 * u, 11., 32., 0.]))
+      else (let f = face in let hy = (if side then 0 - 0.6 else 0 - 0.6 + sin(now / 700 + id) * 0.012) in let hx = (if side then f * 0.02 else 0) in
+        let tri = fun (ax, ay, bx, by, qx, qy, col) -> [1., col, 6., 7., x + ax * u, y + ay * u, 8., x + bx * u, y + by * u, 8., x + qx * u, y + qy * u, 9., 10.] in
+        let ear = fun e -> (let ex = hx + e * 0.13 in tri(ex - e * 0.05, hy - 0.06, ex + e * 0.1, hy - 0.27, ex + e * 0.07, hy - 0.02, c1) @ tri(ex - e * 0.01, hy - 0.07, ex + e * 0.075, hy - 0.2, ex + e * 0.055, hy - 0.05, 16748488.)) in
+        let nx = (if side then x + f * 0.16 * u else x) in let ny = y + (hy + 0.02) * u in
+        let wsk = fun (e, k) -> [6., 7., nx + e * 0.05 * u, ny + (0.02 + k) * u, 8., nx + e * 0.24 * u, ny + (0.01 + k * 2.2) * u, 11.] in
+        let whisk = fun e -> wsk(e, 0 - 0.025) @ wsk(e, 0.02) in
+        putM(bf, at, (if side then ear(0 - f) else ear(0 - 1) @ ear(1)) @ [1., 16740270., 6., 7., nx - 0.03 * u, ny - 0.015 * u, 8., nx + 0.03 * u, ny - 0.015 * u, 8., nx, ny + 0.02 * u, 9., 10.,
+          24., 8321535., 4., float_max(1, 0.012 * u), 32., 1.] @ (if side then whisk(f) else whisk(0 - 1) @ whisk(1)) @ [32., 0.]))) in
+    catFolk(more, s, now, part, bf, at)
+  | _ => pure(())
+  end
 
