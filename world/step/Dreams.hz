@@ -1,0 +1,112 @@
+# The dreams' and the cat level's things a step takes, in Hazel. (Two things learnt making it: a page's array handed in as an argument crosses as a copy, so a list to push to is fetched by a host call, as fx's hwPops; and an action never ends on a host call, whose undefined cannot come back as (), or the page's wrapper runs it all again, slowly, on copies: pure(()) after) (2026-12-05, ^ticket(976); Matthew: "okay -- let's do them", of the update's game half): the page's own rings, stars, constellations and checker clouds written in place, as its ringsStep and checkersStep did, the points and trophies on the world, the words, sounds and sparks by the page's effects (fx). Its numbers are Floats under use Float in; pi handed in #
+# Sparks for a thing taken (the page's celebrate): n of them flung out round it, a little upward, golden or in the rainbow's colours; fewer while the sparks are many; none in the line drawing #
+let gold : Int -> String = fun j -> let k = j - (j / 4) * 4 in if k == 0 then "#fde047" else if k == 1 then "#fef3c7" else if k == 2 then "#f59e0b" else "#ffffff";
+let sparkN : (Obj(TakeFx), Float, Float, Int, Bool, Int, Float) -> Act(()) = fun (fx, x, y, n, rainbow, j, pi) ->
+  if j >= n then pure(()) else
+    (let r0 <- call(fx, "random", ()) in let r1 <- call(fx, "random", ()) in
+      let a = (use Float in float_of_int(j) / float_of_int(n) * pi * 2 + r0 * 0.4) in let v = (use Float in 0.06 + r1 * 0.07) in
+      let r2 <- call(fx, "random", ()) in let now <- call(fx, "now", ()) in
+      let col = (if rainbow then "hsl(" ++ js_string(use Float in float_mod(float_of_int(j) * 360 / float_of_int(n) + now / 6, 360)) ++ ",95%,60%)" else gold(j)) in
+      let ps <- call(fx, "partsList", ()) in
+      let _ <- call(ps, "push", obj((fire = false, x = x, y = y, vx = (use Float in cos(a) * v), vy = (use Float in sin(a) * v - 0.04), life = (use Float in 26 + r2 * 18), life0 = 44., col = col))) in
+      sparkN(fx, x, y, n, rainbow, j + 1, pi));
+let sparks : (Obj(TakeFx), Float, Float, Int, Bool, Float) -> Act(()) = fun (fx, x, y, n, rainbow, pi) ->
+  let line <- call(fx, "lineMode", ()) in if line then pure(()) else
+    (let m <- call(fx, "partsN", ()) in sparkN(fx, x, y, (if m > 160 then (if n < 3 then n else 3) else n), rainbow, 0, pi));
+# A checker cloud taken (M: "celebrate with cat faces that pop out"): gone till it comes back, its points, a word, a sound, cat faces flung out from it #
+let catPops : (Obj(TakeFx), Float, Float, Float, Int, Int, Float) -> Act(()) = fun (fx, x, cy, now, n, i, pi) ->
+  if i >= n then pure(()) else
+    (let r0 <- call(fx, "random", ()) in let r1 <- call(fx, "random", ()) in
+      let a = (use Float in pi * 2 * float_of_int(i) / float_of_int(n) + r0 * 0.4) in let sp = (use Float in 2.5 + r1 * 3) in
+      let r2 <- call(fx, "random", ()) in let r3 <- call(fx, "random", ()) in let pops <- call(fx, "hwPops", ()) in
+      let _ <- call(pops, "push", obj((x = x, y = cy, vx = (use Float in cos(a) * sp), vy = (use Float in sin(a) * sp - 3), t0 = now, r = (use Float in 0.32 + r2 * 0.22), spin = (use Float in (r3 - 0.5) * 4)))) in
+      catPops(fx, x, cy, now, n, i + 1, pi));
+let checkerTaken : (Obj(TakeFx), Obj(DrWorld), Obj(DrChecker), Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, q, x, wd, cy, frame, now, back, pi) ->
+  let _ <- (field(q, "gone") := true) in let _ <- (field(q, "back") := (use Float in frame + back)) in
+  let pts <- get(field(q, "pts")) in let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + pts)) in
+  let _ <- call(fx, "trophy", "checkers") in let _ <- call(fx, "popWord", ("🏁 +" ++ js_string(pts), x, (use Float in cy - 1.2))) in let _ <- call(fx, "sound", "gem") in
+  catPops(fx, x, cy, now, int_of_float(use Float in 8 + round(wd * 1.5)), 0, pi);
+# The checker clouds (the page's checkersStep): one gone comes back when its time comes; one the gnome (gx, gy) is in, taken #
+let checkers : (Obj(TakeFx), Obj(DrWorld), [Obj(DrChecker)], Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, qs, gx, gy, now, back, pi) ->
+  case qs
+  | [] => pure(())
+  | q :: more => (let gone <- get(field(q, "gone")) in let frame <- get(field(w, "frame")) in
+      let _ <- (if gone then (let b <- get(field(q, "back")) in if (use Float in frame >= b) then field(q, "gone") := false else pure(()))
+        else (let x <- get(field(q, "x")) in let wd <- get(field(q, "w")) in let up <- get(field(q, "up")) in let tp <- call(fx, "topAt", x) in
+          let cy = (use Float in tp - up) in let dx = (use Float in (gx - x) / (wd * 0.5)) in let dy = (use Float in (gy - cy) / (wd * 0.3)) in
+          if (use Float in dx * dx + dy * dy > 1.15) then pure(()) else checkerTaken(fx, w, q, x, wd, cy, frame, now, back, pi))) in
+      checkers(fx, w, more, gx, gy, now, back, pi))
+  end;
+
+# ---- the dreams' rings and constellations (the page's ringsStep): what the gnome passed this step is caught (a fast jump goes several tiles a step: the span from where it was to where it is, ya to yb); a ring, +10, a word, a rainbow of sparks, a horn's note; a star, +20; a constellation whole, +100, the gnome jumping twice as high again, a banner, sparks from every star, a chord a moment later #
+let fabs : Float -> Float = fun x -> use Float in if x < 0 then 0 - x else x;
+let pow2 : Float -> Float = fun n -> use Float in if n < 1 then 1 else 2 * pow2(n - 1);
+let dropR : ([Obj(DrRing)], Float) -> [Obj(DrRing)] = fun (xs, n) -> use Float in if n <= 0 then xs else (case xs | _ :: more => dropR(more, n - 1) | [] => [] end);
+let endOf : Obj(DrGroup) -> Act(Float) = fun g -> let r <- host("Reflect") in call(r, "get", (g, "end"));
+let ringTaken : (Obj(TakeFx), Obj(DrWorld), Obj(DrRing), Float, Float) -> Act(()) = fun (fx, w, q, now, pi) ->
+  let _ <- (field(q, "taken") := true) in let _ <- (field(q, "at") := now) in
+  let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + 10)) in
+  let rg <- get(field(w, "ringsGot")) in let _ <- (field(w, "ringsGot") := (use Float in rg + 1)) in
+  let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in
+  let _ <- call(fx, "popWord", ("🌈 +10", x, (use Float in y - 0.8))) in let _ <- call(fx, "trophy", "rings") in
+  let _ <- sparks(fx, x, y, 14, true, pi) in let _ <- call(fx, "hornStab", ("ring", (use Float in rg + 1))) in pure(());
+let ringsRun : (Obj(TakeFx), Obj(DrWorld), [Obj(DrRing)], Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, qs, n, gx, ya, yb, now, pi) ->
+  if (use Float in n < 1) then pure(()) else (case qs
+  | [] => pure(())
+  | q :: more => (let tk <- get(field(q, "taken")) in let hd <- get(field(q, "hidden")) in let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in
+      let _ <- (if tk || hd || (use Float in fabs(x - gx) > 0.6 || y < ya || y > yb) then pure(()) else ringTaken(fx, w, q, now, pi)) in
+      ringsRun(fx, w, more, (use Float in n - 1), gx, ya, yb, now, pi))
+  end);
+let groupsRun : (Obj(TakeFx), Obj(DrWorld), [Obj(DrGroup)], [Obj(DrRing)], Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, gs, rs, gx, ya, yb, now, pi) ->
+  case gs
+  | [] => pure(())
+  | g :: more => (let c <- get(field(g, "c")) in let e <- endOf(g) in let fr <- get(field(g, "from")) in let to <- get(field(g, "to")) in
+      let _ <- (if (use Float in gx < c - 2 || gx > e + 3) then pure(()) else ringsRun(fx, w, dropR(rs, fr), (use Float in to - fr), gx, ya, yb, now, pi)) in
+      groupsRun(fx, w, more, rs, gx, ya, yb, now, pi))
+  end;
+let starTaken : (Obj(TakeFx), Obj(DrWorld), Obj(DrStar), Float, Float) -> Act(()) = fun (fx, w, q, now, pi) ->
+  let _ <- (field(q, "taken") := true) in let _ <- (field(q, "at") := now) in
+  let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + 20)) in
+  let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in let j <- get(field(q, "j")) in
+  let _ <- call(fx, "popWord", ("⭐ +20", x, (use Float in y - 0.8))) in let _ <- call(fx, "trophy", "stars") in
+  let _ <- sparks(fx, x, y, 12, false, pi) in let _ <- call(fx, "hornStab", ("star", j)) in pure(());
+# A constellation's stars: the next n of the stars' list #
+let starsRun : (Obj(TakeFx), Obj(DrWorld), [Obj(DrStar)], Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, ss, n, gx, ya, yb, now, pi) ->
+  if (use Float in n < 1) then pure(()) else (case ss
+  | [] => pure(())
+  | q :: more => (let tk <- get(field(q, "taken")) in let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in
+      let _ <- (if tk || (use Float in fabs(x - gx) > 0.6 || y < ya || y > yb) then pure(()) else starTaken(fx, w, q, now, pi)) in
+      starsRun(fx, w, more, (use Float in n - 1), gx, ya, yb, now, pi))
+  end);
+let dropS : ([Obj(DrStar)], Float) -> [Obj(DrStar)] = fun (xs, n) -> use Float in if n <= 0 then xs else (case xs | _ :: more => dropS(more, n - 1) | [] => [] end);
+let allTaken : ([Obj(DrStar)], Float) -> Act(Bool) = fun (ss, n) ->
+  if (use Float in n < 1) then pure(true) else (case ss
+  | [] => pure(true)
+  | q :: more => (let tk <- get(field(q, "taken")) in if tk then allTaken(more, (use Float in n - 1)) else pure(false))
+  end);
+let starSparks : (Obj(TakeFx), [Obj(DrStar)], Float, Float) -> Act(()) = fun (fx, ss, n, pi) ->
+  if (use Float in n < 1) then pure(()) else (case ss
+  | [] => pure(())
+  | q :: more => (let x <- get(field(q, "x")) in let y <- get(field(q, "y")) in let _ <- sparks(fx, x, y, 6, false, pi) in starSparks(fx, more, (use Float in n - 1), pi))
+  end);
+let constDone : (Obj(TakeFx), Obj(DrWorld), Obj(DrConst), [Obj(DrStar)], Float, Float, Float) -> Act(()) = fun (fx, w, k, ss, n, now, pi) ->
+  let _ <- (field(k, "done") := true) in let _ <- (field(k, "at") := now) in
+  let p <- get(field(w, "points")) in let _ <- (field(w, "points") := (use Float in p + 100)) in
+  let jb <- get(field(w, "jumpBoost")) in let _ <- (field(w, "jumpBoost") := (use Float in jb + 1)) in let _ <- call(fx, "trophy", "constellations") in
+  let t <- get(field(k, "title")) in let _ <- call(fx, "banner", "✨ " ++ t ++ ", every star! +100 · jumps " ++ js_string(pow2(use Float in jb + 1)) ++ "× as high") in
+  let _ <- starSparks(fx, ss, n, pi) in let kk <- get(field(k, "k")) in let _ <- call(fx, "hornLater", ("all", kk, 260.)) in pure(());
+# The constellations, their stars all in one list, each constellation's n in turn #
+let constsRun : (Obj(TakeFx), Obj(DrWorld), [Obj(DrConst)], [Obj(DrStar)], Float, Float, Float, Float, Float) -> Act(()) = fun (fx, w, ks, ss, gx, ya, yb, now, pi) ->
+  case ks
+  | [] => pure(())
+  | k :: more => (let dn <- get(field(k, "done")) in let n <- get(field(k, "n")) in
+      let _ <- (if dn then pure(()) else (let _ <- starsRun(fx, w, ss, n, gx, ya, yb, now, pi) in
+        let all <- allTaken(ss, n) in if all then constDone(fx, w, k, ss, n, now, pi) else pure(()))) in
+      constsRun(fx, w, more, dropS(ss, n), gx, ya, yb, now, pi))
+  end;
+# A step's rings and stars: the world, the rings' record (where the gnome was), the groups, the rings, the constellations, all their stars in one list (a list held in an object's field cannot be read as a list here), the gnome (gx, gy), the clock, pi #
+let ringsTaken : (Obj(TakeFx), Obj(DrWorld), Obj(DrRings), [Obj(DrGroup)], [Obj(DrRing)], [Obj(DrConst)], [Obj(DrStar)], Float, Float, Float, Float) -> Act(()) = fun (fx, w, rd, gs, rs, ks, ss, gx, gy, now, pi) ->
+  let py0 <- get(field(rd, "py")) in let py = (if (use Float in fabs(py0 - gy) < 40) then py0 else gy) in
+  let ya = (use Float in float_min(py, gy) - 0.8) in let yb = (use Float in float_max(py, gy) + 0.8) in let _ <- (field(rd, "py") := gy) in
+  let _ <- groupsRun(fx, w, gs, rs, gx, ya, yb, now, pi) in constsRun(fx, w, ks, ss, gx, ya, yb, now, pi)
+

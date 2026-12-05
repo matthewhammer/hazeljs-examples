@@ -1337,7 +1337,8 @@
   function takesBuild() {
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
-      { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] }]);
+      { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
+      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken)", trim: false, needs: ["sparks", "checkers", "ringsTaken"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1383,7 +1384,8 @@
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
-    random: () => Math.random(), partsN: () => S.parts.length, coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
+    random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
+    coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
     rainbowBurst: (x, y, w) => rainbowBurst(x, y, w), jellyGlow: () => { if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); },
     textWidth: t => ctx.measureText(t).width, noTalkBtn: () => { S.talkBtn = null; },
     talkBtn: (cx, cy, R) => { const c = ctx; if (!c.getTransform) return; const m = c.getTransform(), p0 = m.transformPoint(new DOMPoint(cx - R * 1.4, cy - R * 1.4)), p1 = m.transformPoint(new DOMPoint(cx + R * 1.4, cy + R * 1.4));
@@ -5984,7 +5986,7 @@
     const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
     for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
       const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15, n, base }); }
-    RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars: starsOf(groups), boost: -1 }; placeRings(boost); return RINGS.list;
+    const stars = starsOf(groups); RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars, allStars: stars.flatMap(K => K.stars), boost: -1, py: NaN }; placeRings(boost); return RINGS.list;
   }
   // (2026-12-04; Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current
   // multiplier', so the arcs are naturally the height of the gnome's jump, as an arc") each group of rings an arc as high as the
@@ -6020,13 +6022,15 @@
       const x0 = (a + b - wide) / 2; let land = 1e9; for (let c = Math.floor(x0); c <= Math.ceil(x0 + wide); c++) land = Math.min(land, top[c]);
       const stars = C.pts.map(([px, up], j) => ({ x: x0 + px, y: land - 2.2 - up, j, taken: false, at: 0 }));
       if (stars.some(Q => { const c = Math.floor(Q.x), r = Math.floor(Q.y); return r < 0 ? !(c >= 0 && c < WW) : !inside(c, r) || mat[at(c, r)] !== AIR || wat[at(c, r)] >= 0.5; })) continue;
-      out.push({ C, stars, k: n, done: false }); n++; }
+      out.push({ C, stars, k: n, done: false, at: 0, n: stars.length, title: C.icon + " " + C.name[0].toUpperCase() + C.name.slice(1) }); n++; }
     return out;
   }
   function ringsStep() {
     const g = S.g; if (!g || S.faintAt || !(levelOf(S.level) || {}).dream) return;
     const gx = g.x / 1000, gy = g.y / 1000 - 0.55, now = performance.now(), L = ringsHere();
     // (a fast jump goes several tiles a step: what it passed on the way is caught, the span from where it was to where it is)
+    if (takesHz() && TKH.fn.ringsTaken) { if (S.points === undefined) S.points = 0; S.ringsGot = S.ringsGot | 0; S.jumpBoost = S.jumpBoost | 0;   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz ringsTaken)
+      TKH.fn.ringsTaken(FX, S, RINGS, RINGS.groups || [], L, RINGS.stars || [], RINGS.allStars || [], gx, gy, now, Math.PI); return; }
     const py = RINGS.py !== undefined && Math.abs(RINGS.py - gy) < 40 ? RINGS.py : gy, ya = Math.min(py, gy) - 0.8, yb = Math.max(py, gy) + 0.8; RINGS.py = gy;
     for (const G of RINGS.groups || []) { if (G.from === undefined || gx < G.c - 2 || gx > G.end + 3) continue;
       for (let j = G.from; j < G.to; j++) { const Q = L[j]; if (Q.taken || Q.hidden || Math.abs(Q.x - gx) > 0.6 || Q.y < ya || Q.y > yb) continue;
@@ -6039,7 +6043,7 @@
         // (Matthew: "each time we collect a full constellation, we get to jump higher by 2x"; "and there's a celebration with stars and
         // planets shooting out") each one doubles how high the gnome jumps (its take-off speed by √2), with no limit, till it wakes
         S.jumpBoost = (S.jumpBoost | 0) + 1; trophy("constellations");   // (Matthew: "No max multiplier please")
-        S.banner = { text: `✨ ${K.C.icon} ${K.C.name[0].toUpperCase() + K.C.name.slice(1)}, every star! +100 · jumps ${Math.pow(2, S.jumpBoost)}× as high`, t: now };
+        S.banner = { text: `✨ ${K.title}, every star! +100 · jumps ${Math.pow(2, S.jumpBoost)}× as high`, t: now };
         for (const Q of K.stars) celebrate(Q.x, Q.y, 6, false); setTimeout(() => hornStab("all", K.k), 260); } }
   }
   // (2026-12-04; Matthew: "let's animate the collection action for each to celebrate getting a star, or ring") sparks flung out from
@@ -6050,6 +6054,7 @@
   let STAB_AT = -1e9;
   function hornStab(kind, i) { if (!SND) return; if (kind === "ring") { const t = performance.now(); if (t - STAB_AT < 120) return; STAB_AT = t; } try { if (SND.stab) SND.stab(kind, i); else SND.gem(); } catch (e) { console.warn("stab:", e); } }
   function celebrate(x, y, n, rainbow) {
+    if (takesHz() && TKH.fn.sparks) { TKH.fn.sparks(FX, x, y, n, !!rainbow, Math.PI); return; }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz sparks)
     if (LINE) return; if (S.parts.length > 160) n = Math.min(n, 3);   // (2026-12-04: many taken at once, fewer sparks each)
     for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + Math.random() * 0.4, v = 0.06 + Math.random() * 0.07;   // (not the world's rand: a save keeps that)
       S.parts.push({ fire: false, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.04, life: 26 + Math.random() * 18, life0: 44, col: rainbow ? `hsl(${(j * 360 / n + performance.now() / 6) % 360},95%,60%)` : ["#fde047", "#fef3c7", "#f59e0b", "#ffffff"][j % 4] }); }
@@ -6073,7 +6078,8 @@
   const CHECK_BACK = 3600;
   function checkersStep() {
     const H = halloweenHere(); if (!H || !S.g || S.faintAt) return; const g = S.g, gx = g.x / 1000, gy = g.y / 1000 - 0.6, now = performance.now();
-    for (const Q of H.checkers) { if (Q.gone) { if (S.frame >= Q.back) Q.gone = false; continue; }
+    if (takesHz() && TKH.fn.checkers) { if (S.points === undefined) S.points = 0; TKH.fn.checkers(FX, S, H.checkers, gx, gy, now, CHECK_BACK, Math.PI); }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz checkers)
+    else for (const Q of H.checkers) { if (Q.gone) { if (S.frame >= Q.back) Q.gone = false; continue; }
       const cy = top[Math.floor(Q.x)] - Q.up, dx = (gx - Q.x) / (Q.w * 0.5), dy = (gy - cy) / (Q.w * 0.3); if (dx * dx + dy * dy > 1.15) continue;
       Q.gone = true; Q.back = S.frame + CHECK_BACK; S.points = (S.points | 0) + Q.pts; trophy("checkers");
       popWord(`🏁 +${Q.pts}`, Q.x, cy - 1.2); if (SND && SND.gem) try { SND.gem(); } catch (e) {}
