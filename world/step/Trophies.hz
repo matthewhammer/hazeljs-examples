@@ -1,0 +1,40 @@
+# The save's totals, in Hazel (2026-12-05, ^ticket(987); Matthew: "okay -- let's do them", of the helpers): the page's trophyWatch, each step: since the last step on this level and seed, the gems found, the cat heads and coins taken, the rainbow clouds burst, each added to the save's totals (fx.trophyN); a step played; this version's steps. Another program of the takes' part, on the dreams' preamble (in step/Takes.hz it pushed the takes past the compile's stack) #
+let twCount : (Obj(TakeFx), String, String, String) -> Act(Float) = fun (w, list, field, kind) ->
+  let r <- host("Reflect") in let hl <- field_or(w, list, false) in let g <- host("globalThis") in let ok <- call(g, "Boolean", (hl, 0.)) in
+  if !ok then pure(0.) else
+  (let l <- call(r, "get", (w, list)) in let n <- field_or(l, "length", 0.) in
+   let go : (Float, Float) -> Act(Float) = fun (i, acc) -> if (use Float in i >= n) then pure(acc) else
+     (let it <- call(r, "get", (l, i)) in let tv <- field_or(it, field, false) in let tk <- call(g, "Boolean", (tv, 0.)) in
+      let kv <- call(r, "get", (it, "kind")) in let ks <- call(g, "String", (kv, 0.)) in go((use Float in i + 1), (if tk && (kind == "" || ks == kind) then (use Float in acc + 1) else acc))) in go(0., 0.));
+let twRainbows : (Obj(TakeFx), Obj(TakeFx), Obj(TakeFx), Bool) -> Act(()) = fun (fx, w, tw, fresh) ->
+  let r <- host("Reflect") in let g <- host("globalThis") in let rb <- call(r, "get", (tw, "rb")) in let hl <- field_or(w, "rainbows", false) in let ok <- call(g, "Boolean", (hl, 0.)) in
+  if !ok then pure(()) else
+  (let l <- call(r, "get", (w, "rainbows")) in let n <- field_or(l, "length", 0.) in
+   each(0, int_of_float(n), fun i -> (let rr <- call(r, "get", (l, float_of_int(i))) in let gv <- field_or(rr, "gone", false) in let gone <- call(g, "Boolean", (gv, 0.)) in
+     let was <- (if fresh then pure(true) else (let wv <- call(r, "get", (rb, float_of_int(i))) in call(g, "Boolean", (wv, 0.)))) in
+     let _ <- (if !fresh && gone && !was then (let _ <- call(fx, "trophyN", ("rainbows", 1.)) in pure(())) else pure(())) in let _ <- call(r, "set", (rb, float_of_int(i), gone)) in pure(()))));
+let twReset : (Obj(TakeFx), Obj(TakeFx), Obj(TakeFx), Float, Float, Float) -> Act(()) = fun (fx, w, tw, cat, coins, gems) ->
+  let r <- host("Reflect") in let lvv <- call(r, "get", (w, "level")) in let sd <- field_or(w, "seed", 0.) in let fr <- field_or(w, "frame", 0.) in
+  let _ <- call(r, "set", (tw, "level", lvv)) in let _ <- call(r, "set", (tw, "seed", sd)) in let _ <- call(r, "set", (tw, "frame", fr)) in let _ <- call(r, "set", (tw, "cat", cat)) in
+  let _ <- call(r, "set", (tw, "coins", coins)) in let _ <- call(r, "set", (tw, "gems", gems)) in let ac <- host("Array") in let rb <- construct(ac, ()) in let _ <- call(r, "set", (tw, "rb", rb)) in twRainbows(fx, w, tw, true);
+let twVersion : (Obj(TakeFx), String) -> Act(()) = fun (w, ver) ->
+  let r <- host("Reflect") in let g <- host("globalThis") in let mt <- host("Math") in let t0 <- call(r, "get", (w, "trophies")) in let hv <- field_or(t0, "versions", false) in let hvb <- call(g, "Boolean", (hv, 0.)) in
+  let _ <- (if hvb then pure(()) else (let ob <- host("Object") in let e <- construct(ob, ()) in let _ <- call(r, "set", (t0, "versions", e)) in pure(()))) in
+  let vs <- call(r, "get", (t0, "versions")) in let cv <- call(r, "get", (vs, ver)) in let cn <- call(g, "Number", (cv, 0.)) in let c1 <- call(mt, "trunc", (if (use Float in cn == cn) then cn else 0.)) in
+  let _ <- call(r, "set", (vs, ver, (use Float in c1 + 1))) in pure(());
+let twAdd : (Obj(TakeFx), Obj(TakeFx), Obj(TakeFx), String, Float, Float, Float) -> Act(()) = fun (fx, w, tw, ver, cat, coins, gems) ->
+  let r <- host("Reflect") in let tg <- field_or(tw, "gems", 0.) in let tc <- field_or(tw, "cat", 0.) in let tco <- field_or(tw, "coins", 0.) in let fr <- field_or(w, "frame", 0.) in
+  let _ <- (if (use Float in gems > tg) then (let _ <- call(fx, "trophyN", ("gems", (use Float in gems - tg))) in pure(())) else pure(())) in
+  let _ <- (if (use Float in cat > tc) then (let _ <- call(fx, "trophyN", ("catHeads", (use Float in cat - tc))) in pure(())) else pure(())) in
+  let _ <- (if (use Float in coins > tco) then (let _ <- call(fx, "trophyN", ("coins", (use Float in coins - tco))) in pure(())) else pure(())) in
+  let _ <- twRainbows(fx, w, tw, false) in
+  let _ <- call(r, "set", (tw, "frame", fr)) in let _ <- call(r, "set", (tw, "cat", cat)) in let _ <- call(r, "set", (tw, "coins", coins)) in let _ <- call(r, "set", (tw, "gems", gems)) in
+  let _ <- call(fx, "trophyN", ("frames", 1.)) in twVersion(w, ver);
+let trophyWatch : (Obj(TakeFx), Obj(TakeFx), Obj(TakeFx), String) -> Act(()) = fun (fx, w, tw, ver) ->
+  let r <- host("Reflect") in let g <- host("globalThis") in let gv <- field_or(w, "g", false) in let hg <- call(g, "Boolean", (gv, 0.)) in
+  if !hg then pure(()) else
+  (let cat <- twCount(w, "items", "taken", "cathead") in let coins <- twCount(w, "coins", "taken", "") in let fd <- call(r, "get", (w, "found")) in let mt <- host("Math") in let fn0 <- call(g, "Number", (fd, 0.)) in let gems <- call(mt, "trunc", (if (use Float in fn0 == fn0) then fn0 else 0.)) in
+   let lvv <- call(r, "get", (w, "level")) in let lv <- call(g, "String", (lvv, 0.)) in let tlv <- call(r, "get", (tw, "level")) in let tl <- call(g, "String", (tlv, 0.)) in
+   let sd <- field_or(w, "seed", 0.) in let tsv <- call(r, "get", (tw, "seed")) in let ts <- call(g, "Number", (tsv, 0.)) in
+   let fr <- field_or(w, "frame", 0.) in let tfv <- call(r, "get", (tw, "frame")) in let tf0 <- call(g, "Number", (tfv, 0.)) in let tf <- call(mt, "trunc", (if (use Float in tf0 == tf0) then tf0 else 0.)) in
+   if lv != tl || (use Float in sd != ts) || (use Float in fr < tf) then twReset(fx, w, tw, cat, coins, gems) else twAdd(fx, w, tw, ver, cat, coins, gems))

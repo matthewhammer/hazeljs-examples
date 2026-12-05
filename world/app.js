@@ -1346,6 +1346,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, portalsGo = Takes.portalsGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
+      { pre: "step/dreams-preamble.hz", mod: "step/Trophies.hz", name: "Trophies", tail: "(trophyWatch = Trophies.trophyWatch)", trim: false, needs: ["trophyWatch"] },   // (2026-12-05, ^ticket(987): the save's totals)
       { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay, forgetDreams = Dreams.forgetDreams)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
@@ -1392,7 +1393,7 @@
     gnomeGear: () => ({ gear: !!S.g.gear, tool: S.g.tool | 0, kit: S.g.kit | 0, pack: !!S.g.climbPack }),
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
-    random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
+    random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), trophyN: (k, n) => trophy(k, n), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
     groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers, bedsNew: () => BEDS_NEW, starsFresh: () => { STARS_TMP = []; }, starsNew: () => STARS_TMP,
     constAdd: (ci, k) => { const C = CONSTELLATIONS[ci], stars = STARS_TMP; CONSTS_NEW.push({ C, stars, k, done: false, at: 0, n: stars.length, title: C.icon + " " + C.name[0].toUpperCase() + C.name.slice(1) }); },   // (^ticket(977): make/Dreamland.hz's)
     zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, gnomeFace: () => (S.g && S.g.face) || 1, gnomeTo: (x, y) => { S.g = { ...S.g, x, y, vx: 0, vy: 0 }; },
@@ -6450,7 +6451,8 @@
   const trophy = (k, n = 1) => { const T0 = S.trophies || (S.trophies = {}); T0[k] = (T0[k] | 0) + n; };
   const TW = { level: null };
   const PAGE_VERSION = () => ((document.querySelector('meta[name="version"]') || {}).content || ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/.*[?&]v=/, "") || "?");
-  function trophyWatch() {
+  function trophyWatch() { if (takesHz() && TKH.fn.trophyWatch) TKH.fn.trophyWatch(FX, S, TW, String(PAGE_VERSION())); else trophyWatchJS(); }   // (2026-12-05, ^ticket(987): in Hazel, step/Takes.hz trophyWatch)
+  function trophyWatchJS() {
     if (!S.g) return;
     const cat = (S.items || []).filter(t => t.kind === "cathead" && t.taken).length, coins = (S.coins || []).filter(C => C.taken).length, gems = S.found | 0;
     if (TW.level !== S.level || TW.seed !== S.seed || S.frame < (TW.frame | 0)) { Object.assign(TW, { level: S.level, seed: S.seed, frame: S.frame, cat, coins, gems, rb: (S.rainbows || []).map(R => !!R.gone) }); return; }

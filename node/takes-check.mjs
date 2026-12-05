@@ -11,6 +11,8 @@ const Hazel = globalThis.Hazel;
 const ROOT = new URL("../world/", import.meta.url);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Takes.hz", ROOT), "utf8");
 const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Takes", text: mod }], tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, portalsGo = Takes.portalsGo)" });
+const JT = Hazel.jitProgram({ preamble: fs.readFileSync(new URL("step/dreams-preamble.hz", ROOT), "utf8"), modules: [{ name: "Trophies", text: fs.readFileSync(new URL("step/Trophies.hz", ROOT), "utf8") }], tail: "(trophyWatch = Trophies.trophyWatch)" });   // (2026-12-05, ^ticket(987))
+if (!JT || !JT.ok || !JT.compiled) { console.log("Trophies not compiled:", JSON.stringify(JT, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 2000)); process.exit(1); }
 if (!(J && J.ok && J.compiled)) { console.log("Takes.hz did not build:", JSON.stringify({ ok: J && J.ok, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 const app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
 // (the page's own functions, taken as they are)
@@ -38,6 +40,20 @@ for (let w = 0; w < 12; w++) { seed = 777 + w; const A = world(); seed = 777 + w
     took += A.coins.filter(C => C.taken).length - t0; const g1 = A.rainbows.filter(R => R.gone).length; if (g1 > g0) burst += g1 - g0; else back += g0 - g1;
     if (JSON.stringify(A) !== JSON.stringify(B)) { bad++; if (bad <= 2) { const ka = JSON.stringify(A), kb = JSON.stringify(B); let q = 0; while (ka[q] === kb[q]) q++; console.log("DIFFER", w, k, ka.slice(Math.max(0, q - 120), q + 80), "\n  vs  ", kb.slice(Math.max(0, q - 120), q + 80)); } break; } } }
 console.log(`${steps} steps both ways (${took} coins taken, rainbows: ${burst} burst, ${back} back; the vortex: ${answers[0]} nothing, ${answers[1]} told, ${answers[2]} through; ${heartsBack} hearts back), every field compared after each: ${bad ? bad + " worlds DIFFER" : "all the same"}`);
+// (2026-12-05, ^ticket(987): the save's totals each step, the page's trophyWatchJS against Takes.hz trophyWatch: gems found, cat heads and coins
+// taken, rainbow clouds burst and back, a new level or seed or an earlier frame starting afresh, this version's steps)
+{ const TWJS = new Function("S", "TW", "trophy", "PAGE_VERSION", app.slice(app.indexOf("  function trophyWatchJS("), app.indexOf("\n  }\n", app.indexOf("  function trophyWatchJS(")) + 5) + "\nreturn trophyWatchJS;"); let tb = 0, tn = 0;
+  for (let w = 0; w < 6 && !tb; w++) { seed = 700 + w;
+    const mk = () => ({ S: { g: { x: 1 }, level: "1", seed: 7, frame: 0, found: 0, items: Array.from({ length: 12 }, (_, i) => ({ kind: i % 3 === 0 ? "cathead" : "gem", taken: false })), coins: Array.from({ length: 9 }, () => ({ taken: false })), rainbows: Array.from({ length: 4 }, () => ({ gone: false })) }, TW: { level: null } });
+    const A = mk(), B = mk(), trophyOf = S => (k, n = 1) => { const T0 = S.trophies || (S.trophies = {}); T0[k] = (T0[k] | 0) + n; };
+    const js = TWJS(A.S, A.TW, trophyOf(A.S), () => "0.0.4" + (w % 2)), fx = { trophyN: (k, n) => trophyOf(B.S)(k, n) };
+    for (let k = 0; k < 400; k++) { const r = rnd();
+      for (const W of [A, B]) { const S = W.S; S.frame += 1; if (k % 97 === 50) S.frame -= 30; if (k % 131 === 70) S.level = S.level === "1" ? "3" : "1"; if (k === 300) S.g = null; if (k === 310) S.g = { x: 2 }; }
+      const i = Math.floor(r * 12), j = Math.floor(rnd() * 9), q = Math.floor(rnd() * 4), f = rnd() < 0.2, back = rnd() < 0.1;
+      for (const W of [A, B]) { const S = W.S; if (r < 0.3) S.items[i].taken = true; if (r > 0.6) S.coins[j].taken = true; if (f) S.found += 1; S.rainbows[q].gone = !back; }
+      js(); JT.value.trophyWatch(fx, B.S, B.TW, "0.0.4" + (w % 2)); tn++;
+      const a = JSON.stringify([A.S.trophies, A.TW]), b = JSON.stringify([B.S.trophies, B.TW]); if (a !== b) { tb++; bad++; console.log("DIFFER trophies", w, k, "\n JS " + a.slice(0, 400) + "\n HZ " + b.slice(0, 400)); break; } } }
+  console.log(`${tn} steps of the save's totals: ${tb ? "DIFFER" : "all the same"}`); }
 // (2026-12-05, ^ticket(978): a level's other doorways, the page's portalsStepJS against Takes.hz portalsGo: each as the vortex is, a
 // told banner and on to the next, the first gone through a trip and no more)
 { const P = new Function("S", "travel", "performance", `${hyp}\n${fn("vortexStepJS")}\n${fn("portalsStepJS")}\nreturn portalsStepJS;`); let pb = 0, trips = 0;

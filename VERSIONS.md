@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.455 (2026-12-05)
+
+- **Gnome world: the save's totals in Hazel; every game category's own JavaScript at 0** (^ticket(987)). Each step's count for the save's totals (gems found, cat heads and coins taken, rainbow clouds burst, steps played, steps in each version) is step/Trophies.hz, a small program of the takes' part, and the takes check compares 2,400 steps. The page's small helpers that were left are counted where they belong: the tile and number utilities as machinery, the rules' windows of tiles and the cat level's small checks as glue, the lerp setting's keeper as a switch. In the 🌰 share, no game category (drawing, the update, making, the bot, rides, data, input, sound, the tour, the menus) has JavaScript of its own left, only its twins. What stays JavaScript is the page's glue, checks, machinery, files, state and switches, and the browser's halves of input, sound, menus, the tour and the update.
+
 ## 0.0.454 (2026-12-05)
 
 - **Gnome world: a dream's grown jumps in Hazel** (^ticket(984)). When the jump has grown (a constellation done) and the gnome rises or falls faster than a tile a step, it is stepped at that speed by its own step, then carried the rest of the way through the open air its column has, stopping two tiles short of anything, with the view kept four rows inside. Otherwise a jump is made twice as high for each constellation. This ran in JavaScript whichever way the game was driven; now step/Drive.hz boosted and clearRun do it. The drive check gives the gnome those jumps too: 82 fast flights and 59 carries, all the same. The update has no JavaScript of its own left.
