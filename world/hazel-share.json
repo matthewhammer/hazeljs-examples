@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.447",
- "base": 347737,
+ "version": "0.0.448",
+ "base": 347071,
  "baseBy": {
-  "glue": 188599,
+  "glue": 190437,
   "checks": 39214,
   "machinery": 15578,
   "input": 5692,
@@ -14,14 +14,13 @@
   "input:browser": 3894,
   "sound:browser": 1596,
   "update": 610,
-  "menus:browser": 8913,
+  "menus:browser": 9269,
   "tour": 3602,
   "sound": 3817,
-  "rides": 3027,
   "data": 196,
   "page": 1076,
   "update:browser": 2857,
-  "menus": 148,
+  "menus": 315,
   "tour:browser": 3232
  },
  "parts": {
@@ -196,7 +195,7 @@
   "drive": {
    "label": "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish, the carpet and Clover, the answer put back",
    "hazel": 17793,
-   "js": 5742,
+   "js": 5751,
    "cat": "update"
   },
   "mount": {
@@ -273,8 +272,8 @@
   },
   "toggles": {
    "label": "the rides' toggles: the carpet and the jellyfish on or off, Clover ridden or not (her carrot first), a ride taken by name, the mount button choosing what to ride or getting off, the rides' menu",
-   "hazel": 21365,
-   "js": 7206,
+   "hazel": 27781,
+   "js": 9730,
    "cat": "rides"
   },
   "menus": {
