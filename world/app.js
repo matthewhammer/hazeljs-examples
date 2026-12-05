@@ -2004,7 +2004,10 @@
   // is not paused: its banner, as before
   // (0.0.138; N: "when we have both diggers, it's about 3x faster than the current max dig speed") the second digger found says so
   const BOTH_DIGGERS = { label: "⛏️⚒️ both diggers", banner: "⛏️⚒️ Both diggers! Digging is three times as fast as the super digger alone: granite in three steps, the bedrock in four." };
-  function powerNote(kind, over = null) { if (hudHz() && HDH.fn.powerNote) HDH.fn.powerNote(HMT, kind, over || {}, !!over); else powerNoteJS(kind, over); }   // (0.0.385: HudMain.hz powerNote)
+  // (2026-12-05, ^ticket(965); Matthew: "switching from cat level to flying level crashed my browser") A level's welcome note comes with
+  // no kind (null): null cannot come into Hazel as a String, so the compiled part's wrapper ran it again by the slow way, which copies
+  // what it is handed, the page's table and with it the whole world: 10 s, a stack overflow and 2.7 GB. The kind is "" when there is none
+  function powerNote(kind, over = null) { if (hudHz() && HDH.fn.powerNote) HDH.fn.powerNote(HMT, kind || "", over || {}, !!over); else powerNoteJS(kind, over); }   // (0.0.385: HudMain.hz powerNote)
   function powerNoteJS(kind, over = null) {
     const I = over || ITEM[kind], PZ = pauser();
     if (BOT.on || !PZ || !PZ.say) { S.banner = { text: I.banner, t: performance.now() }; return; }
@@ -10673,7 +10676,7 @@
       return { data: { step: +ms.toFixed(4) }, text: [`a step of the gnome through Hazel: ${ms.toFixed(3)} ms`] };
     },
   });
-  if (Q.has("test")) window.WorldTest = { gemFound, gem, spriteCache, SPRITES, birdBody, BIRD, bushSprite, drawSprite, strips, drawRabbit, gnomeProfile, RABBIT_FUR, cellWords, digSteps, ITEM, mat, wat, at, WH, WW, BOT, botPlan, dist, botEnter, botStand, botClimb, profile: gnomeProfile, front: gnome, map: () => { minimap(); return map2Cv; }, look: (x, y) => { S.camFix = x == null ? null : { x, y }; draw(); }, paintHouse, paintSmallHouse, squirrelBody, drawVillager, drawVillagerProfile, drawBusy, S, tick: n => { const h = H(); for (let i = 0; i < n; i++) tick(h); draw(); }, draw, near, code, at, mat, wat, fix, bg, stone, shape, surf0, treeMask, digOut, tile: () => T, drawPebbles, PERF, timedDraw: () => timedDraw(), lineCtx, lineScene, paintTall, leafyTree, drawLodge };
+  if (Q.has("test")) window.WorldTest = { holders: () => shareHolders(), gemFound, gem, spriteCache, SPRITES, birdBody, BIRD, bushSprite, drawSprite, strips, drawRabbit, gnomeProfile, RABBIT_FUR, cellWords, digSteps, ITEM, mat, wat, at, WH, WW, BOT, botPlan, dist, botEnter, botStand, botClimb, profile: gnomeProfile, front: gnome, map: () => { minimap(); return map2Cv; }, look: (x, y) => { S.camFix = x == null ? null : { x, y }; draw(); }, paintHouse, paintSmallHouse, squirrelBody, drawVillager, drawVillagerProfile, drawBusy, S, tick: n => { const h = H(); for (let i = 0; i < n; i++) tick(h); draw(); }, draw, near, code, at, mat, wat, fix, bg, stone, shape, surf0, treeMask, digOut, tile: () => T, drawPebbles, PERF, timedDraw: () => timedDraw(), lineCtx, lineScene, paintTall, leafyTree, drawLodge };
   if (Q.has("test")) Object.assign(window.WorldTest, { listen, voiceOf, spoken, hushTalk });
   if (Q.has("test")) Object.assign(window.WorldTest, { PAD, padPoll, padTaught, PAD_USUAL, mountToggle, rideOn, nextRide, tailJS, tailToggle, ridePop, ridePopOpen, ridePick, RIDEPOP });
   if (Q.has("test")) Object.assign(window.WorldTest, { CANVAS, newCanvas, dropCanvas, purgePictures, WATCH, bugReport, IOS });

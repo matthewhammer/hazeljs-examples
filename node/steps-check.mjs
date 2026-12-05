@@ -22,7 +22,7 @@ const BODY = `const log = W0.log, S = W0.S, Q = W0.Q, WW = 40, WH = 30, FX = "FX
   const driftHz = () => W0.drift, DFH = { fn: { leafGo: rec("Hz.leafGo"), blow: rec("Hz.blow", (ls, w) => ls.forEach(l => { l.life += 30; l.y += w; })) } };
   const leafGoJS = rec("leafGoJS", () => S.leaves.push({ life: 0, y: S.frame % 35 })), leavesStepJS = rec("leavesStepJS", (ls, w) => ls.forEach(l => { l.life += 25; l.y += w * 2; }));
   const frogsStep = rec("frogsStep"), folkH = () => W0.folk ? { folk: 1 } : null, bugsHazel = rec("bugsHazel"), bugsJS = rec("bugsJS"), birdsStep = rec("birdsStep");
-  const treePieces = rec("treePieces", () => S.trees.forEach(t => { t.pieces = 3; })), beaversStepJS = rec("beaversStepJS"), fellView = rec("fellView"), BVH = { calls: 0 }, CSH = { calls: 0, fn: null };
+  const treePieces = rec("treePieces", () => S.trees.forEach(t => { t.pieces = 3; })), beaversStepJS = rec("beaversStepJS"), catTreesCheck = () => {}, fellView = rec("fellView"), BVH = { calls: 0 }, CSH = { calls: 0, fn: null };
   const CAVEFX = { lights: [], at: 0 }, CDICE = { buf: "buf", cur: "cur" }, caveLife = rec("caveLife", C => ({ C: C.id, bats: [{ b: C.id }, { b: C.id + 0.5 }], fish: C.id % 2 ? [{ f: C.id }] : [] }));
   const cavesStepJS = rec("cavesStepJS"), diceRefill = rec("diceRefill");
   const STH = { fn: ST, mode: ST ? "act" : "js" }; const stepsHz = () => !!STH.fn;

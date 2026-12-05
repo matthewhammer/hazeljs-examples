@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.442 (2026-12-05)
+
+- **Gnome world: going from the cat level to the flying level no longer crashes the browser** (^ticket(965); Matthew: "switching from cat level to flying level crashed my browser"). With the HUD in Hazel, a level's welcome note (the flying level's) came to Hazel's powerNote with no kind, null, which cannot come in as a String; the compiled part's wrapper then ran it again by the slow way, which copies what it is handed, the page's table and with it the whole world: 10 s, a stack overflow and the heap past 2.7 GB. Now the kind is "" when there is none: in the game, with every part in Hazel, six trips among the cat, flying and dream levels each under 0.13 s, the heap steady near 0.2 GB. Also: the steps check's sandbox has the cat trees' check (0.0.439 broke it), and the blocks check builds each module on its own preamble in any folder (it did only in step/, so the dreams' modules failed there).
+
 ## 0.0.440 (2026-12-05)
 
 - **Gnome world: the dreams' placing in two Hazel modules** (^ticket(977)). make/Dreamland.hz, one module of 38 definitions, built in the browser but overflowed Node's 984 KB stack in the blocks check (GitHub's Hazel library needing more than the laptop's): now the rings and Halloween stay in make/Dreamland.hz and the constellations, the climbable trees and the beds are make/Dreamstars.hz, each building at 600 KB. The same placing, checked the same.
