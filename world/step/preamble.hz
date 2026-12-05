@@ -58,6 +58,9 @@ type DrWorld = (points = Float, ringsGot = Float, jumpBoost = Float, frame = Flo
 type DrRings = (py = Float) in
 type DrSleep = (phase = String, t = Float, x = Float, y = Float, face = Float, kind = String, from = String) in
 type DrNight = (night = Float, jumpBoost = Float) in
+type DrBed = (x0 = Float, x1 = Float, y = Float, kind = String) in
+type DrGnome = (x = Float, y = Float, vx = Float, ground = Bool, climb = Bool, swim = Bool, under = Bool) in
+type DrSleeper = (downHeld = Bool, level = String, quietTravel = Bool, night = Float) in
 type DrChecker = (x = Float, w = Float, up = Float, pts = Float, gone = Bool, back = Float) in
 # (^ticket(936)) a way search's tiles (step/RunWay.hz): the world's arrays, its size, the gnome's digger, its diving gear, whether it can climb trees, and the boulders' tiles #
 type WayTiles = (mat = Bytes, fx = Bytes, bg = Bytes, wat = Floats32, tm = Bytes, ww = Float, wh = Float, tool = Obj(TkOpq), gear = Bool, climber = Bool, rocks = Obj(TkOpq)) in

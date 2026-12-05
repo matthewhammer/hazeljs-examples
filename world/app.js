@@ -1338,7 +1338,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep"] }]);   // (2026-12-05, ^ticket(976))
+      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1385,7 +1385,8 @@
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
     random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
-    zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
+    zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, gnomeFace: () => (S.g && S.g.face) || 1, gnomeTo: (x, y) => { S.g = { ...S.g, x, y, vx: 0, vy: 0 }; },
+    gnomeWake: (x, y, face) => { S.g = { ...S.g, x, y, vx: 0, vy: 0, face }; S.cam.set = false; }, sleepBusy: () => !!(S.faintAt || BOT.on || (S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)), sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
     dreamTo: (from, kind) => { const D = (levelOf(from) || {}).dreams || {}, to = D[kind === "tent" ? "out" : "house"]; return to && levelOf(to) ? to : ""; },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
     coinSound: () => { if (SND && SND.coin) SND.coin(); else if (SND) SND.gem(); },
     rainbowBurst: (x, y, w) => rainbowBurst(x, y, w), jellyGlow: () => { if (S.jelly && S.jelly.on) S.jelly.glowAt = performance.now(); },
@@ -5758,6 +5759,7 @@
   }
   const bedNear = g => { const gx = g.x / 1000, gy = g.y / 1000; return bedsHere().find(B => gx >= B.x0 - 0.3 && gx <= B.x1 + 0.3 && Math.abs(gy - B.y) < 0.6) || null; };
   function sleepTry() {
+    if (takesHz() && TKH.fn.sleepTry && S.g) { S.downHeld = !!S.downHeld; return TKH.fn.sleepTry(FX, S, S.g, bedsHere(), !!S.keys.down, !!(levelOf(S.level) || {}).sleep); }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz sleepTry)
     const g = S.g, down = !!S.keys.down, fresh = down && !S.downHeld; S.downHeld = down;
     if (!fresh || !g || !(levelOf(S.level) || {}).sleep || !g.ground || g.climb || g.swim || g.under || Math.abs(g.vx) > 40 || S.faintAt || BOT.on) return false;
     if ((S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)) return false;
@@ -5794,6 +5796,7 @@
   }
   function forgetDreams() { for (const k of Object.keys(S.away || {})) if ((levelOf(k) || {}).dream) delete S.away[k]; }
   function wokeUp(from, to) {
+    if (takesHz() && TKH.fn.wokeUp && S.sleep && S.g) { TKH.fn.wokeUp(FX, S, S.sleep, !!(levelOf(from) || {}).dream, to, NIGHT); return; }   // (2026-12-05, ^ticket(976): in Hazel, step/Dreams.hz wokeUp)
     S.quietTravel = false; const Z = S.sleep; if (!Z || Z.phase !== "dream" || !(levelOf(from) || {}).dream || S.level !== to || !S.g) return;
     Z.phase = "wake"; Z.t = 0; S.night = NIGHT; S.g = { ...S.g, x: Math.round(Z.x * 1000), y: Math.round(Z.y * 1000), vx: 0, vy: 0, face: Z.face }; S.cam.set = false;
     S.banner = { text: "🌙 Waking up…", t: performance.now() };

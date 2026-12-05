@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.434 (2026-12-05)
+
+- **Gnome world: lying down and waking by Hazel** (^ticket(976)). step/Dreams.hz sleepTry: down pressed afresh, standing still on the ground by a bed, in a level with beds, and not riding, fainted or in a speed run, the gnome lies down in it; wokeUp: back from a dream in the level slept in, the gnome is in the bed as it lay and wakes. Checked against the page's own: 900 frames of walking past beds with every key and state, and every waking case, the same.
+
 ## 0.0.433 (2026-12-05)
 
 - **Gnome world: sleeping by Hazel** (^ticket(976)). step/Dreams.hz sleepStep: lying in a bed, the night falling and the Zs rising, then the dream the bed leads to (a tent's or a house's), or, with none, waking; waking, the night lifting, then the morning, the jumps as high as ever again. Checked against the page's own step: lying down in a tent and in a house, a bed with no dream, waking from a dream, every frame the same.

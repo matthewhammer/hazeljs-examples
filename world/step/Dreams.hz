@@ -125,5 +125,40 @@ let sleepStep : (Obj(TakeFx), Obj(DrNight), Obj(DrSleep), Float, Float, Float, F
   else if ph == "wake" then (let _ <- (field(w, "night") := (use Float in float_max(0, night * (1 - t / wake)))) in
     if (use Float in t >= wake) then (let _ <- call(fx, "sleepOver", ()) in let _ <- (field(w, "night") := 0.) in let _ <- call(fx, "zzzClear", ()) in
       let _ <- (field(w, "jumpBoost") := 0.) in let _ <- call(fx, "banner", "☀️ Good morning!") in pure(())) else pure(()))
-  else pure(())
+  else pure(());
 
+# ---- lying down (the page's sleepTry, bedNear): down pressed afresh, standing still on the ground by a bed, in a level with beds, the gnome lies down in it: the night begins. Its answer: whether it lay down #
+let bedBy : ([Obj(DrBed)], Float, Float) -> Act([Obj(DrBed)]) = fun (bs, gx, gy) ->
+  case bs
+  | [] => pure([])
+  | b :: more => (let x0 <- get(field(b, "x0")) in let x1 <- get(field(b, "x1")) in let y <- get(field(b, "y")) in
+      if (use Float in gx >= x0 - 0.3 && gx <= x1 + 0.3 && fabs(gy - y) < 0.6) then pure([b]) else bedBy(more, gx, gy))
+  end;
+let lieDown : (Obj(TakeFx), Obj(DrSleeper), Obj(DrBed)) -> Act(()) = fun (fx, w, b) ->
+  let x0 <- get(field(b, "x0")) in let x1 <- get(field(b, "x1")) in let y <- get(field(b, "y")) in let kind <- get(field(b, "kind")) in
+  let _ <- (let lv <- get(field(w, "level")) in let face <- call(fx, "gnomeFace", ()) in
+    field(w, "sleep") := obj((phase = "lie", t = 0., from = lv, x = (use Float in (x0 + x1) / 2), y = y, kind = kind, face = face))) in let x = (use Float in (x0 + x1) / 2) in
+  let _ <- call(fx, "gnomeTo", ((use Float in floor(x * 1000 + 0.5)), (use Float in floor(y * 1000 + 0.5)))) in let _ <- call(fx, "zzzClear", ()) in
+  let _ <- call(fx, "banner", (if kind == "tent" then "😴 Snug in the tent: good night…" else "😴 Good night…")) in pure(());
+# Standing still on the ground: not climbing, swimming or under water, hardly moving #
+let stillOn : Obj(DrGnome) -> Act(Bool) = fun g ->
+  let gr <- get(field(g, "ground")) in let cl <- get(field(g, "climb")) in let sw <- get(field(g, "swim")) in let un <- get(field(g, "under")) in let vx <- get(field(g, "vx")) in
+  pure(gr && !cl && !sw && !un && (use Float in fabs(vx) <= 40));
+let sleepTry : (Obj(TakeFx), Obj(DrSleeper), Obj(DrGnome), [Obj(DrBed)], Bool, Bool) -> Act(Bool) = fun (fx, w, g, bs, down, beds) ->
+  let held <- get(field(w, "downHeld")) in let _ <- (field(w, "downHeld") := down) in
+  let still <- stillOn(g) in let busy <- call(fx, "sleepBusy", ()) in
+  if !down || held || !beds || !still || busy then pure(false)
+  else (let x <- get(field(g, "x")) in let y <- get(field(g, "y")) in let found <- bedBy(bs, (use Float in x / 1000), (use Float in y / 1000)) in
+    case found
+    | b :: _ => (let _ <- lieDown(fx, w, b) in pure(true))
+    | [] => pure(false)
+    end);
+# ---- waking from a dream (the page's wokeUp): come back from a dream to the level slept in, the gnome is in the bed as it lay, the night deep, waking #
+let wakeIn : (Obj(TakeFx), Obj(DrSleeper), Obj(DrSleep), Float) -> Act(()) = fun (fx, w, z, night) ->
+  let _ <- (let _ <- (field(z, "phase") := "wake") in let _ <- (field(z, "t") := 0.) in field(w, "night") := night) in
+  let x <- get(field(z, "x")) in let y <- get(field(z, "y")) in let face <- get(field(z, "face")) in
+  let _ <- call(fx, "gnomeWake", ((use Float in floor(x * 1000 + 0.5)), (use Float in floor(y * 1000 + 0.5)), face)) in
+  let _ <- call(fx, "banner", "🌙 Waking up…") in pure(());
+let wokeUp : (Obj(TakeFx), Obj(DrSleeper), Obj(DrSleep), Bool, String, Float) -> Act(()) = fun (fx, w, z, fromDream, to, night) ->
+  let _ <- (field(w, "quietTravel") := false) in let ph <- get(field(z, "phase")) in let lv <- get(field(w, "level")) in
+  if ph == "dream" && fromDream && lv == to then wakeIn(fx, w, z, night) else pure(())

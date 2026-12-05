@@ -19,15 +19,15 @@ const BODY = `const S = { parts: [], confetti: [], beams: [], smoke: [], leaves:
   const words = { push: o => LOG.push(["word", o.t]) }, top = new Int32Array(900).map((_, c) => 100 + Math.round(4 * Math.sin(c / 9)));
   const SND = { gem: () => LOG.push(["snd gem"]) }, popWord = (t, x, y) => LOG.push(["pop", t, x, y]), trophy = k => LOG.push(["trophy", k]);
   const rand = () => 0, dirtyRootsAt = () => {}, dropStones = () => {}, gemFound = () => {}, keep = () => {}, catHeadFound = () => {}, useRide = () => {}, powerNote = () => {}, GEMAIM = {}, BOTH_DIGGERS = {}, travel = to => LOG.push(["travel", to]), rainbowBurst = () => {}, jellyGlow = () => 0, workSet = () => {};
-  const halloweenHere = () => HW, CHECK_BACK = 3600; ${grab(/  const SLEEP_LIE = [^\n]*\n/)} let RINGS = null; const LEVELS = { "1": { sleep: true, dreams: { out: "4", house: "5" } }, "4": { dream: "d" }, "5": { dream: "d" }, "6": { sleep: true, dreams: { out: "9" } } }, levelOf = k => LEVELS[k], ringsHere = () => RINGS.list, hornStab = (k, i) => LOG.push(["horn", k, i]), setTimeout = (f, ms) => { LOG.push(["later", ms]); f(); };
+  const halloweenHere = () => HW, CHECK_BACK = 3600; ${grab(/  const SLEEP_LIE = [^\n]*\n/)} let RINGS = null, BEDS = []; const BOT = { on: false }, bedsHere = () => BEDS; ${grab(/  const bedNear = [^\n]*\n/)} const LEVELS = { "1": { sleep: true, dreams: { out: "4", house: "5" } }, "4": { dream: "d" }, "5": { dream: "d" }, "6": { sleep: true, dreams: { out: "9" } } }, levelOf = k => LEVELS[k], ringsHere = () => RINGS.list, hornStab = (k, i) => LOG.push(["horn", k, i]), setTimeout = (f, ms) => { LOG.push(["later", ms]); f(); };
   ${grab(/  const RAINBOW = [^\n]*\n/)}${grab(/  const JELLY_SILVER = [^\n]*\n/)}
   const takesHz = () => !!TKH;
   ${grab(/  const FX = \{[\s\S]*?\} \};\n/)}
-  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}
-  return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
+  ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}${fn("sleepTry")}${fn("wokeUp")}
+  return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, sleepTry, wokeUp, setBeds: b => { BEDS = b; }, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
 const page = TKH => new Function("TKH", BODY)(TKH);
 const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Dreams.hz", ROOT), "utf8");
-const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep)" });
+const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 let ms = 1; const mrand = () => { ms = (Math.imul(ms, 22695477) + 1) >>> 0; return ms / 4294967296; };
 const mr = Math.random, pn = performance.now; let bad = 0, n = 0;
@@ -80,6 +80,22 @@ for (const [from, kind, phase] of [["1", "tent", "lie"], ["1", "house", "lie"], 
     for (const W of [A, B]) if (W.S.sleep && W.S.sleep.phase !== "dream") { any = true; run(W, P => P.sleepStep(), f + 1, 3000 + f * 16.7); }
     n++; if (differ("sleep " + from + " " + kind + " " + phase + " frame " + f, A, B)) break; if (!any) break; }
   console.log("sleep", from, kind, phase + ":", A.S.sleep ? A.S.sleep.phase : "over", "at night", A.S.night, JSON.stringify(A.LOG.filter(e => e[0] === "travel"))); }
-console.log(n, "steps (sparks, checker clouds, rings and stars, sleeping):", bad ? "DIFFER" : "all the same");
+// ---- 5. lying down: the gnome walking past a tent and a house's bed, down pressed and held and let go, on the ground and not,
+// climbing, swimming, moving fast, on the carpet, fainted; then woken from a dream, or not (the wrong level, not from a dream)
+{ const A = page(null), B = page({ fn: J.value }), mkBeds = () => [{ kind: "tent", x0: 29.6, x1: 31.4, y: 101, tx: 30.5 }, { kind: "house", x0: 44.2, x1: 45.4, y: 98 }];
+  A.setBeds(mkBeds()); B.setBeds(mkBeds()); let lay = 0;
+  for (let f = 0; f < 900 && bad < 3; f++) {
+    const gx = 20 + (f % 300) * 0.1, gy = gx > 40 ? 98 + (f % 5 === 0 ? 0.4 : 0) : 101, down = f % 7 < 3, ground = f % 11 !== 3, climb = f % 13 === 5, vx = f % 17 === 2 ? 60 : 10, carpet = f % 50 === 7, faint = f % 61 === 9 ? 100 : 0;
+    const out = [];
+    for (const W of [A, B]) { W.S.level = "1"; W.S.sleep = null; W.S.faintAt = faint; W.S.carpet = { on: carpet }; W.S.keys = { down }; W.S.g = { x: Math.round(gx * 1000), y: Math.round(gy * 1000), vx, face: f % 2 ? 1 : -1, ground, climb, swim: false, under: false };
+      run(W, P => out.push(P.sleepTry()), f + 1, 6000 + f * 16.7); }
+    n++; if (out[0] !== out[1]) { bad++; console.log("lying down, frame", f, "JS", out[0], "HZ", out[1]); break; } if (out[0]) lay++;
+    if (differ("lying down frame " + f, A, B)) break; }
+  console.log("lying down:", lay, "times of 900 frames");
+  for (const [from, to, level, phase] of [["4", "1", "1", "dream"], ["5", "1", "1", "dream"], ["4", "1", "6", "dream"], ["6", "1", "1", "dream"], ["4", "1", "1", "lie"]]) {
+    for (const W of [A, B]) { W.S.level = level; W.S.quietTravel = true; W.S.night = 0; W.S.cam = { set: true }; W.S.g = { x: 1, y: 2, vx: 3, face: 1 }; W.S.sleep = { phase, t: 9, from: "1", x: 30.5, y: 101, kind: "tent", face: -1 };
+      run(W, P => P.wokeUp(from, to), 1, 7000); }
+    n++; if (differ("waking " + [from, to, level, phase].join(" "), A, B)) break; } }
+console.log(n, "steps (sparks, checker clouds, rings and stars, sleeping, lying down, waking):", bad ? "DIFFER" : "all the same");
 console.log(bad ? "DREAMS-CHECK: DIFFER" : "DREAMS-CHECK: all the same");
 process.exit(bad ? 1 : 0);
