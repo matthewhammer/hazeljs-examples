@@ -20,8 +20,8 @@ const fn = name => { const k = app.indexOf("  function " + name + "("); if (k < 
 const HELPERS = [grab(/const seededR = [^\n]*\n/), grab(/const rgbTexts = new Map\(\)[^\n]*\n/), grab(/const rgbText = [^\n]*\n/), grab(/const rgbaText = [^\n]*\n/)].join("");
 // (the page's cloudArt, run as it is: its canvas the recorder, its cache emptied each time, the sky's Hazel off)
 const P = new Function(`let ctx = null, T = 25, G = null, REPLAY_STRS = []; const CAT_PINK = "#ff6fae"; const TCAP = 56, LINE = false, isCatStyle = () => false, SKYC = { art: new Map() }, SKYH = { mode: "js" }; const dropCanvas = () => {}; const newCanvas = () => ({ getContext: () => G });
-  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${fn("catNightJS")}${fn("catHillJS")}${fn("batSilJS")}${fn("catBushMarksJS")}${fn("catCloudPaintJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
-  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, catNightJS, catHillJS, catBushMarksJS, catCloudPaintJS, setStrs: a => { REPLAY_STRS = a; } };`)();
+  ${HELPERS}${fn("cloudArt")}${fn("drawTentJS")}${fn("drawSleepSignJS")}${grab(/const hueWrap = [^\n]*\n/)}${fn("hslPacked")}${fn("drawRingJS")}${fn("drawRingPopJS")}${fn("starLinesJS")}${fn("starPathJS")}${fn("drawStarJS")}${fn("drawStarPopJS")}${fn("catNightJS")}${fn("catHillJS")}${fn("batSilJS")}${fn("catBushMarksJS")}${fn("catCloudPaintJS")}${fn("catTreeEarsJS")}${grab(/const skyFlashJS = [^\n]*\n[^\n]*\n/)}${fn("replayCalls")}
+  return { setCtx: c => { ctx = c; }, setG: g => { G = g; SKYC.art.clear(); }, setT: t => { T = t; }, cloudArt, skyFlashJS, setBolt: b => { SKYC.bolt = b; }, replayCalls, drawTentJS, drawSleepSignJS, drawRingJS, drawRingPopJS, starLinesJS, drawStarJS, drawStarPopJS, catNightJS, catHillJS, catBushMarksJS, catCloudPaintJS, catTreeEarsJS, setStrs: a => { REPLAY_STRS = a; } };`)();
 // ---- a canvas that writes down every call (replayCalls makes three Path2Ds it does not use here)
 globalThis.Path2D = class { rect() {} };
 const colour = c => { if (typeof c !== "string") return c; let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) c = "#" + m[1] + m[1] + m[2] + m[2] + m[3] + m[3];
@@ -55,7 +55,7 @@ const f32 = log => JSON.stringify(log, (k, v) => (typeof v === "number" ? Math.f
 const pre = fs.readFileSync(new URL("draw/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("draw/Sky.hz", ROOT), "utf8");
 const k0 = app.indexOf("  function preambleFor("); const preambleFor = new Function("return " + app.slice(k0, app.indexOf("\n  }\n", k0) + 4).trim())();
 const t0 = performance.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Sky", text: mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars)" });
 if (!(J && J.ok && J.compiled)) { console.log("Sky.hz did not build:", JSON.stringify({ ok: J && J.ok, compiled: J && J.compiled, reason: J && J.reason, errors: (J && J.errors || []).slice(0, 5) }).slice(0, 2000)); process.exit(1); }
 console.log(`Sky.hz built and compiled in ${(performance.now() - t0).toFixed(0)} ms (Hazel ${Hazel.build || "?"})`);
 let buf = new Float32Array(1 << 12); const at = new Int32Array(1);
@@ -114,6 +114,11 @@ for (let i = 0; i < 80; i++) { const Wp = 120 + i * 7.3, Hp = Math.round(Wp * (0
   const PS = Array.from({ length: n }, (_, q) => { const v = Math.sin(i * 7.1 + q * 3.3) * 1000; const f = v - Math.floor(v); return [Wp * (0.1 + 0.8 * f), base - Hp * (0.2 + 0.4 * ((q * 0.37) % 1)), Hp * (0.06 + 0.2 * f)]; });
   const a = recorder(); P.catCloudPaintJS(a.g, Wp, Hp, base, PS); const b = recorder(); hazel(() => J.value.catCloud(PS.flat(), Wp, Hp, base, buf, at), b); pics++; calls += a.log.length;
   if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++; console.log("DIFFER catCloud", i, q, JSON.stringify(a.log[q]).slice(0, 300), JSON.stringify(b.log[q]).slice(0, 300)); } } }
+// (2026-12-05) the cat level's trees' ears and leaf-pad mounds, leafy and needled, at many sizes
+for (let i = 0; i < 80; i++) { const needles = i % 2 === 1, PG = needles ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"], pk = q => parseInt(PG[q].slice(1), 16);
+  const ear = 10 + i * 0.9, apart = ear * (1.2 + (i % 7) * 0.1), ex = 200 + i * 9.7, ey = 300 - i * 2.3;
+  const a = recorder(); P.catTreeEarsJS(a.g, ex, ey, ear, apart, needles, PG); const b = recorder(); hazel(() => J.value.treeEars(ex, ey, ear, apart, needles ? 1 : 0, pk(0), pk(1), pk(2), buf, at), b); pics++; calls += a.log.length;
+  if (f32(a.log) !== f32(b.log)) { bad++; if (bad <= 3) { let q = 0; while (q < Math.max(a.log.length, b.log.length) && f32([a.log[q]]) === f32([b.log[q]])) q++; console.log("DIFFER treeEars", i, q, JSON.stringify(a.log[q]).slice(0, 300), JSON.stringify(b.log[q]).slice(0, 300)); } } }
 console.log(`${pics} clouds and flashes painted both ways, ${calls} calls: the same as 32-bit floats in all but ${bad}`);
 console.log(bad ? `CLOUDS-CHECK: ${bad} DIFFER` : "CLOUDS-CHECK: all the same");
 process.exitCode = bad ? 1 : 0;

@@ -3447,25 +3447,30 @@
     const ey = y - 0.86 * H + ear * 0.35, ex = at(0.86), G = t.kind === 1 ? "#2f5f3a" : "#3d7a2c";
     // (Matthew, 12-04: "let's connect the leaf-ear things a bit more ... adding more leaf pads under them") each ear stands on a
     // mound of leaf pads running down into the crown, so it grows out of the tree rather than floating over it
-    const pads = [[0, 0.05, 0.62, 0], [-0.42, 0.42, 0.55, 1], [0.38, 0.5, 0.5, 2], [0, 0.85, 0.6, 1], [-0.2, 1.25, 0.55, 0], [0.25, 1.3, 0.5, 2]], PG = t.kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"];
-    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
-      for (const [px, py, pr, k] of pads) { c.fillStyle = PG[k]; c.beginPath(); c.ellipse(bx + sd * px * ear, ey + py * ear, pr * ear * 1.25, pr * ear, sd * 0.3, 0, 7); c.fill(); } }
-    // (2026-12-04, ^ticket(968); M: "ears shouldn't be rigid triangles, they should look like layered leaf pads, or needle pads,
-    // whatever the tree is using elsewhere for its foliage"; "No eyes on trees") each ear its foliage layered up to a point: leaf pads
-    // for a leafy tree, flat tiers of needles for a conifer; no eyes
-    const needles = t.kind === 1;
-    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
-      for (let j = 0; j < 6; j++) { const f = j / 5, px = bx + sd * ear * 0.15 * f, py = ey - ear * 1.3 * f, r = ear * (0.6 - 0.48 * f);
-        c.fillStyle = PG[j % 3]; c.beginPath();
-        if (needles) { c.ellipse(px, py, r * 1.35, r * 0.5, sd * 0.12, 0, 7); c.fill(); c.strokeStyle = PG[(j + 1) % 3]; c.lineWidth = Math.max(1, ear * 0.05);
-          for (let q = -2; q <= 2; q++) { c.beginPath(); c.moveTo(px + q * r * 0.45, py + r * 0.3); c.lineTo(px + q * r * 0.6, py + r * 0.62); c.stroke(); } }
-        else { c.ellipse(px + sd * (j % 2 ? 0.12 : -0.08) * ear, py, r * 1.08, r * 0.82, sd * 0.35 * (j % 2 ? 1 : -1), 0, 7); c.fill(); } } }
+    const PG = t.kind === 1 ? ["#2f5f3a", "#3b7044", "#2a5233"] : ["#3d7a2c", "#4f9a3a", "#356b27"], needles = t.kind === 1;
+    // (2026-12-05: drawn by Hazel, Sky.hz treeEars; catTreeEarsJS its twin)
+    if (!LINE && SKYH.mode !== "js" && SKYH.fn && typeof SKYH.fn.treeEars === "function") { const P = skyPic(), pk = i => parseInt(PG[i].slice(1), 16); hzPaint(c, P, () => SKYH.fn.treeEars(ex, ey, ear, earApart, needles ? 1 : 0, pk(0), pk(1), pk(2), P.buf, P.at)); }
+    else catTreeEarsJS(c, ex, ey, ear, earApart, needles, PG);
     void eyeW; void eyeGap;
     if (t.seed % 3 === 0) { const sd = t.seed % 2 ? 1 : -1; drawWeb(c, x + sd * 0.12 * T * k, y - 0.5 * H, Math.min(1.1 * T, half * 0.45 * T * k), sd, 1, t.seed); }   // (^ticket(970): a cobweb in the fork)
     if (t.seed % 4 === 1 && !t.tall) { const sd = t.seed % 8 < 4 ? 1 : -1, u = Math.max(0.38 * T, Math.min(0.7 * T, half * 0.32 * T * k)), px = at(0.55) + sd * half * 0.5 * T * k, py = y - 0.5 * H;
       c.strokeStyle = "#5e4630"; c.lineWidth = Math.max(2, u * 0.14); c.lineCap = "round"; c.beginPath(); c.moveTo(at(0.55), py + u * 0.25); c.lineTo(px + sd * u * 0.5, py); c.stroke();
       drawOwl(c, px, py, u, t.seed); }
     c.restore();
+  }
+  function catTreeEarsJS(c, ex, ey, ear, earApart, needles, PG) {
+    const pads = [[0, 0.05, 0.62, 0], [-0.42, 0.42, 0.55, 1], [0.38, 0.5, 0.5, 2], [0, 0.85, 0.6, 1], [-0.2, 1.25, 0.55, 0], [0.25, 1.3, 0.5, 2]];
+    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
+      for (const [px, py, pr, k] of pads) { c.fillStyle = PG[k]; c.beginPath(); c.ellipse(bx + sd * px * ear, ey + py * ear, pr * ear * 1.25, pr * ear, sd * 0.3, 0, 7); c.fill(); } }
+    // (2026-12-04, ^ticket(968); M: "ears shouldn't be rigid triangles, they should look like layered leaf pads, or needle pads,
+    // whatever the tree is using elsewhere for its foliage"; "No eyes on trees") each ear its foliage layered up to a point: leaf pads
+    // for a leafy tree, flat tiers of needles for a conifer; no eyes
+    for (const sd of [-1, 1]) { const bx = ex + sd * earApart;
+      for (let j = 0; j < 6; j++) { const f = j / 5, px = bx + sd * ear * 0.15 * f, py = ey - ear * 1.3 * f, r = ear * (0.6 - 0.48 * f);
+        c.fillStyle = PG[j % 3]; c.beginPath();
+        if (needles) { c.ellipse(px, py, r * 1.35, r * 0.5, sd * 0.12, 0, 7); c.fill(); c.strokeStyle = PG[(j + 1) % 3]; c.lineWidth = Math.max(1, ear * 0.05);
+          for (let q = -2; q <= 2; q++) { c.beginPath(); c.moveTo(px + q * r * 0.45, py + r * 0.3); c.lineTo(px + q * r * 0.6, py + r * 0.62); c.stroke(); } }
+        else { c.ellipse(px + sd * (j % 2 ? 0.12 : -0.08) * ear, py, r * 1.08, r * 0.82, sd * 0.35 * (j % 2 ? 1 : -1), 0, 7); c.fill(); } } }
   }
   // (2026-12-04, ^ticket(971); M: "There are owls. They are not cat owls. They are great horned owls. They hoot and make noises") a
   // great horned owl perched at (x, y), u its height: its brown barred body, the white bib at its throat, the rusty facial disc, the
@@ -7154,7 +7159,7 @@
     try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud)" }); }
+    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, bushMarks = Sky.bushMarks, catCloud = Sky.catCloud, treeEars = Sky.treeEars)" }); }
     catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
     SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
     if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
