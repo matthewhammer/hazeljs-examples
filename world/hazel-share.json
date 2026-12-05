@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.453",
- "base": 345488,
+ "version": "0.0.454",
+ "base": 357763,
  "baseBy": {
-  "glue": 193723,
+  "glue": 206608,
   "checks": 41114,
   "machinery": 15870,
   "files": 10033,
@@ -12,7 +12,6 @@
   "helpers": 3443,
   "input:browser": 6402,
   "sound:browser": 3343,
-  "update": 610,
   "menus:browser": 9327,
   "page": 1272,
   "update:browser": 2857,
@@ -94,43 +93,43 @@
   "drift": {
    "label": "the world's drift: trees growing, beavers easing, smoke, sparks, leaves, the camera",
    "hazel": 5951,
-   "js": 1576,
+   "js": 1285,
    "cat": "update"
   },
   "make": {
    "label": "the ground as the world is made: land, places under it, rivers, stones, gems, boulders, slopes, caverns, water, villages' tiles, where the trees can be climbed, the coins, cat head gems and rainbow clouds a level places, the power ups and hearts in the villages and tree houses",
    "hazel": 116159,
-   "js": 55044,
+   "js": 51239,
    "cat": "making"
   },
   "frogs": {
    "label": "the frogs', wild bunnies', villagers' and water birds' minds, writing them in place",
    "hazel": 25616,
-   "js": 5132,
+   "js": 4909,
    "cat": "update"
   },
   "effects": {
    "label": "the update's steps with effects, by call: a tile dug, things picked up",
    "hazel": 14321,
-   "js": 4930,
+   "js": 4205,
    "cat": "update"
   },
   "bot": {
    "label": "the speed run's bot: its headway, its steering, the dig's count and its chunks, its search over the whole world",
    "hazel": 18489,
-   "js": 8941,
+   "js": 7865,
    "cat": "bot"
   },
   "minimap": {
    "label": "the map of the whole world",
    "hazel": 9021,
-   "js": 5238,
+   "js": 4991,
    "cat": "hud"
   },
   "talk": {
    "label": "a villager's words, and its voice's pitch and rate",
    "hazel": 4019,
-   "js": 3681,
+   "js": 3165,
    "cat": "hud"
   },
   "items": {
@@ -189,8 +188,8 @@
   },
   "drive": {
    "label": "the gnome's step: the keys as a pad, the rules run for the gnome, the jellyfish, the carpet and Clover, the answer put back",
-   "hazel": 17793,
-   "js": 5751,
+   "hazel": 21831,
+   "js": 7231,
    "cat": "update"
   },
   "mount": {
@@ -322,13 +321,13 @@
   "takes": {
    "label": "the coins, rainbow clouds, vortex and hearts a step takes, a fallen tree's limbs, and the party",
    "hazel": 31586,
-   "js": 16235,
+   "js": 13454,
    "cat": "update"
   },
   "sky": {
    "label": "the sky",
    "hazel": 35636,
-   "js": 25918,
+   "js": 25125,
    "cat": "drawing"
   },
   "ground": {
@@ -418,13 +417,13 @@
   "bits": {
    "label": "boulders, hearts, bits",
    "hazel": 23531,
-   "js": 16614,
+   "js": 13982,
    "cat": "drawing"
   },
   "magic": {
    "label": "coins and rainbows",
    "hazel": 44113,
-   "js": 28128,
+   "js": 27920,
    "cat": "drawing"
   },
   "caves": {
@@ -484,7 +483,7 @@
   "trees": {
    "label": "the trees’ and bushes’ pictures, the great trees’ among them",
    "hazel": 60864,
-   "js": 27675,
+   "js": 27499,
    "cat": "drawing"
   },
   "things": {
