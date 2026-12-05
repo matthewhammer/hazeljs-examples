@@ -1,0 +1,64 @@
+# The dreams' and the cat level's things placed, in Hazel (2026-12-05, ^ticket(977); Matthew: "okay -- let's do them", of the making's leftovers): the page's ringsHere's groups of rings, its placeRings, its halloweenHere's jack-o'-lanterns and checker clouds, each a new object pushed onto the page's own list (fetched by a host call: an array handed in would be a copy). The world's seeded numbers as the page's seededR makes them, its long constant (kk) handed in, as Hazel cannot write it; the land's rows by the page's topAt #
+let rndS : (Float, Float, Float) -> Float = fun (sd, i, kk) -> use Float in (let v = sin(sd * 71.3 + i * 13.7) * kk in v - floor(v));
+let topOf : (Obj(TakeFx), Float) -> Act(Float) = fun (fx, c) -> call(fx, "topAt", c);
+# Air, dry, inside the world (the page's inside, mat, wat): is a ring or a lantern's tile open #
+let openAt : (Bytes, Floats32, Float, Float, Float, Float) -> Act(Bool) = fun (mat, wat, ww, wh, c, r) ->
+  if (use Float in c < 0 || c >= ww || r < 0 || r >= wh) then pure(false) else
+    (let i = int_of_float(use Float in r * ww + c) in let m <- mat[i] in let w <- wat[i] in pure(m == 0 && (use Float in w < 0.5)));
+# ---- a dream's groups of rings: every 18 to 31 columns, 5 or 7 rings, from the land at its start #
+let groupsFrom : (Obj(TakeFx), Float, Float, Float, Float) -> Act(()) = fun (fx, sd, kk, ww, c) ->
+  if (use Float in c < ww - 22) then (let n = (if (use Float in rndS(sd, c + 1, kk) < 0.5) then 7. else 5.) in let base <- topOf(fx, c) in
+    let _ <- call(fx, "groupAdd", (c, (use Float in c + n * 1.15), n, base)) in groupsFrom(fx, sd, kk, ww, (use Float in c + 18 + floor(rndS(sd, c, kk) * 14)))) else pure(());
+let ringGroups : (Obj(TakeFx), Float, Float, Float) -> Act(()) = fun (fx, seed, kk, ww) -> let _ <- groupsFrom(fx, (use Float in seed * 31 + 7), kk, ww, 22.) in pure(());
+# ---- the rings along each group's arc, as high as the gnome jumps (hh), about a tile apart however high it goes: the arc walked in 240 steps, its length summed, the rings set at equal lengths along it #
+let arcX : (DlGroup, Float, Float) -> Float = fun (g, w, t) -> use Float in g.c + 0.5 + t * w;
+let arcY : (DlGroup, Float, Float) -> Float = fun (g, hh, t) -> use Float in g.base - 0.55 - hh * 4 * t * (1 - t);
+let lens : (DlGroup, Float, Float, Float, Float, Float) -> [Float] = fun (g, w, hh, j, s, n) -> use Float in
+  if j > n then [] else (let x0 = arcX(g, w, (j - 1) / n) in let y0 = arcY(g, hh, (j - 1) / n) in let x1 = arcX(g, w, j / n) in let y1 = arcY(g, hh, j / n) in
+    let s2 = s + sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) in s2 :: lens(g, w, hh, j + 1, s2, n));
+let lastOf : [Float] -> Float = fun xs -> case xs | [x] => x | _ :: more => lastOf(more) | [] => 0. end;
+# Along the summed lengths (ls, from the j-th), past those shorter than want #
+let walkTo : ([Float], Float, Float, Float) -> ([Float], Float) = fun (ls, j, want, n) -> use Float in
+  case ls | _ :: l1 :: more => (if j < n && l1 < want then walkTo(l1 :: more, j + 1, want, n) else (ls, j)) | _ => (ls, j) end;
+let ringAt : (Obj(TakeFx), Bytes, Floats32, Float, Float, DlGroup, Obj(DlGroup), Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, mat, wat, ww, wh, g, go, w, hh, i, m, x, y, tiny) ->
+  let cx = (use Float in floor(x)) in let r = (use Float in floor(y)) in
+  let opn <- (if (use Float in r < 0) then pure(use Float in cx >= 0 && cx < ww) else openAt(mat, wat, ww, wh, cx, r)) in
+  let k <- call(fx, "ringsN", ()) in let rs <- call(fx, "ringsNew", ()) in
+  let _ <- (if (use Float in i == 0) then field(go, "from") := k else pure(())) in
+  let _ <- call(rs, "push", obj((c = g.c, i = i, n = m, base = g.base, x = x, y = y, k = k, taken = false, at = 0., hidden = !opn))) in pure(());
+let ringsAlong : (Obj(TakeFx), Bytes, Floats32, Float, Float, DlGroup, Obj(DlGroup), Float, Float, [Float], Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, mat, wat, ww, wh, g, go, w, hh, ls, j, i, m, el, n, tiny) ->
+  if (use Float in i >= m) then pure(()) else
+    (let want = (use Float in el * i / (m - 1)) in let (lz, jj) = walkTo(ls, j, want, n) in
+      let f = (case lz | l0 :: l1 :: _ => (if (use Float in jj < n) then (use Float in (want - l0) / float_max(tiny, l1 - l0)) else 0.) | _ => 0. end) in
+      let t = (use Float in float_min(1, (jj + f) / n)) in
+      let _ <- ringAt(fx, mat, wat, ww, wh, g, go, w, hh, i, m, arcX(g, w, t), arcY(g, hh, t), tiny) in
+      ringsAlong(fx, mat, wat, ww, wh, g, go, w, hh, lz, jj, (use Float in i + 1), m, el, n, tiny));
+let pow2 : Float -> Float = fun n -> use Float in if n < 1 then 1 else 2 * pow2(n - 1);
+let ringsAll : (Obj(TakeFx), [Obj(DlGroup)], Float, Float, Float, Bytes, Floats32, Float) -> Act(()) = fun (fx, gs, hh, ww, wh, mat, wat, tiny) ->
+  case gs
+  | [] => pure(())
+  | go :: more => (let c <- get(field(go, "c")) in let n <- get(field(go, "n")) in let base <- get(field(go, "base")) in
+      let g = (c = c, n = n, base = base, from = 0., to = 0.) in let w = (use Float in (n - 1) * 1.15) in
+      let ls = 0. :: lens(g, w, hh, 1., 0., 240.) in let el = lastOf(ls) in
+      let _ <- ringsAlong(fx, mat, wat, ww, wh, g, go, w, hh, ls, 0., 0., (use Float in float_max(n, ceil(el / 1) + 1)), el, 240., tiny) in
+      let k <- call(fx, "ringsN", ()) in let _ <- (field(go, "to") := k) in
+      ringsAll(fx, more, hh, ww, wh, mat, wat, tiny))
+  end;
+# The rings of every group: the groups, the gnome's jump's height (jumpUp) and how many times doubled (boost), the world, a tiny number (1e-9, handed in) #
+let ringsPlace : (Obj(TakeFx), [Obj(DlGroup)], Float, Float, Float, Float, Bytes, Floats32, Float) -> Act(()) = fun (fx, gs, jumpUp, boost, ww, wh, mat, wat, tiny) ->
+  let _ <- ringsAll(fx, gs, (use Float in jumpUp * pow2(boost)), ww, wh, mat, wat, tiny) in pure(());
+# ---- the cat level's Halloween: a jack-o'-lantern every 11 to 24 columns on dry land; a checker cloud every 22 to 40, by turns high over the trees and low over the ground, the finer its checks the more it is worth #
+let lanternsFrom : (Obj(TakeFx), Bytes, Floats32, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, mat, wat, ww, wh, sd, kk, c) ->
+  if (use Float in c < ww - 14) then (let r <- topOf(fx, c) in let opn <- openAt(mat, wat, ww, wh, c, (use Float in r - 1)) in
+    let _ <- (if opn then (let k <- call(fx, "hwLanternsN", ()) in let ls <- call(fx, "hwLanterns", ()) in let _ <- call(ls, "push", obj((c = c, k = k))) in pure(())) else pure(())) in
+    lanternsFrom(fx, mat, wat, ww, wh, sd, kk, (use Float in c + 11 + floor(rndS(sd, c, kk) * 14)))) else pure(());
+let checkersFrom : (Obj(TakeFx), Float, Float, Float, Float, Float) -> Act(()) = fun (fx, ww, sd, kk, c, k) ->
+  if (use Float in c < ww - 30) then (let si = (use Float in floor(rndS(sd, c + 9, kk) * 3)) in let high = (use Float in k - floor(k / 2) * 2 == 1) in
+    let wi = (use Float in floor(rndS(sd, c + 21, kk) * 3)) in
+    let qs <- call(fx, "hwCheckers", ()) in
+    let _ <- call(qs, "push", obj((x = (use Float in c + 0.5), up = (if high then (use Float in 13 + floor(rndS(sd, c + 13, kk) * 12)) else (use Float in 4 + floor(rndS(sd, c + 17, kk) * 3))),
+      w = (if (use Float in wi == 0) then 3. else if (use Float in wi == 1) then 4.5 else 6.), ck = (if (use Float in si == 0) then 0.5 else if (use Float in si == 1) then 0.34 else 0.22),
+      pts = (if (use Float in si == 0) then 50. else if (use Float in si == 1) then 100. else 200.), gone = false, back = 0., k = k))) in
+    checkersFrom(fx, ww, sd, kk, (use Float in c + 22 + floor(rndS(sd, c + 5, kk) * 18)), (use Float in k + 1))) else pure(());
+let halloween : (Obj(TakeFx), Float, Float, Float, Float, Bytes, Floats32) -> Act(()) = fun (fx, seed, kk, ww, wh, mat, wat) ->
+  let sd = (use Float in seed * 17 + 3) in let _ <- lanternsFrom(fx, mat, wat, ww, wh, sd, kk, 14.) in let _ <- checkersFrom(fx, ww, sd, kk, 30., 0.) in pure(())

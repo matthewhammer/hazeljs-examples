@@ -1289,6 +1289,7 @@
       { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
       { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)", trim: true, needs: ["great2", "villageA", "villageB", "pods"] },
       { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
+      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween"] },   // (2026-12-05, ^ticket(977))
       { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
       { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
   }
@@ -1385,6 +1386,7 @@
     gnomeChange: (gear, tool, kit, pack) => { const g = S.g, ch = {}; if (gear !== !!g.gear) ch.gear = gear; if (tool !== (g.tool | 0)) ch.tool = tool; if (kit !== (g.kit | 0)) ch.kit = kit; if (pack !== !!g.climbPack) ch.climbPack = pack; if (Object.keys(ch).length) S.g = { ...S.g, ...ch }; },
     banner: t => { S.banner = { text: t, t: performance.now() }; }, travelVortex: () => travel(S.vortex.to), now: () => performance.now(),
     random: () => Math.random(), partsN: () => S.parts.length, lineMode: () => !!LINE, topAt: x => top[Math.floor(x)], trophy: k => trophy(k), hwPops: () => (halloweenHere() || { pops: [] }).pops, hornStab: (k, i) => hornStab(k, i), hornLater: (k, i, ms) => { setTimeout(() => hornStab(k, i), ms); },
+    groupAdd: (c, e, n, base) => RG_NEW.push({ c, end: e, n, base, from: 0, to: 0 }), ringsNew: () => RINGS_NEW, ringsN: () => RINGS_NEW.length, hwLanterns: () => HW.lanterns, hwLanternsN: () => HW.lanterns.length, hwCheckers: () => HW.checkers,   // (^ticket(977): make/Dreamland.hz's)
     zzzAdd: (x, y, t) => { S.zzz = [...(S.zzz || []).slice(-5), { x, y, t }]; }, zzzClear: () => { S.zzz = []; }, gnomeFace: () => (S.g && S.g.face) || 1, gnomeTo: (x, y) => { S.g = { ...S.g, x, y, vx: 0, vy: 0 }; },
     gnomeWake: (x, y, face) => { S.g = { ...S.g, x, y, vx: 0, vy: 0, face }; S.cam.set = false; }, sleepBusy: () => !!(S.faintAt || BOT.on || (S.ride && S.ride.on) || (S.carpet && S.carpet.on) || (S.jelly && S.jelly.on)), sleepOver: () => { S.sleep = null; }, travelTo: to => travel(to),
     dreamTo: (from, kind) => { const D = (levelOf(from) || {}).dreams || {}, to = D[kind === "tent" ? "out" : "house"]; return to && levelOf(to) ? to : ""; },   // (2026-12-05, ^ticket(976): step/Dreams.hz's)
@@ -5990,7 +5992,8 @@
     const boost = S.jumpBoost | 0;
     if (RINGS.level === S.level && RINGS.seed === S.seed && RINGS.top === top[100]) { if (RINGS.boost !== boost) placeRings(boost); return RINGS.list; }
     const R = seededR(S.seed * 31 + 7), list = [], groups = []; let k = 0;
-    for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
+    if (makeHz() && MKH.fn.ringGroups) { RG_NEW = groups; try { MKH.fn.ringGroups(FX, S.seed, 43758.5453, WW); } finally { RG_NEW = null; } }   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz ringGroups)
+    else for (let c = 22; c < WW - 22; c += 18 + Math.floor(R(c) * 14)) {
       const n = R(c + 1) < 0.5 ? 7 : 5, base = top[c]; groups.push({ c, end: c + n * 1.15, n, base }); }
     const stars = starsOf(groups); RINGS = { level: S.level, seed: S.seed, top: top[100], list, groups, stars, allStars: stars.flatMap(K => K.stars), boost: -1, py: NaN }; placeRings(boost); return RINGS.list;
   }
@@ -6001,11 +6004,13 @@
   const JUMP_UP = 1.9;
   // (Matthew: "they are hard when they get really big and spaced out --- add more rings in between, so we can trace them") as many
   // rings along each arc as keep them about a tile apart, however high it goes; an arc made again is a fresh one, every ring in it new
+  let RG_NEW = null, RINGS_NEW = null;
   function placeRings(boost) {
+    if (makeHz() && MKH.fn.ringsPlace) { const list = RINGS_NEW = []; try { MKH.fn.ringsPlace(FX, RINGS.groups, JUMP_UP, boost, WW, WH, mat, wat, 1e-9); } finally { RINGS_NEW = null; } RINGS.list = list; RINGS.boost = boost; return; }   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz ringsPlace)
     const H = JUMP_UP * Math.pow(2, boost), list = []; let k = 0;
     for (const G of RINGS.groups) { const w = (G.n - 1) * 1.15, P = t => [G.c + 0.5 + t * w, G.base - 0.55 - H * 4 * t * (1 - t)];
       // (the arc walked in small steps, its length summed, and the rings set at equal lengths along it: no wider gaps where it is steep)
-      const N = 240, len = [0]; for (let j = 1; j <= N; j++) { const [x0, y0] = P((j - 1) / N), [x1, y1] = P(j / N); len.push(len[j - 1] + Math.hypot(x1 - x0, y1 - y0)); }
+      const N = 240, len = [0]; for (let j = 1; j <= N; j++) { const [x0, y0] = P((j - 1) / N), [x1, y1] = P(j / N); len.push(len[j - 1] + hyp(x1 - x0, y1 - y0)); }   // (hyp, not Math.hypot, which can differ from Hazel's sqrt in the last bit)
       const L = len[N], m = Math.max(G.n, Math.ceil(L / 1.0) + 1); let j = 0;
       for (let i = 0; i < m; i++) { const want = L * i / (m - 1); while (j < N && len[j + 1] < want) j++;
         const f = j < N ? (want - len[j]) / Math.max(1e-9, len[j + 1] - len[j]) : 0, [x, y] = P(Math.min(1, (j + f) / N)), cx = Math.floor(x), r = Math.floor(y);
@@ -6072,6 +6077,7 @@
     if (!isCatStyle()) return null; const key = S.level + ":" + S.seed;
     if (HW.key === key) return HW;
     const R = seededR(S.seed * 17 + 3), L = [], C = []; HW.key = key; HW.pops = [];
+    if (makeHz() && MKH.fn.halloween) { HW.lanterns = []; HW.checkers = []; MKH.fn.halloween(FX, S.seed, 43758.5453, WW, WH, mat, wat); return HW; }   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz halloween)
     // (M: "We want to disperse jackolaterns that are glowing with cat-faced carvings on them") one every 11 to 24 columns, on the land
     for (let c = 14; c < WW - 14; c += 11 + Math.floor(R(c) * 14)) { const r = top[c]; if (!inside(c, r - 1) || wat[at(c, r - 1)] >= 0.5 || mat[at(c, r - 1)] !== AIR) continue; L.push({ c, k: L.length }); }
     // (M: "black and pink checkerboard pattern. Different sized checkers are different scores. Place high and low; cats can jump from

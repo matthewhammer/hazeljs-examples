@@ -1,0 +1,3 @@
+# The dreams' and the cat level's places' own types (make/Dreamland.hz, ^ticket(977); a preamble of its own). The page's effects; a group of rings along an arc (its column, its rings' count, the land's row at its start; where its rings begin and end in the list, written here) #
+type TakeFx = (fx = Bool) in
+type DlGroup = (c = Float, n = Float, base = Float, from = Float, to = Float) in

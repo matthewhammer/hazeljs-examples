@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.436 (2026-12-05)
+
+- **Gnome world: the dreams' rings and the cat level's Halloween placed by Hazel** (^ticket(977), the making's leftovers). A new module in the making part, make/Dreamland.hz, with a preamble of its own: a dream's groups of rings, the rings along each group's arc (walked in 240 steps, its length summed, the rings set a tile apart, as high as the gnome jumps), and the cat level's jack-o'-lanterns and checker clouds, each a new object on the page's own lists. Checked in Node against the page's own (node/dreamland-check.mjs, a new CI job): 8 worlds, every doubling of the jump, 54,582 rings and 605 lanterns and clouds, every number the same. The page's arc now sums its lengths with a square root, as Hazel does, not Math.hypot, which can differ in the last bit.
+
 ## 0.0.435 (2026-12-05)
 
 - **Gnome world: the dreams' step has types of its own** (^ticket(976)). 0.0.432 to 0.0.434 added the dreams' types to the preamble every step module shares, and that pushed step/Drift.hz (the drifting bits) past a browser's stack: in the game, Hazel's drift could not build (the world run and the parts compiled ahead of time failed). Now step/Dreams.hz has its own preamble, step/dreams-preamble.hz, as the party's and the fallen trees' do, and the shared one is as it was.
