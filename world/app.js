@@ -1338,7 +1338,7 @@
     return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
       { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
       { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
+      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.435 (2026-12-05)
+
+- **Gnome world: the dreams' step has types of its own** (^ticket(976)). 0.0.432 to 0.0.434 added the dreams' types to the preamble every step module shares, and that pushed step/Drift.hz (the drifting bits) past a browser's stack: in the game, Hazel's drift could not build (the world run and the parts compiled ahead of time failed). Now step/Dreams.hz has its own preamble, step/dreams-preamble.hz, as the party's and the fallen trees' do, and the shared one is as it was.
+
 ## 0.0.434 (2026-12-05)
 
 - **Gnome world: lying down and waking by Hazel** (^ticket(976)). step/Dreams.hz sleepTry: down pressed afresh, standing still on the ground by a bed, in a level with beds, and not riding, fainted or in a speed run, the gnome lies down in it; wokeUp: back from a dream in the level slept in, the gnome is in the bed as it lay and wakes. Checked against the page's own: 900 frames of walking past beds with every key and state, and every waking case, the same.

@@ -26,7 +26,7 @@ const BODY = `const S = { parts: [], confetti: [], beams: [], smoke: [], leaves:
   ${fn("checkersStep")}${fn("celebrate")}${fn("ringsStep")}${fn("sleepStep")}${fn("sleepTry")}${fn("wokeUp")}
   return { S, LOG, checkersStep, celebrate, ringsStep, sleepStep, sleepTry, wokeUp, setBeds: b => { BEDS = b; }, setHW: h => { HW = h; }, setRINGS: r => { RINGS = r; } };`;
 const page = TKH => new Function("TKH", BODY)(TKH);
-const pre = fs.readFileSync(new URL("step/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Dreams.hz", ROOT), "utf8");
+const pre = fs.readFileSync(new URL("step/dreams-preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("step/Dreams.hz", ROOT), "utf8");
 const J = Hazel.jitProgram({ preamble: pre, modules: [{ name: "Dreams", text: mod }], tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp)" });
 if (!J || !J.ok || !J.compiled) { console.log("not compiled:", JSON.stringify(J, (k, v) => typeof v === "function" ? "fn" : v).slice(0, 3000)); process.exit(1); }
 let ms = 1; const mrand = () => { ms = (Math.imul(ms, 22695477) + 1) >>> 0; return ms / 4294967296; };

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/step/Dreams.hz", "world/step/preamble.hz", "world/app.js", "node/dreams-check.mjs", ".github/workflows/dreams-check.yml"]
+    paths: ["world/step/Dreams.hz", "world/step/dreams-preamble.hz", "world/app.js", "node/dreams-check.mjs", ".github/workflows/dreams-check.yml"]
 jobs:
   dreams:
     runs-on: ubuntu-latest

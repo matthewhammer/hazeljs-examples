@@ -1,0 +1,14 @@
+# The dreams' and the cat level's own types (step/Dreams.hz, ^ticket(976); a preamble of its own, so the takes' stays as it was: adding these to it pushed step/Drift.hz past a browser's stack, 0.0.432). The page's effects; a ring, a group of rings along an arc, a star, a constellation, the world's tallies, the rings' record (where the gnome was last step), a sleep, the night, a bed, the gnome, the sleeper's world, a checker cloud #
+type TakeFx = (fx = Bool) in
+type DrRing = (x = Float, y = Float, taken = Bool, hidden = Bool, at = Float) in
+type DrGroup = (c = Float, from = Float, to = Float) in
+type DrStar = (x = Float, y = Float, j = Float, taken = Bool, at = Float) in
+type DrConst = (k = Float, done = Bool, at = Float, n = Float, title = String) in
+type DrWorld = (points = Float, ringsGot = Float, jumpBoost = Float, frame = Float) in
+type DrRings = (py = Float) in
+type DrSleep = (phase = String, t = Float, x = Float, y = Float, face = Float, kind = String, from = String) in
+type DrNight = (night = Float, jumpBoost = Float) in
+type DrBed = (x0 = Float, x1 = Float, y = Float, kind = String) in
+type DrGnome = (x = Float, y = Float, vx = Float, ground = Bool, climb = Bool, swim = Bool, under = Bool) in
+type DrSleeper = (downHeld = Bool, level = String, quietTravel = Bool, night = Float) in
+type DrChecker = (x = Float, w = Float, up = Float, pts = Float, gone = Bool, back = Float) in
