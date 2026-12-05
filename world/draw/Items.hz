@@ -44,27 +44,30 @@ let carrot : (ItemCtx, Float) -> Act(()) = fun (c, s) ->
   let _ <- ss(c, "rgba(124,45,18,0.6)") in let _ <- k0(c, "beginPath") in let _ <- groove(c, s, neg(0.08)) in let _ <- groove(c, s, 0.04) in let _ <- groove(c, s, 0.16) in k0(c, "stroke");
 let shoe : (ItemCtx, Float, Float, Float, String) -> Act(()) = fun (c, s, ox, oy, col) ->
   let sx = fun v -> (use Float in (ox + v) * s) in let sy = fun v -> (use Float in (oy + v) * s) in
-  let _ <- fs(c, col) in let _ <- k0(c, "beginPath") in let _ <- mv(c, sx(neg(0.32)), sy(0.12)) in let _ <- ln(c, sx(neg(0.31)), sy(neg(0.1))) in let _ <- qd(c, sx(neg(0.24)), sy(neg(0.19)), sx(neg(0.12)), sy(neg(0.15))) in let _ <- ln(c, sx(0.04), sy(neg(0.06))) in
+  let _ <- (let _ <- fs(c, col) in let _ <- k0(c, "beginPath") in let _ <- mv(c, sx(neg(0.32)), sy(0.12)) in let _ <- ln(c, sx(neg(0.31)), sy(neg(0.1))) in let _ <- qd(c, sx(neg(0.24)), sy(neg(0.19)), sx(neg(0.12)), sy(neg(0.15))) in let _ <- ln(c, sx(0.04), sy(neg(0.06))) in
   let _ <- qd(c, sx(0.24), sy(neg(0.05)), sx(0.33), sy(0.06)) in let _ <- ln(c, sx(0.34), sy(0.12)) in let _ <- k0(c, "closePath") in let _ <- fillStroke(c) in
-  let _ <- fs(c, "#f8fafc") in let _ <- k0(c, "beginPath") in let _ <- rr(c, sx(neg(0.35)), sy(0.09), (use Float in 0.71 * s), (use Float in 0.09 * s), (use Float in 0.04 * s)) in let _ <- fillStroke(c) in
+  let _ <- fs(c, "#f8fafc") in let _ <- k0(c, "beginPath") in let _ <- rr(c, sx(neg(0.35)), sy(0.09), (use Float in 0.71 * s), (use Float in 0.09 * s), (use Float in 0.04 * s)) in
+    fillStroke(c)) in
   let _ <- ss(c, "#f8fafc") in let _ <- lw(c, (use Float in float_max(1, s / 18))) in let _ <- k0(c, "beginPath") in let _ <- mv(c, sx(neg(0.22)), sy(0.04)) in let _ <- qd(c, sx(neg(0.02)), sy(0.03), sx(0.14), sy(neg(0.03))) in let _ <- k0(c, "stroke") in
   let _ <- lw(c, (use Float in float_max(1, s / 30))) in let _ <- k0(c, "beginPath") in
   let lace = fun k -> (let _ <- mv(c, sx((use Float in neg(0.11) + k * 0.05)), sy((use Float in neg(0.15) + k * 0.035))) in ln(c, sx((use Float in neg(0.06) + k * 0.05)), sy((use Float in neg(0.1) + k * 0.035)))) in
   let _ <- lace(0.) in let _ <- lace(1.) in let _ <- lace(2.) in let _ <- k0(c, "stroke") in ink(c, s);
 let flipper : (ItemCtx, Float, Float, Float) -> Act(()) = fun (c, s, ox, rot) ->
-  let _ <- k0(c, "save") in let _ <- call(c, "translate", ((use Float in ox * s), 0.)) in let _ <- call(c, "rotate", rot) in
+  let _ <- (let _ <- k0(c, "save") in let _ <- call(c, "translate", ((use Float in ox * s), 0.)) in let _ <- call(c, "rotate", rot) in
   let _ <- fs(c, "#14b8a6") in let _ <- k0(c, "beginPath") in let _ <- mv(c, (use Float in neg(0.08) * s), (use Float in neg(0.24) * s)) in let _ <- ln(c, (use Float in 0.08 * s), (use Float in neg(0.24) * s)) in let _ <- ln(c, (use Float in 0.17 * s), (use Float in 0.32 * s)) in
   let _ <- qd(c, 0., (use Float in 0.4 * s), (use Float in neg(0.17) * s), (use Float in 0.32 * s)) in let _ <- k0(c, "closePath") in let _ <- fillStroke(c) in
-  let _ <- fs(c, "#0f766e") in let _ <- k0(c, "beginPath") in let _ <- rr(c, (use Float in neg(0.09) * s), (use Float in neg(0.36) * s), (use Float in 0.18 * s), (use Float in 0.2 * s), (use Float in 0.07 * s)) in let _ <- fillStroke(c) in
+  let _ <- fs(c, "#0f766e") in let _ <- k0(c, "beginPath") in let _ <- rr(c, (use Float in neg(0.09) * s), (use Float in neg(0.36) * s), (use Float in 0.18 * s), (use Float in 0.2 * s), (use Float in 0.07 * s)) in
+    fillStroke(c)) in
   let _ <- ss(c, "rgba(255,255,255,0.6)") in let _ <- lw(c, (use Float in float_max(1, s / 40))) in let _ <- k0(c, "beginPath") in
   let rib = fun k -> (let _ <- mv(c, 0., (use Float in neg(0.12) * s)) in ln(c, (use Float in k * s), (use Float in 0.33 * s))) in
   let _ <- rib(neg(0.1)) in let _ <- rib(0.) in let _ <- rib(0.1) in let _ <- k0(c, "stroke") in
   let _ <- k0(c, "restore") in ink(c, s);
 let climber : (ItemCtx, Float, Float) -> Act(()) = fun (c, s, pi) ->
-  let _ <- fs(c, "#1d4ed8") in let _ <- k0(c, "beginPath") in let _ <- rr(c, (use Float in neg(0.25) * s), (use Float in neg(0.3) * s), (use Float in 0.5 * s), (use Float in 0.6 * s), (use Float in 0.12 * s)) in let _ <- fillStroke(c) in
+  let _ <- (let _ <- fs(c, "#1d4ed8") in let _ <- k0(c, "beginPath") in let _ <- rr(c, (use Float in neg(0.25) * s), (use Float in neg(0.3) * s), (use Float in 0.5 * s), (use Float in 0.6 * s), (use Float in 0.12 * s)) in let _ <- fillStroke(c) in
   let _ <- fs(c, "#60a5fa") in let _ <- fr(c, (use Float in neg(0.18) * s), (use Float in neg(0.05) * s), (use Float in 0.36 * s), (use Float in 0.18 * s)) in
   let _ <- ss(c, "#fbbf24") in let _ <- lw(c, (use Float in float_max(1, s / 13))) in let _ <- (field(c, "lineCap") := "round") in let _ <- k0(c, "beginPath") in
-  let _ <- mv(c, (use Float in 0.36 * s), (use Float in neg(0.4) * s)) in let _ <- ln(c, (use Float in 0.36 * s), (use Float in 0.06 * s)) in let _ <- call(c, "arc", ((use Float in 0.27 * s), (use Float in 0.06 * s), (use Float in 0.09 * s), 0., pi)) in let _ <- k0(c, "stroke") in
+  let _ <- mv(c, (use Float in 0.36 * s), (use Float in neg(0.4) * s)) in let _ <- ln(c, (use Float in 0.36 * s), (use Float in 0.06 * s)) in let _ <- call(c, "arc", ((use Float in 0.27 * s), (use Float in 0.06 * s), (use Float in 0.09 * s), 0., pi)) in
+    k0(c, "stroke")) in
   let _ <- ss(c, "#e5e7eb") in let _ <- lw(c, (use Float in float_max(1, s / 20))) in let _ <- k0(c, "beginPath") in
   let claw = fun k -> (let _ <- mv(c, (use Float in (neg(0.3) + k * 0.07) * s), (use Float in 0.22 * s)) in ln(c, (use Float in (neg(0.37) + k * 0.07) * s), (use Float in 0.4 * s))) in
   let _ <- claw(0.) in let _ <- claw(1.) in let _ <- claw(2.) in let _ <- k0(c, "stroke") in
