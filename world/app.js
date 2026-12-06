@@ -6382,9 +6382,11 @@
     const dream = LRUN.kind !== "cat" && LRUN.kind !== "fly";   // (the steering below changed for the dreams' rings only; the fly and cat runs as they were at 0.0.460)
     if (LRUN.still > 90 && !LRUN.climb && (!dream || LRUN.still % 180 === 91 || gy > surf0[Math.max(0, Math.min(WW - 1, Math.floor(gx)))] + 1)) LRUN.climb = 60;
     if (LRUN.kind === "cat" && LRUN.still > 180 && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
-    const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
+    // (2026-12-05, ^ticket(963): a dream run far above or below its thing steers to the middle of the thing's column, where a shaft
+    // one column wide still lets the carpet through; and always as near as the carpet fits)
+    const dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0, dx = (dream && Math.abs(dy) >= 2 ? Math.floor(T0.x) + 0.5 : T0.x) - gx;
     if (up) LRUN.climb--;
-    const tol = dream && Math.abs(dy) < 2 ? 0.08 : 0.25;   // (close, as near as the carpet fits beside a ledge, ^ticket(963))
+    const tol = dream ? 0.08 : 0.25;   // (as near as the carpet fits beside a ledge or in a shaft, ^ticket(963))
     k.right = (!up || !dream) && dx > tol; k.left = (!up || !dream) && dx < -tol; k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;   // (a climb straight up: up and across together, against a pit's wall, did not rise, ^ticket(963))
   }
   // (2026-12-05, ^ticket(963): the cat run took 5 of its 12 things; the rest are in the houses under the land, and the carpet stops at

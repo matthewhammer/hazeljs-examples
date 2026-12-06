@@ -123,9 +123,10 @@ let passBy : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun
   let what <- strOf(t0, "what") in let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let key <- strOf(t0, "key") in
   let _ <- miss(lr, s, what, x, y, gx, gy, "") in let dn <- objOf(lr, "done") in let _ <- call(dn, "add", key) in let n <- nul(()) in setAny(lr, "cur", n);
 let keysTo : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (s, lr, t0, gx, gy) ->
-  let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let dx = (use Float in x - gx) in let dy = (use Float in y - gy) in let ks <- objOf(s, "keys") in
+  let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let dy = (use Float in y - gy) in let kd <- strOf(lr, "kind") in let dream = kd != "cat" && kd != "fly" in
+  let tx = (if dream && (use Float in dy >= 2 || dy <= 0 - 2) then (use Float in floor(x) + 0.5) else x) in let dx = (use Float in tx - gx) in let ks <- objOf(s, "keys") in
   let c2 <- numOf(lr, "climb") in let up = (use Float in c2 > 0) in let _ <- (if up then setAny(lr, "climb", (use Float in c2 - 1)) else pure(())) in
-  let kd <- strOf(lr, "kind") in let dream = kd != "cat" && kd != "fly" in let tol = (if dream && (use Float in dy < 2 && dy > 0 - 2) then 0.08 else 0.25) in
+  let tol = (if dream then 0.08 else 0.25) in
   let _ <- setAny(ks, "right", (!up || !dream) && (use Float in dx > tol)) in let _ <- setAny(ks, "left", (!up || !dream) && (use Float in dx < 0 - tol)) in let _ <- setAny(ks, "up", up || (use Float in dy < 0 - 0.25)) in
   let _ <- setAny(ks, "down", !up && (use Float in dy > 0.25)) in setAny(ks, "dash", (use Float in dx > 5 || dx < 0 - 5) && !up);
 let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()) = fun (d, s, lr, kind, gx, gy) ->
