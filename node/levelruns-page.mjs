@@ -61,7 +61,7 @@ try {
     log(`${way}: ${await p.eval("location.search")}; version ${info.version}; the run part: ${info.runbot}`);
     if (way === "hazel" && !/built/.test(info.runbot)) fail.push(`hazel: the run part is not Hazel's (${info.runbot})`);
     results[way] = {};
-    for (const kind of KINDS) {
+    for (const kind of KINDS) { try {
       const st = await p.eval(START(kind));
       if (!st.on) { fail.push(`${way} ${kind}: the run did not start`); continue; }
       let frames = 0, last = null;
@@ -75,7 +75,7 @@ try {
         for (const t of M.tiles) log("    " + t);
         if (M.way) log("    the way to it: " + M.way.map(([x, y]) => `(${x},${y})`).join(" "));
       }
-    }
+    } catch (e) { fail.push(`${way} ${kind}: ${String(e && e.message || e).split("\n").slice(0, 4).join(" | ")}`); log(`${way} ${kind}: FAILED ${String(e && e.message || e).split("\n")[0]}`); } }
     await p.close?.();
   }
   for (const kind of KINDS) { const a = results.js && results.js[kind], b = results.hazel && results.hazel[kind];

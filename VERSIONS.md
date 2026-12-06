@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.459 (2026-12-05)
+
+- **Gnome world: one way to build every Hazel part, from short specs** (^ticket(989), ^report(84)'s first re-encoding). A part's spec names its module and its functions; its preamble is its folder's, its tail is made from the names (`fns: "a b"` is `(a = M.a, b = M.b)`), and the functions it must have are all of them unless said. The ten builders written out by hand (the sky, the houses, the caverns, the ground, the tunnels, the music, the pebbles, the boulders, the caverns' life, the birds by call) are specs now too, with what each does once built. Every spec is the very program it was (91 checked one by one in Node; in the page, every part but the three changed today found in parts-aot.json), so nothing builds differently. The glue: 208k to 189k characters; the 🌰 share 80% to 81%.
+- The level runs' targets count the rings at the boost the run began with, 0 when unsaid (the level run check's stand-in has none); node/levelruns-page.mjs keeps going past a run that fails.
+
 ## 0.0.458 (2026-12-05)
 
 - **Gnome world: a dream's rings stay a few hundred an arc, however high the jump** (^ticket(963)). Since 0.0.403 each constellation done makes every arc anew, a ring a tile; at 256x that was about a thousand rings an arc, and a few constellations later millions, made again each time: the page stopped, and Hazel's placing overflowed the stack. Now at most 256 an arc, spread wider past an arc of 256 tiles; the jump has no limit, as before.

@@ -159,7 +159,7 @@
   // dropCanvasJS and purgePicturesJS, the same way. The page's counts, its pool, its caches and its world (CANVASES); the line's
   // that asked for a canvas, canvasTrace. node/canvas-check.mjs
   const CNV = { mode: modeOf("canvas"), fn: null, ms: 0, err: "", src: null };
-  function canvasBuild() { return partBuild(CNV, "draw/preamble.hz", "draw/Canvas.hz", "Canvas", "(make = Canvas.make, drop = Canvas.drop, purge = Canvas.purge)", true, ["make", "drop", "purge"]); }
+  function canvasBuild() { return partBuild(CNV, { mod: "draw/Canvas.hz", fns: "make drop purge", trim: true }); }
   const canvasHz = () => CNV.mode !== "js" && !!CNV.fn;
   let CANVASES = null;
   const canvasesOf = () => CANVASES || (CANVASES = { state: CANVAS, pool: POOL, get poolPx() { return poolPx; }, set poolPx(v) { poolPx = v; }, poolMax: POOL_MAX, none: null, keep, trace: canvasTrace, noteError,
@@ -247,7 +247,7 @@
   // sky with the tile budget") a level's land lower than the seed's plan puts it, by d rows: its surface, its water table and
   // every place (each place's y is a row), so all of it, and everything placed by hand under or over the land, keeps its shape
   const lowered = (p, d) => !d ? p : { ...p, surface: p.surface.map(r => r + d), table: p.table.map(r => r + d), places: p.places.map(q => ({ ...q, y: q.y + d })) };
-  function buildBuild() { return partBuild(BLD, "make/preamble.hz", "make/Build.hz", "Build", "(build = Build.build)", true, ["build"]); }
+  function buildBuild() { return partBuild(BLD, { mod: "make/Build.hz", fns: "build", trim: true }); }
   const buildsOf = () => BUILDS || (BUILDS = { world: S, digt: DIGT, pores: PORES, flow: FLOW, cling: CLING, dig: DIG, colors: COLOR, names: NAME, ww: WW, wh: WH, tiles: [mat, wat, bg, fix, gem, root, stone, shape],
     mat, root, surf0, top, cave: CAVE, wk: WK, rootChunks, inside, riverAt, levelOf: k => levelOf(k), digOK: () => digOK(), get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; },
     get sweep() { return sweep; }, set sweep(v) { sweep = v; }, get wetFrom() { return wetFrom; }, set wetFrom(v) { wetFrom = v; },
@@ -822,7 +822,7 @@
     if (WATER.built) out.act = { ok: WATER.built.ok, compiled: WATER.built.compiled, ms: WATER.built.ms, errors: WATER.built.errors, threw: WATER.built.threw, reason: WATER.built.reason };
     wat.set(w0); wakeTill.set(k0); S.frame = fr0; return out;
   }
-  function oddsBuild() { return partBuild(ODH, "step/preamble.hz", "step/Odds.hz", "Odds", "(water = Odds.water, waterY = Odds.waterY, ripple = Odds.ripple, placed = Odds.placed, birdRivers = Odds.birdRivers, frogLean = Odds.frogLean, jellyGlow = Odds.jellyGlow, jellyRings = Odds.jellyRings, digSteps = Odds.digSteps, boulderAt = Odds.boulderAt, landY = Odds.landY, digOK = Odds.digOK)", true, ["water", "waterY", "ripple", "placed", "birdRivers", "frogLean", "jellyGlow", "jellyRings", "digSteps", "boulderAt", "landY", "digOK"]); }
+  function oddsBuild() { return partBuild(ODH, { mod: "step/Odds.hz", fns: "water waterY ripple placed birdRivers frogLean jellyGlow jellyRings digSteps boulderAt landY digOK", trim: true }); }
   const oddsOf = () => ODDS || (ODDS = { world: S, top, surf0, shape, digt: DIGT, ww: WW, wh: WH, fast: CARPET.fast, noRiver: NO_RIVER, inside, riverAt, landY: c => landY(c), get line() { return LINE; },
     get wetFrom() { return wetFrom; }, set wetFrom(v) { wetFrom = v; }, get sweep() { return sweep; }, set sweep(v) { sweep = v; }, wakeFor: WAKE_FOR,
     passes: (fr, wt, sw) => { if (WATER.act && waterActOK()) waterPassesAct(fr, wt, sw); else if (WATER.hazel && H() && H().water_down) waterPassesHazel(H(), fr, wt, sw); else waterPasses(fr, wt, sw); },
@@ -859,7 +859,7 @@
   // rivers' cells, the drying tiles, the rain and its drops, the land's top tiles, as real arrays of records in the page's order;
   // waterTailHazelJS as it was. node/watertail-check.mjs
   const WLT = { mode: modeOf("watertail"), fn: null, ms: 0, err: "", src: null };
-  function watertailBuild() { return partBuild(WLT, "step/preamble.hz", "step/WaterTail.hz", "WaterTail", "(tail = WaterTail.tail)", true, ["tail"]); }
+  function watertailBuild() { return partBuild(WLT, { mod: "step/WaterTail.hz", fns: "tail", trim: true }); }
   const watertailHz = () => WLT.mode !== "js" && !!WLT.fn;
   let WTAILS = null;
   const wtailsOf = () => WTAILS || (WTAILS = { world: S, tiles: { mat, bg, wat, top, surf0, pores: PORES, ww: WW, wh: WH }, rivers: RIVERS, rand, wakeNear: (c, r) => wakeNear(c, r), riverAt });
@@ -1085,7 +1085,7 @@
   // ground's colors, the wind's sway, the carpet's bob, the ladder's tree, the frame's painting budget; their JavaScript twins as
   // they were. Made before the page's first color (its bands, at load, by hexRGB: JavaScript's, Hazel not built yet). node/small-check.mjs
   const SMH = { mode: modeOf("small"), fn: null, ms: 0, err: "", src: null };
-  function smallBuild() { return partBuild(SMH, "draw/preamble.hz", "draw/Small.hz", "Small", "(stonesIn = Small.stonesIn, hexRGB = Small.hexRGB, groundCol = Small.groundCol, sway = Small.sway, carpetBob = Small.carpetBob, ladderTree = Small.ladderTree, paintOK = Small.paintOK)", true, ["stonesIn", "hexRGB", "groundCol", "sway", "carpetBob", "ladderTree", "paintOK"]); }
+  function smallBuild() { return partBuild(SMH, { mod: "draw/Small.hz", fns: "stonesIn hexRGB groundCol sway carpetBob ladderTree paintOK", trim: true }); }
   const smallHz = () => SMH.mode !== "js" && !!SMH.fn;
   const stonesIn = v => smallHz() ? SMH.fn.stonesIn(v) : stonesInJS(v);
   const stonesInJS = v => { const r = seededR(v * 5 + 1), n = 1 + (v % 3), out = []; for (let k = 0; k < n; k++) { const rad = (n === 1 ? 0.2 : 0.13) + 0.09 * r(k * 3 + 2); out.push({ dx: rad + (1 - 2 * rad) * (n === 1 ? 0.5 + 0.3 * (r(k * 3) - 0.5) : (k + 0.5) / n), dy: rad + (1 - 2 * rad) * r(k * 3 + 1), rad, v: v * 7 + k }); } return out; };
@@ -1270,7 +1270,7 @@
   // packed into the typed arrays the making reads, and its answers unpacked; makeLandJS, makeUnderJS, makeRiversJS, makeGemsJS,
   // makeBouldersJS and makeWetJS as they were. node/hands-check.mjs
   const HNH = { mode: modeOf("hands"), fn: null, ms: 0, err: "", src: null };
-  function handsBuild() { return partBuild(HNH, "make/preamble.hz", "make/Hands.hz", "Hands", "(land = Hands.land, under = Hands.under, rivers = Hands.rivers, gems = Hands.gems, boulders = Hands.boulders, wet = Hands.wet, caverns = Hands.caverns, ponds = Hands.ponds, finder = Hands.finder, dry = Hands.dry, hand = Hands.hand, surface = Hands.surface, river = Hands.river, level = Hands.level, away = Hands.away, roots = Hands.roots)", true, ["land", "under", "rivers", "gems", "boulders", "wet", "caverns", "ponds", "finder", "dry", "hand", "surface", "river", "level", "away", "roots"]); }
+  function handsBuild() { return partBuild(HNH, { mod: "make/Hands.hz", fns: "land under rivers gems boulders wet caverns ponds finder dry hand surface river level away roots", trim: true }); }
   const handsHz = () => HNH.mode !== "js" && !!HNH.fn && !!MKH.fn;
   let HANDS = null;
   const handsOf = () => HANDS || (HANDS = { world: S, ww: WW, wh: WH, mat, bg, wat, gem, surf0, pores: PORES, get mk() { return MKH.fn; }, get seedRand() { return seedRand; }, set seedRand(v) { seedRand = v; }, riverName: q => riverName(q), caveBusy: x => !!caveBusy(x), cave: CAVE, nn: NN, root, stone, shape, fix, top, topOf: c => topOf(c), rules: () => H(), rootSet: (h, t, g) => rootSet(h, t, g), out: null });
@@ -1287,67 +1287,67 @@
   }
   const MKH = { mode: modeOf("make"), fn: null, ms: 0, err: "", src: null };
   function makeBuild() {
-    return partsBuild(MKH, [{ pre: "make/preamble.hz", mod: "make/Ground.hz", name: "Ground", tail: "(land = Ground.land, stones = Ground.stones, wet = Ground.wet, under = Ground.under, rivers = Ground.rivers)", trim: true, needs: ["land", "stones", "wet", "under", "rivers"] },
-      { pre: "make/preamble.hz", mod: "make/Caverns.hz", name: "Caverns", tail: "(gems = Caverns.gems, boulders = Caverns.boulders, shapeSurface = Caverns.shapeSurface, caverns = Caverns.caverns, ponds = Caverns.ponds)", trim: true, needs: ["gems", "boulders", "shapeSurface", "caverns", "ponds"] },
-      { pre: "make/preamble.hz", mod: "make/Village.hz", name: "Village", tail: "(village = Village.village, great = Village.great, hand = Village.hand)", trim: true, needs: ["village", "great", "hand"] },
-      { pre: "make/preamble.hz", mod: "make/Finish.hz", name: "Finish", tail: "(superSpot = Finish.superSpot, finderSpot = Finish.finderSpot, dryTiles = Finish.dryTiles, gemCount = Finish.gemCount, rabbits = Finish.rabbits, vortexAt = Finish.vortexAt)", trim: true, needs: ["superSpot", "finderSpot", "dryTiles", "gemCount", "rabbits", "vortexAt"] },
-      { pre: "make/preamble.hz", mod: "make/Plants.hz", name: "Plants", tail: "(plants = Plants.plants, villagers = Plants.villagers)", trim: true, needs: ["plants", "villagers"] },
-      { pre: "make/preamble.hz", mod: "make/Wild.hz", name: "Wild", tail: "(wild = Wild.wild)", trim: true, needs: ["wild"] },
-      { pre: "make/preamble.hz", mod: "make/Greats.hz", name: "Greats", tail: "(great2 = Greats.great2, villageA = Greats.villageA, villageB = Greats.villageB, pods = Greats.pods)", trim: true, needs: ["great2", "villageA", "villageB", "pods"] },
-      { pre: "make/preamble.hz", mod: "make/Roots.hz", name: "Roots", tail: "(rootSet = Roots.rootSet)", trim: true, needs: ["rootSet"] },
-      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamland.hz", name: "Dreamland", tail: "(ringGroups = Dreamland.ringGroups, ringsPlace = Dreamland.ringsPlace, halloween = Dreamland.halloween)", trim: false, needs: ["ringGroups", "ringsPlace", "halloween"] },
-      { pre: "make/dreamland-preamble.hz", mod: "make/Dreamstars.hz", name: "Dreamstars", tail: "(catMask = Dreamstars.catMask, beds = Dreamstars.beds, constsPlace = Dreamstars.constsPlace)", trim: false, needs: ["catMask", "beds", "constsPlace"] },   // (2026-12-05, ^ticket(977))
-      { pre: "make/preamble.hz", mod: "make/Placed.hz", name: "Placed", tail: "(placed = Placed.placed, gear = Placed.gear, hearts = Placed.hearts, good = Placed.good, small = Placed.small, roots = Placed.roots)", trim: true, needs: ["placed", "gear", "hearts", "good", "small", "roots"] },
-      { pre: "make/preamble.hz", mod: "make/Crowns.hz", name: "Crowns", tail: "(mask = Crowns.mask, greatGraph = Crowns.greatGraph, tallGraph = Crowns.tallGraph, greatBox = Crowns.greatBox, tallBox = Crowns.tallBox)", trim: true, needs: ["mask", "greatGraph", "tallGraph", "greatBox", "tallBox"] }]);
+    return partsBuild(MKH, [{ mod: "make/Ground.hz", fns: "land stones wet under rivers", trim: true },
+      { mod: "make/Caverns.hz", fns: "gems boulders shapeSurface caverns ponds", trim: true },
+      { mod: "make/Village.hz", fns: "village great hand", trim: true },
+      { mod: "make/Finish.hz", fns: "superSpot finderSpot dryTiles gemCount rabbits vortexAt", trim: true },
+      { mod: "make/Plants.hz", fns: "plants villagers", trim: true },
+      { mod: "make/Wild.hz", fns: "wild", trim: true },
+      { mod: "make/Greats.hz", fns: "great2 villageA villageB pods", trim: true },
+      { mod: "make/Roots.hz", fns: "rootSet", trim: true },
+      { mod: "make/Dreamland.hz", pre: "make/dreamland-preamble.hz", fns: "ringGroups ringsPlace halloween" },
+      { mod: "make/Dreamstars.hz", pre: "make/dreamland-preamble.hz", fns: "catMask beds constsPlace" },   // (2026-12-05, ^ticket(977))
+      { mod: "make/Placed.hz", fns: "placed gear hearts good small roots", trim: true },
+      { mod: "make/Crowns.hz", fns: "mask greatGraph tallGraph greatBox tallBox", trim: true }]);
   }
 
   const makeHz = () => MKH.mode !== "js" && !!MKH.fn;
   // ---- drift (2026-12-01; Matthew: "let's go onto the 'world update' category") The world's drift each step in Hazel (step/Drift.hz):
   // trees growing, beavers' drawn places easing, smoke rising and drifting, sparks flying, written in place (node/drift-check.mjs)
   const DFH = { mode: modeOf("drift"), fn: null, ms: 0, err: "", src: null };
-  // (2026-12-02, calling Hazel) The same for a part of several programs, each within the browser's stack (the trees, the
-  // making, the takes, the frogs and bunnies): every file fetched once and kept, each program compiled from the same spec as
-  // before, its functions checked, and all of them one record
-  async function partsBuild(H, progs) {
+  // (2026-12-05, ^ticket(989), ^report(84): one way to build every part, from short specs; each spec the same program as before, so the
+  // same key for its ahead-of-time text) A program's spec: its module (mod) or modules (mods, one program); its tail, or its functions
+  // (fns, made into one: "a b:c" is (a = M.a, b = M.c)); its preamble its folder's unless said (pre), cut to the types its modules
+  // name when trim; the functions it must have (needs: every one of fns unless said; none, for a part that is one function); after,
+  // what to do with it once built
+  function partFile(f) { return f.replace(/^.*\/|\.hz$/g, ""); }
+  function partTail(name, fns) { return "(" + fns.split(" ").map(f => { const [a, b = a] = f.split(":"); return a + " = " + name + "." + b; }).join(", ") + ")"; }
+  function partSpec(p) {
+    const mods = p.mods || [p.mod], name = p.name || partFile(mods[mods.length - 1]);
+    return { ...p, mods, name, pre: p.pre || mods[0].replace(/[^/]*$/, "preamble.hz"), tail: p.tail || partTail(name, p.fns),
+      needs: p.needs || (p.fns ? p.fns.split(" ").map(f => f.split(":")[0]) : []) };
+  }
+  // Every file fetched once and kept (H.src), each program compiled (jitPart: ahead of time when it can be), its functions checked, and
+  // the programs one record (one: a part of one program is its value as it is); the error and the time kept on the holder
+  async function partsBuild(H, progs, one = false) {
     if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    H.err = ""; const files = [...new Set(progs.flatMap(p => [p.pre, p.mod]))];
+    progs = progs.map(partSpec); H.err = ""; const files = [...new Set(progs.flatMap(p => [p.pre, ...p.mods]))];
     try { if (!H.src) { const ts = await Promise.all(files.map(f => text(f + "?v=" + Date.now()))); H.src = Object.fromEntries(files.map((f, i) => [f, ts[i]])); } }
     catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
     const t0 = TNOW(); let Js;
-    try { Js = progs.map(p => jitPart({ preamble: p.trim ? preambleFor(H.src[p.pre], H.src[p.mod]) : H.src[p.pre], modules: [{ name: p.name, text: H.src[p.mod] }], tail: p.tail })); }
+    try { Js = progs.map(p => jitPart({ preamble: p.trim ? preambleFor(H.src[p.pre], H.src[p.mods[p.mods.length - 1]]) : H.src[p.pre],
+      modules: p.mods.map(f => ({ name: p.mods.length === 1 ? p.name : partFile(f), text: H.src[f] })), tail: p.tail })); }
     catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
     H.ms = TNOW() - t0;
-    H.fn = Js.every((J, i) => J && J.ok && J.compiled && J.value && progs[i].needs.every(k => typeof J.value[k] === "function")) ? Object.assign({}, ...Js.map(J => J.value)) : null;
+    const fine = (J, p) => J && J.ok && J.compiled && (p.needs.length ? J.value && p.needs.every(k => typeof J.value[k] === "function") : typeof J.value === "function");
+    H.fn = Js.every((J, i) => fine(J, progs[i])) ? (one ? Js[0].value : Object.assign({}, ...Js.map(J => J.value))) : null;
+    if (H.fn && progs[0].after) try { progs[0].after(H.fn); } catch (e) { H.fn = null; H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
     if (!H.fn) H.err = Js.flatMap(J => (J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (Js.find(J => J && J.reason) || {}).reason || "not built";
     return { ok: !!H.fn, compiled: Js.every(J => J && J.compiled), ms: Math.round(H.ms), err: H.err };
   }
-  // (2026-12-02, calling Hazel: one way to build a part, for the 24 parts whose build was only that, each its own copy before)
-  // A part's program: its preamble (cut to the types its module names, when trim) and its module fetched once and kept (H.src),
-  // compiled (jitPart: ahead of time when it can be, the same spec as before, so the same key), and the functions it must have
-  // checked (needs; none, for a part that is one function); its error and its time kept on the holder
-  async function partBuild(H, preFile, modFile, name, tail, trim, needs) {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!H.src) { const [pre, mod] = await Promise.all([text(preFile + "?v=" + Date.now()), text(modFile + "?v=" + Date.now())]); H.src = { pre, mod }; } }
-    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: trim ? preambleFor(H.src.pre, H.src.mod) : H.src.pre, modules: [{ name, text: H.src.mod }], tail }); }
-    catch (e) { H.err = String(e && e.message || e); return { ok: false, err: H.err }; }
-    H.ms = TNOW() - t0; H.fn = J && J.ok && J.compiled && (needs.length ? J.value && needs.every(k => typeof J.value[k] === "function") : typeof J.value === "function") ? J.value : null;
-    if (!H.fn) H.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!H.fn, compiled: !!(J && J.compiled), ms: Math.round(H.ms), err: H.err };
-  }
-  function driftBuild() { return partBuild(DFH, "step/preamble.hz", "step/Drift.hz", "Drift", "(early = Drift.early, late = Drift.late, cam = Drift.cam, blow = Drift.blow, camGo = Drift.camGo, leafGo = Drift.leafGo, smokeGo = Drift.smokeGo)", false, ["early", "late", "cam", "blow", "camGo", "leafGo", "smokeGo"]); }
+  function partBuild(H, p) { return partsBuild(H, [p], true); }
+  function driftBuild() { return partBuild(DFH, { mod: "step/Drift.hz", fns: "early late cam blow camGo leafGo smokeGo" }); }
 
   const driftHz = () => DFH.mode !== "js" && !!DFH.fn;
   // ---- takes (2026-12-01) The coins and rainbow clouds a step takes, in Hazel (step/Takes.hz): coins taken, rainbows gone and back,
   // written in place; the page then counts them and makes their sounds, sparks and bursts (node/takes-check.mjs)
   const TKH = { mode: modeOf("takes"), fn: null, ms: 0, err: "", src: null };
   function takesBuild() {
-    return partsBuild(TKH, [{ pre: "step/preamble.hz", mod: "step/Takes.hz", name: "Takes", tail: "(coins = Takes.coins, rainbows = Takes.rainbows, vortex = Takes.vortex, hearts = Takes.hearts, coinsTaken = Takes.coinsTaken, rainbowsBurst = Takes.rainbowsBurst, vortexGo = Takes.vortexGo, portalsGo = Takes.portalsGo, hurtNow = Takes.hurtNow, jellyPoof = Takes.jellyPoof, jellyPulse = Takes.jellyPulse)", trim: false, needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
-      { pre: "step/fall-preamble.hz", mod: "step/Fall.hz", name: "Fall", tail: "(fallen = Fall.fallen)", trim: false, needs: ["fallen"] },
-      { pre: "step/party-preamble.hz", mod: "step/Party.hz", name: "Party", tail: "(partyGo = Party.partyGo, confettiMove = Party.confettiMove)", trim: false, needs: ["partyGo", "confettiMove"] },
-      { pre: "step/dreams-preamble.hz", mod: "step/Trophies.hz", name: "Trophies", tail: "(trophyWatch = Trophies.trophyWatch)", trim: false, needs: ["trophyWatch"] },   // (2026-12-05, ^ticket(987): the save's totals)
-      { pre: "step/dreams-preamble.hz", mod: "step/Dreams.hz", name: "Dreams", tail: "(sparks = Dreams.sparks, checkers = Dreams.checkers, ringsTaken = Dreams.ringsTaken, sleepStep = Dreams.sleepStep, sleepTry = Dreams.sleepTry, wokeUp = Dreams.wokeUp, dreamWay = Dreams.dreamWay, forgetDreams = Dreams.forgetDreams)", trim: false, needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
+    return partsBuild(TKH, [{ mod: "step/Takes.hz", fns: "coins rainbows vortex hearts coinsTaken rainbowsBurst vortexGo portalsGo hurtNow jellyPoof jellyPulse", needs: ["coins", "rainbows", "vortex", "hearts", "coinsTaken", "rainbowsBurst", "vortexGo", "hurtNow"] },
+      { mod: "step/Fall.hz", pre: "step/fall-preamble.hz", fns: "fallen" },
+      { mod: "step/Party.hz", pre: "step/party-preamble.hz", fns: "partyGo confettiMove" },
+      { mod: "step/Trophies.hz", pre: "step/dreams-preamble.hz", fns: "trophyWatch" },   // (2026-12-05, ^ticket(987): the save's totals)
+      { mod: "step/Dreams.hz", pre: "step/dreams-preamble.hz", fns: "sparks checkers ringsTaken sleepStep sleepTry wokeUp dreamWay forgetDreams", needs: ["sparks", "checkers", "ringsTaken", "sleepStep", "sleepTry", "wokeUp"] }]);   // (2026-12-05, ^ticket(976))
   }
 
   const takesHz = () => TKH.mode !== "js" && !!TKH.fn;
@@ -1355,23 +1355,23 @@
   // the page's own frogs (step/Frogs.hz, its own preamble step/frog-preamble.hz): nothing made for them and read back (frogsStep)
   const FGH = { mode: modeOf("frogs"), fn: null, ms: 0, err: "", src: null };
   function frogsBuild() {
-    return partsBuild(FGH, [{ pre: "step/frog-preamble.hz", mod: "step/Frogs.hz", name: "Frogs", tail: "(frogs = Frogs.frogs)", trim: false, needs: ["frogs"] },
-      { pre: "step/bunny-preamble.hz", mod: "step/Bunnies.hz", name: "Bunnies", tail: "(bunnies = Bunnies.bunnies)", trim: false, needs: ["bunnies"] },
-      { pre: "step/villager-preamble.hz", mod: "step/Villagers.hz", name: "Villagers", tail: "(villagers = Villagers.villagers)", trim: false, needs: ["villagers"] },
-      { pre: "step/bird-preamble.hz", mod: "step/Birds.hz", name: "Birds", tail: "(birds = Birds.birds)", trim: false, needs: ["birds"] }]);
+    return partsBuild(FGH, [{ mod: "step/Frogs.hz", pre: "step/frog-preamble.hz", fns: "frogs" },
+      { mod: "step/Bunnies.hz", pre: "step/bunny-preamble.hz", fns: "bunnies" },
+      { mod: "step/Villagers.hz", pre: "step/villager-preamble.hz", fns: "villagers" },
+      { mod: "step/Birds.hz", pre: "step/bird-preamble.hz", fns: "birds" }]);
   }
 
   const frogsHz = () => FGH.mode !== "js" && !!FGH.fn;
   // ---- effects (2026-12-02; Matthew, after call and callback were merged: "you are unblocked for 100%") The update's steps that
   // have effects, in Hazel (step/Dig.hz, ...): their logic Hazel's, their effects the page's own, called through FX (call)
   const EFH = { mode: modeOf("effects"), fn: null, ms: 0, err: "", src: null };
-  function effectsBuild() { return partsBuild(EFH, [{ pre: "step/dig-preamble.hz", mod: "step/Dig.hz", name: "Dig", tail: "(dig = Dig.dig)", trim: true, needs: ["dig"] },
-    { pre: "step/dig-preamble.hz", mod: "step/Pickups.hz", name: "Pickups", tail: "(pickups = Pickups.pickups, aim = Pickups.aim)", trim: true, needs: ["pickups", "aim"] }]); }
+  function effectsBuild() { return partsBuild(EFH, [{ mod: "step/Dig.hz", pre: "step/dig-preamble.hz", fns: "dig", trim: true },
+    { mod: "step/Pickups.hz", pre: "step/dig-preamble.hz", fns: "pickups aim", trim: true }]); }
   const effectsHz = () => EFH.mode !== "js" && !!EFH.fn;
   // ---- the speed run's bot (2026-12-02; Matthew: "let's move the speedrun bot to Hazel too, and have its own bar to track it"):
   // its hands in Hazel (step/Bot.hz): its headway and its steering, writing the bot and the keys in place
   const RNH = { mode: modeOf("bot"), fn: null, ms: 0, err: "", src: null };
-  function botBuild() { return partBuild(RNH, "step/bot-preamble.hz", "step/Bot.hz", "Bot", "(headway = Bot.headway, steer = Bot.steer, digCount = Bot.digCount, digChunk = Bot.digChunk, search = Bot.search)", false, ["headway", "steer", "digCount", "digChunk", "search"]); }
+  function botBuild() { return partBuild(RNH, { mod: "step/Bot.hz", pre: "step/bot-preamble.hz", fns: "headway steer digCount digChunk search" }); }
   const botHz = () => RNH.mode !== "js" && !!RNH.fn;
   // the page's effects as one object whose methods Hazel calls, each the page's own line (the die, words, sounds, sparks, stones)
   const FX = { rand: () => rand(), isDream: k => !!(levelOf(k) || {}).dream,
@@ -1407,15 +1407,7 @@
     catNeed: () => S.catNeed || 10, tailHave: () => !!S.tail.have, catTail: () => powerNote("tail", CAT_TAIL),   // (2026-12-02: a cat head found, Pickups.hz catFound)
     catAgain: () => powerNote("tail", { label: "🐱 ten cat head gems", banner: "🐱 All ten cat head gems! You have the cat tail already: hold ↑ and press R to put it on" }), ride: k => { S[k].have = true; useRide(k); }, finder: () => { GEMAIM.at = -1e9; }, powerNote: (kind, both) => powerNote(kind, both ? BOTH_DIGGERS : null), spark: (x, y, vx, vy, life, col) => { S.parts.push({ fire: false, x, y, vx, vy, life, col }); } };
   const PBH = { mode: modeOf("pebbles"), fn: null, ms: 0, err: "", calls: 0, building: false };
-  async function pebblesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Pebbles.hz?v=" + Date.now())]); } catch (e) { PBH.err = String(e && e.message || e); return { ok: false, err: PBH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: pre, modules: [{ name: "Pebbles", text: mod }], tail: "Pebbles.step" }); } catch (e) { PBH.err = String(e && e.message || e); return { ok: false, err: PBH.err }; }
-    PBH.ms = TNOW() - t0; PBH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!PBH.fn) PBH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!PBH.fn, compiled: !!(J && J.compiled), ms: Math.round(PBH.ms), err: PBH.err };
-  }
+  function pebblesBuild() { return partBuild(PBH, { mod: "step/Pebbles.hz", tail: "Pebbles.step" }); }
   function pebblesStep(mode = PBH.mode) {
     if (!S.pebbles || !S.pebbles.length) return;
     if (mode === "act" && PBH.fn) { PBH.fn({ ww: WW, wh: WH, frame: S.frame, k: 43758.5453 }, mat, fix, wat, S.boulders, S.pebbles); PBH.calls++; return; }
@@ -1514,12 +1506,12 @@
   // botRunDoneJS, botFinishJS, botPlanJS, botPlanOldJS, planOrderJS and planTreesOfJS as they were. node/runbot-check.mjs
   const RUH = { mode: modeOf("runbot"), fn: null, ms: 0, err: "", src: null };
   function runBuild() {
-    return partsBuild(RUH, [{ pre: "step/preamble.hz", mod: "step/Run.hz", name: "Run", tail: "(step = Run.step, next = Run.next, skip = Run.skip)", trim: true, needs: ["step", "next", "skip"] },
-      { pre: "step/preamble.hz", mod: "step/RunEnd.hz", name: "RunEnd", tail: "(report = RunEnd.reportOut, runDone = RunEnd.runDone, finish = RunEnd.finish)", trim: true, needs: ["report", "runDone", "finish"] },
-      { pre: "step/preamble.hz", mod: "step/RunPlan.hz", name: "RunPlan", tail: "(targets = RunPlan.targetsOut, order = RunPlan.orderOut, trees = RunPlan.treesOut)", trim: true, needs: ["targets", "order", "trees"] },
-      { pre: "step/preamble.hz", mod: "step/RunWay.hz", name: "RunWay", tail: "(plan = RunWay.planOut, old = RunWay.planOldOut)", trim: true, needs: ["plan", "old"] },
-      { pre: "step/preamble.hz", mod: "step/LevelRun.hz", name: "LevelRun", tail: "(lrTargets = LevelRun.targets, lrStop = LevelRun.stopRun, lrCarpet = LevelRun.carpetOn, lrStart = LevelRun.start, lrFinish = LevelRun.finishOut)", trim: true, needs: ["lrTargets", "lrStop", "lrCarpet", "lrStart", "lrFinish"] },   // (2026-12-05, ^ticket(978): the level runs)
-      { pre: "step/preamble.hz", mod: "step/LevelWalk.hz", name: "LevelWalk", tail: "(lrStep = LevelWalk.step)", trim: true, needs: ["lrStep"] }]);
+    return partsBuild(RUH, [{ mod: "step/Run.hz", fns: "step next skip", trim: true },
+      { mod: "step/RunEnd.hz", fns: "report:reportOut runDone finish", trim: true },
+      { mod: "step/RunPlan.hz", fns: "targets:targetsOut order:orderOut trees:treesOut", trim: true },
+      { mod: "step/RunWay.hz", fns: "plan:planOut old:planOldOut", trim: true },
+      { mod: "step/LevelRun.hz", fns: "lrTargets:targets lrStop:stopRun lrCarpet:carpetOn lrStart:start lrFinish:finishOut", trim: true },   // (2026-12-05, ^ticket(978): the level runs)
+      { mod: "step/LevelWalk.hz", fns: "lrStep:step", trim: true }]);
   }
   const runHz = () => RUH.mode !== "js" && !!RUH.fn;
   let RUNS = null;
@@ -1548,8 +1540,8 @@
   // on or off; draw/Misc.hz: the storm's lightning, the sky's clouds); their JavaScript twins as they were. node/misc-check.mjs
   const MSH = { mode: modeOf("misc"), fn: null, ms: 0, err: "", src: null };
   function miscBuild() {
-    return partsBuild(MSH, [{ pre: "step/preamble.hz", mod: "step/Misc.hz", name: "Misc", tail: "(caveLife = Misc.caveLife, holdRiver = Misc.holdRiver, dropStones = Misc.dropStones, lerpOn = Misc.lerpOn, lerpOff = Misc.lerpOff, tailToggle = Misc.tailToggle, perchAt = Misc.perchAt, perchIndex = Misc.perchIndex, treeFields = Misc.treeFields, dropChunk = Misc.dropChunk, dirtyRootsX = Misc.dirtyRootsX, dirtyRootsAt = Misc.dirtyRootsAt, worksGridFrom = Misc.worksGridFrom, workSet = Misc.workSet, hasFinder = Misc.hasFinder)", trim: true, needs: ["caveLife", "holdRiver", "dropStones", "lerpOn", "lerpOff", "tailToggle", "perchAt", "perchIndex", "treeFields", "dropChunk", "dirtyRootsX", "dirtyRootsAt", "worksGridFrom", "workSet", "hasFinder"] },
-      { pre: "draw/preamble.hz", mod: "draw/Misc.hz", name: "Misc", tail: "(lightning = Misc.lightning, clouds = Misc.clouds, tailWag = Misc.tailWag, storminess = Misc.storminess, treePush = Misc.treePush, ladderPush = Misc.ladderPush, insideHouse = Misc.insideHouse, treeReach = Misc.treeReach, tileFor = Misc.tileFor)", trim: true, needs: ["lightning", "clouds", "tailWag", "storminess", "treePush", "ladderPush", "insideHouse", "treeReach", "tileFor"] }]);
+    return partsBuild(MSH, [{ mod: "step/Misc.hz", fns: "caveLife holdRiver dropStones lerpOn lerpOff tailToggle perchAt perchIndex treeFields dropChunk dirtyRootsX dirtyRootsAt worksGridFrom workSet hasFinder", trim: true },
+      { mod: "draw/Misc.hz", fns: "lightning clouds tailWag storminess treePush ladderPush insideHouse treeReach tileFor", trim: true }]);
   }
   const miscHz = () => MSH.mode !== "js" && !!MSH.fn;
   let MISC = null;
@@ -1579,18 +1571,9 @@
     if (SND && SND.events) { MUH.fx = MUH.fx || new Map(); for (let i = 0, n = MUH.fn.fxCount(0); i < n; i++) { const name = MUH.fn.fxName(i); if (typeof SND[name] !== "function") continue;
       if (!MUH.fx.has(name)) MUH.fx.set(name, SND[name]); SND[name] = () => { const d = { out: null, duck: 0 }; MUH.fn.effect(d, name); if (d.out) SND.events(d.out, d.duck); }; } } }
   function musicRestore() { const C = window.HazelChip; if (C && MUH.orig) for (const [k, [a, b]] of MUH.orig) { C.SONGS[k].steps = a; C.dub(k).steps = b; } if (SND && MUH.fx) for (const [name, f] of MUH.fx) SND[name] = f; }
-  async function musicBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!MUH.src) { const [pre, tunes, music, dj, play, sfx] = await Promise.all(["sound/preamble.hz", "sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz", "sound/Sfx.hz"].map(f => text(f + "?v=" + Date.now()))); MUH.src = { pre, tunes, music, dj, play, sfx }; } }
-    catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: MUH.src.pre, modules: [{ name: "Tunes", text: MUH.src.tunes }, { name: "Music", text: MUH.src.music }, { name: "Dj", text: MUH.src.dj }, { name: "Play", text: MUH.src.play }, { name: "Sfx", text: MUH.src.sfx }], tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, level = Dj.level, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)" }); }
-    catch (e) { MUH.err = String(e && e.message || e); return { ok: false, err: MUH.err }; }
-    MUH.fn = J && J.ok && J.compiled && J.value && typeof J.value.playedAt === "function" && typeof J.value.effect === "function" && typeof J.value.dj === "function" && typeof J.value.where === "function" ? J.value : null;
-    if (!MUH.fn) { MUH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built"; return { ok: false, err: MUH.err }; }
-    try { if (MUH.mode !== "js") musicApply(); } catch (e) { MUH.err = String(e && e.message || e); MUH.fn = null; return { ok: false, err: MUH.err }; }
-    MUH.ms = TNOW() - t0; return { ok: true, compiled: true, ms: Math.round(MUH.ms), err: "" };
-  }
+  function musicBuild() { return partBuild(MUH, { mods: ["sound/Tunes.hz", "sound/Music.hz", "sound/Dj.hz", "sound/Play.hz", "sound/Sfx.hz"],
+    tail: "(count = Play.count, nameAt = Play.nameAt, playedAt = Play.playedAt, dj = Dj.step, where = Dj.where, level = Dj.level, fxCount = Sfx.count, fxName = Sfx.nameAt, effect = Sfx.effectOut)",
+    needs: ["playedAt", "effect", "dj", "where"], after: () => { if (MUH.mode !== "js") musicApply(); } }); }
   const PLAN = { hazel: Q.get("plan") === "hazel" || (Q.get("plan") !== "js" && kept("plan", "js") === "hazel"), calls: 0, ms: 0 };
   const planH = () => { const h = H(); return PLAN.hazel && h && h.plan_order ? h : null; };
   const planOrderJS = (left, gc, gr) => { const h = planH(); if (!h) return botItemOrder(left, gc, gr);
@@ -1955,8 +1938,8 @@
   // pad, the rules run (Hazel's, or their JavaScript twins where asked), the answer put back, timed, and what it tells done; the
   // JavaScript twins as they were. node/drive-check.mjs
   const DVH = { mode: modeOf("drive"), fn: null, ms: 0, err: "", src: null };
-  function driveBuild() { return partsBuild(DVH, [{ pre: "step/preamble.hz", mod: "step/Drive.hz", name: "Drive", tail: "(gnome = Drive.gnome, jelly = Drive.jelly, carpet = Drive.carpet, boosted = Drive.boosted)", trim: true, needs: ["gnome", "jelly", "carpet", "boosted"] },
-      { pre: "step/preamble.hz", mod: "step/Ride.hz", name: "Ride", tail: "(ride = Ride.ride)", trim: true, needs: ["ride"] }]); }   // (2026-12-05, ^ticket(979): Clover's step, step/Ride.hz)
+  function driveBuild() { return partsBuild(DVH, [{ mod: "step/Drive.hz", fns: "gnome jelly carpet boosted", trim: true },
+      { mod: "step/Ride.hz", fns: "ride", trim: true }]); }   // (2026-12-05, ^ticket(979): Clover's step, step/Ride.hz)
   const driveHz = () => DVH.mode !== "js" && !!DVH.fn;
   let DRIVES = null;
   const drivesOf = () => DRIVES || (DRIVES = { world: S, get snd() { return SND; }, near, nearWide, digOut: (c, r) => digOut(c, r), hurt: w => hurt(w), pickups: () => pickups(), jellyPulsed: g => jellyPulsed(g), rideStep: h => rideStep(h),
@@ -2310,15 +2293,7 @@
   // through field cells, in the page's order; it answers how many wobbled, landed and hit, and the page plays those. Chosen in
   // ⚙️ Hazel/JS Balance, or ?boulders=act|js; kept on this device
   const BOH = { mode: modeOf("boulders"), fn: null, ms: 0, err: "", calls: 0, building: false };
-  async function bouldersBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Boulders.hz?v=" + Date.now())]); } catch (e) { BOH.err = String(e && e.message || e); return { ok: false, err: BOH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: pre, modules: [{ name: "Boulders", text: mod }], tail: "Boulders.step" }); } catch (e) { BOH.err = String(e && e.message || e); return { ok: false, err: BOH.err }; }
-    BOH.ms = TNOW() - t0; BOH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!BOH.fn) BOH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!BOH.fn, compiled: !!(J && J.compiled), ms: Math.round(BOH.ms), err: BOH.err };
-  }
+  function bouldersBuild() { return partBuild(BOH, { mod: "step/Boulders.hz", tail: "Boulders.step" }); }
   function bouldersStep(h, mode = BOH.mode) {
     if (mode === "act" && BOH.fn && S.boulders.length) {
       const t = BOH.fn({ ww: WW, wh: WH, frame: S.frame, k: 43758.5453 }, mat, fix, wat, S.boulders, S.g.x / 1000, S.g.y / 1000); BOH.calls++;
@@ -2420,7 +2395,7 @@
   // (2026-12-02; Matthew: "let's do the world update") The world's steps around their parts by Hazel (step/Steps.hz): the wind, the wild
   // ones, the beavers, the caverns; windStepJS, wildDriveJS, beaversDriveJS and cavesDriveJS as they were. node/steps-check.mjs
   const STH = { mode: modeOf("steps"), fn: null, ms: 0, err: "", src: null };
-  function stepsBuild() { return partBuild(STH, "step/preamble.hz", "step/Steps.hz", "Steps", "(wind = Steps.wind, wild = Steps.wild, beavers = Steps.beavers, caves = Steps.caves)", true, ["wind", "wild", "beavers", "caves"]); }
+  function stepsBuild() { return partBuild(STH, { mod: "step/Steps.hz", fns: "wind wild beavers caves", trim: true }); }
   const stepsHz = () => STH.mode !== "js" && !!STH.fn;
   let STEPS = null;
   const stepsOf = () => STEPS || (STEPS = { world: S, rand, wh: WH, windJS: (w, f, r) => windJS(w, f, r), get noWind() { return Q.has("jswind"); },
@@ -2498,7 +2473,7 @@
   // level left kept, the level gone to made again or fresh (and, if that throws, the level left back), the gnome at the way out;
   // travelJS as it was. node/travel-check.mjs
   const TVH = { mode: modeOf("travel"), fn: null, ms: 0, err: "", src: null };
-  function travelBuild() { return partBuild(TVH, "step/preamble.hz", "step/Travel.hz", "Travel", "(travel = Travel.travel, arriveBy = Travel.arriveBy)", true, ["travel", "arriveBy"]); }
+  function travelBuild() { return partBuild(TVH, { mod: "step/Travel.hz", fns: "travel arriveBy", trim: true }); }
   const travelHz = () => TVH.mode !== "js" && !!TVH.fn;
   let TRAVELS = null;
   const travelsOf = () => TRAVELS || (TRAVELS = { world: S, snd: SND, heroes: HEROES, H: () => H(), levelOf: k => levelOf(k), snapshot: () => snapshot(), restore: (h, d) => restore(h, d), build: (h, seed) => build(h, seed),
@@ -2634,7 +2609,7 @@
   function driftLate() { if (driftHz()) DFH.fn.late(S.smoke, S.windNow, S.parts); else driftLateJS(); }
   function heartsBack() { if (takesHz()) TKH.fn.hearts(S.heartItems || [], S.cam.x, S.cam.y, VW, VH); else heartsBackJS(S.heartItems || [], S.cam.x, S.cam.y, VW, VH); }
   const TKS = { mode: modeOf("tick"), fn: null, ms: 0, err: "", src: null };
-  function tickBuild() { return partBuild(TKS, "step/preamble.hz", "step/Tick.hz", "Tick", "(tick = Tick.tick)", true, ["tick"]); }
+  function tickBuild() { return partBuild(TKS, { mod: "step/Tick.hz", fns: "tick", trim: true }); }
   const tickHz = () => TKS.mode !== "js" && !!TKS.fn;
   function tick(h) { if (tickHz()) { TKS.fn.tick(ticksOf(), h, tickState(), S.ducts || []); return; } tickJS(h); }
   function tickJS(h) {
@@ -3386,7 +3361,7 @@
   // made by Hazel, its get and set Hazel's, each method it draws differently Hazel's; the colors' tests (faintColJS, darkColJS) too.
   // node/line-check.mjs
   const LNH = { mode: modeOf("line"), fn: null, ms: 0, err: "", src: null };
-  function lineBuild() { return partBuild(LNH, "draw/preamble.hz", "draw/Line.hz", "Line", "(line = Line.line, scene = Line.scene)", true, ["line", "scene"]); }
+  function lineBuild() { return partBuild(LNH, { mod: "draw/Line.hz", fns: "line scene", trim: true }); }
   const lineHz = () => LNH.mode !== "js" && !!LNH.fn;
   function lineCtx(real, lw = 1.3) { return lineHz() ? LNH.fn.line(real, lw) : lineCtxJS(real, lw); }
   const spriteCache = new Map(), SPRITES = { painted: 0, strips: 0 };
@@ -3445,7 +3420,7 @@
   // new canvas (or, too big for one, kept to be painted in strips), and the oldest let go while too many are kept or too many pixels.
   // The cache, its counts and the canvases the page's (CACHES); the booklet's line pictures, spriteJS. node/cache-check.mjs
   const CCH = { mode: modeOf("cache"), fn: null, ms: 0, err: "", src: null };
-  function cacheBuild() { return partBuild(CCH, "draw/preamble.hz", "draw/Cache.hz", "Cache", "(sprite = Cache.sprite, treeBox = Cache.treeBox, strip = Cache.strip, blit = Cache.blit)", true, ["sprite", "treeBox", "strip", "blit"]); }
+  function cacheBuild() { return partBuild(CCH, { mod: "draw/Cache.hz", fns: "sprite treeBox strip blit", trim: true }); }
   const cacheHz = () => CCH.mode !== "js" && !!CCH.fn && !LINE;
   let CACHES = null, PAINTER = null;
   const cachesOf = () => CACHES || (CACHES = { map: spriteCache, paint: PAINT, sprites: SPRITES, deferred: () => DEFERRED, forget, newCanvas, perfNow: () => performance.now(),
@@ -3485,7 +3460,7 @@
   // blitted in swaying bands, or still) or by the twins (drawTreeJS, drawHouseJS, drawRootChunksJS, drawSwayingJS, drawSpriteJS). The
   // pictures themselves the page's cache keeps (treeSprite, sprite, rootChunk). node/sprites-check.mjs
   const SPH = { mode: modeOf("sprites"), fn: null, ms: 0, err: "", src: null };
-  function spritesBuild() { return partBuild(SPH, "draw/preamble.hz", "draw/Sprites.hz", "Sprites", "(tree = Sprites.tree, house = Sprites.house, roots = Sprites.roots, swaying = Sprites.swaying, still = Sprites.still)", true, ["tree", "house", "roots", "swaying", "still"]); }
+  function spritesBuild() { return partBuild(SPH, { mod: "draw/Sprites.hz", fns: "tree house roots swaying still", trim: true }); }
   const spritesHz = () => SPH.mode !== "js" && !!SPH.fn && !LINE;
   const spriteView = () => ({ t: T, frame: S.frame, gx: S.g ? S.g.x / 1000 : 0, gy: S.g ? S.g.y / 1000 : 0, hasG: !!S.g, y0: VIEW.y0, y1: VIEW.y1, pi: Math.PI });
   function drawTree(t, x, y) { if (spritesHz()) SPH.fn.tree(ctx, drawsOf(), spriteView(), t, x, y); else drawTreeJS(t, x, y); if (t.alive && !LINE && isCatStyle()) catTreeLayer(t, x, y); }
@@ -3751,8 +3726,8 @@
   const TRH = { mode: modeOf("trees"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 18), at: new Int32Array(1), calls: 0 };
   function treesBuild() {
-    return partsBuild(TRH, [{ pre: "draw/preamble.hz", mod: "draw/Trees.hz", name: "Trees", tail: "(bush = Trees.bush, leafy = Trees.leafy, tall = Trees.tall, great = Trees.great, fallen = Trees.fallen)", trim: true, needs: ["bush", "leafy", "tall", "great", "fallen"] },
-      { pre: "draw/preamble.hz", mod: "draw/PinesWillows.hz", name: "PinesWillows", tail: "(pine = PinesWillows.pine, willow = PinesWillows.willow, props = PinesWillows.props)", trim: true, needs: ["pine", "willow", "props"] }]);
+    return partsBuild(TRH, [{ mod: "draw/Trees.hz", fns: "bush leafy tall great fallen", trim: true },
+      { mod: "draw/PinesWillows.hz", fns: "pine willow props", trim: true }]);
   }
 
   const treesHz = () => TRH.mode !== "js" && !!TRH.fn && !LINE;
@@ -4112,7 +4087,7 @@
   // (2026-12-02; Matthew: "let's do the world update") The villagers each step by Hazel (step/Village.hz villagers): their walks, the
   // greeting; villagersStepJS, villagerMoveJS, villagerReachJS and villagerInitJS as they were. node/village-check.mjs
   const VGH = { mode: modeOf("village"), fn: null, ms: 0, err: "", src: null };
-  function villageBuild() { return partBuild(VGH, "step/preamble.hz", "step/Village.hz", "Village", "(villagers = Village.villagers)", true, ["villagers"]); }
+  function villageBuild() { return partBuild(VGH, { mod: "step/Village.hz", fns: "villagers", trim: true }); }
   const villageHz = () => VGH.mode !== "js" && !!VGH.fn;
   let VILLAGES = null;
   const villagesOf = () => VILLAGES || (VILLAGES = { world: S, rand, inside, landY, riverAt, fixAt: (c, r) => fix[at(c, r)], matAt: (c, r) => mat[at(c, r)], plat: F_PLAT, bridge: F_BRIDGE, acts: ACT, vw: VW,
@@ -4302,7 +4277,7 @@
   }
   // ---- a villager's words (2026-12-02, the page, component by component): in Hazel, draw/Talk.hz, drawn on the canvas itself by call; node/talk-check.mjs
   const TLH = { mode: modeOf("talk"), fn: null, ms: 0, err: "", src: null };
-  function talkBuild() { return partBuild(TLH, "draw/preamble.hz", "draw/Talk.hz", "Talk", "(talk = Talk.talk, voiceTone = Talk.voiceTone)", true, ["talk", "voiceTone"]); }
+  function talkBuild() { return partBuild(TLH, { mod: "draw/Talk.hz", fns: "talk voiceTone", trim: true }); }
   const talkHz = () => TLH.mode !== "js" && !!TLH.fn;
   function drawTalk(s) {
     const T2 = S.talk; if (!T2) { if (!LINE) S.talkBtn = null; return; }
@@ -4397,7 +4372,7 @@
   // (2026-12-02; Matthew: "let's do the world update") The squirrels by Hazel (step/Squirrels.hz): each step's hand-over to the folk's
   // squirrel rule, and where each is drawn; squirrelsStepJS, squirrelsHazelJS and squirrelPlacesJS as they were. node/squirrels-check.mjs
   const SQH = { mode: modeOf("squirrels"), fn: null, ms: 0, err: "", src: null };
-  function squirrelsBuild() { return partBuild(SQH, "step/preamble.hz", "step/Squirrels.hz", "Squirrels", "(step = Squirrels.step, hand = Squirrels.hand, places = Squirrels.places)", true, ["step", "hand", "places"]); }
+  function squirrelsBuild() { return partBuild(SQH, { mod: "step/Squirrels.hz", fns: "step hand places", trim: true }); }
   const squirrelsHz = () => SQH.mode !== "js" && !!SQH.fn;
   let SQUIRRELS = null;
   const squirrelsOf = () => SQUIRRELS || (SQUIRRELS = { world: S, folk: FOLK, folkH: () => folkH(), squirrelsJS: (x, y) => squirrelsJS(x, y), chunk32: xs => chunk32(xs), out: null, get seed() { return seedRand; }, set seed(v) { seedRand = v; } });
@@ -4813,7 +4788,7 @@
   // (2026-12-02, the update toward 100%: in Hazel, world/step/Clover.hz dry, over the page's buffers, or dryLandJS; node/clover-check.mjs.
   // The way back from the tile found, Hazel's; the points she hops to along it, and her own place first, the page's, as before)
   const CLH = { mode: modeOf("clover"), fn: null, ms: 0, err: "", src: null };
-  function cloverBuild() { return partBuild(CLH, "step/preamble.hz", "step/Clover.hz", "Clover", "(dry = Clover.dry)", true, ["dry"]); }
+  function cloverBuild() { return partBuild(CLH, { mod: "step/Clover.hz", fns: "dry", trim: true }); }
   const cloverHz = () => CLH.mode !== "js" && !!CLH.fn;
   let DRY = null;
   function dryLand(x, y) {
@@ -4865,7 +4840,7 @@
   // ridden (her hop out of the water, looking for dry land, settling, nibbling, turning, her ears) by the page's own random numbers,
   // and the wild ones (Hazel's Bunnies, or the page's bunnyStep); bunniesStepJS as it was. node/mount-check.mjs
   const MTH = { mode: modeOf("mount"), fn: null, ms: 0, err: "", src: null };
-  function mountBuild() { return partBuild(MTH, "step/preamble.hz", "step/Mount.hz", "Mount", "(bunnies = Mount.bunnies)", true, ["bunnies"]); }
+  function mountBuild() { return partBuild(MTH, { mod: "step/Mount.hz", fns: "bunnies", trim: true }); }
   const mountHz = () => MTH.mode !== "js" && !!MTH.fn;
   let MOUNTS = null;
   const mountsOf = () => MOUNTS || (MOUNTS = { world: S, snd: SND, rand, inside, wetAt: (c, r) => wat[at(c, r)], dryLand: (x, y) => dryLand(x, y), floorAt, viewNear, bunnyStep: (h, b, gn) => bunnyStep(h, b, gn),
@@ -6350,7 +6325,7 @@
     const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
     if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
     else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
-    else { const rs = ringsHere(); if ((S.jumpBoost | 0) === LRUN.boost0) rs.forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }   // (2026-12-05, ^ticket(963): a constellation done makes every arc anew, more rings to each; the run takes the rings as they were when it began, then the stars)
+    else { const rs = ringsHere(); if ((S.jumpBoost | 0) === (LRUN.boost0 | 0)) rs.forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }   // (2026-12-05, ^ticket(963): a constellation done makes every arc anew, more rings to each; the run takes the rings as they were when it began, then the stars)
     return out;
   }
   function levelRunStartJS(kind) {
@@ -6496,7 +6471,7 @@
   const FLY_KIND = { monarch: 0, brimstone: 1, white: 2, blue: 3 };
   const WDH = { mode: modeOf("wild"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
-  function wildBuild() { return partBuild(WDH, "draw/preamble.hz", "draw/Wild.hz", "Wild", "Wild.paint", true, []); }
+  function wildBuild() { return partBuild(WDH, { mod: "draw/Wild.hz", tail: "Wild.paint", trim: true }); }
 
   const frogLean = f => oddsHz() ? ODH.fn.frogLean(f) : frogLeanJS(f);
   const frogLeanJS = f => { if (f.mode !== "jump") return 0; const J = f.jump; return Math.atan2((J.y1 - J.y0) - Math.cos(Math.PI * Math.min(1, J.t)) * Math.PI * J.h, Math.abs(J.x1 - J.x0) + 0.01) * 0.6; };
@@ -6521,20 +6496,15 @@
   const BIRD_KIND = { sparrow: 0, robin: 1, jay: 2, hawk: 3, goose: 4, gull: 5, duck: 6, swan: 7 };
   const BDH = { mode: ["act", "js", "call", "callh"].includes(Q.get("birds")) ? Q.get("birds") : kept("birds", "js") === "act" ? "act" : "js", fn: null, fnCall: null, fnCallH: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
-  function birdsBuild() { return partBuild(BDH, "draw/preamble.hz", "draw/Birds.hz", "Birds", "Birds.paint", true, []); }
+  function birdsBuild() { return partBuild(BDH, { mod: "draw/Birds.hz", tail: "Birds.paint", trim: true }); }
 
   // (^ticket(919), trial) the birds drawn by Hazel calling the canvas itself (world/draw/BirdsCall.hz, made from Birds.hz by
   // world/draw/make_call.py; Hazel's call, on the library ?libat=trial/908-call): ?birds=call; no buffer, no replay
+  // (the birds by call, a trial: their own module, its function kept beside the buffer's, never cached)
   async function birdsCallBuild(mod0 = "BirdsCall") {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text(`draw/${mod0}.hz?v=` + Date.now())]); }
-    catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(pre, mod), modules: [{ name: mod0, text: mod }], tail: mod0 + ".paint" }); }
-    catch (e) { return { ok: false, err: String(e && e.message || e) }; }
-    const fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (mod0 === "BirdsCallH") BDH.fnCallH = fn; else BDH.fnCall = fn;
-    return { ok: !!fn, compiled: !!(J && J.compiled), ms: Math.round(TNOW() - t0), err: fn ? "" : ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built" };
+    const T = {}, r = await partBuild(T, { mod: `draw/${mod0}.hz`, tail: mod0 + ".paint", trim: true });
+    if (mod0 === "BirdsCallH") BDH.fnCallH = T.fn; else BDH.fnCall = T.fn;
+    return r;
   }
   function birdsCall(s, now, c0, c1, r0, r1, direct = false) {
     const bs = []; for (const b of S.birds) { const kind = BIRD_KIND[b.kind]; if (kind === undefined) continue; const water = kind >= 6;
@@ -6672,18 +6642,9 @@
   // keeps (the sprite's own canvas), the same calls with the same numbers (node/houses-check.mjs, every house the styles make)
   const HSH = { mode: modeOf("houses"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
-  async function housesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!HSH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Houses.hz?v=" + Date.now())]); HSH.src = { pre, mod }; } }
-    catch (e) { HSH.err = String(e && e.message || e); return { ok: false, err: HSH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(HSH.src.pre, HSH.src.mod), modules: [{ name: "Houses", text: HSH.src.mod }], tail: "(paint = Houses.paint, small = Houses.small, front = Houses.front)" }); }
-    catch (e) { HSH.err = String(e && e.message || e); return { ok: false, err: HSH.err }; }
-    HSH.ms = TNOW() - t0; HSH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.small === "function" && typeof J.value.front === "function" ? J.value : null;
-    if (!HSH.fn) HSH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    else if (HSH.mode !== "js") for (const k of [...spriteCache.keys()]) if (/^(small)?house:/.test(k)) { forget(spriteCache.get(k)); spriteCache.delete(k); }   // (the pictures painted by the JavaScript meanwhile, painted again)
-    return { ok: !!HSH.fn, compiled: !!(J && J.compiled), ms: Math.round(HSH.ms), err: HSH.err };
-  }
+  // (built by Hazel: the houses' pictures it painted before let go, to be painted by it again)
+  function housesBuild() { return partBuild(HSH, { mod: "draw/Houses.hz", fns: "paint small front", trim: true,
+    after: () => { if (HSH.mode !== "js") for (const k of [...spriteCache.keys()]) if (/^(small)?house:/.test(k)) { forget(spriteCache.get(k)); spriteCache.delete(k); } } }); }
   const houseHz = () => HSH.mode !== "js" && !!HSH.fn && !LINE;
   // (a house's picture by Hazel: its calls into the buffer, the buffer made larger and the calls written again if they did not fit,
   // then replayed onto the picture's own canvas)
@@ -6988,7 +6949,7 @@
   // (node/things-check.mjs, every kind at sizes and frames)
   const ITH = { mode: modeOf("things"), fn: null, ms: 0, err: "", src: null,
     buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0 };
-  function thingsBuild() { return partBuild(ITH, "draw/preamble.hz", "draw/Things.hz", "Things", "(thing = Things.thing, room = Things.room)", true, ["thing", "room"]); }
+  function thingsBuild() { return partBuild(ITH, { mod: "draw/Things.hz", fns: "thing room", trim: true }); }
 
   const thingsHz = () => ITH.mode !== "js" && !!ITH.fn && !LINE;
   function drawThing(k, x, y, w) {
@@ -7327,17 +7288,8 @@
   // (0.0.180: chosen in ⚙️ Hazel/JS Balance, "act", or ?sky=act|list|js; kept on this device)
   const SKYH = { mode: ["list", "act", "js"].includes(Q.get("sky")) ? Q.get("sky") : kept("sky", "js") === "act" ? "act" : "js", fn: null, ms: 0, err: "", src: null, sky: null, seed: -1,
                  buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0 };
-  async function skyBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!SKYH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Sky.hz?v=" + Date.now())]); SKYH.src = { pre, mod }; } }
-    catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(SKYH.src.pre, SKYH.src.mod), modules: [{ name: "Sky", text: SKYH.src.mod }], tail: "(clouds = Sky.clouds, shapes = Sky.shapes, paint = Sky.paint, cloud = Sky.cloud, flash = Sky.flash, tent = Sky.tent, sign = Sky.sign, ring = Sky.ring, ringPop = Sky.ringPop, starLines = Sky.starLines, star = Sky.star, starPop = Sky.starPop, catNight = Sky.catNight, catHill = Sky.catHill, catCloud = Sky.catCloud, catCloudAll = Sky.catCloudAll, dream = Sky.dream, dreamNight = Sky.dreamNight, beds = Sky.beds, mood = Sky.mood, catSkyAll = Sky.catSkyAll)" }); }
-    catch (e) { SKYH.err = String(e && e.message || e); return { ok: false, err: SKYH.err }; }
-    SKYH.ms = TNOW() - t0; SKYH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null; SKYH.seed = -1;
-    if (!SKYH.fn) SKYH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!SKYH.fn, compiled: !!(J && J.compiled), ms: Math.round(SKYH.ms), err: SKYH.err };
-  }
+  function skyBuild() { return partBuild(SKYH, { mod: "draw/Sky.hz", fns: "clouds shapes paint cloud flash tent sign ring ringPop starLines star starPop catNight catHill catCloud catCloudAll dream dreamNight beds mood catSkyAll",
+    needs: ["paint"], trim: true, after: () => { SKYH.seed = -1; } }); }
   // (what Hazel's sky is drawn from: the view, the camera, the storm and the drift, as Sky.hz's View; the clouds, made once a seed)
   const skyView = (s, W, Hh, camX, camY, st) => ({ w: W, h: Hh, s, x: camX, y: camY, storm: st, drift: SKYC.drift });
   const skyOfSeed = () => { if (SKYH.seed !== S.seed) { SKYH.sky = SKYH.fn.clouds(S.seed); SKYH.seed = S.seed; } return SKYH.sky; };
@@ -7512,15 +7464,7 @@
   const CDICE = { buf: new Float32Array(1024).map(() => Math.random()), cur: new Int32Array(1), from: 0 };
   const diceRefill = D => { for (let k = D.from; k !== D.cur[0]; k = (k + 1) % D.buf.length) D.buf[k] = Math.random(); D.from = D.cur[0]; };
   const CSH = { mode: modeOf("cavelife"), fn: null, ms: 0, err: "", calls: 0, building: false };
-  async function cavesStepBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    let pre, mod; try { [pre, mod] = await Promise.all([text("step/preamble.hz?v=" + Date.now()), text("step/Caves.hz?v=" + Date.now())]); } catch (e) { CSH.err = String(e && e.message || e); return { ok: false, err: CSH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: pre, modules: [{ name: "Caves", text: mod }], tail: "Caves.step" }); } catch (e) { CSH.err = String(e && e.message || e); return { ok: false, err: CSH.err }; }
-    CSH.ms = TNOW() - t0; CSH.fn = J && J.ok && J.compiled && typeof J.value === "function" ? J.value : null;
-    if (!CSH.fn) CSH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!CSH.fn, compiled: !!(J && J.compiled), ms: Math.round(CSH.ms), err: CSH.err };
-  }
+  function cavesStepBuild() { return partBuild(CSH, { mod: "step/Caves.hz", tail: "Caves.step" }); }
   function cavesStep(c0, c1, r0, r1, now, mode = CSH.mode) { if (!stepsHz()) return cavesDriveJS(c0, c1, r0, r1, now, mode); const d = stepsOf(); STH.fn.caves(d, c0, c1, r0, r1, now, mode); return d.out; }
   function cavesDriveJS(c0, c1, r0, r1, now, mode = CSH.mode) {
     const dt = Math.min(0.05, Math.max(0, (now - (CAVEFX.at || now)) / 1000)); CAVEFX.at = now;
@@ -7554,7 +7498,7 @@
   // ⚙️ Hazel/JS Balance, or ?gnome=act|js; kept on this device
   const GNH = { mode: modeOf("gnome"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), looks: new Map(), calls: 0, building: false };
-  function gnomeBuild() { return partBuild(GNH, "draw/preamble.hz", "draw/Gnome.hz", "Gnome", "Gnome.gnome", true, []); }
+  function gnomeBuild() { return partBuild(GNH, { mod: "draw/Gnome.hz", tail: "Gnome.gnome", trim: true }); }
 
   // (a hero's look, as numbers: its colours packed, its marks, made once a hero)
   function gnomeLook(L) {
@@ -7579,7 +7523,7 @@
   // (0.0.207) The gnome from the side in Hazel (world/draw/GnomeSide.hz): the same, as gnomeProfile draws him; its cat tail the
   // page's (call 59). Chosen with the gnome facing us, or ?gnome=act|js
   const GSH = { fn: null, ms: 0, err: "", src: null, buf: new Float32Array(1 << 13), at: new Int32Array(1), calls: 0, building: false };
-  function gnomeSideBuild() { return partBuild(GSH, "draw/preamble.hz", "draw/GnomeSide.hz", "GnomeSide", "GnomeSide.profile", true, []); }
+  function gnomeSideBuild() { return partBuild(GSH, { mod: "draw/GnomeSide.hz", tail: "GnomeSide.profile", trim: true }); }
 
   function gnomeSideCall(x, y, u, face, moving, ground, vy, now, diving, pose, who) {
     const ride = !!(pose && pose.ride), tail = !!(!who && S.tail && S.tail.on && !ride), g = S.g, swim = !!(pose && pose.swim);
@@ -7600,7 +7544,7 @@
   // carpet's top the page's kept picture. Chosen in ⚙️ Hazel/JS Balance, or ?rides=act|js; kept on this device
   const RDH = { mode: modeOf("rides"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  function ridesBuild() { return partBuild(RDH, "draw/preamble.hz", "draw/Rides.hz", "Rides", "(carpet = Rides.carpet, jelly = Rides.jelly)", true, ["carpet", "jelly"]); }
+  function ridesBuild() { return partBuild(RDH, { mod: "draw/Rides.hz", fns: "carpet jelly", trim: true }); }
 
   function carpetCall(g, now, s) {
     const C = S.carpet, art = carpetTop(s), sp = Math.min(1, Math.hypot(C.vx || 0, C.vy || 0) / CARPET.fast);
@@ -7638,7 +7582,7 @@
   const ACT_CODE = { stir: 0, sweep: 1, hammer: 2, read: 3, knit: 4, scrub: 5, water: 6, bucket: 7, carry: 8, rock: 9 };
   const VLH = { mode: modeOf("villagers"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  function villagersBuild() { return partBuild(VLH, "draw/preamble.hz", "draw/Villagers.hz", "Villagers", "Villagers.paint", true, []); }
+  function villagersBuild() { return partBuild(VLH, { mod: "draw/Villagers.hz", tail: "Villagers.paint", trim: true }); }
 
   function villagersCall(list, s, now) {
     const col = c => { if (!c) return 0; let k = VLH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); VLH.cols.set(c, k); } return k; };
@@ -7709,7 +7653,7 @@
   const RABBIT_POSE = { sit: 0, hop: 1, nibble: 2, swim: 3, climb: 4 };
   const RBH = { mode: modeOf("rabbits"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(2), cols: new Map(), calls: 0, building: false };
-  function rabbitsBuild() { return partBuild(RBH, "draw/preamble.hz", "draw/Rabbits.hz", "Rabbits", "Rabbits.paint", true, []); }
+  function rabbitsBuild() { return partBuild(RBH, { mod: "draw/Rabbits.hz", tail: "Rabbits.paint", trim: true }); }
 
   function rabbitsCall(list) {
     const col = c => { let k = RBH.cols.get(c); if (k === undefined) { k = parseInt(c.slice(1), 16); RBH.cols.set(c, k); } return k; };
@@ -7741,7 +7685,7 @@
   // ⚙️ Hazel/JS Balance, or ?critters=act|js; kept on this device
   const CRH = { mode: modeOf("critters"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function crittersBuild() { return partBuild(CRH, "draw/preamble.hz", "draw/Critters.hz", "Critters", "(squirrels = Critters.squirrels, beavers = Critters.beavers)", true, ["squirrels", "beavers"]); }
+  function crittersBuild() { return partBuild(CRH, { mod: "draw/Critters.hz", fns: "squirrels beavers", trim: true }); }
 
   function squirrelsCall(places) {
     const qs = places.map(p => ({ x: p.x, y: p.y, face: p.q.face, rot: p.rot, moving: !!p.moving, sit: p.sit, grey: !!p.q.kind, scared: !!p.q.scared, id: p.q.id, acorn: !!p.q.acorn, scold: p.q.scold || 0 }));
@@ -7785,19 +7729,7 @@
   // ?caves=act|js; kept on this device
   const CVH = { mode: modeOf("caves"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), xor: new Int32Array(65536), calls: 0, building: false };
-  async function cavesBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!CVH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Caves.hz?v=" + Date.now())]); CVH.src = { pre, mod }; } }
-    catch (e) { CVH.err = String(e && e.message || e); return { ok: false, err: CVH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(CVH.src.pre, CVH.src.mod), modules: [{ name: "Caves", text: CVH.src.mod }], tail: "(paint = Caves.paint, xors = Caves.xors)" }); }
-    catch (e) { CVH.err = String(e && e.message || e); return { ok: false, err: CVH.err }; }
-    const fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" && typeof J.value.xors === "function" ? J.value : null;
-    if (fn) { try { fn.xors(CVH.xor); } catch (e) { CVH.err = "its table: " + String(e && e.message || e); return { ok: false, err: CVH.err }; } }
-    CVH.ms = TNOW() - t0; CVH.fn = fn;
-    if (!CVH.fn) CVH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!CVH.fn, compiled: !!(J && J.compiled), ms: Math.round(CVH.ms), err: CVH.err };
-  }
+  function cavesBuild() { return partBuild(CVH, { mod: "draw/Caves.hz", fns: "paint xors", trim: true, after: fn => fn.xors(CVH.xor) }); }   // (its table of hashes handed in once)
   function cavesCall(s, c0, c1, r0, r1, now, lives) {
     const ls = lives.map(L => ({ bats: L.bats.map(b => ({ x: b.x, y: b.y, hang: b.mode === "hang", vx: b.vx, ph: b.ph })), fish: L.fish.map(f => ({ x: f.x, y: f.y, vx: f.vx, ph: f.ph })) }));
     const need = 4096 + (c1 - c0 + 1) * (r1 - r0 + 1) * 8 + lives.reduce((k, L) => k + L.bats.length * 160 + L.fish.length * 160, 0);
@@ -7851,18 +7783,7 @@
   // (0.0.180: chosen in ⚙️ Hazel/JS Balance, or ?ground=act|js; kept on this device)
   const GRH = { mode: modeOf("ground"), fn: null, ms: 0, err: "", src: null, cols: new Int32Array(8 * 256), surf: new Int32Array(WW),
                 buf: new Float32Array(1 << 16), at: new Int32Array(1), calls: 0 };
-  async function groundBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!GRH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Ground.hz?v=" + Date.now())]); GRH.src = { pre, mod }; } }
-    catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(GRH.src.pre, GRH.src.mod), modules: [{ name: "Ground", text: GRH.src.mod }], tail: "(colours = Ground.colours, paint = Ground.paint)" }); }
-    catch (e) { GRH.err = String(e && e.message || e); return { ok: false, err: GRH.err }; }
-    GRH.ms = TNOW() - t0; GRH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (!GRH.fn) GRH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    else try { GRH.fn.colours(GRH.cols); } catch (e) { GRH.fn = null; GRH.err = "the colours: " + String(e && e.message || e); }
-    return { ok: !!GRH.fn, compiled: !!(J && J.compiled), ms: Math.round(GRH.ms), err: GRH.err };
-  }
+  function groundBuild() { return partBuild(GRH, { mod: "draw/Ground.hz", fns: "colours paint", needs: ["paint"], trim: true }); }
   // (what Hazel's ground is drawn from, as Ground.hz's GroundView; and the buffer made larger when a view needs more: 37 numbers a tile at most, 21 at the end)
   const groundView = (s, c0, c1, r0, r1) => ({ s, ww: WW, c0, c1, r0, r1 });
   function groundCall(s, c0, c1, r0, r1) {
@@ -7997,7 +7918,7 @@
   // ⚙️ Hazel/JS Balance, or ?props=act|js; kept on this device
   const PRH = { mode: modeOf("props"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), surf0: new Int32Array(WW), of: null, shrooms: null, calls: 0, building: false };
-  function propsBuild() { return partBuild(PRH, "draw/preamble.hz", "draw/Props.hz", "Props", "(shrooms = Props.shrooms, piles = Props.piles)", true, ["shrooms", "piles"]); }
+  function propsBuild() { return partBuild(PRH, { mod: "draw/Props.hz", fns: "shrooms piles", trim: true }); }
 
   function shroomsCall(s, c0, c1) {
     if (PRH.of !== S.shrooms) { PRH.of = S.shrooms; PRH.shrooms = S.shrooms.map(m => ({ x: m.x, v: m.v })); }
@@ -8031,7 +7952,7 @@
   // the page's dice, rolled where Hazel says a head is (call 44). Chosen in ⚙️ Hazel/JS Balance, or ?flowers=act|js; kept on this device
   const FLH = { mode: modeOf("flowers"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), top: new Int32Array(WW), surf0: new Int32Array(WW), of: null, flowers: null, calls: 0, building: false };
-  function flowersBuild() { return partBuild(FLH, "draw/preamble.hz", "draw/Flowers.hz", "Flowers", "(paint = Flowers.paint)", true, ["paint"]); }
+  function flowersBuild() { return partBuild(FLH, { mod: "draw/Flowers.hz", fns: "paint", trim: true }); }
 
   function flowersCall(s, c0, c1, now) {
     if (FLH.of !== S.flowers) { FLH.of = S.flowers; FLH.flowers = S.flowers.map(f => ({ x: f.x, v: f.v, n: f.n })); }
@@ -8053,7 +7974,7 @@
   // this device
   const MGH = { mode: modeOf("magic"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), calls: 0, building: false };
-  function magicBuild() { return partBuild(MGH, "draw/preamble.hz", "draw/Magic.hz", "Magic", "(coins = Magic.coins, rainbows = Magic.rainbows, compass = Magic.compass, cathead = Magic.cathead, vortex = Magic.vortex, lantern = Magic.lantern, catface = Magic.catface, checker = Magic.checker, owl = Magic.owl, web = Magic.web, catEar = Magic.catEar, halloween = Magic.halloween, treeEars = Magic.treeEars, catTree = Magic.catTree, catHouse = Magic.catHouse, catFolk = Magic.catFolk, bushMarks = Magic.bushMarks, catBush = Magic.catBush)", true, ["coins", "rainbows"]); }
+  function magicBuild() { return partBuild(MGH, { mod: "draw/Magic.hz", fns: "coins rainbows compass cathead vortex lantern catface checker owl web catEar halloween treeEars catTree catHouse catFolk bushMarks catBush", needs: ["coins", "rainbows"], trim: true }); }
 
   function coinsCall(s, now, c0, c1, r0, r1) {
     const cs = S.coins.map(C => ({ x: C.x, y: C.y, ph: C.ph, taken: !!C.taken, at: C.at || 0 }));
@@ -8101,7 +8022,7 @@
   // ?bits=act|js; kept on this device. (The booklet's line drawings, LINE, are the JavaScript's)
   const BTH = { mode: modeOf("bits"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), cols: new Map(), calls: 0, building: false };
-  function bitsBuild() { return partBuild(BTH, "draw/preamble.hz", "draw/Bits.hz", "Bits", "(paint = Bits.paint, bits = Bits.bits, confetti = Bits.confetti, pebbles = Bits.pebbles, stoneTile = Bits.stoneTile, edge = Bits.edge, tex = Bits.tex, roots = Bits.roots)", true, ["paint", "bits"]); }
+  function bitsBuild() { return partBuild(BTH, { mod: "draw/Bits.hz", fns: "paint bits confetti pebbles stoneTile edge tex roots", needs: ["paint", "bits"], trim: true }); }
 
   function bouldersCall(s, c0, c1, r0, r1, now) {
     const bs = S.boulders.map(b => ({ c: b.c, r: b.r, oy: b.oy, wob: b.wob > 0 })), hs = (S.heartItems || []).filter(h => !h.taken).map(h => ({ x: h.x, y: h.y }));
@@ -8140,7 +8061,7 @@
   // Hazel/JS Balance, or ?weather=act|js; kept on this device
   const WTH = { mode: modeOf("weather"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 12), at: new Int32Array(1), top: new Int32Array(WW), cols: new Map(), calls: 0, building: false };
-  function weatherBuild() { return partBuild(WTH, "draw/preamble.hz", "draw/Weather.hz", "Weather", "(rain = Weather.rain, leaves = Weather.leaves)", true, ["rain", "leaves"]); }
+  function weatherBuild() { return partBuild(WTH, { mod: "draw/Weather.hz", fns: "rain leaves", trim: true }); }
 
   function rainCall(s, c0, c1, r0, r1) {
     WTH.top.set(top); WTH.at[0] = 0;
@@ -8181,7 +8102,7 @@
   // Balance, or ?dark=act|js; kept on this device
   const DKH = { mode: modeOf("dark"), fn: null, ms: 0, err: "", src: null,
                 top: new Int32Array(WW), surf0: new Int32Array(WW), bytes: null, of: null, calls: 0, building: false };
-  function darkBuild() { return partBuild(DKH, "draw/preamble.hz", "draw/Dark.hz", "Dark", "(paint = Dark.paint)", true, ["paint"]); }
+  function darkBuild() { return partBuild(DKH, { mod: "draw/Dark.hz", fns: "paint", trim: true }); }
 
   function darkCall(c0, c1, r0, r1, gx, gy, img) {
     if (DKH.of !== img.data) { DKH.of = img.data; DKH.bytes = new Uint8Array(img.data.buffer, img.data.byteOffset, img.data.length); }
@@ -8210,7 +8131,7 @@
   // ⚙️ Hazel/JS Balance, or ?plants=act|js; kept on this device
   const PLH = { mode: modeOf("plants"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), kinds: { tape: 0, pondweed: 1, milfoil: 2, reed: 3, lily: 4 }, lists: new WeakMap(), calls: 0, building: false };
-  function plantsBuild() { return partBuild(PLH, "draw/preamble.hz", "draw/Plants.hz", "Plants", "(paint = Plants.paint, over = Plants.over)", true, ["paint", "over"]); }
+  function plantsBuild() { return partBuild(PLH, { mod: "draw/Plants.hz", fns: "paint over", trim: true }); }
 
   // (the rivers with plants, as records each frame: their plants' list made once; and, for the lilies over the water, where each
   // lotus is this frame, from its plant's at)
@@ -8271,7 +8192,7 @@
   // Hazel/JS Balance, or ?works=act|js; kept on this device
   const WKH = { mode: modeOf("works"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), of: null, villages: null, ducts: null, rooms: null, calls: 0, building: false };
-  function worksBuild() { return partBuild(WKH, "draw/preamble.hz", "draw/Works.hz", "Works", "(paint = Works.paint)", true, ["paint"]); }
+  function worksBuild() { return partBuild(WKH, { mod: "draw/Works.hz", fns: "paint", trim: true }); }
 
   function worksCall(s, c0, c1) {
     if (WKH.of !== S.ducts || WKH.villagesOf !== S.villages || WKH.roomsOf !== S.rooms) { WKH.of = S.ducts; WKH.villagesOf = S.villages; WKH.roomsOf = S.rooms;
@@ -8303,7 +8224,7 @@
   // remember an object). Chosen in ⚙️ Hazel/JS Balance, or ?lodges=act|js; kept on this device
   const LDH = { mode: modeOf("lodges"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, lodges: null, lodgesOf: null, calls: 0, building: false };
-  function lodgesBuild() { return partBuild(LDH, "draw/preamble.hz", "draw/Lodges.hz", "Lodges", "(paint = Lodges.paint, body = Lodges.body)", true, ["paint", "body"]); }
+  function lodgesBuild() { return partBuild(LDH, { mod: "draw/Lodges.hz", fns: "paint body", trim: true }); }
 
   function lodgesCall(s, c0, c1, r0, r1) {
     if (LDH.lodgesOf !== S.lodges) { LDH.lodgesOf = S.lodges; LDH.lodges = S.lodges.map((L, i) => ({ i, x: L.x, w: L.w, river: !!L.river })); }
@@ -8332,7 +8253,7 @@
   // its ladder takes, as ladderTree tests them: made once a world). Chosen in ⚙️ Hazel/JS Balance, or ?fixtures=act|js; kept on this device
   const FXH = { mode: modeOf("fixtures"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), trees: null, treesOf: null, calls: 0, building: false };
-  function fixturesBuild() { return partBuild(FXH, "draw/preamble.hz", "draw/Fixtures.hz", "Fixtures", "(paint = Fixtures.paint, trees = Fixtures.trees)", true, ["paint", "trees"]); }
+  function fixturesBuild() { return partBuild(FXH, { mod: "draw/Fixtures.hz", fns: "paint trees", trim: true }); }
 
   const stairTrees = () => { if (FXH.treesOf !== S.greats) { FXH.treesOf = S.greats; FXH.trees = S.greats.filter(G => G.kind === 30).map(G => ({ x: G.x, foot: G.foot, top: G.foot - Math.max(...G.limbs.map(l => l.y)) - 1 })); } return FXH.trees; };
   function fixturesCall(s, c0, c1, r0, r1) {
@@ -8372,7 +8293,7 @@
   // by the page's drawThing called by number (call 25). Chosen in ⚙️ Hazel/JS Balance, or ?rooms=act|js; kept on this device
   const RMH = { mode: modeOf("rooms"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 13), at: new Int32Array(1), s: 32, calls: 0, building: false };
-  function roomsBuild() { return partBuild(RMH, "draw/preamble.hz", "draw/Rooms.hz", "Rooms", "(paint = Rooms.paint)", true, ["paint"]); }
+  function roomsBuild() { return partBuild(RMH, { mod: "draw/Rooms.hz", fns: "paint", trim: true }); }
 
   function roomsCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 16 + S.rooms.reduce((n, R) => n + 30 + 6 * R.things.length, 0) + 8; if (RMH.buf.length < need) RMH.buf = new Float32Array(need * 2);
@@ -8427,7 +8348,7 @@
   // kept on this device. The booklet's line pictures (LINE), the page's
   const SFH = { mode: modeOf("surface"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), top: new Int32Array(WW), surf: new Int32Array(WW), calls: 0, building: false };
-  function surfaceBuild() { return partBuild(SFH, "draw/preamble.hz", "draw/Surface.hz", "Surface", "(paint = Surface.paint)", true, ["paint"]); }
+  function surfaceBuild() { return partBuild(SFH, { mod: "draw/Surface.hz", fns: "paint", trim: true }); }
 
   // (what the surface is drawn from besides the world's arrays: the view, the wind and the clock, the frame (the damp ground's
   // glints), and the tile being dug, if one is, with how far its digging has gone)
@@ -8470,18 +8391,7 @@
   // page's works. Chosen in ⚙️ Hazel/JS Balance, or ?tunnels=act|js; kept on this device. The booklet's line pictures (LINE), the page's
   const TNH = { mode: modeOf("tunnels"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(2), cols: new Int32Array(256), surf: new Int32Array(WW), calls: 0, building: false };
-  async function tunnelsBuild() {
-    if (!jitReady()) return { ok: false, err: "Hazel is not loaded" };
-    try { if (!TNH.src) { const [pre, mod] = await Promise.all([text("draw/preamble.hz?v=" + Date.now()), text("draw/Tunnels.hz?v=" + Date.now())]); TNH.src = { pre, mod }; } }
-    catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
-    const t0 = TNOW(); let J;
-    try { J = jitPart({ preamble: preambleFor(TNH.src.pre, TNH.src.mod), modules: [{ name: "Tunnels", text: TNH.src.mod }], tail: "(colours = Tunnels.colours, paint = Tunnels.paint)" }); }
-    catch (e) { TNH.err = String(e && e.message || e); return { ok: false, err: TNH.err }; }
-    TNH.ms = TNOW() - t0; TNH.fn = J && J.ok && J.compiled && J.value && typeof J.value.paint === "function" ? J.value : null;
-    if (TNH.fn) TNH.fn.colours(TNH.cols);
-    if (!TNH.fn) TNH.err = ((J && J.errors) || []).map(e => e.message || String(e)).slice(0, 3).join("; ") || (J && J.reason) || "not built";
-    return { ok: !!TNH.fn, compiled: !!(J && J.compiled), ms: Math.round(TNH.ms), err: TNH.err };
-  }
+  function tunnelsBuild() { return partBuild(TNH, { mod: "draw/Tunnels.hz", fns: "colours paint", needs: ["paint"], trim: true, after: fn => fn.colours(TNH.cols) }); }
   function tunnelsCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 120 + 8; if (TNH.buf.length < need) TNH.buf = new Float32Array(need * 2);
     TNH.surf.set(surf0); TNH.at[0] = 0; TNH.at[1] = 0; TNH.fn.paint({ s, ww: WW, c0, c1, r0, r1 }, WH, mat, bg, TNH.surf, TNH.cols, WK, TNH.buf, TNH.at); TNH.calls++;
@@ -8509,7 +8419,7 @@
   // (call 17, replayCalls), the pictures still the page's (tex). Chosen in ⚙️ Hazel/JS Balance, or ?walls=act|js; kept on this device
   const WLH = { mode: modeOf("walls"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 14), at: new Int32Array(1), calls: 0, building: false };
-  function wallsBuild() { return partBuild(WLH, "draw/preamble.hz", "draw/Walls.hz", "Walls", "(paint = Walls.paint)", true, ["paint"]); }
+  function wallsBuild() { return partBuild(WLH, { mod: "draw/Walls.hz", fns: "paint", trim: true }); }
 
   function wallsCall(s, c0, c1, r0, r1) {
     const need = (c1 - c0 + 1) * (r1 - r0 + 1) * 5 + 8; if (WLH.buf.length < need) WLH.buf = new Float32Array(need * 2);
@@ -8548,7 +8458,7 @@
   // ?wet=act|js; kept on this device; built when first chosen, by the library the page loaded
   const WAH = { mode: modeOf("wet"), fn: null, ms: 0, err: "", src: null,
                 buf: new Float32Array(1 << 15), at: new Int32Array(1), calls: 0, building: false };
-  function wetBuild() { return partBuild(WAH, "draw/preamble.hz", "draw/OpenWater.hz", "OpenWater", "(paint = OpenWater.paint)", true, ["paint"]); }
+  function wetBuild() { return partBuild(WAH, { mod: "draw/OpenWater.hz", fns: "paint", trim: true }); }
 
   const wetView = (s, c0, c1, r0, r1, now) => ({ s, ww: WW, wh: WH, c0, c1, r0, r1, wind: S.windNow || 0, now });
   function wetCall(s, c0, c1, r0, r1, now) {
@@ -8612,7 +8522,7 @@
       ctx.fillStyle = "#fff8d0"; ctx.fillText(label, x, ly); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; }
   }
   const ITM = { mode: modeOf("items"), fn: null, ms: 0, err: "", src: null };
-  function itemsBuild() { return partBuild(ITM, "draw/preamble.hz", "draw/Items.hz", "Items", "(items = Items.items, aim = Items.aim)", true, ["items", "aim"]); }
+  function itemsBuild() { return partBuild(ITM, { mod: "draw/Items.hz", fns: "items aim", trim: true }); }
   const itemsHz = () => ITM.mode !== "js" && !!ITM.fn;
   function drawItems(s, now) { if (itemsHz() && !LINE) { ITM.fn.items(ctx, ctx, FX, { s, now, pi: Math.PI }, S.items); return; } drawItemsJS(s, now); }
   // (the gem finder's aim, out of draw() too: a violet glow on the nearest gem, and over the gnome's cap the compass pointing to it; where
@@ -8640,7 +8550,7 @@
         for (const L of G.limbs) { const ly = y - L.y * s; ctx.fillStyle = "#4a2e1a"; ctx.beginPath(); ctx.roundRect(x + L.side * (iw / 2) - (L.side > 0 ? 0 : 0.35 * s), ly - 1 * s, 0.35 * s, 1 * s, [0.15 * s, 0.15 * s, 0, 0]); ctx.fill(); }
   }
   const HLW = { mode: modeOf("hollow"), fn: null, ms: 0, err: "", src: null };
-  function hollowBuild() { return partBuild(HLW, "draw/preamble.hz", "draw/Hollow.hz", "Hollow", "(hollow = Hollow.hollow)", true, ["hollow"]); }
+  function hollowBuild() { return partBuild(HLW, { mod: "draw/Hollow.hz", fns: "hollow", trim: true }); }
   const hollowHz = () => HLW.mode !== "js" && !!HLW.fn;
   function drawHollow(G, x, y, s, top0, iw) { if (hollowHz() && !LINE) { HLW.fn.hollow(ctx, FX, { s, x, y, top0, iw, alpha: G.open }, G.limbs); return; } drawHollowJS(G, x, y, s, top0, iw); }
   // ---- items: end
@@ -8661,7 +8571,7 @@
     if (GEMAIM.i >= 0 && gem[GEMAIM.i] && hasFinder()) { const gc = GEMAIM.i % WW; edgePointerJS(s, now, camX, camY, gc + 0.5, (GEMAIM.i - gc) / WW + 0.5, "💎", "#c4b5fd", "rgba(46,16,101,0.78)"); }
   }
   const PTR = { mode: modeOf("pointers"), fn: null, ms: 0, err: "", src: null };
-  function pointersBuild() { return partBuild(PTR, "draw/preamble.hz", "draw/Pointers.hz", "Pointers", "(pointers = Pointers.pointers, words = Pointers.words, swimMarks = Pointers.swimMarks, sleepers = Pointers.sleepers)", true, ["pointers", "words", "swimMarks", "sleepers"]); }
+  function pointersBuild() { return partBuild(PTR, { mod: "draw/Pointers.hz", fns: "pointers words swimMarks sleepers", trim: true }); }
   const pointersHz = () => PTR.mode !== "js" && !!PTR.fn;
   function drawPointers(s, now, camX, camY) {
     if (pointersHz()) { const gi = GEMAIM.i, gemOn = gi >= 0 && !!gem[gi] && hasFinder(), gc = gemOn ? gi % WW : 0, V = S.vortex;
@@ -8806,13 +8716,13 @@
   }
   const HDH = { mode: modeOf("hud"), fn: null, ms: 0, err: "", src: null };
   function hudBuild() {   // (0.0.378, ^ticket(947): and the HUD's words, draw/HudText.hz, a program of its own)
-    return partsBuild(HDH, [{ pre: "draw/preamble.hz", mod: "draw/Hud.hz", name: "Hud", tail: "(map = Hud.map, banner = Hud.banner, status = Hud.status, cell = Hud.cell, air = Hud.air, notes = Hud.notes, perfBox = Hud.perfBox)", trim: true, needs: ["map", "banner", "status", "cell", "air", "notes", "perfBox"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudText.hz", name: "HudText", tail: "(cellWords = HudText.cellWords, hudWords = HudText.hudWords, statusWords = HudText.statusWords)", trim: true, needs: ["cellWords", "hudWords", "statusWords"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudShare.hz", name: "HudShare", tail: "(bubble = HudShare.bubble)", trim: true, needs: ["bubble"] },
-      { pre: "draw/preamble.hz", mod: "draw/HudMain.hz", name: "HudMain", tail: "(hud = HudMain.hud, popWord = HudMain.popWord, toggleMap = HudMain.toggleMap, powerNote = HudMain.powerNote)", trim: true, needs: ["hud", "popWord", "toggleMap", "powerNote"] },   // (0.0.384: the HUD each frame, a fifth)
-      { pre: "draw/preamble.hz", mod: "draw/HudTour.hz", name: "HudTour", tail: "(tourWatch = HudTour.tourWatch, tourReset = HudTour.tourReset)", trim: true, needs: ["tourWatch", "tourReset"] },   // (0.0.389: the tour's eye, a seventh)
-      { pre: "draw/preamble.hz", mod: "draw/HudAgenda.hz", name: "HudAgenda", tail: "(agenda = HudAgenda.agenda)", trim: true, needs: ["agenda"] },   // (0.0.388: the speed run's agenda, a sixth)
-      { pre: "draw/preamble.hz", mod: "draw/HudPerf.hz", name: "HudPerf", tail: "(perf = HudPerf.perf, shareBy = HudPerf.shareBy, sharePct = HudPerf.sharePct)", trim: true, needs: ["perf", "shareBy", "sharePct"] }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
+    return partsBuild(HDH, [{ mod: "draw/Hud.hz", fns: "map banner status cell air notes perfBox", trim: true },
+      { mod: "draw/HudText.hz", fns: "cellWords hudWords statusWords", trim: true },
+      { mod: "draw/HudShare.hz", fns: "bubble", trim: true },
+      { mod: "draw/HudMain.hz", fns: "hud popWord toggleMap powerNote", trim: true },   // (0.0.384: the HUD each frame, a fifth)
+      { mod: "draw/HudTour.hz", fns: "tourWatch tourReset", trim: true },   // (0.0.389: the tour's eye, a seventh)
+      { mod: "draw/HudAgenda.hz", fns: "agenda", trim: true },   // (0.0.388: the speed run's agenda, a sixth)
+      { mod: "draw/HudPerf.hz", fns: "perf shareBy sharePct", trim: true }]);   // (0.0.382: and the 📊 box's numbers, a fourth)   // (0.0.381: and the 🌰 bubble, a third program)
   }
   const hudHz = () => HDH.mode !== "js" && !!HDH.fn;
   // ---- hud: end
@@ -8840,7 +8750,7 @@
       rainbows: !!((S.rainbows && S.rainbows.length) || (S.beams && S.beams.length)), rain: !!S.rain, noHud: !!S.noHud };
   }
   const FRM = { mode: modeOf("frame"), fn: null, ms: 0, err: "", src: null };
-  function frameBuild() { return partBuild(FRM, "draw/preamble.hz", "draw/Frame.hz", "Frame", "(frame = Frame.frame)", true, ["frame"]); }
+  function frameBuild() { return partBuild(FRM, { mod: "draw/Frame.hz", fns: "frame", trim: true }); }
   const frameHz = () => FRM.mode !== "js" && !!FRM.fn;
   let DRAWS = null;
   const drawsOf = () => DRAWS || (DRAWS = { pmark, storminess, skyLayer, skyLightning, skyBirds, drawTree, drawPropRoots, landY, prepaintNear, shroomsLayer, drawFallen, pilesLayer, flowersLayer,
@@ -9071,7 +8981,7 @@
   // ---- the map (2026-12-02; Matthew: "keep going with our campaign --- 100% Hazel, component by component"): in Hazel, draw/Minimap.hz,
   // its tiles' pixels written in place, its trees, great trees and houses into a buffer replayed on the map; node/minimap-check.mjs
   const MMH = { mode: modeOf("minimap"), fn: null, ms: 0, err: "", src: null, buf: new Float32Array(1 << 15), at: new Int32Array(1), pal: null, px: null };
-  function minimapBuild() { return partBuild(MMH, "draw/preamble.hz", "draw/Minimap.hz", "Minimap", "(tiles = Minimap.tiles, overlay = Minimap.overlay)", true, ["tiles", "overlay"]); }
+  function minimapBuild() { return partBuild(MMH, { mod: "draw/Minimap.hz", fns: "tiles overlay", trim: true }); }
   const minimapHz = () => MMH.mode !== "js" && !!MMH.fn;
   function minimap() {
     if (minimapHz()) { const P = MMH; if (!P.pal) { P.pal = Int32Array.from([MC.water, MC.sky, MC.room, MC.stair, MC.dug, MC.ladder, MC.plank, ...MC.gem, ...MC.solid, ...MC.wet]); P.px = new Int32Array(mapImg.data.buffer); }
@@ -9140,7 +9050,7 @@
   // (2026-12-02, the drawing toward 100%: the digger's picture in Hazel, world/draw/Pick.hz drawing by call, or pickJS; node/pick-check.mjs.
   // The head's path drawn again where the page keeps it in a Path2D, which Hazel cannot make: the same path, so the same picture)
   const PKH = { mode: modeOf("pick"), fn: null, ms: 0, err: "", src: null };
-  function pickBuild() { return partBuild(PKH, "draw/preamble.hz", "draw/Pick.hz", "Pick", "(pick = Pick.pick)", true, ["pick"]); }
+  function pickBuild() { return partBuild(PKH, { mod: "draw/Pick.hz", fns: "pick", trim: true }); }
   const pickHz = () => PKH.mode !== "js" && !!PKH.fn;
   function pick(c, s, sup, now) { if (pickHz() && !LINE) { PKH.fn.pick(c, c, FX, { s, sup, now, pi: Math.PI }); return; } pickJS(c, s, sup, now); }
   // (Matthew: "show the current tile rock/soil description on the current top-left in-game HUD"; "and the moisture level of
@@ -10271,7 +10181,7 @@
   const DTH = { mode: modeOf("data"), fn: null, ms: 0, err: "", src: null, applied: false };
   let DATA_T = null;
   const dataTables = () => DATA_T || (DATA_T = { ITEM, BIRD, SHARE_CATS, STAY_JS, TREE_LOOK, CAT_TAIL, BOTH_DIGGERS, ACT, RIDES, CLOUD_DEPTHS, CLOUD_SIZES, NO_BHOP, NO_FLIGHT, RABBIT_FUR, HAWK_MODE, HAWK_NAME, ACT_CODE, NO_RIVER, BIRD_KIND, BIRD_MODE, BIRD_MODES, GEMS, HOUSE_ROOM, PETAL, RABBIT_POSE, FLY_KIND, BUG_KIND, CARPET, TOUR_STOPS, HEROES, ABOUT, CONSTELLATIONS, LEVEL_RUNS, CAT_COATS, OLD_BEARDS, FAST_FALL, PAD_ACTIONS, PAD_TEACH, PAD_PLACES, TOUCH_MARK, PAD_FROM_TEACH, PAD_USUAL, MUSIC, OWL_TONES });
-  async function dataBuild() { const r = await partBuild(DTH, "data/preamble.hz", "data/Tables.hz", "Tables", "(tables = Tables.tables)", true, ["tables"]);
+  async function dataBuild() { const r = await partBuild(DTH, { mod: "data/Tables.hz", fns: "tables", trim: true });
     if (r.ok && !DTH.applied) { try { DTH.fn.tables(dataTables()); DTH.applied = true; } catch (e) { console.warn("Gnome world: the constant tables from Hazel:", e && e.message || e); } } return r; }   // (not filled: the page's own stay, the same)
   function drawPortsBuild() {
     if (!jitReady()) return;

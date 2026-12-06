@@ -22,12 +22,9 @@ const lastName = t => names(t).at(-1);
 let bad = 0;
 const build = (pre, name, text, tail) => { try { return Hazel.jitProgram({ preamble: pre, modules: [{ name, text }], tail }); } catch (e) { return { ok: false, reason: String(e.message || e).slice(0, 120) }; } };
 const okOf = r => !!(r && r.ok && r.compiled);
-// (2026-12-02: each module built as the page builds it: its preamble trimmed to the types it names where the page's partBuild trims it)
-const PAGE_TRIM = new Map([...app.matchAll(/partBuild\(\w+, "[^"]+", "([^"]+)", "[^"]+", "[^"]*", (true|false)/g)].map(m => [m[1], m[2] === "true"]));
-// (2026-12-05, ^ticket(977): and each module of a part built of several, partsBuild's { mod, ..., trim }: make/Dreamland.hz is built untrimmed, on its own preamble)
-for (const m of app.matchAll(/mod: "([^"]+)"[^}]*?trim: (true|false)/g)) PAGE_TRIM.set(m[1], m[2] === "true");
-// (2026-12-02: and each program of a part of several, partsBuild's { pre, mod, name, tail, trim })
-for (const m of app.matchAll(/mod: "([^"]+)", name: "[^"]+", tail: "[^"]*", trim: (true|false)/g)) PAGE_TRIM.set(m[1], m[2] === "true");
+// (2026-12-02: each module built as the page builds it: its preamble trimmed to the types it names where the page trims it.
+// 2026-12-05, ^ticket(989): every part's spec is now short, { mod: "...", ..., trim: true } or no trim, for partBuild and partsBuild alike)
+const PAGE_TRIM = new Map([...app.matchAll(/\{ mod: "([^"]+)"([^}]*)/g)].map(m => [m[1], /trim: true/.test(m[2])]));
 const sets = [["draw", "draw/preamble.hz", true], ["make", "make/preamble.hz", true], ["step", "step/preamble.hz", false]];
 // (2026-12-02: a type declared twice in one preamble: the later one wins, and a module built on the earlier breaks; 0.0.324's GreatAt broke
 // make/Finish.hz so, and with it the page's whole making in Hazel)
