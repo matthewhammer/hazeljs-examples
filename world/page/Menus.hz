@@ -46,4 +46,13 @@ let heroPicker : Obj(RdOpq) -> Act(()) = fun d ->
      let pc <- call(b, "querySelector", "canvas") in let hp <- truthy(pc) in
      let _ <- (if hp then (let _ <- call(d, "paintHero", (pc, who)) in pure(())) else pure(())) in
      let cur <- field_or(s, "hero", "") in let _ <- attr(b, "aria-checked", (if who == cur then "true" else "false")) in
-     setAny(b, "onclick", callback(fun e -> heroChose(d, box, b, who)))))
+     setAny(b, "onclick", callback(fun e -> heroChose(d, box, b, who)))));
+# ---- (2026-12-05, ^ticket(949)) the code beside the game, shown or not (the page's codeViewJS): the page's class, the HUD placed again, the two buttons marked, the divider set, and the page drawn again after #
+let codeView : (Obj(RdOpq), Bool) -> Act(()) = fun (d, on) ->
+  let root <- objOf(d, "root") in let cl <- objOf(root, "classList") in let _ <- call(cl, "toggle", ("gw-code", on)) in
+  let _ <- call(d, "hudPlace", ()) in
+  let mark : String -> Act(()) = fun id -> (let x <- call(d, "el", id) in let ok <- truthy(x) in if ok then attr(x, "aria-pressed", (if on then "true" else "false")) else pure(())) in
+  let _ <- mark("code-btn") in let _ <- mark("code-menu") in
+  let w <- host("globalThis") in let hv <- has(w, "OracleDivider") in
+  let _ <- (if hv then (let od <- objOf(w, "OracleDivider") in let _ <- call(od, "set", ()) in pure(())) else pure(())) in
+  let _ <- call(d, "later", ()) in pure(())

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.472 (2026-12-05)
+
+- **Gnome world: the code beside the game shown or hidden by Hazel** (^ticket(949)). page/Menus.hz's codeView: the page's class, the HUD placed again, the two buttons marked, the divider set, the page drawn again after (that last lent by the page). codeViewJS its twin; node/heropick-check.mjs adds 400 turns on and off, the same both ways.
+
 ## 0.0.471 (2026-12-05)
 
 - **Gnome world: the heroes in the ⚙️ menu by Hazel** (^ticket(949)). page/Menus.hz's heroPicker: each button's picture painted (by the page's painter, lent), the hero chosen marked, and a click handler of Hazel's own (callback) that chooses the hero, keeps it, marks it and says so. The page's heroPickerJS is its twin, used until the input part is in; node/heropick-check.mjs: 300 made-up menus, each painted, marked and clicked four times, the same both ways.

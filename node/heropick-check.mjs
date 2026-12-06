@@ -15,7 +15,7 @@ const a = app.indexOf("  function heroPickerJS("); if (a < 0) throw new Error("n
 const SRC = app.slice(a, app.indexOf("\n  }\n", a) + 5);
 const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Menus.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView)" });
 if (!J || !J.ok || !J.compiled || typeof J.value.heroPicker !== "function") { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); }
 console.log("compiled Menus in", Date.now() - t0, "ms");
 let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
@@ -44,4 +44,19 @@ const A = run(null), B = run(J.value); let bad = 0, first = -1;
 for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) { bad++; if (first < 0) first = i; }
 if (first >= 0) console.log("first differs at round", first, "\n JS ", A[first].slice(0, 900), "\n HZ ", B[first].slice(0, 900));
 console.log("🦸 heroes: " + A.length + " menus, each painted, marked and clicked four times,", bad ? bad + " DIFFER" : "all the same");
+// (and the code beside the game, codeViewJS against Menus.hz's codeView: its class, the HUD, the buttons, the divider, the drawing after)
+const c0 = app.indexOf("  function codeViewJS("); if (c0 < 0) throw new Error("not in app.js: codeViewJS");
+const CV = app.slice(c0, app.indexOf("\n  }\n", c0) + 5);
+const runCV = HN => { q = 43; const out = [];
+  for (let i = 0; i < 400; i++) { const log = [], on = rnd() < 0.5, ids = { "code-btn": rnd() < 0.8, "code-menu": rnd() < 0.8 };
+    const ROOT = { classList: { toggle: (c, v) => log.push(["toggle", c, v]) } }, hudPlace = () => log.push(["hudPlace"]);
+    const $ = id => ids[id] ? { setAttribute: (k, v) => log.push(["attr", id, k, v]) } : null, keepOD = globalThis.OracleDivider;
+    if (rnd() < 0.5) globalThis.OracleDivider = { set: () => log.push(["divider"]) }; else delete globalThis.OracleDivider;
+    try { if (!HN) new Function("ROOT", "hudPlace", "$", "setTimeout", CV + "\ncodeViewJS(" + on + ");")(ROOT, hudPlace, $, () => log.push(["later"]));
+      else HN.codeView({ root: ROOT, hudPlace, el: $, later: () => log.push(["later"]) }, on); } finally { if (keepOD) globalThis.OracleDivider = keepOD; else delete globalThis.OracleDivider; }
+    out.push(JSON.stringify(log)); }
+  return out; };
+{ const A2 = runCV(null), B2 = runCV(J.value); let bad2 = 0, f2 = -1; for (let i = 0; i < A2.length; i++) if (A2[i] !== B2[i]) { bad2++; if (f2 < 0) f2 = i; }
+  if (f2 >= 0) console.log("code view: first differs at", f2, "\n JS ", A2[f2], "\n HZ ", B2[f2]);
+  console.log("📜 code view: " + A2.length + " turns on and off,", bad2 ? bad2 + " DIFFER" : "all the same"); bad += bad2; }
 process.exitCode = bad ? 1 : 0;
