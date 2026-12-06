@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.458 (2026-12-05)
+
+- **Gnome world: a dream's rings stay a few hundred an arc, however high the jump** (^ticket(963)). Since 0.0.403 each constellation done makes every arc anew, a ring a tile; at 256x that was about a thousand rings an arc, and a few constellations later millions, made again each time: the page stopped, and Hazel's placing overflowed the stack. Now at most 256 an arc, spread wider past an arc of 256 tiles; the jump has no limit, as before.
+- **The dream runs take every ring first, then the stars**, and count the rings as they were when the run began: a constellation done remakes the arcs, and the runs chased the new rings without end. Found by node/levelruns-page.mjs, which plays every level's run whole on GitHub, with JavaScript and with Hazel.
+
 ## 0.0.457 (2026-12-05)
 
 - **Gnome world: the page asks for its own version once, not every step.** The trophies' watch asked for it each step, and the two DOM queries behind it (the second over every script on the page) took 27% of the page's thread in a speed run under all JavaScript (24 s of 90; found by node/draw-parts.mjs). Drawing everything in JavaScript against everything in Hazel, the same save's speed run on one runner: drawing median 9.6 ms against 10.0 ms (p90 21.1 against 23.9), both at 60 frames a second (^ticket(908)).
