@@ -31,7 +31,7 @@ const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = $
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
   for (; k < ${n} && L.on; k++) { try { T.steps(1, true); } catch (e) {
       const show = x => Array.isArray(x) ? "[" + x.map(show).join(", ") + "]" : x && typeof x === "object" ? (x.c !== undefined ? JSON.stringify(String(x.c)) : String(x)) : JSON.stringify(x);
-      return { k, on: L.on, err: show(e) + " " + String(e && e.stack || "").split("\n").slice(0, 6).join(" | "), frames: L.frames, cur: L.cur && L.cur.key, g: [S.g.x / 1000, S.g.y / 1000] }; } if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); }
+      return { k, on: L.on, err: show(e) + " " + String(e && e.stack || "").split("\\n").slice(0, 6).join(" | "), frames: L.frames, cur: L.cur && L.cur.key, g: [S.g.x / 1000, S.g.y / 1000] }; } if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); }
     if (L.frames % 30 === 0 && __trace.length < 4000) __trace.push([L.frames, S.g.x, S.g.y, L.cur ? L.cur.key : "", L.walk ? 1 : 0, Object.keys(S.keys).filter(q => S.keys[q]).join("")]); }
   return { k, on: L.on, frames: L.frames, banner: S.banner && S.banner.text }; })()`;
 // (the run's end: its result, and each thing passed by with the tiles around it)
