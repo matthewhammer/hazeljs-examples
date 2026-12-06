@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.461 (2026-12-05)
+
+- **Gnome world: the level runs take the rings beside a ledge** (^ticket(963)). An arc's first ring sits just over the land, often by a ledge, and the dream runs passed 15 of them by. Two things in the run's steering, the same in its JavaScript and in Hazel's (step/LevelWalk.hz): a climb (after a second and a half no nearer) started again the moment it ended, as climbing never brings it nearer, so the gnome rose until it gave the ring up; now it has two seconds to come down before the next. And it stopped steering sideways a quarter tile short, where the carpet's edge caught the ledge; within two tiles up or down it now steers to within 0.08.
+- Choosing whether the target is still there is a loop too, not a recursion through every target left.
+
 ## 0.0.460 (2026-12-05)
 
 - **Gnome world: Hazel's way for the cat run is the page's again** (^ticket(963)). In a level with no digging the page's way search (wayCode) takes ground as a wall and lets the cat climb any tree; Hazel's (step/RunWay.hz) still dug and climbed only with the climbing kit, so under 🌰 Most Hazel the cat run called a carrot buried that the page's run walked to. Found by node/levelruns-page.mjs's trace: the two ways parted at frame 7,290, one walking, the other giving up.
