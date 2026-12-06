@@ -21,7 +21,7 @@ const logLines = [], log = (...a) => { const s = a.join(" "); console.log(s); lo
 const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.steps && WorldTest.LRUN)";
 
 // (in the page, once: its frames stopped, its clock the steps'; a recorder of the gnome's way to each target)
-const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
+const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true; S.simFrames = true;   /* (the page's own frames stopped: with S.asking alone it still drew each frame, easing the camera, near which the creatures step, so a run varied with the runner, as node/world-speedrun.mjs found) */
   window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
 const START = kind => `(() => { const show = x => Array.isArray(x) ? "[" + x.map(show).join(", ") + "]" : x && typeof x === "object" ? (x.c !== undefined ? JSON.stringify(String(x.c)) : String(x)) : JSON.stringify(x);
