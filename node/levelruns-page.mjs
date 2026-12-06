@@ -33,7 +33,11 @@ const SETUP = `(() => { const T = WorldTest, S = T.S; window.__det = ${JSON.stri
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
 const START = kind => `(() => { const show = x => Array.isArray(x) ? "[" + x.map(show).join(", ") + "]" : x && typeof x === "object" ? (x.c !== undefined ? JSON.stringify(String(x.c)) : String(x)) : JSON.stringify(x);
   try { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
-  S.jumpBoost = 0; T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__detLog = []; window.__t0 = __realNow();
+  S.jumpBoost = 0;
+  /* (the clock and the weather each run starts from, as node/world-speedrun.mjs sets them: the page's own frames ran a different number of
+     times on each runner before they were stopped, and the wind, which blows the carpet, the rain and the smoke go by the frame) */
+  Object.assign(S, { frame: 0, damAt: 0, rain: 0, rainAt: 0, windNow: 0.2, leaves: [], smoke: [], parts: [], confetti: [], beams: [] }); S.wind = undefined;
+  T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__detLog = []; window.__t0 = __realNow();
   return { on: L.on, level: S.level, total: L.total }; } catch (e) { return { on: false, err: "at the start: " + show(e) + " " + String(e && e.stack || "").split("\\n").slice(0, 8).join(" | ") }; } })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
