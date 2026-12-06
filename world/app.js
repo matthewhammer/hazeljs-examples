@@ -5005,7 +5005,8 @@
     const sp = p.dash ? 3 : 1;   // (0.0.168: three times as fast with dash held, the running shoes or not)
     const dy = (p.down ? 1 : 0) - (p.up ? 1 : 0), vx = ease(c.vx, p.dx * 233 * sp, 47 * sp), vy = ease(c.vy, dy * 150 * sp, 38 * sp);
     const x = vx === 0 || meets(g.x + vx, g.y) ? g.x : g.x + vx, vx2 = x === g.x ? 0 : vx;
-    const y = vy === 0 || meets(x, g.y + vy) ? g.y : g.y + vy, vy2 = y === g.y ? 0 : vy;
+    // (2026-12-05, ^ticket(963): a carpet already in something, water risen to its foot, may still rise out of it; it was held where it was)
+    const y = vy === 0 || (meets(x, g.y + vy) && !(vy < 0 && meets(x, g.y))) ? g.y : g.y + vy, vy2 = y === g.y ? 0 : vy;
     const face = p.dx !== 0 ? p.dx : c.face;
     return { gnome: { x, y, vx: 0, vy: 0, face, ground: false, climb: false, swim: false, under: false, air: g.air > 600 ? g.air : 600, gear: g.gear, tool: g.tool, kit: g.kit, dc: -1, dr: -1, dt: 0, ev: 0 }, carpet: { vx: vx2, vy: vy2, face } };
   }

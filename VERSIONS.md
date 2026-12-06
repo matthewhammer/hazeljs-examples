@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.469 (2026-12-05)
+
+- **Gnome world: a carpet the water has risen to can rise out of it** (^ticket(963)). The carpet's flight (rules/Fly.hz, and its JavaScript twin) takes each move whole or not at all, and counts water at its foot as in the way; with the water risen to its foot, every move met it, up as well, and the carpet hung there for good, the gnome with it. Now a carpet already in something may still go up. Found by dream 2's run, stuck over a lake.
+- **The level-runs check is the same on every runner**: each run starts at frame 0 with the same weather, as the speed run's check does. The page had run its own frames a different number of times before the check stopped them, and the wind, which goes by the frame, blows the carpet; two pages of the same version now agree at every step.
+
 ## 0.0.468 (2026-12-05)
 
 - **Gnome world: the thirty-second limit for the dream runs only** (^ticket(963)). It was for a dream run hovering by a ring; on the cat run it gave up a carrot under the land before the run had walked to it, and 0.0.467's walk after ten seconds started too far off, where the only way the search found dug. The cat run is as it was at 0.0.460 again. Both ways.
