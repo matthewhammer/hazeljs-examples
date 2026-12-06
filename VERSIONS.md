@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.464 (2026-12-05)
+
+- **0.0.463's level runs never rose**: a comment put in the middle of the run's steering line hid its up, down and dash keys in the JavaScript (the line was still valid, so nothing caught it but the level-runs check). The same change, whole.
+
 ## 0.0.463 (2026-12-05)
 
 - **Gnome world: a level run climbs straight up** (^ticket(963)). Dream 2's run went down a pit after a ring and stayed: its next target up and to the right, it held up and right together against the pit's wall and did not rise. A climb (after a second and a half no nearer) is now up alone, both ways.
