@@ -22,7 +22,7 @@ let walkTo : ([Float], Float, Float, Float) -> ([Float], Float) = fun (ls, j, wa
   case ls | _ :: l1 :: more => (if j < n && l1 < want then walkTo(l1 :: more, j + 1, want, n) else (ls, j)) | _ => (ls, j) end;
 let ringAt : (Obj(TakeFx), Bytes, Floats32, Float, Float, DlGroup, Obj(DlGroup), Float, Float, Float, Float, Float, Float, Float) -> Act(()) = fun (fx, mat, wat, ww, wh, g, go, w, hh, i, m, x, y, tiny) ->
   let cx = (use Float in floor(x)) in let r = (use Float in floor(y)) in
-  let opn <- (if (use Float in r < 0) then pure(use Float in cx >= 0 && cx < ww) else openAt(mat, wat, ww, wh, cx, r)) in
+  let opn <- (if (use Float in r < 0) then pure(use Float in cx >= 0 && cx < ww) else (let o <- openAt(mat, wat, ww, wh, cx, r) in if o then (let t <- topOf(fx, cx) in pure(use Float in r < t)) else pure(false))) in
   let k <- call(fx, "ringsN", ()) in let rs <- call(fx, "ringsNew", ()) in
   let _ <- (if (use Float in i == 0) then field(go, "from") := k else pure(())) in
   let _ <- call(rs, "push", obj((c = g.c, i = i, n = m, base = g.base, x = x, y = y, k = k, taken = false, at = 0., hidden = !opn))) in pure(());

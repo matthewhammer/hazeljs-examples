@@ -6044,7 +6044,7 @@
   // (2026-12-04; Matthew: "No max multiplier please"; "we should arrange the rings between the stars to account for the 'current
   // multiplier', so the arcs are naturally the height of the gnome's jump, as an arc") each group of rings an arc as high as the
   // gnome jumps now: about two tiles, twice that for each constellation done; from the land at its start, up and down again across
-  // the group. One that would be in the ground, in water or over the world's top is hidden until the arc moves again
+  // the group. One that would be in the ground, in water, under the land (a cave a dream gives no way into, ^ticket(963)) or over the world's top is hidden until the arc moves again
   const JUMP_UP = 1.9;
   // (Matthew: "they are hard when they get really big and spaced out --- add more rings in between, so we can trace them") as many
   // rings along each arc as keep them about a tile apart, however high it goes; an arc made again is a fresh one, every ring in it new
@@ -6063,7 +6063,7 @@
       for (let i = 0; i < m; i++) { const want = L * i / (m - 1); while (j < N && len[j + 1] < want) j++;
         const f = j < N ? (want - len[j]) / Math.max(1e-9, len[j + 1] - len[j]) : 0, [x, y] = P(Math.min(1, (j + f) / N)), cx = Math.floor(x), r = Math.floor(y);
         if (i === 0) G.from = list.length;
-        list.push({ c: G.c, i, n: m, base: G.base, x, y, k: k++, taken: false, at: 0, hidden: !(r < 0 ? cx >= 0 && cx < WW : inside(cx, r) && mat[at(cx, r)] === AIR && wat[at(cx, r)] < 0.5) }); } G.to = list.length; }
+        list.push({ c: G.c, i, n: m, base: G.base, x, y, k: k++, taken: false, at: 0, hidden: !(r < 0 ? cx >= 0 && cx < WW : inside(cx, r) && mat[at(cx, r)] === AIR && wat[at(cx, r)] < 0.5 && r < top[cx]) }); } G.to = list.length; }
     RINGS.list = list; RINGS.boost = boost;
   }
   // (2026-12-04; Matthew: "spinning 5-pointed stars to collect in the dream levels, arranged into constellations, suspended in the air

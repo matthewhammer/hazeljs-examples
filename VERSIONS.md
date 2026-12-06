@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.470 (2026-12-05)
+
+- **Gnome world: no dream ring under the land** (^ticket(963)). A ring of an arc that dipped below the land in a column was hidden only if it was in ground or water; one in a cave under the land showed, out of every player's reach, as a dream has no digging (dream 2 had three, deep by column 125). Such a ring is hidden now, as in the ground. Both ways: the page's placing and Hazel's (make/Dreamland.hz).
+
 ## 0.0.469 (2026-12-05)
 
 - **Gnome world: a carpet the water has risen to can rise out of it** (^ticket(963)). The carpet's flight (rules/Fly.hz, and its JavaScript twin) takes each move whole or not at all, and counts water at its foot as in the way; with the water risen to its foot, every move met it, up as well, and the carpet hung there for good, the gnome with it. Now a carpet already in something may still go up. Found by dream 2's run, stuck over a lake.
