@@ -2,6 +2,11 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.457 (2026-12-05)
+
+- **Gnome world: the page asks for its own version once, not every step.** The trophies' watch asked for it each step, and the two DOM queries behind it (the second over every script on the page) took 27% of the page's thread in a speed run under all JavaScript (24 s of 90; found by node/draw-parts.mjs). Drawing everything in JavaScript against everything in Hazel, the same save's speed run on one runner: drawing median 9.6 ms against 10.0 ms (p90 21.1 against 23.9), both at 60 frames a second (^ticket(908)).
+- **A check that plays every level's run whole** (node/levelruns-page.mjs, on GitHub): fly, cat, dream 1 and dream 2, with JavaScript and with Hazel, naming what each passes by and the tiles around it (^ticket(963)).
+
 ## 0.0.456 (2026-12-05)
 
 - **Gnome world: the level runs' modules build in blocks again** (^ticket(986)). A comment after a top-level let's semicolon (in step/LevelRun.hz, LevelWalk.hz and page/PadState.hz) turned their blocked form into a parse hole, which took minutes to give up on. With the comments on lines of their own, LevelRun builds in blocks in 1.7 s and LevelWalk in 2.4 s, and the blocks check tries every module in blocks again.

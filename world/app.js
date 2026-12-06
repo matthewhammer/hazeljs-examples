@@ -6450,7 +6450,8 @@
   // and the steps played, for the minutes
   const trophy = (k, n = 1) => { const T0 = S.trophies || (S.trophies = {}); T0[k] = (T0[k] | 0) + n; };
   const TW = { level: null };
-  const PAGE_VERSION = () => ((document.querySelector('meta[name="version"]') || {}).content || ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/.*[?&]v=/, "") || "?");
+  const PAGE_VERSION = (() => { let v = null;   // (2026-12-05: found by node/draw-parts.mjs: trophyWatch asks for this every step, and two DOM queries a step, the second over every script, were 27% of the page's thread under all JavaScript, 24 s of 90; the page's version does not change while it is open: asked once)
+    return () => v || (v = ((document.querySelector('meta[name="version"]') || {}).content || ((document.querySelector('script[src*="app.js"]') || {}).src || "").replace(/.*[?&]v=/, "") || "?")); })();
   function trophyWatch() { if (takesHz() && TKH.fn.trophyWatch) TKH.fn.trophyWatch(FX, S, TW, String(PAGE_VERSION())); else trophyWatchJS(); }   // (2026-12-05, ^ticket(987): in Hazel, step/Takes.hz trophyWatch)
   function trophyWatchJS() {
     if (!S.g) return;
