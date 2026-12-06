@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.474 (2026-12-05)
+
+- **Gnome world: the canvas fitted by Hazel** (^ticket(949)). page/Menus.hz's fit: the canvas's pixels (at most twice the page's, as many as the largest tile allows), the tile and the view in tiles set on the page, the HUD's box in the canvas's pixels; in two functions, as one chain of its length overflowed the stack as it was built. fitJS its twin; it runs as the page loads, before the input part, so the page asks a variable of its own, not KEYH. node/heropick-check.mjs adds 600 fittings, the same both ways.
+
 ## 0.0.473 (2026-12-05)
 
 - **Gnome world: where the HUD sits, by Hazel** (^ticket(949)). page/Menus.hz's hudPlace and hudBox: the HUD into the code's header when the code is beside the game on a wide window, else home; its box over the canvas kept, for the game's words and map to keep clear of. hudPlaceJS and hudBoxJS the twins; node/heropick-check.mjs adds 500 placings, the same both ways.

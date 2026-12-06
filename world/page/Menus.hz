@@ -75,4 +75,24 @@ let hudPlace : Obj(RdOpq) -> Act(()) = fun d ->
    let home <- objOf(d, "hudHome") in let par <- objOf(hud, "parentElement") in let ob <- host("Object") in let same <- call(ob, "is", (par, (if side then head else home))) in
    let _ <- (if same then pure(()) else if side then (let cc <- call(d, "el", "code-close") in let _ <- call(head, "insertBefore", (hud, cc)) in pure(()))
        else (let gm <- call(d, "el", "gw-menu") in let _ <- call(home, "insertBefore", (hud, gm)) in pure(()))) in
-   let cl <- objOf(hud, "classList") in let _ <- call(cl, "toggle", ("in-code", side)) in hudBox(d))
+   let cl <- objOf(hud, "classList") in let _ <- call(cl, "toggle", ("in-code", side)) in hudBox(d));
+# ---- (2026-12-05, ^ticket(949)) the canvas fitted to its place on the page (the page's fitJS): its pixels, at most twice the CSS's and as many as the largest tile allows; the tile and the view in tiles set on the page; the HUD's box in the canvas's pixels #
+let fitSize : (Obj(RdOpq), Obj(RdOpq), Float, Float) -> Act(()) = fun (d, cv, rw, rh) ->
+  let g <- host("globalThis") in let mt <- host("Math") in
+  let dpr <- field_or(g, "devicePixelRatio", 1.) in let dd = (use Float in float_min(2., (if dpr == 0 then 1. else dpr))) in
+  let w0 <- call(mt, "round", (use Float in rw * dd)) in let h0 <- call(mt, "round", (use Float in rh * dd)) in
+  let w1 = (use Float in float_max(320., w0)) in let h1 = (use Float in float_max(180., h0)) in
+  let tcap <- field_or(d, "tcap", 0.) in let t0 <- call(d, "tileFor", (w1, h1)) in
+  let w <- (if (use Float in t0 > tcap) then call(mt, "round", (use Float in w1 * (tcap / t0))) else pure(w1)) in
+  let h <- (if (use Float in t0 > tcap) then call(mt, "round", (use Float in h1 * (tcap / t0))) else pure(h1)) in
+  let cw <- field_or(cv, "width", 0.) in let ch <- field_or(cv, "height", 0.) in
+  if (use Float in cw != w || ch != h) then (let _ <- setAny(cv, "width", w) in let _ <- setAny(cv, "height", h) in let _ <- call(d, "texClear", ()) in pure(())) else pure(());
+let fit : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "s") in let cv <- objOf(d, "cv") in let r <- call(cv, "getBoundingClientRect", ()) in
+  let rw <- field_or(r, "width", 0.) in let rh <- field_or(r, "height", 0.) in let _ <- fitSize(d, cv, rw, rh) in
+  let tcap <- field_or(d, "tcap", 0.) in let w <- field_or(cv, "width", 0.) in let h <- field_or(cv, "height", 0.) in
+  let tf <- field_or(s, "tileFix", 0.) in let t1 <- call(d, "tileFor", (w, h)) in let tt = (use Float in if tf != 0 then tf else float_min(tcap, t1)) in
+  let _ <- call(d, "setView", (tt, (use Float in w / tt), (use Float in h / tt))) in
+  let sc = (use Float in w / float_max(1., rw)) in let hc <- has(s, "hudCss") in
+  if hc then (let c <- objOf(s, "hudCss") in let l <- field_or(c, "left", 0.) in let b <- field_or(c, "bottom", 0.) in setAny(s, "hudBox", obj((left = (use Float in l * sc), bottom = (use Float in b * sc)))))
+  else (let n <- nul(()) in setAny(s, "hudBox", n))

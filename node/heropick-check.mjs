@@ -15,7 +15,7 @@ const a = app.indexOf("  function heroPickerJS("); if (a < 0) throw new Error("n
 const SRC = app.slice(a, app.indexOf("\n  }\n", a) + 5);
 const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Menus.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView, hudPlace = Menus.hudPlace, hudBox = Menus.hudBox)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView, hudPlace = Menus.hudPlace, hudBox = Menus.hudBox, fit = Menus.fit)" });
 if (!J || !J.ok || !J.compiled || typeof J.value.heroPicker !== "function") { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); }
 console.log("compiled Menus in", Date.now() - t0, "ms");
 let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
@@ -81,4 +81,24 @@ const runHud = HN => { q = 47; const out = [];
 { const A3 = runHud(null), B3 = runHud(J.value); let bad3 = 0, f3 = -1; for (let i = 0; i < A3.length; i++) if (A3[i] !== B3[i]) { bad3++; if (f3 < 0) f3 = i; }
   if (f3 >= 0) console.log("HUD: first differs at", f3, "\n JS ", A3[f3], "\n HZ ", B3[f3]);
   console.log("🧭 the HUD placed: " + A3.length + " times,", bad3 ? bad3 + " DIFFER" : "all the same"); bad += bad3; }
+// (and the canvas fitted, fitJS against Menus.hz's fit: its pixels, the tile and the view set on the page, the HUD's box; sizes, pixel
+// ratios, a tile fixed or not, a HUD's box or none; the tile by the page's own tileForJS)
+const f0 = app.indexOf("  function fitJS("); if (f0 < 0) throw new Error("not in app.js: fitJS");
+const FIT = app.slice(f0, app.indexOf("\n  }\n", f0) + 5), tf0 = app.indexOf("  const tileForJS = ");
+if (tf0 < 0) throw new Error("not in app.js: tileForJS");
+const TILEFOR = new Function(app.slice(tf0, app.indexOf("\n", tf0)) + "\nreturn tileForJS;")();
+const runFit = HN => { q = 53; const out = [];
+  for (let i = 0; i < 600; i++) { const log = [], cv = { width: rnd() < 0.3 ? 0 : 800, height: 450, getBoundingClientRect: () => r };
+    const r = { width: 200 + pick(2400), height: 120 + pick(1500) }, win = { devicePixelRatio: [1, 1.5, 2, 3, undefined][pick(5)] };
+    const S = { tileFix: rnd() < 0.2 ? 24 + pick(20) : undefined, hudCss: rnd() < 0.5 ? { left: pick(300), bottom: pick(200) } : null };
+    const texCache = { clear: () => log.push(["texClear"]) }, TCAP = 56, tileFor = (w, h) => TILEFOR(w, h);
+    let view;
+    if (!HN) { view = new Function("cv", "window", "tileFor", "TCAP", "texCache", "S", "let T = 0, VW = 0, VH = 0;\n" + FIT + "\nfitJS(); return [T, VW, VH];")(cv, win, tileFor, TCAP, texCache, S); }
+    else { const keep = globalThis.devicePixelRatio; if (win.devicePixelRatio === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = win.devicePixelRatio;
+      try { HN.fit({ s: S, cv, tcap: TCAP, tileFor, texClear: () => texCache.clear(), setView: (t, vw, vh) => { view = [t, vw, vh]; } }); } finally { if (keep === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = keep; } }
+    out.push(JSON.stringify([log, cv.width, cv.height, view, S.hudBox])); }
+  return out; };
+{ const A4 = runFit(null), B4 = runFit(J.value); let bad4 = 0, f4 = -1; for (let i = 0; i < A4.length; i++) if (A4[i] !== B4[i]) { bad4++; if (f4 < 0) f4 = i; }
+  if (f4 >= 0) console.log("fit: first differs at", f4, "\n JS ", A4[f4], "\n HZ ", B4[f4]);
+  console.log("🖼️ the canvas fitted: " + A4.length + " times,", bad4 ? bad4 + " DIFFER" : "all the same"); bad += bad4; }
 process.exitCode = bad ? 1 : 0;
