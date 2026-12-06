@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.462 (2026-12-05)
+
+- **Gnome world: a level run spends thirty seconds at most on one thing** (^ticket(963)). With 0.0.461's descent between climbs, dream 2's run came a little nearer to one ring again and again, so the ten seconds no nearer never came, and the run never ended. Both ways, JavaScript and Hazel's. (0.0.461 took dream 1 from 285 to 289 of its 290 rings, in two thirds of the time.) The level-runs check now says where a run that does not end is stuck.
+
 ## 0.0.461 (2026-12-05)
 
 - **Gnome world: the level runs take the rings beside a ledge** (^ticket(963)). An arc's first ring sits just over the land, often by a ledge, and the dream runs passed 15 of them by. Two things in the run's steering, the same in its JavaScript and in Hazel's (step/LevelWalk.hz): a climb (after a second and a half no nearer) started again the moment it ended, as climbing never brings it nearer, so the gnome rose until it gave the ring up; now it has two seconds to come down before the next. And it stopped steering sideways a quarter tile short, where the carpet's edge caught the ledge; within two tiles up or down it now steers to within 0.08.

@@ -118,7 +118,7 @@ let pick : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(())
     if (use Float in ua != ub) then (if (use Float in ua < ub) then pure(()) else (let _ <- setAny(bx, "i", i) in setAny(bx, "u", ub)))
     else (let da <- hyp(a, gx, gy) in let db <- hyp(b, gx, gy) in if (use Float in da <= db) then pure(()) else (let _ <- setAny(bx, "i", i) in setAny(bx, "u", ub)))) in
   let ci <- numOf(bx, "i") in let cur <- nth(left, ci) in let dc <- hyp(cur, gx, gy) in
-  let _ <- setAny(lr, "cur", cur) in let _ <- setAny(lr, "best", dc) in let _ <- setAny(lr, "still", 0.) in setAny(lr, "climb", 0.);
+  let _ <- setAny(lr, "cur", cur) in let _ <- setAny(lr, "best", dc) in let _ <- setAny(lr, "still", 0.) in let _ <- setAny(lr, "age", 0.) in setAny(lr, "climb", 0.);
 let passBy : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (s, lr, t0, gx, gy) ->
   let what <- strOf(t0, "what") in let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let key <- strOf(t0, "key") in
   let _ <- miss(lr, s, what, x, y, gx, gy, "") in let dn <- objOf(lr, "done") in let _ <- call(dn, "add", key) in let n <- nul(()) in setAny(lr, "cur", n);
@@ -132,7 +132,8 @@ let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()
   let t0 <- objOf(lr, "cur") in let dd <- hyp(t0, gx, gy) in let best <- numOf(lr, "best") in let st <- numOf(lr, "still") in
   let nearer = (use Float in dd < best - 0.05) in let still = (if nearer then 0. else (use Float in st + 1)) in
   let _ <- (if nearer then setAny(lr, "best", dd) else pure(())) in let _ <- setAny(lr, "still", still) in
-  if (use Float in still > 600) then passBy(s, lr, t0, gx, gy) else
+  let ag <- field_or(lr, "age", 0.) in let age = (use Float in floor(ag) + 1) in let _ <- setAny(lr, "age", age) in
+  if (use Float in still > 600 || age > 1800) then passBy(s, lr, t0, gx, gy) else
   (let cl <- numOf(lr, "climb") in let _ <- (if (use Float in still > 90) && (use Float in cl == 0) && (use Float in still - 180 * floor(still / 180) == 91) then setAny(lr, "climb", 60.) else pure(())) in
    let key <- strOf(t0, "key") in let wd <- objOf(lr, "walked") in let wk <- call(wd, "has", key) in
    let walked <- (if kind == "cat" && (use Float in still > 180) && !wk then walkTo(d, s, lr, t0) else pure(false)) in

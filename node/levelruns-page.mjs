@@ -45,7 +45,8 @@ const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || 
     const key = Object.keys(__way).find(k => true && __way[k].length && Math.hypot(__way[k][__way[k].length - 1][0] - M.from[0], __way[k][__way[k].length - 1][1] - M.from[1] - 0.5) < 3);
     if (key) o.way = __way[key]; return o; });
   return { result: r && { kind: r.kind, got: r.got, frames: r.frames, secs: r.secs }, total: L.total, missed, banner: S.banner && S.banner.text, level: S.level, wallMs: Math.round(__realNow() - __t0),
-    boost: S.jumpBoost | 0, trace: __trace }; })()`;
+    boost: S.jumpBoost | 0, trace: __trace,
+    stuck: L.on ? { cur: L.cur, g: [+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)], still: L.still, best: +(+L.best).toFixed(2), age: L.age, climb: L.climb, walk: !!L.walk, left: T.levelRunTargets(L.kind).length, keys: Object.keys(S.keys).filter(q => S.keys[q]).join("") } : null }; })()`;
 
 const fail = [], results = {};
 let C = null;
@@ -69,7 +70,7 @@ try {
       const end = await p.eval(END); results[way][kind] = end;
       const got = end.result ? Object.entries(end.result.got).map(([k, n]) => `${n}/${end.total[k]} ${k}`).join(", ") : "no result";
       log(`${way} ${kind}: ${last.on ? "NOT DONE after " + frames + " frames" : "done"}; ${got}; ${end.result ? end.result.frames + " frames (" + end.result.secs.toFixed(0) + " s of the game)" : ""}; ${(end.wallMs / 1000).toFixed(1)} s on the runner; "${end.banner}"`);
-      if (last.on) fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`);
+      if (last.on) { fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`); log(`  stuck: ${JSON.stringify(end.stuck)}`); }
       for (const M of end.missed) {
         log(`  passed by: ${M.what} at (${M.x}, ${M.y}), given up from (${M.from})${M.buried ? ", buried" : ""}${M.ring ? `; the ring: group at column ${M.ring.c}, ${M.ring.i + 1} of ${M.ring.n}, at (${M.ring.x}, ${M.ring.y}), ${M.ring.hidden ? "hidden" : "shown"}` : ""}`);
         for (const t of M.tiles) log("    " + t);

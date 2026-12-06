@@ -6368,10 +6368,10 @@
       // can be a drop with no way back up, and the carpet cannot fly out of the ground; it went down for the nearest and the tree
       // house's flippers, in open air, were never reached)
       const under = T0 => LRUN.kind === "cat" ? (T0.y > surf0[Math.max(0, Math.min(WW - 1, Math.floor(T0.x)))] ? 1 : 0) : LRUN.kind !== "fly" && T0.what === "star" ? 1 : 0;   // (a dream: the stars after every ring, ^ticket(963))
-      LRUN.cur = left.reduce((a, b) => under(a) !== under(b) ? (under(a) < under(b) ? a : b) : dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; }
-    const T0 = LRUN.cur, d = dist(T0);
+      LRUN.cur = left.reduce((a, b) => under(a) !== under(b) ? (under(a) < under(b) ? a : b) : dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; LRUN.age = 0; }
+    const T0 = LRUN.cur, d = dist(T0); LRUN.age = (LRUN.age | 0) + 1;   // (and thirty seconds at most on one, ^ticket(963): coming down between climbs could bring it a little nearer for ever)
     if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
-    if (LRUN.still > 600) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
+    if (LRUN.still > 600 || LRUN.age > 1800) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
     if (LRUN.still > 90 && !LRUN.climb && LRUN.still % 180 === 91) LRUN.climb = 60;   // (no nearer for a second and a half: up a while, over what is in the way; then two seconds to come down before the next, ^ticket(963): a climb at once after a climb rose until passed by)
     if (LRUN.kind === "cat" && LRUN.still > 180 && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
     const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
