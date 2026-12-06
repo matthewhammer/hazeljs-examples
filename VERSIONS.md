@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.467 (2026-12-05)
+
+- **Gnome world: the cat run walks to what it has been after for ten seconds** (^ticket(963)). It walks to a thing once no nearer for three seconds; coming a little nearer now and then, a carrot under the land never reached those three seconds, and 0.0.462's thirty-second limit gave it up untried. Now ten seconds on one thing is reason enough to walk to it, before the limit. Both ways.
+
 ## 0.0.466 (2026-12-05)
 
 - **Gnome world: the new steering for the dreams only** (^ticket(963)). 0.0.461 to 0.0.465 changed how a level run climbs and comes near a thing, for the rings by a ledge; dream 2 now takes 297 of its 299 rings and all its stars, but the cat run, tuned at 0.0.460, lost three things to it. The fly and cat runs steer as they did at 0.0.460 again; the dreams keep the new way. Both ways.
