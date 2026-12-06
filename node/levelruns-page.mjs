@@ -49,7 +49,7 @@ const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || 
     if (key) o.way = __way[key]; return o; });
   return { result: r && { kind: r.kind, got: r.got, frames: r.frames, secs: r.secs }, total: L.total, missed, banner: S.banner && S.banner.text, level: S.level, wallMs: Math.round(__realNow() - __t0),
     boost: S.jumpBoost | 0, trace: __trace,
-    stuck: L.on ? { cur: L.cur, g: [+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)], still: L.still, best: +(+L.best).toFixed(2), age: L.age, climb: L.climb, walk: !!L.walk, left: (() => { try { return T.levelRunTargets(L.kind).length; } catch (e) { return "threw"; } })(), keys: Object.keys(S.keys).filter(q => S.keys[q]).join("") } : null }; })()`;
+    stuck: L.on ? { cur: L.cur, g: [+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)], still: L.still, best: +(+L.best).toFixed(2), age: L.age, climb: L.climb, walk: !!L.walk, tiles: tiles(S.g.x / 1000, S.g.y / 1000 - 0.5), carpet: S.carpet && { on: S.carpet.on, vx: S.carpet.vx, vy: S.carpet.vy }, gs: { ground: S.g.ground, climb: S.g.climb, swim: S.g.swim, under: S.g.under, vx: S.g.vx, vy: S.g.vy }, left: (() => { try { return T.levelRunTargets(L.kind).length; } catch (e) { return "threw"; } })(), keys: Object.keys(S.keys).filter(q => S.keys[q]).join("") } : null }; })()`;
 
 const fail = [], results = {};
 let C = null;
@@ -73,7 +73,7 @@ try {
       const end = await p.eval(END); results[way][kind] = end;
       const got = end.result ? Object.entries(end.result.got).map(([k, n]) => `${n}/${end.total[k]} ${k}`).join(", ") : "no result";
       log(`${way} ${kind}: ${last.on ? "NOT DONE after " + frames + " frames" : "done"}; ${got}; ${end.result ? end.result.frames + " frames (" + end.result.secs.toFixed(0) + " s of the game)" : ""}; ${(end.wallMs / 1000).toFixed(1)} s on the runner; "${end.banner}"`);
-      if (last.on) { fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`); log(`  stuck: ${JSON.stringify(end.stuck)}`);
+      if (last.on) { fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`); { const { tiles: tt, ...rest } = end.stuck || {}; log(`  stuck: ${JSON.stringify(rest)}`); for (const t of tt || []) log("    " + t); }
         // (where the gnome first went far under the land: the trace up to it)
         const i = end.trace.findIndex(x => x[2] / 1000 > 128); if (i >= 0) for (const x of end.trace.slice(Math.max(0, i - 12), i + 3)) log(`    ${JSON.stringify(x)}`); }
       for (const M of end.missed) {
