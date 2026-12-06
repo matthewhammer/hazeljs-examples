@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.473",
- "base": 335693,
+ "version": "0.0.474",
+ "base": 335316,
  "baseBy": {
-  "glue": 189882,
+  "glue": 190175,
   "checks": 41114,
   "machinery": 16957,
   "files": 10033,
@@ -11,7 +11,7 @@
   "switches": 44202,
   "input:browser": 6402,
   "sound:browser": 3343,
-  "menus:browser": 6205,
+  "menus:browser": 5535,
   "page": 1326,
   "update:browser": 2857,
   "tour:browser": 4388
@@ -254,7 +254,7 @@
   "misc": {
    "label": "the small game helpers: a cavern's bats and fish, a river held at its level, a dug tile's stones, the frame between two steps, the cat tail on or off, the storm's lightning, the sky's clouds; the tail's wag, the storm's strength, a great tree's lean and its ladder's, a house's door, a tree's reach, the tile size, a bird's perch; a tree's fields, a patch of roots letting its pictures go, the roots' patches to paint again, the works' grid, the gem finder had",
    "hazel": 26775,
-   "js": 7106,
+   "js": 7133,
    "cat": "helpers"
   },
   "input": {
@@ -271,8 +271,8 @@
   },
   "menus": {
    "label": "the ⚙️ menu: its panels, one shown and its tab selected; opening it (the keys let go, the last panel, its tab focused) and closing it; the heroes to be, painted, marked and chosen",
-   "hazel": 5025,
-   "js": 4882,
+   "hazel": 5112,
+   "js": 5554,
    "cat": "menus"
   },
   "data": {
