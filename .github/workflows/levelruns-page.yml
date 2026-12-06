@@ -8,6 +8,14 @@ on:
         description: "which runs, comma-separated"
         required: false
         default: "fly,cat,dream1,dream2"
+      ways:
+        description: "the pages, comma-separated (js2, hazel2: the same page again)"
+        required: false
+        default: "js,hazel"
+      det:
+        description: "kind:from:to, to fingerprint each step of that run between those frames and compare the ways in pairs"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["world/app.js", "world/step/LevelRun.hz", "world/step/LevelWalk.hz", "world/step/RunWay.hz", "world/make/Dreamland.hz", "node/levelruns-page.mjs", ".github/workflows/levelruns-page.yml"]
@@ -27,6 +35,8 @@ jobs:
       - name: Each level's run, both ways
         env:
           KINDS: ${{ inputs.kinds || 'fly,cat,dream1,dream2' }}
+          WAYS: ${{ inputs.ways || 'js,hazel' }}
+          DET: ${{ inputs.det || '' }}
         run: node node/levelruns-page.mjs http://127.0.0.1:8000/ levelruns-page
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
