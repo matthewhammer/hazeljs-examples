@@ -15,7 +15,7 @@ const a = app.indexOf("  function heroPickerJS("); if (a < 0) throw new Error("n
 const SRC = app.slice(a, app.indexOf("\n  }\n", a) + 5);
 const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Menus.hz", ROOT), "utf8");
 const t0 = Date.now();
-const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView)" });
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView, hudPlace = Menus.hudPlace, hudBox = Menus.hudBox)" });
 if (!J || !J.ok || !J.compiled || typeof J.value.heroPicker !== "function") { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); }
 console.log("compiled Menus in", Date.now() - t0, "ms");
 let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
@@ -59,4 +59,26 @@ const runCV = HN => { q = 43; const out = [];
 { const A2 = runCV(null), B2 = runCV(J.value); let bad2 = 0, f2 = -1; for (let i = 0; i < A2.length; i++) if (A2[i] !== B2[i]) { bad2++; if (f2 < 0) f2 = i; }
   if (f2 >= 0) console.log("code view: first differs at", f2, "\n JS ", A2[f2], "\n HZ ", B2[f2]);
   console.log("📜 code view: " + A2.length + " turns on and off,", bad2 ? bad2 + " DIFFER" : "all the same"); bad += bad2; }
+// (and where the HUD sits, hudPlaceJS and hudBoxJS against Menus.hz's hudPlace and hudBox: moved home or into the code's header, its
+// class, its box over the canvas; no HUD, no header, the page not the app, a narrow window)
+const h0 = app.indexOf("  function hudPlaceJS("), h1 = app.indexOf("\n  }\n", app.indexOf("  function hudBoxJS(")) + 5; if (h0 < 0 || h1 < 5) throw new Error("not in app.js: hudPlaceJS, hudBoxJS");
+const HP = app.slice(h0, h1);
+const runHud = HN => { q = 47; const out = [];
+  for (let i = 0; i < 500; i++) { const log = [], S = { dirty: false, hudCss: "was" };
+    const cls = (name, set) => ({ contains: c => set.has(c), toggle: (c, v) => { log.push(["toggle", name, c, v]); if (v) set.add(c); else set.delete(c); } });
+    const home = { id: "home", insertBefore: (x, ref) => { log.push(["insert", "home", ref && ref.id]); x.parentElement = home; } };
+    const head = rnd() < 0.85 ? { id: "head", insertBefore: (x, ref) => { log.push(["insert", "head", ref && ref.id]); x.parentElement = head; } } : null;
+    const hudSet = new Set(rnd() < 0.3 ? ["in-code"] : []), HUD = rnd() < 0.9 ? { id: "hud", parentElement: rnd() < 0.5 ? home : head, classList: cls("hud", hudSet),
+      getBoundingClientRect: () => ({ left: 100 + pick(50), bottom: 40 + pick(30), width: rnd() < 0.2 ? 0 : 120 }) } : null;
+    const rootSet = new Set([...(rnd() < 0.5 ? ["gw-code"] : []), ...(rnd() < 0.8 ? ["gw-app"] : [])]), ROOT = { classList: cls("root", rootSet) };
+    const cv = { getBoundingClientRect: () => ({ left: 10 + pick(5), top: 20 + pick(5) }) }, document = { querySelector: s => s === ".gw-code-head" ? head : null };
+    const $ = id => ({ id }); globalThis.innerWidth = rnd() < 0.5 ? 800 : 1200;
+    const which = rnd() < 0.7 ? "place" : "box";
+    if (!HN) new Function("document", "HUD", "HUD_HOME", "ROOT", "$", "cv", "S", HP + "\n" + (which === "place" ? "hudPlaceJS();" : "hudBoxJS();"))(document, HUD, home, ROOT, $, cv, S);
+    else HN[which === "place" ? "hudPlace" : "hudBox"]({ s: S, doc: document, hud: HUD, hudHome: home, cv, root: ROOT, el: $ });
+    out.push(JSON.stringify([which, log, S, HUD && HUD.parentElement && HUD.parentElement.id, [...hudSet]])); }
+  return out; };
+{ const A3 = runHud(null), B3 = runHud(J.value); let bad3 = 0, f3 = -1; for (let i = 0; i < A3.length; i++) if (A3[i] !== B3[i]) { bad3++; if (f3 < 0) f3 = i; }
+  if (f3 >= 0) console.log("HUD: first differs at", f3, "\n JS ", A3[f3], "\n HZ ", B3[f3]);
+  console.log("🧭 the HUD placed: " + A3.length + " times,", bad3 ? bad3 + " DIFFER" : "all the same"); bad += bad3; }
 process.exitCode = bad ? 1 : 0;

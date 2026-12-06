@@ -55,4 +55,24 @@ let codeView : (Obj(RdOpq), Bool) -> Act(()) = fun (d, on) ->
   let _ <- mark("code-btn") in let _ <- mark("code-menu") in
   let w <- host("globalThis") in let hv <- has(w, "OracleDivider") in
   let _ <- (if hv then (let od <- objOf(w, "OracleDivider") in let _ <- call(od, "set", ()) in pure(())) else pure(())) in
-  let _ <- call(d, "later", ()) in pure(())
+  let _ <- call(d, "later", ()) in pure(());
+# ---- (2026-12-05, ^ticket(949)) where the HUD sits (the page's hudPlaceJS, hudBoxJS): in the code's header when the code is beside the game on a wide window, else at home; then its box over the canvas kept, for the drawing to keep clear of; none when it is in the code or the page is not the app #
+let nul : () -> Act(Obj(RdOpq)) = fun () -> let j <- host("JSON") in call(j, "parse", "null");
+let hudBox : Obj(RdOpq) -> Act(()) = fun d ->
+  let s <- objOf(d, "s") in let hud <- objOf(d, "hud") in let hh <- truthy(hud) in let root <- objOf(d, "root") in let rcl <- objOf(root, "classList") in
+  let inCode <- (if hh then (let cl <- objOf(hud, "classList") in call(cl, "contains", "in-code")) else pure(false)) in
+  let app <- call(rcl, "contains", "gw-app") in
+  if !hh || inCode || !app then (let n <- nul(()) in let _ <- setAny(s, "hudCss", n) in setAny(s, "dirty", true)) else
+  (let cv <- objOf(d, "cv") in let cr <- call(cv, "getBoundingClientRect", ()) in let hr <- call(hud, "getBoundingClientRect", ()) in let w <- field_or(hr, "width", 0.) in
+   let _ <- (if (use Float in w != 0) then (let hl <- field_or(hr, "left", 0.) in let c0 <- field_or(cr, "left", 0.) in let hb <- field_or(hr, "bottom", 0.) in let ct <- field_or(cr, "top", 0.) in
+       setAny(s, "hudCss", obj((left = (use Float in hl - c0), bottom = (use Float in hb - ct))))) else (let n <- nul(()) in setAny(s, "hudCss", n))) in
+   setAny(s, "dirty", true));
+let hudPlace : Obj(RdOpq) -> Act(()) = fun d ->
+  let doc <- objOf(d, "doc") in let head <- call(doc, "querySelector", ".gw-code-head") in let hud <- objOf(d, "hud") in
+  let hh <- truthy(hud) in let hd <- truthy(head) in if !hh || !hd then pure(()) else
+  (let root <- objOf(d, "root") in let rcl <- objOf(root, "classList") in let code <- call(rcl, "contains", "gw-code") in
+   let g <- host("globalThis") in let iw <- field_or(g, "innerWidth", 0.) in let side = code && (use Float in iw > 900) in
+   let home <- objOf(d, "hudHome") in let par <- objOf(hud, "parentElement") in let ob <- host("Object") in let same <- call(ob, "is", (par, (if side then head else home))) in
+   let _ <- (if same then pure(()) else if side then (let cc <- call(d, "el", "code-close") in let _ <- call(head, "insertBefore", (hud, cc)) in pure(()))
+       else (let gm <- call(d, "el", "gw-menu") in let _ <- call(home, "insertBefore", (hud, gm)) in pure(()))) in
+   let cl <- objOf(hud, "classList") in let _ <- call(cl, "toggle", ("in-code", side)) in hudBox(d))

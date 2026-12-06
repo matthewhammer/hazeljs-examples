@@ -9410,8 +9410,8 @@
     try { const J2 = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "PadDialog", text: dialog }], tail: "(padDialog = PadDialog.padDialog)" });
       if (J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.padDialog === "function") KEYH.fn = { ...J.value, padDialog: J2.value.padDialog }; } catch (e) { console.warn("Gnome world: the controller's dialog in Hazel:", e && e.message || e); }
     // (0.0.385) the ⚙️ menu, page/Menus.hz, a third program, by jitPart (so compiled ahead of time once the parts job has it); not built: the page's twins stay
-    try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView)" });
-      if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel, heroPicker: J3.value.heroPicker, codeView: J3.value.codeView }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
+    try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker, codeView = Menus.codeView, hudPlace = Menus.hudPlace, hudBox = Menus.hudBox)" });
+      if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel, heroPicker: J3.value.heroPicker, codeView: J3.value.codeView, hudPlace: J3.value.hudPlace, hudBox: J3.value.hudBox }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
     // (2026-12-05, ^ticket(979)) the rides' state, page/RideState.hz, a fourth program, by jitPart; not built: the page's twins stay
     try { const rs = await text("page/RideState.hz?v=" + Date.now()), J4 = jitPart({ preamble: preambleFor(pre, rs), modules: [{ name: "RideState", text: rs }], tail: RS_TAIL });
       if (J4 && J4.ok && J4.value && typeof J4.value.rsOn === "function") KEYH.fn = { ...KEYH.fn, ...J4.value }; } catch (e) { console.warn("Gnome world: the rides' state in Hazel:", e && e.message || e); }
@@ -10719,7 +10719,7 @@
   // (^ticket(947), 0.0.385; Matthew: "if it seems doable, let's do it. It'll be something we want as livelits, eventually, too") the menu's
   // panels and its opening by page/Menus.hz, a program of the input part, when the input is Hazel's (menuPanelJS and menuOpenJS the twins)
   const MNT = { s: S, get menu() { return MENU; }, get last() { return menuLast; }, set last(v) { menuLast = v; }, keep: (k, v) => keep(k, v), padLetGo: () => padLetGo(), el: id => $(id),
-    root: ROOT, hudPlace: () => hudPlace(), later: () => { setTimeout(() => { S.dirty = true; draw(); touchPlace(); }, 0); },
+    root: ROOT, doc: document, get hud() { return HUD; }, get hudHome() { return HUD_HOME; }, get cv() { return cv; }, hudPlace: () => hudPlace(), later: () => { setTimeout(() => { S.dirty = true; draw(); touchPlace(); }, 0); },
     heroes: HEROES, now: () => performance.now(), paintHero: (pc, who) => { const g2 = pc.getContext("2d"); g2.clearRect(0, 0, pc.width, pc.height); gnome(g2, pc.width / 2, pc.height * 0.64, pc.height * 0.46, 2, true, false, 0, false, false, true, false, null, who); } };   // (^ticket(949): the heroes')
   const menusHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.menuOpen;
   function menuPanel(name) { if (menusHz()) KEYH.fn.menuPanel(MNT, String(name)); else menuPanelJS(name); }
@@ -10751,15 +10751,18 @@
   // (beside the code, the buttons over the game go into the code's own head, where they cover nothing of the game; with the game
   // over the code, in a narrow window, they stay over the game)
   const HUD = $("gw-hud"), HUD_HOME = HUD && HUD.parentElement;
-  function hudPlace() {
+  // (2026-12-05, ^ticket(949)) where the HUD sits, by page/Menus.hz when the input is Hazel's; hudPlaceJS and hudBoxJS the twins
+  function hudPlace() { if (KEYH.installed && KEYH.fn && KEYH.fn.hudPlace) { KEYH.fn.hudPlace(MNT); return; } hudPlaceJS(); }
+  function hudBox() { if (KEYH.installed && KEYH.fn && KEYH.fn.hudBox) { KEYH.fn.hudBox(MNT); return; } hudBoxJS(); }
+  function hudPlaceJS() {
     const head = document.querySelector(".gw-code-head"); if (!HUD || !head) return;
     const side = ROOT.classList.contains("gw-code") && innerWidth > 900, into = side ? head : HUD_HOME;
     if (HUD.parentElement !== into) { if (side) head.insertBefore(HUD, $("code-close")); else HUD_HOME.insertBefore(HUD, $("gw-menu")); }
     HUD.classList.toggle("in-code", side);
-    hudBox();
+    hudBoxJS();
   }
   // (where the buttons over the game are, in the canvas's pixels, for the game's own words and map to keep clear of: none beside the code)
-  function hudBox() {
+  function hudBoxJS() {
     if (!HUD || HUD.classList.contains("in-code") || !ROOT.classList.contains("gw-app")) { S.hudCss = null; S.dirty = true; return; }
     const cr = cv.getBoundingClientRect(), hr = HUD.getBoundingClientRect();
     S.hudCss = hr.width ? { left: hr.left - cr.left, bottom: hr.bottom - cr.top } : null; S.dirty = true;   // (CSS pixels; fit() scales them to the canvas's)

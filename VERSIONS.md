@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.473 (2026-12-05)
+
+- **Gnome world: where the HUD sits, by Hazel** (^ticket(949)). page/Menus.hz's hudPlace and hudBox: the HUD into the code's header when the code is beside the game on a wide window, else home; its box over the canvas kept, for the game's words and map to keep clear of. hudPlaceJS and hudBoxJS the twins; node/heropick-check.mjs adds 500 placings, the same both ways.
+
 ## 0.0.472 (2026-12-05)
 
 - **Gnome world: the code beside the game shown or hidden by Hazel** (^ticket(949)). page/Menus.hz's codeView: the page's class, the HUD placed again, the two buttons marked, the divider set, the page drawn again after (that last lent by the page). codeViewJS its twin; node/heropick-check.mjs adds 400 turns on and off, the same both ways.
