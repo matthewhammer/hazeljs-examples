@@ -6350,7 +6350,7 @@
     const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
     if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
     else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
-    else { const rs = ringsHere(); if ((S.jumpBoost | 0) === LRUN.boost0) rs.forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden));   // (2026-12-05, ^ticket(963): a constellation done makes every arc anew, more rings to each; the run takes the rings as they were when it began, then the stars) (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
+    else { const rs = ringsHere(); if ((S.jumpBoost | 0) === LRUN.boost0) rs.forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }   // (2026-12-05, ^ticket(963): a constellation done makes every arc anew, more rings to each; the run takes the rings as they were when it began, then the stars)
     return out;
   }
   function levelRunStartJS(kind) {
