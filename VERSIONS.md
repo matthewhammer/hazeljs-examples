@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.468 (2026-12-05)
+
+- **Gnome world: the thirty-second limit for the dream runs only** (^ticket(963)). It was for a dream run hovering by a ring; on the cat run it gave up a carrot under the land before the run had walked to it, and 0.0.467's walk after ten seconds started too far off, where the only way the search found dug. The cat run is as it was at 0.0.460 again. Both ways.
+
 ## 0.0.467 (2026-12-05)
 
 - **Gnome world: the cat run walks to what it has been after for ten seconds** (^ticket(963)). It walks to a thing once no nearer for three seconds; coming a little nearer now and then, a carrot under the land never reached those three seconds, and 0.0.462's thirty-second limit gave it up untried. Now ten seconds on one thing is reason enough to walk to it, before the limit. Both ways.

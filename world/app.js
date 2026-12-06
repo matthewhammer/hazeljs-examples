@@ -6371,13 +6371,12 @@
       LRUN.cur = left.reduce((a, b) => under(a) !== under(b) ? (under(a) < under(b) ? a : b) : dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; LRUN.age = 0; }
     const T0 = LRUN.cur, d = dist(T0); LRUN.age = (LRUN.age | 0) + 1;   // (and thirty seconds at most on one, ^ticket(963): coming down between climbs could bring it a little nearer for ever)
     if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
-    if (LRUN.still > 600 || LRUN.age > 1800) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
+    if (LRUN.still > 600 || (LRUN.kind !== "cat" && LRUN.kind !== "fly" && LRUN.age > 1800)) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
     // (no nearer for a second and a half: up a while, over what is in the way. ^ticket(963): at the land or over it, two seconds to come down
     // before the next, or a ring by a ledge was risen from until passed by; under the land, at once again, as that is how a pit is left)
     const dream = LRUN.kind !== "cat" && LRUN.kind !== "fly";   // (the steering below changed for the dreams' rings only; the fly and cat runs as they were at 0.0.460)
     if (LRUN.still > 90 && !LRUN.climb && (!dream || LRUN.still % 180 === 91 || gy > surf0[Math.max(0, Math.min(WW - 1, Math.floor(gx)))] + 1)) LRUN.climb = 60;
-    // (2026-12-05, ^ticket(963): or ten seconds on it, coming a little nearer now and then: walked to before the thirty seconds give it up)
-    if (LRUN.kind === "cat" && (LRUN.still > 180 || LRUN.age > 600) && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
+    if (LRUN.kind === "cat" && LRUN.still > 180 && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
     const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
     if (up) LRUN.climb--;
     const tol = dream && Math.abs(dy) < 2 ? 0.08 : 0.25;   // (close, as near as the carpet fits beside a ledge, ^ticket(963))
