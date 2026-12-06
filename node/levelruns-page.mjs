@@ -29,7 +29,9 @@ const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = $
   return { on: L.on, level: S.level, total: L.total }; })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
-  for (; k < ${n} && L.on; k++) { T.steps(1, true); if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); }
+  for (; k < ${n} && L.on; k++) { try { T.steps(1, true); } catch (e) {
+      const show = x => Array.isArray(x) ? "[" + x.map(show).join(", ") + "]" : x && typeof x === "object" ? (x.c !== undefined ? JSON.stringify(String(x.c)) : String(x)) : JSON.stringify(x);
+      return { k, on: L.on, err: show(e) + " " + String(e && e.stack || "").split("\n").slice(0, 6).join(" | "), frames: L.frames, cur: L.cur && L.cur.key, g: [S.g.x / 1000, S.g.y / 1000] }; } if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); }
     if (L.frames % 30 === 0 && __trace.length < 4000) __trace.push([L.frames, S.g.x, S.g.y, L.cur ? L.cur.key : "", L.walk ? 1 : 0, Object.keys(S.keys).filter(q => S.keys[q]).join("")]); }
   return { k, on: L.on, frames: L.frames, banner: S.banner && S.banner.text }; })()`;
 // (the run's end: its result, and each thing passed by with the tiles around it)
@@ -66,11 +68,13 @@ try {
       const st = await p.eval(START(kind));
       if (!st.on) { fail.push(`${way} ${kind}: the run did not start`); continue; }
       let frames = 0, last = null;
-      while (frames < MAX_FRAMES) { last = await p.eval(STEP(1200)); frames += last.k; if (!last.on) break; }
+      while (frames < MAX_FRAMES) { last = await p.eval(STEP(1200)); frames += last.k; if (last.err) throw new Error(`thrown in the page at frame ${last.frames}, after ${last.cur} at ${JSON.stringify(last.g)}: ${last.err}`); if (!last.on) break; }
       const end = await p.eval(END); results[way][kind] = end;
       const got = end.result ? Object.entries(end.result.got).map(([k, n]) => `${n}/${end.total[k]} ${k}`).join(", ") : "no result";
       log(`${way} ${kind}: ${last.on ? "NOT DONE after " + frames + " frames" : "done"}; ${got}; ${end.result ? end.result.frames + " frames (" + end.result.secs.toFixed(0) + " s of the game)" : ""}; ${(end.wallMs / 1000).toFixed(1)} s on the runner; "${end.banner}"`);
-      if (last.on) { fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`); log(`  stuck: ${JSON.stringify(end.stuck)}`); }
+      if (last.on) { fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`); log(`  stuck: ${JSON.stringify(end.stuck)}`);
+        // (where the gnome first went far under the land: the trace up to it)
+        const i = end.trace.findIndex(x => x[2] / 1000 > 128); if (i >= 0) for (const x of end.trace.slice(Math.max(0, i - 12), i + 3)) log(`    ${JSON.stringify(x)}`); }
       for (const M of end.missed) {
         log(`  passed by: ${M.what} at (${M.x}, ${M.y}), given up from (${M.from})${M.buried ? ", buried" : ""}${M.ring ? `; the ring: group at column ${M.ring.c}, ${M.ring.i + 1} of ${M.ring.n}, at (${M.ring.x}, ${M.ring.y}), ${M.ring.hidden ? "hidden" : "shown"}` : ""}`);
         for (const t of M.tiles) log("    " + t);
