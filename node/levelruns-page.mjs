@@ -24,9 +24,10 @@ const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && Worl
 const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
   window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
-const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
+const START = kind => `(() => { const show = x => Array.isArray(x) ? "[" + x.map(show).join(", ") + "]" : x && typeof x === "object" ? (x.c !== undefined ? JSON.stringify(String(x.c)) : String(x)) : JSON.stringify(x);
+  try { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
   S.jumpBoost = 0; T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__t0 = __realNow();
-  return { on: L.on, level: S.level, total: L.total }; })()`;
+  return { on: L.on, level: S.level, total: L.total }; } catch (e) { return { on: false, err: "at the start: " + show(e) + " " + String(e && e.stack || "").split("\\n").slice(0, 8).join(" | ") }; } })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
   for (; k < ${n} && L.on; k++) { try { T.steps(1, true); } catch (e) {
@@ -66,7 +67,7 @@ try {
     results[way] = {};
     for (const kind of KINDS) { try {
       const st = await p.eval(START(kind));
-      if (!st.on) { fail.push(`${way} ${kind}: the run did not start`); continue; }
+      if (!st.on) { fail.push(`${way} ${kind}: the run did not start${st.err ? ": " + st.err : ""}`); log(`${way} ${kind}: did not start ${st.err || ""}`); continue; }
       let frames = 0, last = null;
       while (frames < MAX_FRAMES) { last = await p.eval(STEP(1200)); frames += last.k; if (last.err) throw new Error(`thrown in the page at frame ${last.frames}, after ${last.cur} at ${JSON.stringify(last.g)}: ${last.err}`); if (!last.on) break; }
       const end = await p.eval(END); results[way][kind] = end;
