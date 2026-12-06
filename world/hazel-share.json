@@ -1,9 +1,9 @@
 {
  "about": "Gnome world's code by component (node/hazel-share.mjs): each with its Hazel and the JavaScript it replaces, in characters with comments left out, and its category (cat); base, the JavaScript with no Hazel counterpart, and baseBy, the same by category. The HUD's 🌰 bar adds up what is chosen now (world/app.js hazelShare)",
- "version": "0.0.471",
- "base": 337172,
+ "version": "0.0.472",
+ "base": 336051,
  "baseBy": {
-  "glue": 189116,
+  "glue": 189433,
   "checks": 41114,
   "machinery": 16957,
   "files": 10033,
@@ -11,7 +11,7 @@
   "switches": 44202,
   "input:browser": 6402,
   "sound:browser": 3343,
-  "menus:browser": 8453,
+  "menus:browser": 7015,
   "page": 1326,
   "update:browser": 2857,
   "tour:browser": 4388
@@ -271,8 +271,8 @@
   },
   "menus": {
    "label": "the ⚙️ menu: its panels, one shown and its tab selected; opening it (the keys let go, the last panel, its tab focused) and closing it; the heroes to be, painted, marked and chosen",
-   "hazel": 3897,
-   "js": 2623,
+   "hazel": 3249,
+   "js": 4066,
    "cat": "menus"
   },
   "data": {
