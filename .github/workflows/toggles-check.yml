@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["main"]
-    paths: ["world/page/Toggles.hz", "world/page/RideMenu.hz", "world/page/PadModes.hz", "world/page/Touch.hz", "world/page/PadDialog.hz", "world/page/Menus.hz", "node/menus-check.mjs", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
+    paths: ["world/page/Toggles.hz", "world/page/RideMenu.hz", "world/page/PadModes.hz", "world/page/Touch.hz", "world/page/PadDialog.hz", "world/page/Menus.hz", "node/menus-check.mjs", "node/heropick-check.mjs", "world/page/Input.hz", "world/page/preamble.hz", "world/app.js", "node/toggles-check.mjs", ".github/workflows/toggles-check.yml"]
 jobs:
   toggles:
     runs-on: ubuntu-latest
@@ -20,3 +20,4 @@ jobs:
           curl -sfL --retry 5 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0" "https://build.hazel.org/hazeljs/hazel-lib.js?v=$(date +%s)" -o "$RUNNER_TEMP/hazel-lib.cjs"
           node --stack-size=984 node/toggles-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
           node --stack-size=984 node/menus-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"
+          node --stack-size=984 node/heropick-check.mjs "$RUNNER_TEMP/hazel-lib.cjs"

@@ -17,6 +17,7 @@ if (a < 0 || b < 5) throw new Error("not in app.js: the menu");
 const SRC = app.slice(a, b);
 const BODY = `const W = W0, log = W.log, S = W.S, MENU = W.menu, document = W.doc, KEYH = W.KEYH, $ = id => W.el(id);
   const kept = (k, v) => v, keep = (k, v) => log.push(["keep", k, v]), padLetGo = () => log.push(["padLetGo"]);
+  const HEROES = {}, gnome = () => {};   // (2026-12-05: MNT lends the heroes' painting too, ^ticket(949); node/heropick-check.mjs checks that)
   ${SRC}
   return { menuOpen, menuPanel, last: () => menuLast };`;
 const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Menus.hz", ROOT), "utf8");

@@ -29,4 +29,21 @@ let menuOpen : (Obj(RdOpq), Bool, String) -> Act(()) = fun (d, on, panel) ->
   if !hm then pure(()) else
   (let menu <- objOf(d, "menu") in let s <- objOf(d, "s") in
    let _ <- (if on then openIt(d, menu, s, panel) else (let _ <- setBool(menu, "hidden", true) in setBool(s, "menu", false))) in
-   let btn <- call(d, "el", "menu-btn") in attr(btn, "aria-expanded", (if on then "true" else "false")))
+   let btn <- call(d, "el", "menu-btn") in attr(btn, "aria-expanded", (if on then "true" else "false")));
+# ---- (2026-12-05, ^ticket(949)) the heroes to be, in the menu (the page's heroPickerJS): each button's picture painted by the page, the one chosen marked; a click chooses its hero, keeps it, marks it and says so #
+let setAny = fun (o, k, v) -> let r <- host("Reflect") in let _ <- call(r, "set", (o, k, v)) in pure(());
+let heroChose : (Obj(RdOpq), Obj(RdOpq), Obj(RdOpq), String) -> Act(()) = fun (d, box, b, who) ->
+  let hs <- objOf(d, "heroes") in let ok <- has(hs, who) in if !ok then pure(()) else
+  (let s <- objOf(d, "s") in let _ <- setStr(s, "hero", who) in let _ <- call(d, "keep", ("hero", who)) in
+   let os <- call(box, "querySelectorAll", "button[data-hero]") in let ob <- host("Object") in
+   let _ <- eachOf(os, fun o -> let same <- call(ob, "is", (o, b)) in attr(o, "aria-checked", (if same then "true" else "false"))) in
+   let h <- objOf(hs, who) in let nm <- field_or(h, "name", "") in let t <- call(d, "now", ()) in
+   let _ <- setAny(s, "banner", obj((text = "You are " ++ string_lowercase(nm), t = t))) in let _ <- call(b, "blur", ()) in pure(()));
+let heroPicker : Obj(RdOpq) -> Act(()) = fun d ->
+  let box <- call(d, "el", "heroes") in let ok <- truthy(box) in if !ok then pure(()) else
+  (let bs <- call(box, "querySelectorAll", "button[data-hero]") in let s <- objOf(d, "s") in
+   eachOf(bs, fun b -> let ds <- objOf(b, "dataset") in let who <- field_or(ds, "hero", "") in
+     let pc <- call(b, "querySelector", "canvas") in let hp <- truthy(pc) in
+     let _ <- (if hp then (let _ <- call(d, "paintHero", (pc, who)) in pure(())) else pure(())) in
+     let cur <- field_or(s, "hero", "") in let _ <- attr(b, "aria-checked", (if who == cur then "true" else "false")) in
+     setAny(b, "onclick", callback(fun e -> heroChose(d, box, b, who)))))

@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.471 (2026-12-05)
+
+- **Gnome world: the heroes in the ⚙️ menu by Hazel** (^ticket(949)). page/Menus.hz's heroPicker: each button's picture painted (by the page's painter, lent), the hero chosen marked, and a click handler of Hazel's own (callback) that chooses the hero, keeps it, marks it and says so. The page's heroPickerJS is its twin, used until the input part is in; node/heropick-check.mjs: 300 made-up menus, each painted, marked and clicked four times, the same both ways.
+
 ## 0.0.470 (2026-12-05)
 
 - **Gnome world: no dream ring under the land** (^ticket(963)). A ring of an arc that dipped below the land in a column was hidden only if it was in ground or water; one in a cave under the land showed, out of every player's reach, as a dream has no digging (dream 2 had three, deep by column 125). Such a ring is hidden now, as in the ground. Both ways: the page's placing and Hazel's (make/Dreamland.hz).

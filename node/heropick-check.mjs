@@ -1,0 +1,47 @@
+// node/heropick-check.mjs (2026-12-05, ^ticket(949)): the heroes in the ⚙️ menu, the page's heroPickerJS (world/app.js, run here as it
+// is) against world/page/Menus.hz's heroPicker, built as the page builds it, on made-up menus (heroes with and without their picture's
+// canvas, a hero the page does not know, the hero chosen known or not, no menu at all): each painting, mark and click handler, then
+// clicks on the buttons, every change (the hero, what is kept, the marks, the banner, the button let go) the same.
+//   node --stack-size=984 node/heropick-check.mjs <hazel-lib.js>
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis; globalThis.self = globalThis;
+require(fs.realpathSync(process.argv[2]));
+const Hazel = globalThis.Hazel;
+const ROOT = new URL("../world/", import.meta.url), app = fs.readFileSync(new URL("app.js", ROOT), "utf8");
+const k0 = app.indexOf("  function preambleFor("), preambleFor = new Function(app.slice(k0, app.indexOf("\n  }\n", k0) + 5) + "\nreturn preambleFor;")();
+const a = app.indexOf("  function heroPickerJS("); if (a < 0) throw new Error("not in app.js: heroPickerJS");
+const SRC = app.slice(a, app.indexOf("\n  }\n", a) + 5);
+const pre = fs.readFileSync(new URL("page/preamble.hz", ROOT), "utf8"), mod = fs.readFileSync(new URL("page/Menus.hz", ROOT), "utf8");
+const t0 = Date.now();
+const J = Hazel.jitProgram({ preamble: preambleFor(pre, mod), modules: [{ name: "Menus", text: mod }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker)" });
+if (!J || !J.ok || !J.compiled || typeof J.value.heroPicker !== "function") { console.log("not compiled:", JSON.stringify(J && (J.errors || J.reason)).slice(0, 3000)); process.exit(1); }
+console.log("compiled Menus in", Date.now() - t0, "ms");
+let q = 41; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
+const HEROES = { dad: { name: "Dad" }, mom: { name: "Mom" }, kid: { name: "The Kid" }, cat: { name: "CAT" } };
+const WHO = ["dad", "mom", "kid", "cat", "ghost"];
+const list = xs => Object.assign([...xs], { item: i => xs[i] ?? null });
+// (a made-up menu: its buttons, each with or without a canvas; every call on them logged)
+const menu = (log, n) => { const bs = []; for (let i = 0; i < n; i++) { const who = WHO[pick(WHO.length)], id = "b" + i;
+    const pc = rnd() < 0.8 ? { width: 40 + pick(20), height: 50 + pick(20), getContext: () => ({ clearRect: (...xs) => log.push(["clear", id, ...xs]) }) } : null;
+    const b = { dataset: { hero: who }, querySelector: s => s === "canvas" ? pc : (() => { throw new Error("button " + s); })(), setAttribute: (k, v) => log.push(["attr", id, k, v]), blur: () => log.push(["blur", id]), onclick: null, _pc: pc, _id: id };
+    pc && (pc._id = id); bs.push(b); }
+  return { querySelectorAll: s => s === "button[data-hero]" ? list(bs) : (() => { throw new Error("box " + s); })(), _bs: bs }; };
+const run = HN => { q = 41; const out = [];
+  for (let round = 0; round < 300; round++) {
+    const log = [], S = { hero: WHO[pick(WHO.length)] }, box = rnd() < 0.9 ? menu(log, 1 + pick(6)) : null, t = { now: 1000 * round };
+    const gnome = (g, x, y, s, ...rest) => log.push(["gnome", +x.toFixed(3), +y.toFixed(3), +s.toFixed(3), rest[rest.length - 1]]);
+    const keep = (k, v) => log.push(["keep", k, v]), document = { getElementById: id => id === "heroes" ? box : null };
+    if (!HN) { const performance = { now: () => t.now }; new Function("S", "HEROES", "keep", "gnome", "document", "performance", SRC + "\nheroPickerJS();")(S, HEROES, keep, gnome, document, performance); }
+    else HN.heroPicker({ s: S, el: id => document.getElementById(id), heroes: HEROES, keep, now: () => t.now,
+      paintHero: (pc, who) => { const g2 = pc.getContext("2d"); g2.clearRect(0, 0, pc.width, pc.height); gnome(g2, pc.width / 2, pc.height * 0.64, pc.height * 0.46, 2, true, false, 0, false, false, true, false, null, who); } });
+    // (then clicks, as a player makes them)
+    if (box) for (let c = 0; c < 4; c++) { const b = box._bs[pick(box._bs.length)]; t.now += 17; log.push(["click", b._id]); if (typeof b.onclick === "function") b.onclick({ type: "click" }); else log.push(["no handler"]); }
+    out.push(JSON.stringify([log, S.hero, S.banner || null])); }
+  return out; };
+const A = run(null), B = run(J.value); let bad = 0, first = -1;
+for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) { bad++; if (first < 0) first = i; }
+if (first >= 0) console.log("first differs at round", first, "\n JS ", A[first].slice(0, 900), "\n HZ ", B[first].slice(0, 900));
+console.log("🦸 heroes: " + A.length + " menus, each painted, marked and clicked four times,", bad ? bad + " DIFFER" : "all the same");
+process.exitCode = bad ? 1 : 0;

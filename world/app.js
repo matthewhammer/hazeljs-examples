@@ -9410,15 +9410,15 @@
     try { const J2 = window.Hazel.jitProgram({ preamble: pre, modules: [{ name: "PadDialog", text: dialog }], tail: "(padDialog = PadDialog.padDialog)" });
       if (J2 && J2.ok && J2.compiled && J2.value && typeof J2.value.padDialog === "function") KEYH.fn = { ...J.value, padDialog: J2.value.padDialog }; } catch (e) { console.warn("Gnome world: the controller's dialog in Hazel:", e && e.message || e); }
     // (0.0.385) the ⚙️ menu, page/Menus.hz, a third program, by jitPart (so compiled ahead of time once the parts job has it); not built: the page's twins stay
-    try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel)" });
-      if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
+    try { const pm = await text("page/Menus.hz?v=" + Date.now()), J3 = jitPart({ preamble: preambleFor(pre, pm), modules: [{ name: "Menus", text: pm }], tail: "(menuOpen = Menus.menuOpen, menuPanel = Menus.menuPanel, heroPicker = Menus.heroPicker)" });
+      if (J3 && J3.ok && J3.value && typeof J3.value.menuOpen === "function") KEYH.fn = { ...KEYH.fn, menuOpen: J3.value.menuOpen, menuPanel: J3.value.menuPanel, heroPicker: J3.value.heroPicker }; } catch (e) { console.warn("Gnome world: the menu in Hazel:", e && e.message || e); }
     // (2026-12-05, ^ticket(979)) the rides' state, page/RideState.hz, a fourth program, by jitPart; not built: the page's twins stay
     try { const rs = await text("page/RideState.hz?v=" + Date.now()), J4 = jitPart({ preamble: preambleFor(pre, rs), modules: [{ name: "RideState", text: rs }], tail: RS_TAIL });
       if (J4 && J4.ok && J4.value && typeof J4.value.rsOn === "function") KEYH.fn = { ...KEYH.fn, ...J4.value }; } catch (e) { console.warn("Gnome world: the rides' state in Hazel:", e && e.message || e); }
     // (2026-12-05, ^ticket(980)) the controller's state, page/PadState.hz, a fifth program, by jitPart; not built: the page's twins stay
     try { const ps = await text("page/PadState.hz?v=" + Date.now()), J5 = jitPart({ preamble: preambleFor(pre, ps), modules: [{ name: "PadState", text: ps }], tail: PS_TAIL });
       if (J5 && J5.ok && J5.value && typeof J5.value.psUse === "function") KEYH.fn = { ...KEYH.fn, ...J5.value }; } catch (e) { console.warn("Gnome world: the controller's state in Hazel:", e && e.message || e); }
-    J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
+    J.value.install(win, S.keys, S, keysHost()); J.value.pad(win.document || document, S.keys, S, keysHost()); KEYH.installed = true; if (KEYH.fn.heroPicker) heroPicker(); return { ok: true };   // (the keys, the window left, the on-screen pad and the build and mount buttons, each an Input routed in Hazel)
   }
   addEventListener("keydown", e => { if (!KEYH.installed) keyDownJS(e); });
   // (0.0.104) a tap or a click on the listen button in a villager's bubble
@@ -9645,7 +9645,9 @@
   $("map").addEventListener("click", () => { toggleMap(); $("map").blur(); });
   // (0.0.95, Matthew: "let's add a gnome picker") who you play: each button a little picture of its gnome, drawn as the game
   // draws them; the choice kept for the next visit
-  function heroPicker() {
+  // (2026-12-05, ^ticket(949)) the heroes in the menu by page/Menus.hz when the input is Hazel's; heroPickerJS its twin
+  function heroPicker() { if (KEYH.installed && KEYH.fn && KEYH.fn.heroPicker) { KEYH.fn.heroPicker(MNT); return; } heroPickerJS(); }
+  function heroPickerJS() {
     const box = document.getElementById("heroes"); if (!box) return;
     for (const b of box.querySelectorAll("button[data-hero]")) { const who = b.dataset.hero, pc = b.querySelector("canvas");
       if (pc) { const g2 = pc.getContext("2d"); g2.clearRect(0, 0, pc.width, pc.height); gnome(g2, pc.width / 2, pc.height * 0.64, pc.height * 0.46, 2, true, false, 0, false, false, true, false, null, who); }
@@ -10716,7 +10718,8 @@
   let menuLast = kept("menu-panel", "play");
   // (^ticket(947), 0.0.385; Matthew: "if it seems doable, let's do it. It'll be something we want as livelits, eventually, too") the menu's
   // panels and its opening by page/Menus.hz, a program of the input part, when the input is Hazel's (menuPanelJS and menuOpenJS the twins)
-  const MNT = { s: S, get menu() { return MENU; }, get last() { return menuLast; }, set last(v) { menuLast = v; }, keep: (k, v) => keep(k, v), padLetGo: () => padLetGo(), el: id => $(id) };
+  const MNT = { s: S, get menu() { return MENU; }, get last() { return menuLast; }, set last(v) { menuLast = v; }, keep: (k, v) => keep(k, v), padLetGo: () => padLetGo(), el: id => $(id),
+    heroes: HEROES, now: () => performance.now(), paintHero: (pc, who) => { const g2 = pc.getContext("2d"); g2.clearRect(0, 0, pc.width, pc.height); gnome(g2, pc.width / 2, pc.height * 0.64, pc.height * 0.46, 2, true, false, 0, false, false, true, false, null, who); } };   // (^ticket(949): the heroes')
   const menusHz = () => KEYH.installed && !!KEYH.fn && !!KEYH.fn.menuOpen;
   function menuPanel(name) { if (menusHz()) KEYH.fn.menuPanel(MNT, String(name)); else menuPanelJS(name); }
   function menuOpen(on, panel) { if (menusHz()) KEYH.fn.menuOpen(MNT, !!on, panel || ""); else menuOpenJS(on, panel); }
