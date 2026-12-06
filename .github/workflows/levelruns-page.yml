@@ -1,0 +1,35 @@
+# Gnome world's level runs (✈️ fly, 🐱 cat, 💭 dream 1, 💭 dream 2; ^ticket(963)) played whole in headless Chrome, never on the laptop:
+# the page's JavaScript and Hazel's (step/LevelRun.hz, LevelWalk.hz), what each took and every thing passed by, with the tiles around it.
+name: level runs in the page
+on:
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: "which runs, comma-separated"
+        required: false
+        default: "fly,cat,dream1,dream2"
+  push:
+    branches: [main]
+    paths: ["world/step/LevelRun.hz", "world/step/LevelWalk.hz", "world/make/Dreamland.hz", "node/levelruns-page.mjs", ".github/workflows/levelruns-page.yml"]
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > server.log 2>&1 &
+          sleep 1
+      - name: Each level's run, both ways
+        env:
+          KINDS: ${{ inputs.kinds || 'fly,cat,dream1,dream2' }}
+        run: node node/levelruns-page.mjs http://127.0.0.1:8000/ levelruns-page
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: levelruns-page
+          path: levelruns-page/

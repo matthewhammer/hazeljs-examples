@@ -1,0 +1,88 @@
+// node/levelruns-page.mjs (2026-12-05, ^ticket(963); Matthew, 2026-12-04: "an extended speed run bot that goes through all levels and
+// collects all collectables ... One for each level now"). For a GitHub runner, NOT the laptop: headless Chrome (cdp.mjs).
+// Each level's own run (✈️ fly, 🐱 cat, 💭 dream 1, 💭 dream 2) played whole in the page, twice: with the page's JavaScript (?all=js)
+// and with Hazel's (?all=hazel, the level runs being step/LevelRun.hz and LevelWalk.hz). The page's own frames stopped and its clock
+// tied to the steps (a sixtieth of a second each), so a run is the same however fast the runner. For each: what it took of each
+// kind, its time, and every thing it passed by, with the tiles around it ('#' ground, '~' water, '.' air, '@' the thing, 'g' where
+// the gnome gave it up) and, for a ring, the ring as placed (its group's column, hidden or not); the gnome's way to it, every half
+// second. Fails if a run never ends or does not start, or Hazel's run part is not built; two ways that take different numbers are noted.
+//   node node/levelruns-page.mjs <base url> [out dir]     (the site served at the base url: python3 -m http.server)
+import fs from "node:fs";
+import path from "node:path";
+import { chrome } from "./cdp.mjs";
+
+const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "levelruns-page";
+const KINDS = (process.env.KINDS || "fly,cat,dream1,dream2").split(","), WAYS = (process.env.WAYS || "js,hazel").split(",");
+const MAX_FRAMES = 60 * 60 * 15;   // (fifteen minutes of the game's time: the first runs took under four)
+fs.mkdirSync(OUT, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const logLines = [], log = (...a) => { const s = a.join(" "); console.log(s); logLines.push(s); };
+const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && WorldTest.S.built.ok && WorldTest.steps && WorldTest.LRUN)";
+
+// (in the page, once: its frames stopped, its clock the steps'; a recorder of the gnome's way to each target)
+const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
+  window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
+  const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
+const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = T.lruns[${JSON.stringify(kind)}].level;
+  T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__t0 = __realNow();
+  return { on: L.on, level: S.level, total: L.total }; })()`;
+// (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
+const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
+  for (; k < ${n} && L.on; k++) { T.steps(1, true); if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); } }
+  return { k, on: L.on, frames: L.frames, banner: S.banner && S.banner.text }; })()`;
+// (the run's end: its result, and each thing passed by with the tiles around it)
+const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || null, mat = T.mat, wat = T.wat, WW = T.WW, WH = T.WH;
+  const tiles = (x, y, fx, fy) => { const out = []; for (let rr = Math.floor(y) - 6; rr <= Math.floor(y) + 6; rr++) { let s = ""; for (let c = Math.floor(x) - 10; c <= Math.floor(x) + 10; c++) {
+      if (c === Math.floor(x) && rr === Math.floor(y)) s += "@"; else if (fx != null && c === Math.floor(fx) && rr === Math.floor(fy)) s += "g";
+      else if (c < 0 || c >= WW || rr < 0 || rr >= WH) s += " "; else { const i = rr * WW + c; s += mat[i] ? "#" : wat[i] >= 0.5 ? "~" : "."; } }
+    out.push(String(rr).padStart(4) + " " + s); } return out; };
+  const rings = (T.rings() || {}).list || [];
+  const missed = (r ? r.missed : L.missed || []).map(M => { const o = { ...M, tiles: tiles(M.x, M.y, M.from && M.from[0], M.from && M.from[1]) };
+    if (M.what === "ring") { const q = rings.reduce((a, b) => Math.hypot(b.x - M.x, b.y - M.y) < Math.hypot(a.x - M.x, a.y - M.y) ? b : a, rings[0]);
+      if (q) o.ring = { c: q.c, i: q.i, n: q.n, base: q.base, x: +q.x.toFixed(2), y: +q.y.toFixed(2), hidden: q.hidden, taken: q.taken }; }
+    const key = Object.keys(__way).find(k => true && __way[k].length && Math.hypot(__way[k][__way[k].length - 1][0] - M.from[0], __way[k][__way[k].length - 1][1] - M.from[1] - 0.5) < 3);
+    if (key) o.way = __way[key]; return o; });
+  return { result: r && { kind: r.kind, got: r.got, frames: r.frames, secs: r.secs }, total: L.total, missed, banner: S.banner && S.banner.text, level: S.level, wallMs: Math.round(__realNow() - __t0),
+    boost: S.jumpBoost | 0 }; })()`;
+
+const fail = [], results = {};
+let C = null;
+try {
+  C = await chrome();
+  for (const way of WAYS) {
+    const p = await C.open(BASE + "world/?test=1", way);
+    await p.send("Page.navigate", { url: BASE + `world/?test=1&all=${way}` });   // (cdp.mjs's /json/new loses what follows an &)
+    await sleep(1500);
+    await p.until(READY, `${way}: the rules built and the world made`, 300000);
+    if (way === "hazel") await p.until("(() => { const R = WorldTest.holders().runbot; return !R || R.mode === 'js' || !!R.fn || !!R.err; })()", "the run part built", 300000);
+    const info = await p.eval(SETUP);
+    log(`${way}: ${await p.eval("location.search")}; version ${info.version}; the run part: ${info.runbot}`);
+    if (way === "hazel" && !/built/.test(info.runbot)) fail.push(`hazel: the run part is not Hazel's (${info.runbot})`);
+    results[way] = {};
+    for (const kind of KINDS) {
+      const st = await p.eval(START(kind));
+      if (!st.on) { fail.push(`${way} ${kind}: the run did not start`); continue; }
+      let frames = 0, last = null;
+      while (frames < MAX_FRAMES) { last = await p.eval(STEP(1200)); frames += last.k; if (!last.on) break; }
+      const end = await p.eval(END); results[way][kind] = end;
+      const got = end.result ? Object.entries(end.result.got).map(([k, n]) => `${n}/${end.total[k]} ${k}`).join(", ") : "no result";
+      log(`${way} ${kind}: ${last.on ? "NOT DONE after " + frames + " frames" : "done"}; ${got}; ${end.result ? end.result.frames + " frames (" + end.result.secs.toFixed(0) + " s of the game)" : ""}; ${(end.wallMs / 1000).toFixed(1)} s on the runner; "${end.banner}"`);
+      if (last.on) fail.push(`${way} ${kind}: not done in ${MAX_FRAMES} frames`);
+      for (const M of end.missed) {
+        log(`  passed by: ${M.what} at (${M.x}, ${M.y}), given up from (${M.from})${M.buried ? ", buried" : ""}${M.ring ? `; the ring: group at column ${M.ring.c}, ${M.ring.i + 1} of ${M.ring.n}, at (${M.ring.x}, ${M.ring.y}), ${M.ring.hidden ? "hidden" : "shown"}` : ""}`);
+        for (const t of M.tiles) log("    " + t);
+        if (M.way) log("    the way to it: " + M.way.map(([x, y]) => `(${x},${y})`).join(" "));
+      }
+    }
+    await p.close?.();
+  }
+  for (const kind of KINDS) { const a = results.js && results.js[kind], b = results.hazel && results.hazel[kind];
+    if (a && b && JSON.stringify(a.result && a.result.got) !== JSON.stringify(b.result && b.result.got)) log(`note: ${kind}: JavaScript took ${JSON.stringify(a.result && a.result.got)}, Hazel ${JSON.stringify(b.result && b.result.got)}`); }
+} catch (e) {
+  fail.push("the check itself failed: " + (e && e.stack || e));
+}
+fs.writeFileSync(path.join(OUT, "results.json"), JSON.stringify(results, null, 1));
+fs.writeFileSync(path.join(OUT, "log.txt"), logLines.join("\n") + "\n");
+if (C) C.close();
+if (fail.length) { log("FAILED:"); for (const f of fail) log("  " + f); fs.writeFileSync(path.join(OUT, "log.txt"), logLines.join("\n") + "\n"); process.exit(1); }
+log("passed"); fs.writeFileSync(path.join(OUT, "log.txt"), logLines.join("\n") + "\n"); process.exit(0);
