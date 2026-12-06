@@ -125,8 +125,8 @@ let passBy : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun
 let keysTo : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun (s, lr, t0, gx, gy) ->
   let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let dx = (use Float in x - gx) in let dy = (use Float in y - gy) in let ks <- objOf(s, "keys") in
   let c2 <- numOf(lr, "climb") in let up = (use Float in c2 > 0) in let _ <- (if up then setAny(lr, "climb", (use Float in c2 - 1)) else pure(())) in
-  let tol = (if (use Float in dy < 2 && dy > 0 - 2) then 0.08 else 0.25) in
-  let _ <- setAny(ks, "right", !up && (use Float in dx > tol)) in let _ <- setAny(ks, "left", !up && (use Float in dx < 0 - tol)) in let _ <- setAny(ks, "up", up || (use Float in dy < 0 - 0.25)) in
+  let kd <- strOf(lr, "kind") in let dream = kd != "cat" && kd != "fly" in let tol = (if dream && (use Float in dy < 2 && dy > 0 - 2) then 0.08 else 0.25) in
+  let _ <- setAny(ks, "right", (!up || !dream) && (use Float in dx > tol)) in let _ <- setAny(ks, "left", (!up || !dream) && (use Float in dx < 0 - tol)) in let _ <- setAny(ks, "up", up || (use Float in dy < 0 - 0.25)) in
   let _ <- setAny(ks, "down", !up && (use Float in dy > 0.25)) in setAny(ks, "dash", (use Float in dx > 5 || dx < 0 - 5) && !up);
 let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()) = fun (d, s, lr, kind, gx, gy) ->
   let t0 <- objOf(lr, "cur") in let dd <- hyp(t0, gx, gy) in let best <- numOf(lr, "best") in let st <- numOf(lr, "still") in
@@ -136,7 +136,7 @@ let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()
   if (use Float in still > 600 || age > 1800) then passBy(s, lr, t0, gx, gy) else
   (let cl <- numOf(lr, "climb") in let sf <- objOf(d, "surf0") in let ww <- numOf(d, "ww") in let c0 = (use Float in floor(gx)) in
    let c1 = (if (use Float in c0 > ww - 1) then (use Float in ww - 1) else c0) in let top <- numAt(sf, (if (use Float in c1 < 0) then 0. else c1)) in
-   let _ <- (if (use Float in still > 90) && (use Float in cl == 0) && ((use Float in still - 180 * floor(still / 180) == 91) || (use Float in gy > top + 1)) then setAny(lr, "climb", 60.) else pure(())) in
+   let dream = kind != "cat" && kind != "fly" in let _ <- (if (use Float in still > 90) && (use Float in cl == 0) && (!dream || (use Float in still - 180 * floor(still / 180) == 91) || (use Float in gy > top + 1)) then setAny(lr, "climb", 60.) else pure(())) in
    let key <- strOf(t0, "key") in let wd <- objOf(lr, "walked") in let wk <- call(wd, "has", key) in
    let walked <- (if kind == "cat" && (use Float in still > 180) && !wk then walkTo(d, s, lr, t0) else pure(false)) in
    if walked then pure(()) else keysTo(s, lr, t0, gx, gy));

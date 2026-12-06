@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.466 (2026-12-05)
+
+- **Gnome world: the new steering for the dreams only** (^ticket(963)). 0.0.461 to 0.0.465 changed how a level run climbs and comes near a thing, for the rings by a ledge; dream 2 now takes 297 of its 299 rings and all its stars, but the cat run, tuned at 0.0.460, lost three things to it. The fly and cat runs steer as they did at 0.0.460 again; the dreams keep the new way. Both ways.
+
 ## 0.0.465 (2026-12-05)
 
 - **Gnome world: a level run under the land climbs again at once** (^ticket(963)). 0.0.461's two seconds to come down between climbs took the rings by a ledge, but a run in a pit, as dream 2's was, came down again each time and never left; and the cat run lost two things. Now a run under the land climbs again at once, as before; at the land or over it, it comes down between climbs. Both ways.
