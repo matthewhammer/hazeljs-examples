@@ -13,6 +13,7 @@ import { chrome } from "./cdp.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8000/", OUT = process.argv[3] || "levelruns-page";
 const KINDS = (process.env.KINDS || "fly,cat,dream1,dream2").split(","), WAYS = (process.env.WAYS || "js,hazel").split(",");
+const LEVELS = { fly: "2", cat: "3", dream1: "4", dream2: "5" };   // (the page's LEVEL_RUNS)
 const MAX_FRAMES = 60 * 60 * 15;   // (fifteen minutes of the game's time: the first runs took under four)
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -23,7 +24,7 @@ const READY = "!!(window.WorldTest && WorldTest.S.g && WorldTest.S.built && Worl
 const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
   window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
-const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = T.lruns[${JSON.stringify(kind)}].level;
+const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
   T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__t0 = __realNow();
   return { on: L.on, level: S.level, total: L.total }; })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
