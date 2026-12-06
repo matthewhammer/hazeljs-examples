@@ -10,7 +10,7 @@ on:
         default: "fly,cat,dream1,dream2"
   push:
     branches: [main]
-    paths: ["world/step/LevelRun.hz", "world/step/LevelWalk.hz", "world/make/Dreamland.hz", "node/levelruns-page.mjs", ".github/workflows/levelruns-page.yml"]
+    paths: ["world/app.js", "world/step/LevelRun.hz", "world/step/LevelWalk.hz", "world/step/RunWay.hz", "world/make/Dreamland.hz", "node/levelruns-page.mjs", ".github/workflows/levelruns-page.yml"]
 jobs:
   runs:
     runs-on: ubuntu-latest
