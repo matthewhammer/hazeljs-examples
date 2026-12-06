@@ -134,7 +134,9 @@ let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()
   let _ <- (if nearer then setAny(lr, "best", dd) else pure(())) in let _ <- setAny(lr, "still", still) in
   let ag <- field_or(lr, "age", 0.) in let age = (use Float in floor(ag) + 1) in let _ <- setAny(lr, "age", age) in
   if (use Float in still > 600 || age > 1800) then passBy(s, lr, t0, gx, gy) else
-  (let cl <- numOf(lr, "climb") in let _ <- (if (use Float in still > 90) && (use Float in cl == 0) && (use Float in still - 180 * floor(still / 180) == 91) then setAny(lr, "climb", 60.) else pure(())) in
+  (let cl <- numOf(lr, "climb") in let sf <- objOf(d, "surf0") in let ww <- numOf(d, "ww") in let c0 = (use Float in floor(gx)) in
+   let c1 = (if (use Float in c0 > ww - 1) then (use Float in ww - 1) else c0) in let top <- numAt(sf, (if (use Float in c1 < 0) then 0. else c1)) in
+   let _ <- (if (use Float in still > 90) && (use Float in cl == 0) && ((use Float in still - 180 * floor(still / 180) == 91) || (use Float in gy > top + 1)) then setAny(lr, "climb", 60.) else pure(())) in
    let key <- strOf(t0, "key") in let wd <- objOf(lr, "walked") in let wk <- call(wd, "has", key) in
    let walked <- (if kind == "cat" && (use Float in still > 180) && !wk then walkTo(d, s, lr, t0) else pure(false)) in
    if walked then pure(()) else keysTo(s, lr, t0, gx, gy));

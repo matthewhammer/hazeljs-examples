@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.465 (2026-12-05)
+
+- **Gnome world: a level run under the land climbs again at once** (^ticket(963)). 0.0.461's two seconds to come down between climbs took the rings by a ledge, but a run in a pit, as dream 2's was, came down again each time and never left; and the cat run lost two things. Now a run under the land climbs again at once, as before; at the land or over it, it comes down between climbs. Both ways.
+
 ## 0.0.464 (2026-12-05)
 
 - **0.0.463's level runs never rose**: a comment put in the middle of the run's steering line hid its up, down and dash keys in the JavaScript (the line was still valid, so nothing caught it but the level-runs check). The same change, whole.

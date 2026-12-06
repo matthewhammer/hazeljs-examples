@@ -6372,7 +6372,9 @@
     const T0 = LRUN.cur, d = dist(T0); LRUN.age = (LRUN.age | 0) + 1;   // (and thirty seconds at most on one, ^ticket(963): coming down between climbs could bring it a little nearer for ever)
     if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
     if (LRUN.still > 600 || LRUN.age > 1800) { LRUN.missed.push({ what: T0.what, x: +T0.x.toFixed(1), y: +T0.y.toFixed(1), from: [+gx.toFixed(1), +gy.toFixed(1)] }); LRUN.done.add(T0.key); LRUN.cur = null; return; }   // (ten seconds no nearer: passed by)
-    if (LRUN.still > 90 && !LRUN.climb && LRUN.still % 180 === 91) LRUN.climb = 60;   // (no nearer for a second and a half: up a while, over what is in the way; then two seconds to come down before the next, ^ticket(963): a climb at once after a climb rose until passed by)
+    // (no nearer for a second and a half: up a while, over what is in the way. ^ticket(963): at the land or over it, two seconds to come down
+    // before the next, or a ring by a ledge was risen from until passed by; under the land, at once again, as that is how a pit is left)
+    if (LRUN.still > 90 && !LRUN.climb && (LRUN.still % 180 === 91 || gy > surf0[Math.max(0, Math.min(WW - 1, Math.floor(gx)))] + 1)) LRUN.climb = 60;
     if (LRUN.kind === "cat" && LRUN.still > 180 && !LRUN.walked.has(T0.key) && levelRunWalk(T0)) return;   // (no nearer for three seconds: walked to)
     const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
     if (up) LRUN.climb--;
