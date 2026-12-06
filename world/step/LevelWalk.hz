@@ -24,7 +24,8 @@ let targets : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (d, kind) ->
   let named : (String, String, String, String) -> Act(()) = fun (field, pre, what, goneBy) ->
     let h <- has(s, field) in if h then (let l <- objOf(s, field) in eachIn(l, fun i -> fun q -> let gone <- has(q, goneBy) in let w <- (if what == "" then strOf(q, "kind") else pure(what)) in add(pre ++ string_of_int(int_of_float(i)), w, q, gone))) else pure(()) in
   let rings : () -> Act(()) = fun () ->
-    let rs <- call(d, "ringsHere", ()) in let _ <- eachIn(rs, fun i -> fun q -> let t <- has(q, "taken") in let hd <- has(q, "hidden") in add("g" ++ string_of_int(int_of_float(i)), "ring", q, t || hd)) in
+    let rs <- call(d, "ringsHere", ()) in let jb <- field_or(s, "jumpBoost", 0.) in let b0 <- field_or(lr, "boost0", 0.) in
+    let _ <- (if (use Float in floor(jb) == b0) then eachIn(rs, fun i -> fun q -> let t <- has(q, "taken") in let hd <- has(q, "hidden") in add("g" ++ string_of_int(int_of_float(i)), "ring", q, t || hd)) else pure(())) in
     let rg <- call(d, "rings", ()) in let hs <- has(rg, "stars") in
     if hs then (let ks <- objOf(rg, "stars") in eachIn(ks, fun k -> fun c -> let st <- objOf(c, "stars") in
       eachIn(st, fun j -> fun q -> let t <- has(q, "taken") in add("s" ++ string_of_int(int_of_float(k)) ++ "." ++ string_of_int(int_of_float(j)), "star", q, t)))) else pure(()) in
@@ -108,7 +109,7 @@ let hyp : (Obj(TkOpq), Float, Float) -> Act(Float) = fun (t, gx, gy) -> let x <-
 let underOf : (Obj(TkOpq), Obj(TkOpq), String) -> Act(Float) = fun (d, t, kind) ->
   if kind == "cat" then (let x <- numOf(t, "x") in let y <- numOf(t, "y") in let ww <- numOf(d, "ww") in let sf <- objOf(d, "surf0") in
     let c = (use Float in floor(x)) in let c1 = (if (use Float in c > ww - 1) then (use Float in ww - 1) else c) in let c2 = (if (use Float in c1 < 0) then 0. else c1) in
-    let top <- numAt(sf, c2) in pure(if (use Float in y > top) then 1. else 0.)) else pure(0.);
+    let top <- numAt(sf, c2) in pure(if (use Float in y > top) then 1. else 0.)) else if kind == "fly" then pure(0.) else (let w <- strOf(t, "what") in pure(if w == "star" then 1. else 0.));
 let pick : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()) = fun (d, lr, left, kind, gx, gy) ->
   let n <- numOf(left, "length") in let a0 <- nth(left, 0.) in let u0 <- underOf(d, a0, kind) in
   let go : (Float, Obj(TkOpq), Float) -> Act(Obj(TkOpq)) = fun (i, a, ua) -> if (use Float in i >= n) then pure(a) else

@@ -26,7 +26,8 @@ let targets : (Obj(TkOpq), String) -> Act(Obj(TkOpq)) = fun (d, kind) ->
   let named : (String, String, String, String) -> Act(()) = fun (field, pre, what, goneBy) ->
     let h <- has(s, field) in if h then (let l <- objOf(s, field) in eachIn(l, fun i -> fun q -> let gone <- has(q, goneBy) in let w <- (if what == "" then strOf(q, "kind") else pure(what)) in add(pre ++ string_of_int(int_of_float(i)), w, q, gone))) else pure(()) in
   let rings : () -> Act(()) = fun () ->
-    let rs <- call(d, "ringsHere", ()) in let _ <- eachIn(rs, fun i -> fun q -> let t <- has(q, "taken") in let hd <- has(q, "hidden") in add("g" ++ string_of_int(int_of_float(i)), "ring", q, t || hd)) in
+    let rs <- call(d, "ringsHere", ()) in let jb <- field_or(s, "jumpBoost", 0.) in let b0 <- field_or(lr, "boost0", 0.) in
+    let _ <- (if (use Float in floor(jb) == b0) then eachIn(rs, fun i -> fun q -> let t <- has(q, "taken") in let hd <- has(q, "hidden") in add("g" ++ string_of_int(int_of_float(i)), "ring", q, t || hd)) else pure(())) in
     let rg <- call(d, "rings", ()) in let hs <- has(rg, "stars") in
     if hs then (let ks <- objOf(rg, "stars") in eachIn(ks, fun k -> fun c -> let st <- objOf(c, "stars") in
       eachIn(st, fun j -> fun q -> let t <- has(q, "taken") in add("s" ++ string_of_int(int_of_float(k)) ++ "." ++ string_of_int(int_of_float(j)), "star", q, t)))) else pure(()) in
@@ -59,7 +60,7 @@ let fresh2 : (Obj(TkOpq), String, Float) -> Act(()) = fun (d, kind, now) ->
   let _ <- (let _ <- setAny(lr, "on", true) in let _ <- setAny(lr, "kind", kind) in let _ <- setAny(lr, "cur", n) in let _ <- setAny(lr, "best", (use Float in 1000 * 1000 * 1000)) in let _ <- setAny(lr, "still", 0.) in let _ <- setAny(lr, "frames", 0.) in setAny(lr, "t0", now)) in
   let got <- fresh("Object") in let ms <- fresh("Array") in let dn <- fresh("Set") in let tot <- fresh("Object") in let wd <- fresh("Set") in
   let _ <- (let _ <- setAny(lr, "got", got) in let _ <- setAny(lr, "missed", ms) in let _ <- setAny(lr, "done", dn) in let _ <- setAny(lr, "climb", 0.) in let _ <- setAny(lr, "total", tot) in let _ <- setAny(lr, "walk", n) in setAny(lr, "walked", wd)) in
-  let _ <- setAny(lr, "walks", 0.) in let _ <- setAny(lr, "outFrom", (use Float in 0 - 1)) in
+  let _ <- setAny(lr, "walks", 0.) in let _ <- setAny(lr, "outFrom", (use Float in 0 - 1)) in let s0 <- objOf(d, "world") in let jb0 <- field_or(s0, "jumpBoost", 0.) in let _ <- setAny(lr, "boost0", (use Float in floor(jb0))) in
   let ts <- targets(d, kind) in eachIn(ts, fun i -> fun t -> let w <- strOf(t, "what") in let hw <- has(tot, w) in let c <- numOf(tot, w) in setAny(tot, w, (if hw then (use Float in c + 1) else 1.)));
 let startPrep : (Obj(TkOpq), Obj(TkOpq), String) -> Act(()) = fun (d, s, rl) ->
   let b <- objOf(d, "bot") in let bo <- has(b, "on") in let _ <- (if bo then (let _ <- call(d, "stopBot", ()) in pure(())) else pure(())) in

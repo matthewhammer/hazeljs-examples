@@ -40,7 +40,7 @@ let ringsAll : (Obj(TakeFx), [Obj(DlGroup)], Float, Float, Float, Bytes, Floats3
   | go :: more => (let c <- get(field(go, "c")) in let n <- get(field(go, "n")) in let base <- get(field(go, "base")) in
       let g = (c = c, n = n, base = base, from = 0., to = 0.) in let w = (use Float in (n - 1) * 1.15) in
       let ls = 0. :: lens(g, w, hh, 1., 0., 240.) in let el = lastOf(ls) in
-      let _ <- ringsAlong(fx, mat, wat, ww, wh, g, go, w, hh, ls, 0., 0., (use Float in float_max(n, ceil(el / 1) + 1)), el, 240., tiny) in
+      let _ <- ringsAlong(fx, mat, wat, ww, wh, g, go, w, hh, ls, 0., 0., (use Float in float_min(256., float_max(n, ceil(el / 1) + 1))), el, 240., tiny) in
       let k <- call(fx, "ringsN", ()) in let _ <- (field(go, "to") := k) in
       ringsAll(fx, more, hh, ww, wh, mat, wat, tiny))
   end;

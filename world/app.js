@@ -6073,13 +6073,17 @@
   // (Matthew: "they are hard when they get really big and spaced out --- add more rings in between, so we can trace them") as many
   // rings along each arc as keep them about a tile apart, however high it goes; an arc made again is a fresh one, every ring in it new
   let RG_NEW = null, RINGS_NEW = null;
+  // (2026-12-05, ^ticket(963): with no limit on the jump, a ring a tile was a thousand rings an arc at 256x and millions a few
+  // constellations later, made again at each one: the page stopped, and Hazel's placing overflowed the stack. At most 256 an arc;
+  // past an arc of 256 tiles they spread wider. The jump itself is as before, without limit)
+  const RING_CAP = 256;
   function placeRings(boost) {
     if (makeHz() && MKH.fn.ringsPlace) { const list = RINGS_NEW = []; try { MKH.fn.ringsPlace(FX, RINGS.groups, JUMP_UP, boost, WW, WH, mat, wat, 1e-9); } finally { RINGS_NEW = null; } RINGS.list = list; RINGS.boost = boost; return; }   // (2026-12-05, ^ticket(977): in Hazel, make/Dreamland.hz ringsPlace)
     const H = JUMP_UP * Math.pow(2, boost), list = []; let k = 0;
     for (const G of RINGS.groups) { const w = (G.n - 1) * 1.15, P = t => [G.c + 0.5 + t * w, G.base - 0.55 - H * 4 * t * (1 - t)];
       // (the arc walked in small steps, its length summed, and the rings set at equal lengths along it: no wider gaps where it is steep)
       const N = 240, len = [0]; for (let j = 1; j <= N; j++) { const [x0, y0] = P((j - 1) / N), [x1, y1] = P(j / N); len.push(len[j - 1] + hyp(x1 - x0, y1 - y0)); }   // (hyp, not Math.hypot, which can differ from Hazel's sqrt in the last bit)
-      const L = len[N], m = Math.max(G.n, Math.ceil(L / 1.0) + 1); let j = 0;
+      const L = len[N], m = Math.min(RING_CAP, Math.max(G.n, Math.ceil(L / 1.0) + 1)); let j = 0;
       for (let i = 0; i < m; i++) { const want = L * i / (m - 1); while (j < N && len[j + 1] < want) j++;
         const f = j < N ? (want - len[j]) / Math.max(1e-9, len[j + 1] - len[j]) : 0, [x, y] = P(Math.min(1, (j + f) / N)), cx = Math.floor(x), r = Math.floor(y);
         if (i === 0) G.from = list.length;
@@ -6346,7 +6350,7 @@
     const out = [], add = (key, what, x, y, gone) => { if (!gone && !LRUN.done.has(key)) out.push({ key, what, x, y }); };
     if (kind === "fly") { (S.coins || []).forEach((C, i) => add("c" + i, "coin", C.x, C.y, C.taken)); (S.rainbows || []).forEach((R, i) => add("r" + i, "rainbow", R.x, R.y, R.gone)); }
     else if (kind === "cat") (S.items || []).forEach((I, i) => add("i" + i, I.kind, I.x, I.y, I.taken));
-    else { ringsHere().forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden)); (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
+    else { const rs = ringsHere(); if ((S.jumpBoost | 0) === LRUN.boost0) rs.forEach((Q, i) => add("g" + i, "ring", Q.x, Q.y, Q.taken || Q.hidden));   // (2026-12-05, ^ticket(963): a constellation done makes every arc anew, more rings to each; the run takes the rings as they were when it began, then the stars) (RINGS.stars || []).forEach((K, k) => K.stars.forEach((Q, j) => add(`s${k}.${j}`, "star", Q.x, Q.y, Q.taken))); }
     return out;
   }
   function levelRunStartJS(kind) {
@@ -6356,7 +6360,7 @@
     if (S.level !== R.level) travel(R.level);
     S.note = null; S.carpet.have = true; if (S.ride) S.ride.on = false; if (S.jelly) S.jelly.on = false; if (S.tail) S.tail.on = false;
     runCarpetOn();
-    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {}, walk: null, walked: new Set(), walks: 0, outFrom: -1 });
+    Object.assign(LRUN, { on: true, kind, cur: null, best: 1e9, still: 0, frames: 0, t0: performance.now(), got: {}, missed: [], done: new Set(), climb: 0, total: {}, walk: null, walked: new Set(), walks: 0, outFrom: -1, boost0: S.jumpBoost | 0 });
     for (const T0 of levelRunTargets(kind)) LRUN.total[T0.what] = (LRUN.total[T0.what] || 0) + 1;
     S.banner = { text: `${R.name}: every one, by carpet`, t: performance.now() }; levelRunButtons();
   }
@@ -6388,7 +6392,7 @@
       // (2026-12-05: the cat run, everything over the land first, then what is under it: a way down into the houses under the land
       // can be a drop with no way back up, and the carpet cannot fly out of the ground; it went down for the nearest and the tree
       // house's flippers, in open air, were never reached)
-      const under = T0 => LRUN.kind === "cat" && T0.y > surf0[Math.max(0, Math.min(WW - 1, Math.floor(T0.x)))] ? 1 : 0;
+      const under = T0 => LRUN.kind === "cat" ? (T0.y > surf0[Math.max(0, Math.min(WW - 1, Math.floor(T0.x)))] ? 1 : 0) : LRUN.kind !== "fly" && T0.what === "star" ? 1 : 0;   // (a dream: the stars after every ring, ^ticket(963))
       LRUN.cur = left.reduce((a, b) => under(a) !== under(b) ? (under(a) < under(b) ? a : b) : dist(a) <= dist(b) ? a : b); LRUN.best = dist(LRUN.cur); LRUN.still = 0; LRUN.climb = 0; }
     const T0 = LRUN.cur, d = dist(T0);
     if (d < LRUN.best - 0.05) { LRUN.best = d; LRUN.still = 0; } else LRUN.still++;
