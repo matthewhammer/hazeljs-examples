@@ -25,11 +25,12 @@ const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
   window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
 const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
-  T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__t0 = __realNow();
+  T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__t0 = __realNow();
   return { on: L.on, level: S.level, total: L.total }; })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;
-  for (; k < ${n} && L.on; k++) { T.steps(1, true); if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); } }
+  for (; k < ${n} && L.on; k++) { T.steps(1, true); if (L.cur && S.frame % 30 === 0) { const w = __way[L.cur.key] || (__way[L.cur.key] = []); if (w.length < 80) w.push([+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)]); }
+    if (L.frames % 30 === 0 && __trace.length < 4000) __trace.push([L.frames, S.g.x, S.g.y, L.cur ? L.cur.key : "", L.walk ? 1 : 0, Object.keys(S.keys).filter(q => S.keys[q]).join("")]); }
   return { k, on: L.on, frames: L.frames, banner: S.banner && S.banner.text }; })()`;
 // (the run's end: its result, and each thing passed by with the tiles around it)
 const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || null, mat = T.mat, wat = T.wat, WW = T.WW, WH = T.WH;
@@ -44,7 +45,7 @@ const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || 
     const key = Object.keys(__way).find(k => true && __way[k].length && Math.hypot(__way[k][__way[k].length - 1][0] - M.from[0], __way[k][__way[k].length - 1][1] - M.from[1] - 0.5) < 3);
     if (key) o.way = __way[key]; return o; });
   return { result: r && { kind: r.kind, got: r.got, frames: r.frames, secs: r.secs }, total: L.total, missed, banner: S.banner && S.banner.text, level: S.level, wallMs: Math.round(__realNow() - __t0),
-    boost: S.jumpBoost | 0 }; })()`;
+    boost: S.jumpBoost | 0, trace: __trace }; })()`;
 
 const fail = [], results = {};
 let C = null;
@@ -78,7 +79,11 @@ try {
     await p.close?.();
   }
   for (const kind of KINDS) { const a = results.js && results.js[kind], b = results.hazel && results.hazel[kind];
-    if (a && b && JSON.stringify(a.result && a.result.got) !== JSON.stringify(b.result && b.result.got)) log(`note: ${kind}: JavaScript took ${JSON.stringify(a.result && a.result.got)}, Hazel ${JSON.stringify(b.result && b.result.got)}`); }
+    if (a && b && JSON.stringify(a.result && a.result.got) !== JSON.stringify(b.result && b.result.got)) log(`note: ${kind}: JavaScript took ${JSON.stringify(a.result && a.result.got)}, Hazel ${JSON.stringify(b.result && b.result.got)}`);
+    // (the first point where the two ways part: the gnome's place, its target, walking or not, the keys held, every 30 frames)
+    if (a && b && a.trace && b.trace) { const i = a.trace.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(b.trace[k]));
+      if (i < 0) log(`${kind}: the two ways the same at all ${a.trace.length} points of the trace`);
+      else log(`${kind}: the two ways part at frame ${a.trace[i] ? a.trace[i][0] : "?"}:\n    before JS ${JSON.stringify(a.trace[i - 1])} HZ ${JSON.stringify(b.trace[i - 1])}\n    then   JS ${JSON.stringify(a.trace[i])} HZ ${JSON.stringify(b.trace[i])}`); } }
 } catch (e) {
   fail.push("the check itself failed: " + (e && e.stack || e));
 }
