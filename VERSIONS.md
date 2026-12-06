@@ -2,6 +2,12 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.460 (2026-12-05)
+
+- **Gnome world: Hazel's way for the cat run is the page's again** (^ticket(963)). In a level with no digging the page's way search (wayCode) takes ground as a wall and lets the cat climb any tree; Hazel's (step/RunWay.hz) still dug and climbed only with the climbing kit, so under 🌰 Most Hazel the cat run called a carrot buried that the page's run walked to. Found by node/levelruns-page.mjs's trace: the two ways parted at frame 7,290, one walking, the other giving up.
+- **A dream run with thousands of rings left no longer overflows Hazel's stack**: the nearest target is chosen by a loop, not a recursion through every one (step/LevelWalk.hz pick).
+- The level-runs check starts each run at the jump a fresh game has: dream 2 had begun at dream 1's, with 9,205 rings.
+
 ## 0.0.459 (2026-12-05)
 
 - **Gnome world: one way to build every Hazel part, from short specs** (^ticket(989), ^report(84)'s first re-encoding). A part's spec names its module and its functions; its preamble is its folder's, its tail is made from the names (`fns: "a b"` is `(a = M.a, b = M.b)`), and the functions it must have are all of them unless said. The ten builders written out by hand (the sky, the houses, the caverns, the ground, the tunnels, the music, the pebbles, the boulders, the caverns' life, the birds by call) are specs now too, with what each does once built. Every spec is the very program it was (91 checked one by one in Node; in the page, every part but the three changed today found in parts-aot.json), so nothing builds differently. The glue: 208k to 189k characters; the 🌰 share 80% to 81%.

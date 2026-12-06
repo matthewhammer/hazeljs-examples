@@ -25,7 +25,7 @@ const SETUP = `(() => { const T = WorldTest, S = T.S; S.asking = true;
   window.__realNow = window.__realNow || performance.now.bind(performance); performance.now = () => S.frame * (1000 / 60);
   const R = T.holders().runbot; return { runbot: R ? R.mode + (R.fn ? " built" : " not built") + (R.err ? " " + R.err : "") : "none", version: (document.querySelector('meta[name=version]') || {}).content || "" }; })()`;
 const START = kind => `(() => { const T = WorldTest, S = T.S, L = T.LRUN, lv = ${JSON.stringify(LEVELS[kind])};
-  T.freshLevel(lv); S.asking = true; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__t0 = __realNow();
+  T.freshLevel(lv); S.asking = true; S.jumpBoost = 0; T.levelRunStart(${JSON.stringify(kind)}); window.__way = {}; window.__trace = []; window.__t0 = __realNow();
   return { on: L.on, level: S.level, total: L.total }; })()`;
 // (n steps, one at a time: the gnome's place every 30 frames, kept by the target it is after)
 const STEP = n => `(() => { const T = WorldTest, S = T.S, L = T.LRUN; let k = 0;

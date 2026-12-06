@@ -59,18 +59,19 @@ let tilesOf : (Obj(TkOpq), Obj(TkOpq)) -> Act(WayTiles) = fun (d, rocks) ->
   let mat <- bytesOf(d, "mat") in let fx <- bytesOf(d, "fix") in let bg <- bytesOf(d, "bg") in let wat <- floatsOf(d, "wat") in let tm <- bytesOf(d, "treeMask") in
   let ww <- numOr(d, "ww", 0.) in let wh <- numOr(d, "wh", 0.) in let s <- objOf(d, "world") in let g <- objOf(s, "g") in let tool <- objOf(g, "tool") in let gear <- has(g, "gear") in
   let cp <- has(g, "climbPack") in let kit <- numOr(g, "kit", 0.) in let k = (use Float in if kit >= 0 then floor(kit) else 0 - floor(0 - kit)) in
-  pure((mat = mat, fx = fx, bg = bg, wat = wat, tm = tm, ww = ww, wh = wh, tool = tool, gear = gear, climber = cp || (use Float in floor(k / 4) - 2 * floor(k / 8) == 1), rocks = rocks));
+  let wy <- objOf(d, "way") in let nd <- has(wy, "noDig") in let ct <- has(wy, "cat") in
+  pure((mat = mat, fx = fx, bg = bg, wat = wat, tm = tm, ww = ww, wh = wh, tool = tool, gear = gear, climber = cp || (use Float in floor(k / 4) - 2 * floor(k / 8) == 1), rocks = rocks, noDig = nd, cat = ct));
 let wayCode : (Obj(TkOpq), WayTiles, Float, Float) -> Act(Float) = fun (d, t, c, r) ->
   if !((use Float in c >= 0) && (use Float in c < t.ww) && (use Float in r >= 0) && (use Float in r < t.wh)) then pure(0.) else
     (let fi = (use Float in r * t.ww + c) in let i = int_of_float(fi) in let wi = int_of_float(t.ww) in let m <- t.mat[i] in let w <- t.wat[i] in
       let rk <- call(t.rocks, "has", (fi, 0.)) in
-      let cost <- (if m != 0 then (let dd <- call(d, "digSteps", (float_of_int(m), r, t.tool)) in pure(use Float in if dd > 0 then 1000 + floor(dd * 1000 / 11 + 0.5) else 0))
+      let cost <- (if m != 0 && t.noDig then pure(0.) else if m != 0 then (let dd <- call(d, "digSteps", (float_of_int(m), r, t.tool)) in pure(use Float in if dd > 0 then 1000 + floor(dd * 1000 / 11 + 0.5) else 0))
         else if rk then pure(0.)
         else if (use Float in w >= 0.5) && !t.gear then (let w1 <- (if (use Float in r > 0) then t.wat[i - wi] else pure(0.)) in let w2 <- (if (use Float in r > 1) then t.wat[i - 2 * wi] else pure(0.)) in
           pure(if (use Float in r > 0) && (use Float in w1 >= 0.5) && (use Float in r > 1) && (use Float in w2 >= 0.5) then 40000. else 1600.))
         else pure(1000.)) in
       let f <- t.fx[i] in let b <- t.bg[i] in let tr <- t.tm[i] in
-      let climb = m == 0 && (f == 1 || f == 3 || f == 5 || b == 1 || (use Float in w >= 0.5) || (t.climber && tr == 1)) in
+      let climb = m == 0 && (f == 1 || f == 3 || f == 5 || b == 1 || (use Float in w >= 0.5) || ((t.climber || t.cat) && tr == 1)) in
       let stand <- (if (use Float in r + 1 < t.wh) then (let j = i + wi in let mb <- t.mat[j] in let fb <- t.fx[j] in let rb <- call(t.rocks, "has", (float_of_int(j), 0.)) in
           pure(mb != 0 || fb == 2 || fb == 4 || fb == 5 || rb)) else pure(true)) in
       pure(use Float in cost * 8 + (if m != 0 then 4 else 0) + (if climb then 2 else 0) + (if stand then 1 else 0)));
