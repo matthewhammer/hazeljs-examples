@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.463 (2026-12-05)
+
+- **Gnome world: a level run climbs straight up** (^ticket(963)). Dream 2's run went down a pit after a ring and stayed: its next target up and to the right, it held up and right together against the pit's wall and did not rise. A climb (after a second and a half no nearer) is now up alone, both ways.
+
 ## 0.0.462 (2026-12-05)
 
 - **Gnome world: a level run spends thirty seconds at most on one thing** (^ticket(963)). With 0.0.461's descent between climbs, dream 2's run came a little nearer to one ring again and again, so the ten seconds no nearer never came, and the run never ended. Both ways, JavaScript and Hazel's. (0.0.461 took dream 1 from 285 to 289 of its 290 rings, in two thirds of the time.) The level-runs check now says where a run that does not end is stuck.

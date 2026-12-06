@@ -126,7 +126,7 @@ let keysTo : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), Float, Float) -> Act(()) = fun
   let x <- numOf(t0, "x") in let y <- numOf(t0, "y") in let dx = (use Float in x - gx) in let dy = (use Float in y - gy) in let ks <- objOf(s, "keys") in
   let c2 <- numOf(lr, "climb") in let up = (use Float in c2 > 0) in let _ <- (if up then setAny(lr, "climb", (use Float in c2 - 1)) else pure(())) in
   let tol = (if (use Float in dy < 2 && dy > 0 - 2) then 0.08 else 0.25) in
-  let _ <- setAny(ks, "right", (use Float in dx > tol)) in let _ <- setAny(ks, "left", (use Float in dx < 0 - tol)) in let _ <- setAny(ks, "up", up || (use Float in dy < 0 - 0.25)) in
+  let _ <- setAny(ks, "right", !up && (use Float in dx > tol)) in let _ <- setAny(ks, "left", !up && (use Float in dx < 0 - tol)) in let _ <- setAny(ks, "up", up || (use Float in dy < 0 - 0.25)) in
   let _ <- setAny(ks, "down", !up && (use Float in dy > 0.25)) in setAny(ks, "dash", (use Float in dx > 5 || dx < 0 - 5) && !up);
 let steer : (Obj(TkOpq), Obj(TkOpq), Obj(TkOpq), String, Float, Float) -> Act(()) = fun (d, s, lr, kind, gx, gy) ->
   let t0 <- objOf(lr, "cur") in let dd <- hyp(t0, gx, gy) in let best <- numOf(lr, "best") in let st <- numOf(lr, "still") in

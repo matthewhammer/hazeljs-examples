@@ -6377,7 +6377,7 @@
     const dx = T0.x - gx, dy = T0.y - gy, k = S.keys, up = LRUN.climb > 0;
     if (up) LRUN.climb--;
     const tol = Math.abs(dy) < 2 ? 0.08 : 0.25;   // (close, as near as the carpet fits beside a ledge, ^ticket(963))
-    k.right = dx > tol; k.left = dx < -tol; k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;
+    k.right = !up && dx > tol; k.left = !up && dx < -tol;   // (a climb straight up: up and across together, against a pit's wall, did not rise, ^ticket(963)) k.up = up || dy < -0.25; k.down = !up && dy > 0.25; k.dash = Math.abs(dx) > 5 && !up;
   }
   // (2026-12-05, ^ticket(963): the cat run took 5 of its 12 things; the rest are in the houses under the land, and the carpet stops at
   // the ground over them. Now a thing the carpet has come no nearer to for three seconds is walked to, once, by the dig run's own

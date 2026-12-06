@@ -49,7 +49,7 @@ const END = `(() => { const T = WorldTest, S = T.S, L = T.LRUN, r = L.result || 
     if (key) o.way = __way[key]; return o; });
   return { result: r && { kind: r.kind, got: r.got, frames: r.frames, secs: r.secs }, total: L.total, missed, banner: S.banner && S.banner.text, level: S.level, wallMs: Math.round(__realNow() - __t0),
     boost: S.jumpBoost | 0, trace: __trace,
-    stuck: L.on ? { cur: L.cur, g: [+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)], still: L.still, best: +(+L.best).toFixed(2), age: L.age, climb: L.climb, walk: !!L.walk, left: T.levelRunTargets(L.kind).length, keys: Object.keys(S.keys).filter(q => S.keys[q]).join("") } : null }; })()`;
+    stuck: L.on ? { cur: L.cur, g: [+(S.g.x / 1000).toFixed(2), +(S.g.y / 1000).toFixed(2)], still: L.still, best: +(+L.best).toFixed(2), age: L.age, climb: L.climb, walk: !!L.walk, left: (() => { try { return T.levelRunTargets(L.kind).length; } catch (e) { return "threw"; } })(), keys: Object.keys(S.keys).filter(q => S.keys[q]).join("") } : null }; })()`;
 
 const fail = [], results = {};
 let C = null;
