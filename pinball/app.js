@@ -430,10 +430,10 @@
     if (SND) { SND.fanfare(); SND.tune(S.board); }
     bar(); draw();
   }
-  let last = 0, half = false;
+  let last = 0, acc = 0, lastT = 0;
   // (🤖, robot.js: Matthew, "let's have robot mode for pinball, with near-perfect ball retention") while the switch is on, the
   // robot chooses each step's buttons, looking ahead with the rules when they are compiled; its pace sets the steps a frame:
-  // slowly half speed, at a walk the game's own speed, briskly three steps a frame, at full speed as many as fit in 10 ms
+  // slowly half speed, at a walk the game's own speed, briskly three times it, at full speed as many as fit in 10 ms
   const RB = window.PinballRobot || null;
   function oneStep(h, quiet) {
     const g = S.game;
@@ -454,15 +454,22 @@
   function frame(t) {
     requestAnimationFrame(frame);
     const h = H(), g = S.game;
-    if (!h || !g || g.over || document.hidden) { if (g && g.over) draw(); return; }
-    if (P && P.paused()) { draw(); return; }
+    if (!h || !g || g.over || document.hidden) { lastT = t; if (g && g.over) draw(); return; }
+    if (P && P.paused()) { lastT = t; draw(); return; }
     const auto = W && W.on, pace = auto ? W.pace : 450;
+    // (Alexander, on a 165 Hz screen: "is the game speed tied to fps?" It was: a step a frame ran the game 2.75 times fast.
+    // Now the steps are the clock's, 60 a second at the game's own speed, as Dig and the rest count them: slowly half, briskly
+    // 3x three times as many, each briskly more that many times as many (briskly 10x, thirty); at full speed, 10 ms of them)
+    const rate = pace === 900 ? 0.5 : pace === 450 ? 1 : pace > 0 ? Math.round(3 * 120 / pace) : Infinity;
     try {
-      if (pace === 900) { half = !half; if (half) oneStep(h); }
-      else if (pace === 450) oneStep(h);
-      // (0.0.54) briskly 1x three steps a frame, each briskly more that many times as many (briskly 10x, thirty)
-      else if (pace > 0) { const n = Math.round(3 * 120 / pace); for (let k = 0; k < n && !S.game.over; k++) oneStep(h, k < n - 1); }
-      else { const t0 = performance.now(); while (!S.game.over && performance.now() - t0 < 10) oneStep(h, true); }
+      if (rate === Infinity) { acc = 0; const t0 = performance.now(); while (!S.game.over && performance.now() - t0 < 10) oneStep(h, true); }
+      else {
+        acc += Math.min(100, t - (lastT || t)) * rate * 60 / 1000;
+        const cap = Math.max(6, Math.ceil(rate * 2));
+        let n = 0; while (acc >= 1 && n < cap && !S.game.over) { acc -= 1; n++; oneStep(h, acc >= 1 && n < cap); }
+        if (n >= cap) acc = 0;
+      }
+      lastT = t;
     } catch (e) { S.built = { ...S.built, ok: false, threw: String(e && e.message || e) }; drawStatus(); return; }
     if (auto) W.show();
     const g2 = S.game;

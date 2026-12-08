@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.476 (2026-12-08)
+
+- **Pinball keeps its own speed on any screen** (Alexander, on Slack, at 165 Hz: "is the game speed tied to fps? ... it's quite quick"). It was: pinball took one step of its rules (1/60 s) each animation frame, so a 165 Hz screen ran it 2.75 times fast; the Turbo-button bug of 1980s DOS games, the display's rate in place of the CPU's. Now its steps are the clock's, 60 a second at the game's own speed, counted as Dig, downhill, bricks, bugs, starwave and Gnome world count them, and the robot's paces are rates on that clock (slowly half, briskly three times and more; at full speed, 10 ms of steps a frame, as before). The other examples with time in them already went by the clock (snake and trails by their own step timer); the turn-based ones have no time to keep.
+
 ## 0.0.475 (2026-12-07)
 
 - **Gnome world: the dark under the ground starts deeper** (^ticket(991); Matthew: "Start dark deeper"). From his screenshot at 0.0.474, 3 m down: the ground nearly black everywhere but round the gnome. The dark had been a sixth more each row under a column's top, so half dark at 3 m and black from 5 m, lit only by the lantern, lamps, gems and caves; the same since 0.0.76, and Dark.hz (0.0.190) works it out the same way, so not a port's doing. Now the first two rows under the top stay clear and the dark grows an eighth a row after them, to the same 0.9: at 3 m an eighth, black from about 9 m. world/app.js darkLayerJS and world/draw/Dark.hz alike (node/dark-check.mjs compares them byte for byte).
