@@ -1,4 +1,4 @@
-# The dark under the ground, worked out in Hazel (^ticket(908), the twelfth component of Gnome world's drawing ported from JavaScript, 0.0.190): for each tile in view and one more each side, how dark it is, the further under the sky the darker (a sixth more each row, to 0.9), lit by the nearest light (the lantern, the rooms' lamps, the gems not taken, the caves' glowing mushrooms and fish); written as a pixel a tile into the page's own picture (its bytes, red, green, blue and opacity), which the page stretches smooth over the view. As the page's darkLayerJS works it out #
+# The dark under the ground, worked out in Hazel (^ticket(908), the twelfth component of Gnome world's drawing ported from JavaScript, 0.0.190): for each tile in view and one more each side, how dark it is, the further under the sky the darker (0.0.475, ^ticket(991): clear for two rows, then an eighth more each row, to 0.9), lit by the nearest light (the lantern, the rooms' lamps, the gems not taken, the caves' glowing mushrooms and fish); written as a pixel a tile into the page's own picture (its bytes, red, green, blue and opacity), which the page stretches smooth over the view. As the page's darkLayerJS works it out #
 # the strongest of the lights at the middle of tile (c, r): 1 at a light, down to 0 at its reach #
 let lit : (Float, Float, [Light], Float) -> Float = fun (cx, cy, ls, best) ->
   case ls
@@ -20,7 +20,7 @@ let paint : (DarkView, Ints32, Ints32, [Light], Bytes) -> Act(()) = fun (v, top,
               let s0 <- surf0[c] in
               let sky = (if t < s0 then t else s0) in
               let under = float_of_int(r - sky) in
-              let a0 = (if r <= sky then 0. else (use Float in float_min(0.9, under / 6))) in
+              let a0 = (if r <= sky then 0. else (use Float in (let u = under - 2 in if u < 0 then 0 else float_min(0.9, u / 8)))) in
               if (use Float in a0 > 0) then
                 (let l = lit((use Float in float_of_int(c) + 0.5), (use Float in float_of_int(r) + 0.5), ls, 0.) in
                   pure(use Float in a0 * (1 - float_min(1, l * 1.3))))

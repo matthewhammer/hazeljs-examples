@@ -2,6 +2,10 @@
 
 Each version lists what the apps do as of that version. The newest version is first.
 
+## 0.0.475 (2026-12-07)
+
+- **Gnome world: the dark under the ground starts deeper** (^ticket(991); Matthew: "Start dark deeper"). From his screenshot at 0.0.474, 3 m down: the ground nearly black everywhere but round the gnome. The dark had been a sixth more each row under a column's top, so half dark at 3 m and black from 5 m, lit only by the lantern, lamps, gems and caves; the same since 0.0.76, and Dark.hz (0.0.190) works it out the same way, so not a port's doing. Now the first two rows under the top stay clear and the dark grows an eighth a row after them, to the same 0.9: at 3 m an eighth, black from about 9 m. world/app.js darkLayerJS and world/draw/Dark.hz alike (node/dark-check.mjs compares them byte for byte).
+
 ## 0.0.474 (2026-12-05)
 
 - **Gnome world: the canvas fitted by Hazel** (^ticket(949)). page/Menus.hz's fit: the canvas's pixels (at most twice the page's, as many as the largest tile allows), the tile and the view in tiles set on the page, the HUD's box in the canvas's pixels; in two functions, as one chain of its length overflowed the stack as it was built. fitJS its twin; it runs as the page loads, before the input part, so the page asks a variable of its own, not KEYH. node/heropick-check.mjs adds 600 fittings, the same both ways.
