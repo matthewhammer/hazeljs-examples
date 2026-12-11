@@ -1,0 +1,5 @@
+# Report 88's sort, in Hazel: the element types. Numbers are Floats, as JavaScript's are doubles, every one a whole number far under 2^53 #
+# A record, compared field by field: v mod 7, then v mod 101, then v #
+type Rec = (a = Float, b = Float, v = Float) in
+# A point, compared by its squared distance to (500, 500); many ties, so stability shows #
+type Pt = (x = Float, y = Float) in
