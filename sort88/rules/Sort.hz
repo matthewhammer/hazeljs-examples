@@ -1,0 +1,32 @@
+# Report 88's stable merge sort in Hazel, top down, the list cut by count (the left half first, so ties keep their order), for three comparators: whole numbers, records field by field, points by distance. Each entry point makes its input, removes one element (the edit), sorts, and returns a checksum, so only a number crosses to JavaScript #
+# ---- The input: a Park-Miller sequence, values under 1,000,000, and one element removed ---- #
+let gen : (Float, Float) -> [Float] = fun (n, s) -> use Float in if n <= 0 then [] else (let t = s * 48271 in let s2 = t - floor(t / 2147483647) * 2147483647 in (s2 - floor(s2 / 1000000) * 1000000) :: gen(n - 1, s2));
+let drop : ([Float], Float) -> [Float] = fun (xs, i) -> use Float in case xs | [] => [] | x :: r => if i <= 0 then r else x :: drop(r, i - 1) end;
+let input : (Float, Float) -> [Float] = fun (n, i) -> drop(gen(n, 20261210), i);
+let to_rec : [Float] -> [Rec] = fun xs -> use Float in case xs | [] => [] | v :: r => (a = v - floor(v / 7) * 7, b = v - floor(v / 101) * 101, v = v) :: to_rec(r) end;
+let to_pt : [Float] -> [Pt] = fun xs -> use Float in case xs | [] => [] | v :: r => (x = v - floor(v / 1000) * 1000, y = floor(v / 1000)) :: to_pt(r) end;
+# ---- Whole numbers ---- #
+let nsplit : ([Float], Float) -> ([Float], [Float]) = fun (xs, k) -> use Float in if k <= 0 then ([], xs) else case xs | [] => ([], []) | x :: r => (let (a, b) = nsplit(r, k - 1) in (x :: a, b)) end;
+let nmerge : ([Float], [Float]) -> [Float] = fun (xs, ys) -> use Float in case xs | [] => ys | x :: xr => (case ys | [] => xs | y :: yr => if x <= y then x :: nmerge(xr, ys) else y :: nmerge(xs, yr) end) end;
+let nsort : ([Float], Float) -> [Float] = fun (xs, n) -> use Float in if n <= 1 then xs else (let h = floor(n / 2) in let (a, b) = nsplit(xs, h) in nmerge(nsort(a, h), nsort(b, n - h)));
+let nsum : ([Float], Float) -> Float = fun (xs, i) -> use Float in case xs | [] => 0 | x :: r => i * x + nsum(r, i + 1) end;
+# ---- Records ---- #
+let rle : (Rec, Rec) -> Bool = fun (p, q) -> use Float in p.a < q.a || (p.a == q.a && (p.b < q.b || (p.b == q.b && p.v <= q.v)));
+let rsplit : ([Rec], Float) -> ([Rec], [Rec]) = fun (xs, k) -> use Float in if k <= 0 then ([], xs) else case xs | [] => ([], []) | x :: r => (let (a, b) = rsplit(r, k - 1) in (x :: a, b)) end;
+let rmerge : ([Rec], [Rec]) -> [Rec] = fun (xs, ys) -> case xs | [] => ys | x :: xr => (case ys | [] => xs | y :: yr => if rle(x, y) then x :: rmerge(xr, ys) else y :: rmerge(xs, yr) end) end;
+let rsort : ([Rec], Float) -> [Rec] = fun (xs, n) -> use Float in if n <= 1 then xs else (let h = floor(n / 2) in let (a, b) = rsplit(xs, h) in rmerge(rsort(a, h), rsort(b, n - h)));
+let rsum : ([Rec], Float) -> Float = fun (xs, i) -> use Float in case xs | [] => 0 | x :: r => i * x.v + rsum(r, i + 1) end;
+# ---- Points ---- #
+let d2 : Pt -> Float = fun p -> use Float in (p.x - 500) * (p.x - 500) + (p.y - 500) * (p.y - 500);
+let ple : (Pt, Pt) -> Bool = fun (p, q) -> use Float in d2(p) <= d2(q);
+let psplit : ([Pt], Float) -> ([Pt], [Pt]) = fun (xs, k) -> use Float in if k <= 0 then ([], xs) else case xs | [] => ([], []) | x :: r => (let (a, b) = psplit(r, k - 1) in (x :: a, b)) end;
+let pmerge : ([Pt], [Pt]) -> [Pt] = fun (xs, ys) -> case xs | [] => ys | x :: xr => (case ys | [] => xs | y :: yr => if ple(x, y) then x :: pmerge(xr, ys) else y :: pmerge(xs, yr) end) end;
+let psort : ([Pt], Float) -> [Pt] = fun (xs, n) -> use Float in if n <= 1 then xs else (let h = floor(n / 2) in let (a, b) = psplit(xs, h) in pmerge(psort(a, h), psort(b, n - h)));
+let psum : ([Pt], Float) -> Float = fun (xs, i) -> use Float in case xs | [] => 0 | p :: r => i * (p.y * 1000 + p.x) + psum(r, i + 1) end;
+# ---- Entry points: the input alone, and the input sorted (n elements, the one at i removed) ---- #
+let nat_input : (Float, Float) -> Float = fun (n, i) -> nsum(input(n, i), 0);
+let nat_sorted : (Float, Float) -> Float = fun (n, i) -> use Float in nsum(nsort(input(n, i), n - 1), 0);
+let rec_input : (Float, Float) -> Float = fun (n, i) -> rsum(to_rec(input(n, i)), 0);
+let rec_sorted : (Float, Float) -> Float = fun (n, i) -> use Float in rsum(rsort(to_rec(input(n, i)), n - 1), 0);
+let pt_input : (Float, Float) -> Float = fun (n, i) -> psum(to_pt(input(n, i)), 0);
+let pt_sorted : (Float, Float) -> Float = fun (n, i) -> use Float in psum(psort(to_pt(input(n, i)), n - 1), 0)
